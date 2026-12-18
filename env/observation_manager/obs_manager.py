@@ -1,4 +1,5 @@
 from copy import deepcopy
+import os
 from typing import List
 
 import numpy as np
@@ -220,4 +221,8 @@ class ObsManager:
                 print(stack_trace)
                 print("[get_obs] Robot observation capture failed.")
                 raise e
+        if os.environ.get("ROBODOJO_FAIL_FAST") == "1":
+            from env.audit61 import audit_observation
+
+            audit_observation(self.env, obs)
         return obs

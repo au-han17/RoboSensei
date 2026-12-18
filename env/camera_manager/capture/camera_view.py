@@ -317,6 +317,14 @@ class CameraView(XFormPrim):
         else:
             tiled_data: wp.array = data
             info = {}
+        # A render product can exist before its first frame. An empty buffer
+        # passed to the Warp kernel would trigger an out-of-bounds read.
+        if annotator_type in ("rgb", "rgba"):
+            expected_size = self.tiled_resolution[0] * self.tiled_resolution[1] * spec["channels"]
+            if getattr(tiled_data, "size", 0) < expected_size:
+                raise RuntimeError(
+                    f"Incomplete {annotator_type} buffer for {self.name}, expected {expected_size} bytes"
+                )
         # tiled image
         if tiled:
             shape = (*self.tiled_resolution, spec["channels"])
