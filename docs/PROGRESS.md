@@ -25,9 +25,9 @@ work continues around them.
      a small block makes up for what is missing, in a third only one of the larger ones does. Three of four blocks are on
      the table; one of the four is too wide for the mugs.
    - *Push T:* whether the small or the medium block fits, and whether it is the near or the far one, varies.
-4. **A failed run can score higher than a passed one** in `push_T_two_targets` and `stack_bowls_with_blockers`. A run
-   that does everything right but knocks a doll over fails and still gets 90, because Care is worth 10%; a run that
-   passes with a poor plan gets about 80. Reviewers brought it up in both rounds. Capping the score of failed runs
+4. **A failed run can score higher than a passed one**, in `align_blocks_tri_plane` for example: a run that moves one
+   block more than necessary fails and still gets 97. In bowls and pack every failure is below every pass since
+   candidate 4. Reviewers brought it up in every round. Capping the score of failed runs
    would settle it, but that changes the framework, so nothing was done. Until you decide, read the verdict first and
    the score second.
 
@@ -110,13 +110,15 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | :-- | :-- | :-- | :-- |
 | align | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
 | push T | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
-| pack | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 3 done, being answered |
-| bowls | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 3 done, being answered |
+| pack | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
+| bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
 | pour | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 to come |
 
 - No review found a blocker so far. The major findings and what was done about each are in the table at the end of each
   `design.md`; the reviews are saved unedited next to it.
 - Each pilot is described in `docs/pilots/<pilot>/design.md`.
+- One finding of round 3 showed a real hole in a proof: in pack, shoe, hammer and power bank did fit into the box when
+  they were turned by 6 degrees. Two items are longer now, and the proof turns every item.
 - Every object is at least 70% visible at the start. This is checked per seed against the outline of the arms in the
   rendered images (`sight.py`), and was looked at in the images of three seeds per pilot (`look.py`).
 - The simulated water rises 6.9 mm per 1000 particles in a mug and none is lost, so levels can be computed like those of
@@ -131,7 +133,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   fix do not count.
 
 - The evaluator is the top-level package `kata` and imports without Isaac Sim. `env.process_eval` remains as an
-  alias for the draft tasks. 38 of 38 self-checks pass, and 320 scripted episodes of the 56 drafts.
+  alias for the draft tasks. 40 of 40 self-checks pass, and 320 scripted episodes of the 56 drafts.
 - `env/environment/process_task.py` lets KATA score a running episode.
 - **Test on an existing task, passed.** `push_T` was recorded with a script that solves it, one that stops short and
   one that lifts the block (`recorder_test.py`, spec in `specs_base/`). KATA and RoboDojo's own check gave the same
@@ -146,10 +148,13 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 
 Tasks, configs, saved layouts and robot scripts of all five pilots are in place. Episodes on 6.1, without cameras:
 
-| Pilot | Reference in the simulator |
-| :-- | :-- |
-| push T | candidate 1 passed with 100 points on seeds 0 and 1; candidate 2 not run yet |
-| align | candidate 2: 4 of 7 seeds pass with 100. In two runs the set square rolled in the fingers, in one the arm knocked a block over. Script corrected, being rerun |
-| pack | candidate 1 passed with 100 points on seeds 0 and 1; candidate 2 not run yet |
-| bowls | candidate 1: seed 0 passes with 100, on seed 1 the small bowl was released 3 cm off. Script corrected |
-| pour | passes with 100 points on seed 1; on seed 3 the arm could not follow the bottle |
+| Pilot | Reference in the simulator, current candidate | Before |
+| :-- | :-- | :-- |
+| pour | passes with 100 on seed 0; seeds 1 to 5 are running | seeds 2 and 3 passed with 100 with the previous script; seed 0 failed (the arm knocked a mug over), seed 1 too (the bottle was let go too high and fell) |
+| push T | not run yet | candidate 3 passed with 100 on seeds 1 and 3 |
+| align | not run yet | candidate 2: 4 of 7 seeds passed with 100 |
+| pack | not run yet | candidate 1 passed with 100 on seeds 0 and 1 |
+| bowls | not run yet | candidate 1 passed with 100 on seed 0; on seed 1 the small bowl was released 3 cm off |
+
+What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
+the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm.
