@@ -18,6 +18,13 @@ from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, around
 OVER = 0.15  # the flaps are 6.5 cm high and items hang up to 5 cm below the fingertips
 FLOOR = layouts.BOX_BASE
 CLEAR = 0.075  # fingertips above this pass over the flaps
+SPARE_HEIGHT = 0.010  # by which a travelling item has to pass over everything in rehearsal
+PACE = {
+    "shoe": 0.5,
+    "car": 0.6,
+    "hammer": 0.6,
+}  # what is heavy, or like a shoe has sloping sides, slips out of a fast hand
+NEARER = (0.07, 0.12)  # how far an item is first drawn towards the arm that cannot lift it high enough where it lies
 WALL = 0.0355  # height of the walls in front and behind
 CLOSE = 0.002  # between items that lie side by side
 OPENED = 0.003  # by which each finger moves away from an item to let it go
@@ -94,20 +101,26 @@ def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> 
                 end = {"above": 0.05, "high": lift(scene, goal), "among": among}
                 fitting = ((s, g) for s, g in options if reaches(s, g, goal + (0, 0, drop), turned, **end) is not None)
                 for side, grip in islice(fitting, 3):
-                    yield partial(
-                        pick_and_place, scene=scene, name=name, side=side, grip=grip, to=(goal, turned), drop=drop
-                    )
+                    how = {"scene": scene, "name": name, "side": side, "grip": grip, "to": (goal, turned)}
+                    yield partial(pick_and_place, **how, drop=drop)
+                    for nearer in NEARER:
+                        yield partial(pick_and_place, **how, drop=drop, nearer=nearer)
 
-    if not hands.first_clean(scene, attempts(), tries=36):
+    hands.careful(PACE.get(name, 1.0), SPARE_HEIGHT)
+    if not hands.first_clean(scene, attempts(), tries=72):
         raise Unreachable(f"{name} from {np.round(position[:2], 2).tolist()}, {len(options)} grasps")
 
 
-def pick_and_place(hands: Hands, scene, name, side, grip, to, drop) -> None:
+def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0) -> None:
     (goal, turned), position = to, hands.pose(name)[0]
     hands.make_way(side, position, goal)
     hands.take(side, name, grip, above=0.05, over=OVER)
     hands.up(side, OVER)
     over_walls(hands, side, scene, position, f"lifting {name}")
+    if nearer:
+        (tip, facing), base = hands.tip(side), arm.BASE[side][:2]
+        back = (base - tip[:2]) / np.linalg.norm(base - tip[:2])
+        hands.swing(side, [*(tip[:2] + nearer * back), OVER], facing, over=OVER)
     hands.put(side, goal, turned, over=OVER, drop=drop, leave=0.05)
     hands.up(side, OVER)
     over_walls(hands, side, scene, goal, f"placing {name}")
