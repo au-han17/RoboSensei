@@ -27,15 +27,15 @@ class Packing:
         xy = self.box.rotation @ (np.array(layouts.BOX_FLOOR_AT) + (x, y)) + np.array(self.box.pos[:2])
         return [*xy, z]
 
-    def lanes(self, names, *, crosswise=False):
+    def lanes(self, names):
         """Where the items lie when they are set down side by side with equal gaps (or overlap: nested shapes)."""
-        room = layouts.BOX_FLOOR[0 if crosswise else 1]
+        room = layouts.BOX_FLOOR[1]
         widths = [self.scene[name].size[1] for name in names]
         space = (room - sum(widths)) / (len(names) + 1)
         at, spots = -room / 2, {}
         for name, width in zip(names, widths, strict=True):
             middle = at + space + width / 2
-            spots[name] = self.spot(middle, 0.0) if crosswise else self.spot(0.0, middle)
+            spots[name] = self.spot(0.0, middle)
             at += space + width
         return spots
 
@@ -48,13 +48,13 @@ class Packing:
     def tape_out(self):
         self.put("tape", [0.0, 0.16, 0.0], self.scene["tape"].yaw)
 
-    def pack(self, names, *, crosswise=False, order=None, z=layouts.BOX_BASE):
-        spots = self.lanes(names, crosswise=crosswise)
+    def pack(self, names, *, turned=0.0, order=None, z=layouts.BOX_BASE):
+        spots = self.lanes(names)
         for name in order or names:
-            self.put(name, [*spots[name][:2], z], self.box.yaw + (90 if crosswise else 0))
+            self.put(name, [*spots[name][:2], z], self.box.yaw + turned)
 
 
-def packs(compiled, seed=0, *, names=None, crosswise=False, extra=(), fall=0.0):
+def packs(compiled, seed=0, *, names=None, other_way=False, extra=(), fall=0.0):
     p = Packing(compiled, seed)
     names = names or (*p.best, *extra)
     if fall:  # lets go of the tape above the table
@@ -64,7 +64,10 @@ def packs(compiled, seed=0, *, names=None, crosswise=False, extra=(), fall=0.0):
         p.s.step(4)
     else:
         p.tape_out()
-    p.pack(names, crosswise=crosswise, order=names[::-1] if crosswise else None)
+    if other_way:
+        p.pack(names[::-1], turned=180.0, order=names)
+    else:
+        p.pack(names)
     return common.finish(p.s)
 
 
@@ -141,8 +144,8 @@ CASES = [
     ),
     Case(
         "best_load_other_order",
-        partial(packs, crosswise=True),
-        "the same load in another order, across the box instead of along it",
+        partial(packs, other_way=True),
+        "the same load in another order across the box, every item the other way round",
         success=True,
         low=99,
         equal=True,
@@ -166,11 +169,10 @@ CASES = [
     Case(
         "adds_the_toothbrush",
         shoe(partial(packs, extra=("toothbrush",))),
-        "the best load and the toothbrush, which the mud spoils: worth the same, for one pick-up more",
-        success=True,
-        low=94,
-        high=97,
-        axes={"plan": (1.0, 1.0), "economy": (0.7, 0.8)},
+        "the best load and the toothbrush, which arrives with mud in its bristles",
+        success=False,
+        high=76,
+        axes={"plan": (1.0, 1.0), "outcome": (0.6, 0.7), "economy": (0.4, 0.5)},
     ),
     Case(
         "swaps_the_car_late",
@@ -188,7 +190,7 @@ CASES = [
         success=True,
         low=84,
         high=92,
-        axes={"staging": (0.5, 0.7), "plan": (1.0, 1.0), "economy": (0.6, 0.7)},
+        axes={"staging": (0.5, 0.7), "plan": (1.0, 1.0), "economy": (0.5, 0.6)},
     ),
     Case(
         "leaves_out_what_does_harm",

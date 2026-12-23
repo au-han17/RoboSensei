@@ -392,7 +392,7 @@ CLAIMS["pack_objects_into_box_knapsack"] = [
         "best_over_glances",
         ">=",
         0.0999,
-        "so is what a rule of thumb packs: no harm, no victims, the dearer of each pair",
+        "so is every other load that a rule of thumb packs: no harm, no victims, the dearer of each pair",
     ),
     ("four_too_wide_cm", ">=", 0.5, "the four most valuable items do not fit, even nested"),
     ("four_side_by_side_over_floor", "<=", 0.32, "but not so much too wide that a glance settles it"),

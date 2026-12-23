@@ -14,8 +14,8 @@ from task.RoboDojo.next_gen.pilots import layouts, run
 
 NAMES = {
     "align_blocks_tri_plane": {
-        "large_stand": "stand 1 (fixed to the table)",
-        "small_stand": "stand 2 (fixed to the table)",
+        "large_stand": "stand 1 (fixed to the table; the size is that of its flat top, and its height)",
+        "small_stand": "stand 2 (fixed to the table; the size is that of its flat top, and its height)",
         "big0": "block 1",
         "small0": "block 2",
         "big1": "block 3",
@@ -30,7 +30,7 @@ NAMES = {
         "t_match": "T block 3",
     },
     "pack_objects_into_box_knapsack": {
-        "box": "open cardboard box, inner floor 18.0 x 17.6 cm, walls 3.5 cm high, a slanting flap at both ends",
+        "box": "open cardboard box, inner floor 18.0 x 17.3 cm, walls 3.5 cm high, a slanting flap at both ends",
         "tape": "correction tape",
         "hammer": "hammer",
         "power_bank": "power bank",
@@ -89,6 +89,11 @@ def brief(pilot: str, seed: int) -> str:
         names["mug_a"] = names["mug_a"].format(line=100 * params["line"])
     lines = ["# Instruction", "", layouts.worded(run.compile_pilot(pilot).spec.instruction, params), ""]
     lines += ["# Objects at the start", ""]
+    lines += [
+        "The robot does not get this list, only the instruction and its cameras. It is here because you cannot measure in"
+        " a picture what a robot could that moves its cameras.",
+        "",
+    ]
     lines += [
         "Positions are centimetres on the table: x to the robot's right, y away from the robot. The arms stand at"
         " (-30, -45) and (30, -45); the table reaches from -70 to 70 in x and from -60 to 50 in y.",

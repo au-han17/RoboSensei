@@ -12,19 +12,19 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     0.00123,
-     -0.101675,
+     -0.00366,
+     -0.084791,
      0.765
     ],
     "default_ori": [
-     0.63069593,
+     -0.78862776,
      0.0,
      0.0,
-     0.77603005
+     -0.61487093
     ],
     "scale": [
      1.085,
-     0.959,
+     0.9425,
      0.36
     ],
     "physics": {
@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     0.001568,
-     -0.09984,
+     -0.003702,
+     -0.086673,
      0.77836
     ],
     "default_ori": [
-     -0.95745695,
+     0.96687264,
      0.0,
      0.0,
-     0.28857613
+     0.25525926
     ],
     "scale": [
      1.0,
@@ -80,15 +80,15 @@
     "need_check_stable": true,
     "label": "toothbrush",
     "default_pos": [
-     -0.278039,
-     -0.243333,
+     -0.288299,
+     -0.204969,
      0.77526
     ],
     "default_ori": [
-     -0.03364952,
-     0.03364952,
-     -0.70630568,
-     0.70630568
+     -0.31216194,
+     0.31216194,
+     -0.63447216,
+     0.63447216
     ],
     "scale": [
      1.0,
@@ -98,40 +98,6 @@
     "physics": {
      "type": "rigid",
      "mass": 0.08
-    },
-    "visual": {}
-   }
-  ],
-  "power_bank": [
-   {
-    "category": "power_bank",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "power_bank",
-    "default_pos": [
-     0.300883,
-     -0.106345,
-     0.77943
-    ],
-    "default_ori": [
-     -0.34094755,
-     0.0,
-     0.0,
-     0.94008232
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.22
     },
     "visual": {}
    }
@@ -148,15 +114,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     -0.337881,
-     -0.048277,
+     0.312097,
+     -0.173018,
      0.80215
     ],
     "default_ori": [
-     -0.50459308,
+     0.67078731,
      0.0,
      0.0,
-     0.8633573
+     0.74164978
     ],
     "scale": [
      1.0,
@@ -188,15 +154,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     -0.123451,
-     -0.287364,
+     -0.385188,
+     -0.038948,
      0.77562
     ],
     "default_ori": [
-     -0.7951333,
+     -0.94082385,
      0.0,
      0.0,
-     -0.60643469
+     -0.33889596
     ],
     "scale": [
      1.0,
@@ -222,24 +188,58 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     0.244879,
-     -0.247418,
+     -0.005259,
+     -0.277475,
      0.79243
     ],
     "default_ori": [
-     -0.98106089,
+     -0.97652858,
      0.0,
      0.0,
-     0.19369958
+     0.21538788
     ],
     "scale": [
-     1.0,
+     1.08,
      1.0,
      1.0
     ],
     "physics": {
      "type": "rigid",
      "mass": 0.45
+    },
+    "visual": {}
+   }
+  ],
+  "power_bank": [
+   {
+    "category": "power_bank",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "power_bank",
+    "default_pos": [
+     0.392801,
+     -0.034595,
+     0.77943
+    ],
+    "default_ori": [
+     -0.98670701,
+     0.0,
+     0.0,
+     -0.1625093
+    ],
+    "scale": [
+     1.0,
+     1.12,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.22
     },
     "visual": {}
    }
@@ -349,14 +349,14 @@
  },
  "Process": {
   "values": [
-   60,
+   75,
+   55,
    35,
-   25,
+   50,
    45,
-   40,
    0
   ],
   "n_best": 3,
-  "next_best": 105
+  "next_best": 135
  }
 }

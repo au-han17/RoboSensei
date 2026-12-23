@@ -506,8 +506,8 @@ def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
 
 # Wider, so that the best set goes in with 2 cm to spare, a little less deep, and low: the gripper's fingers get
 # down between an item and a wall only where the wall is low.
-BOX_SCALE = (1.085, 0.959, 0.36)
-BOX_FLOOR = (0.180, 0.176)  # inner floor along and across the box, after scaling
+BOX_SCALE = (1.085, 0.9425, 0.36)
+BOX_FLOOR = (0.180, 0.173)  # inner floor along and across the box, after scaling
 BOX_FLOOR_AT = (-0.005, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
 BOX_BASE = 0.0012  # thickness of the bottom
 MUD = [0.045, 0.022, 0.008]  # the instruction calls the shoe muddy, so it has to look like that
@@ -520,8 +520,9 @@ GOODS = {  # name: (asset, mass)
     "tape": ("Rigid/correction_tape/0", 0.12),
 }
 SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]  # packed together, the third is lost
-# A quarter wider than the asset: as it is, the tape would all but fit in beside the best set.
-TAPE_SCALE = (1.0, 1.25, 1.0)
+# As it is, the tape would all but fit in beside the best set. The power bank and the car are made too long to lie
+# beside the handle of the hammer: with its head behind them there is not enough floor.
+SCALES = {"tape": (1.0, 1.25, 1.0), "power_bank": (1.0, 1.12, 1.0), "car": (1.08, 1.0, 1.0)}
 
 
 def arrives(names, values: dict[str, int]) -> int:
@@ -579,7 +580,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
     inside = box.rotation @ (np.array(BOX_FLOOR_AT) + rng.uniform(-0.003, 0.003, 2)) + np.array(box.pos[:2])
     asset, mass = GOODS["tape"]
     tape = lying(
-        "tape", asset, (*inside, BOX_BASE), box.yaw + either_way(rng, 38, 52), scale=TAPE_SCALE, mass=mass, on="box"
+        "tape", asset, (*inside, BOX_BASE), box.yaw + either_way(rng, 38, 46), scale=SCALES["tape"], mass=mass, on="box"
     )
     placed = [box]
 
@@ -591,7 +592,8 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
             x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.27, -0.03)
         asset, mass = GOODS[name]
         visual = {"color": MUD} if name == "shoe" else {}
-        item = lying(name, asset, (x, y), rng.uniform(0, 360), mass=mass, visual=visual)
+        scale = SCALES.get(name, (1.0, 1.0, 1.0))
+        item = lying(name, asset, (x, y), rng.uniform(0, 360), scale=scale, mass=mass, visual=visual)
         need(all(clear(item, other) >= 0.025 for other in placed))
         need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)

@@ -4,36 +4,45 @@
 
 Widths of bounding boxes overstate what a set needs: a toothbrush can lie along the handle of a hammer. Here
 each item is its real outline, seen from above. Items lie side by side in any order, either way round, either
-face up and shifted along the box as far as it allows; each neighbouring pair is pushed together at its own best
-shift. Pairs are treated on their own, so the result is a lower bound: a set that is too wide here does not fit.
+face up, turned by up to 15 degrees (what counts as parallel) and shifted along the box as far as it allows; each
+neighbouring pair is pushed together at its own best shift. How far a whole row reaches along the box is not
+checked, so the result is a lower bound: a set that is too wide here does not fit.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
+from concurrent.futures import ProcessPoolExecutor
 import itertools
 import json
+import math
 from pathlib import Path
 
 import numpy as np
 
-from task.RoboDojo.next_gen.pilots.layouts import BOX_FLOOR, FRAMES, GOODS, TAPE_SCALE, rest_scale
+from task.RoboDojo.next_gen.pilots.layouts import BOX_FLOOR, FRAMES, GOODS, SCALES, rest_scale
 from task.RoboDojo.next_gen.pilots.measure_assets import mesh_points, rotate
 
 OUTPUT = Path(__file__).with_name("packing_sets.json")
-CELL = 0.004
+CELL = 0.002
+TURNS = range(-15, 16, 3)  # degrees
 
 
-def outline(asset: str, scale=(1.0, 1.0, 1.0)) -> tuple[np.ndarray, np.ndarray, float]:
-    """Lower and upper edge of the item along its length, turned to its narrowest, and its width."""
+def outline(asset: str, scale=(1.0, 1.0, 1.0)) -> np.ndarray:
+    """The item seen from above, turned so that it is as narrow as it gets."""
     points = rotate(np.array(FRAMES[asset]["rotation"]), mesh_points(asset))[:, :2] * rest_scale(asset, scale)[:2]
-    points = points - points.mean(axis=0)
     turns = np.radians(np.arange(-20, 21))
-    best = min(turns, key=lambda t: np.ptp(-np.sin(t) * points[:, 0] + np.cos(t) * points[:, 1]))
-    c, s = np.cos(best), np.sin(best)
-    points = np.stack([c * points[:, 0] + s * points[:, 1], -s * points[:, 0] + c * points[:, 1]], axis=1)
-    points -= (points.max(axis=0) + points.min(axis=0)) / 2
-    length, width = np.ptp(points, axis=0)
+    return turned(points, min(turns, key=lambda t: np.ptp(turned(points, t)[:, 1])))
+
+
+def turned(points: np.ndarray, angle: float) -> np.ndarray:
+    c, s = math.cos(angle), math.sin(angle)
+    points = points @ np.array([[c, -s], [s, c]])
+    return points - (points.max(axis=0) + points.min(axis=0)) / 2
+
+
+def edges(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Lower and upper edge of the outline along its length."""
+    length = np.ptp(points[:, 0])
     count = int(np.ceil(length / CELL))
     cell = np.clip(((points[:, 0] + length / 2) / CELL).astype(int), 0, count - 1)
     low, high = np.full(count, np.inf), np.full(count, -np.inf)
@@ -41,48 +50,65 @@ def outline(asset: str, scale=(1.0, 1.0, 1.0)) -> tuple[np.ndarray, np.ndarray, 
     np.maximum.at(high, cell, points[:, 1])
     seen = np.isfinite(low)
     steps = np.arange(count)
-    return np.interp(steps, steps[seen], low[seen]), np.interp(steps, steps[seen], high[seen]), float(width)
+    return np.interp(steps, steps[seen], low[seen]), np.interp(steps, steps[seen], high[seen])
+
+
+def ways(points: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The edges of an item for each of its two faces, both directions and all turns."""
+    return [
+        edges(turned(points * (1, face), math.radians(half + turn)))
+        for face in (1, -1)
+        for half in (0, 180)
+        for turn in TURNS
+    ]
+
+
+def step(top: np.ndarray, bottom: np.ndarray, room: int) -> float:
+    """Smallest distance between the middles of two neighbours in ``room`` cells of length."""
+    a, b, best = len(top), len(bottom), np.inf
+    for shift in range(a - room, room - b + 1):
+        start, end = max(0, shift), min(a, shift + b)
+        if max(a, shift + b) - min(0, shift) <= room and end > start:
+            best = min(best, float(np.max(top[start:end] - bottom[start - shift : end - shift])))
+    return best
+
+
+def steps(job) -> np.ndarray:
+    """``step`` for every way of the first item and every way of the second."""
+    first, second, room = job
+    return np.array([[step(top, bottom, room) for bottom, _ in second] for _, top in first])
 
 
 def main() -> None:
-    scales = {"tape": TAPE_SCALE}
-    items = {name: outline(asset, scales.get(name, (1.0, 1.0, 1.0))) for name, (asset, _) in GOODS.items()}
-    ways = {
-        name: [(lo, hi), (lo[::-1], hi[::-1]), (-hi, -lo), (-hi[::-1], -lo[::-1])]
-        for name, (lo, hi, _) in items.items()
-    }
-
-    @lru_cache(None)
-    def step(first: str, second: str, room: int) -> float:
-        """Smallest distance between the middles of two neighbours."""
-        best = np.inf
-        for (_, top), (bottom, _) in itertools.product(ways[first], ways[second]):
-            a, b = len(top), len(bottom)
-            for shift in range(a - room, room - b + 1):
-                if max(a, shift + b) - min(0, shift) > room:
-                    continue
-                start, end = max(0, shift), min(a, shift + b)
-                best = min(best, float(np.max(top[start:end] - bottom[start - shift : end - shift])))
-        return best
+    items = {name: outline(asset, SCALES.get(name, (1.0, 1.0, 1.0))) for name, (asset, _) in GOODS.items()}
+    lying = {name: ways(points) for name, points in items.items()}
+    above = {name: np.array([high.max() for _, high in lying[name]]) for name in items}
+    below = {name: np.array([-low.min() for low, _ in lying[name]]) for name in items}
+    wide = {name: float(np.ptp(points[:, 1])) for name, points in items.items()}
+    along, across = (int(v / CELL) for v in BOX_FLOOR)
+    pairs = [(a, b, room) for room in (along, across) for a, b in itertools.permutations(items, 2)]
+    with ProcessPoolExecutor() as pool:
+        found = pool.map(steps, [(lying[a], lying[b], room) for a, b, room in pairs], chunksize=1)
+        between = dict(zip(pairs, found, strict=True))
 
     def width(names: tuple[str, ...], room: int) -> float:
-        return min(
-            items[order[0]][2] / 2
-            + items[order[-1]][2] / 2
-            + sum(step(a, b, room) for a, b in itertools.pairwise(order))
-            for order in itertools.permutations(names)
-        )
+        best = np.inf
+        for order in itertools.permutations(names):
+            reach = below[order[0]]  # per way of the last item so far: from the wall to its middle
+            for a, b in itertools.pairwise(order):
+                reach = (reach[:, None] + between[a, b, room]).min(axis=0)
+            best = min(best, float((reach + above[order[-1]]).min()))
+        return best
 
-    along, across = (int(v / CELL) for v in BOX_FLOOR)
     rows = []
     for count in range(1, len(items) + 1):
         for names in itertools.combinations(items, count):
             rows.append(
                 {
                     "items": list(names),
-                    "side_by_side": round(sum(items[n][2] for n in names), 4),
-                    "nested_along": round(width(names, along), 4),  # rows across the box: 17.6 cm of floor
-                    "nested_across": round(width(names, across), 4),  # rows along it: 18.0 cm
+                    "side_by_side": round(sum(wide[n] for n in names), 4),
+                    "nested_along": round(min(width(names, along), 1.0), 4),  # rows along the box
+                    "nested_across": round(min(width(names, across), 1.0), 4),  # rows across it
                 }
             )
     rows.sort(key=lambda row: row["side_by_side"])
@@ -90,7 +116,7 @@ def main() -> None:
         "[\n" + ",\n".join(" " + json.dumps(row) for row in rows) + "\n]\n",
         encoding="utf-8",
     )
-    for row in rows[:28]:
+    for row in rows:
         print(row)
 
 
