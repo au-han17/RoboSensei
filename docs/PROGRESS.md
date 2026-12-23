@@ -12,24 +12,36 @@ work continues around them.
 2. **Camera images on 5.1.** Isaac Sim 5.1 crashes as soon as it renders on this machine (driver
    595.112.07). Comparing images needs another driver, for example 580, which NVIDIA tested 5.1 with.
    Whether to change the driver is the user's decision. Everything else is compared without it.
-3. **Three changes that go beyond what you described for the pilots**, made because both reviewers found the choice
+3. **Changes that go beyond what you described for the pilots**, made because both reviewers found the choice
    solved at a glance. Work goes on with them; say if you want any of them back.
-   - *Align:* which blocks start on which surface varies, and so does the length of the small raised surface. The small
-     one is best in 30% of the scenes, the large one in 45%, the table in 25%. With one fixed arrangement, as you
-     described it, "always the large surface" is right without any reasoning.
+   - *Align:* which blocks start on which surface varies, so does the length of the small raised surface, and a big block
+     weighs 1.5, 2 or 3 times as much as a small one, which the instruction says. The small surface is best in 20% of the
+     scenes, the large one in 41%, the table in 39%. With one fixed arrangement, as you described it, "always the large
+     surface" is right without any reasoning.
    - *Bowls:* the dolls differ by 12% instead of up to 44% in height, and in four of five scenes a doll of the row
      has to move by one mat before the dolls from the bowls find their places.
-   - *Pack:* every scene has its own values, so the best load differs: toothbrush, hammer and power bank in half of
-     the scenes, the shoe with the hammer or the power bank in the others. The tape is worth nothing.
+   - *Pack:* every scene has its own values, so the best load differs between four kinds of scene, a quarter each:
+     toothbrush, hammer and power bank; toothbrush, car and power bank; shoe and power bank; shoe and hammer.
    - *Pour:* the amount of water and the height of the line vary. In a third of the scenes the water suffices, in a third
-     a small block makes up for what is missing, in a third only one of the larger ones does. Three of four blocks are on
-     the table; one of the four is too wide for the mugs.
+     a small stone makes up for what is missing, in a third only the 3.7 cm cube does. Three of four stones are on the
+     table; one of the four is too wide for the mugs.
    - *Push T:* whether the small or the medium block fits, and whether it is the near or the far one, varies.
 4. **A failed run can score higher than a passed one**, in `align_blocks_tri_plane` for example: a run that moves one
-   block more than necessary fails and still gets 97. In bowls and pack every failure is below every pass since
-   candidate 4. Reviewers brought it up in every round. Capping the score of failed runs
-   would settle it, but that changes the framework, so nothing was done. Until you decide, read the verdict first and
-   the score second.
+   block more than necessary fails and still gets 97. Reviewers brought it up in every round. Capping the score of failed
+   runs would settle it, but that changes the framework, so nothing was done. Until you decide, read the verdict first
+   and the score second.
+5. **Four rounds of reviews are over, and only bowls ended clean.** The other four were changed after their last round, and
+   nobody new has looked at the changes. Should another round be run for them? What the last round found, and the answer:
+   - *Align:* the weights never had to be added up. They have to be now: a rule of thumb passes 71% of the scenes at most.
+   - *Pack:* a fixed trio of items was right too often. Four kinds of scene now, and the best rule of thumb passes 75%.
+   - *Push T:* staging took points for a harmless touch and paid for parking the wrong block. Both are fixed.
+   - *Pour:* a level missed by half a millimetre cost the points for the right choice, and staging asked for water in a mug
+     where the tilt of the bottle tells enough. Both are fixed. One finding stays: the habit "always put the largest stone
+     that fits into the second mug" passes two thirds of the scenes and averages 93 points. Two thirds is the least that
+     is possible with three kinds of scene. Is that good enough, or should a needless stone cost more than the 20 points
+     of the plan? That would change KATA's shares.
+6. **Pack: the muddy shoe does not look muddy.** The instruction says it, the picture does not show it. A muddy texture
+   would be a new asset. Do you want one?
 
 ## Stage 0: repository — done
 
@@ -106,15 +118,18 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 
 ## Stage 3: airtight pilots — in progress
 
-| Pilot | Scene and claims | Scoring on scripted traces | Reviews |
+| Pilot | Scene and claims | Scoring on scripted traces | Last round of reviews (blocker / major) |
 | :-- | :-- | :-- | :-- |
-| align | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
-| push T | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
-| pack | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
-| bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
-| pour | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 to come |
+| bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 4: 0/0 and 0/0, **clean** |
+| align | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/1, answered, not reviewed again |
+| pack | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
+| push T | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
+| pour | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/3, answered, not reviewed again |
 
-- No review found a blocker so far. The major findings and what was done about each are in the table at the end of each
+- All ten reviewers of the last round, working blind, chose the reference plan, and all ten plans score 100.
+- The guide asks to stop after four rounds and put the rest to you: questions 4 to 6 above.
+- Every pilot has 50 saved scenes, about as many as an original task.
+- No review found a blocker. The major findings and what was done about each are in the table at the end of each
   `design.md`; the reviews are saved unedited next to it.
 - Each pilot is described in `docs/pilots/<pilot>/design.md`.
 - One finding of round 3 showed a real hole in a proof: in pack, shoe, hammer and power bank did fit into the box when
@@ -124,7 +139,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - The simulated water rises 6.9 mm per 1000 particles in a mug and none is lost, so levels can be computed like those of
   water.
 
-## Stage 4: KATA in the simulator — started
+## Stage 4: KATA in the simulator — done
 
 - **Fixed on 23 December:** recorded headings of scaled static shapes were wrong, by up to 32 degrees for the small
   stand of the align pilot and 24 for the outlines of the push T pilot. RoboDojo reads the rotation off a matrix that
@@ -133,7 +148,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   fix do not count.
 
 - The evaluator is the top-level package `kata` and imports without Isaac Sim. `env.process_eval` remains as an
-  alias for the draft tasks. 40 of 40 self-checks pass, and 320 scripted episodes of the 56 drafts.
+  alias for the draft tasks. 41 of 41 self-checks pass, and 320 scripted episodes of the 56 drafts.
 - `env/environment/process_task.py` lets KATA score a running episode.
 - **Test on an existing task, passed.** `push_T` was recorded with a script that solves it, one that stops short and
   one that lifts the block (`recorder_test.py`, spec in `specs_base/`). KATA and RoboDojo's own check gave the same
@@ -142,19 +157,23 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - **Fixed: recording changed RoboDojo's own score.** To see what a hand holds, the recorder switches on RoboDojo's
   placement monitor, which overwrites the poses that checks such as "was moved" compare with. The original check of
   align therefore said no to every good run. The monitor no longer does that for a recorder.
-- Not done: a comparison of a recorded episode with its video.
+- **Compared with the video, agrees.** `film.py` draws every object at its recorded pose over the frames of the head
+  camera at which a hand grasped or let go or KATA counted a step as done. For `push_T_two_targets` (`right_blocks`,
+  seed 1) the outlines lie on the blocks in every frame, and what the captions say is what the picture shows.
+- Which fingertips touch an object is recorded too, from the same contacts RoboDojo uses to see a grasp. Push T needs it
+  to tell a block that is shoved by another one from a block that a hand moves.
 
 ## Stage 5: pilots and reference rollouts — in progress
 
 Tasks, configs, saved layouts and robot scripts of all five pilots are in place. Episodes on 6.1, without cameras:
 
-| Pilot | Reference in the simulator, current candidate | Before |
-| :-- | :-- | :-- |
-| pour | passes with 100 on all of seeds 0 to 5, and with RoboDojo's own check (1408 to 1592 commands) | the previous script failed on seed 0 (the arm knocked a mug over) and seed 1 (the bottle was let go too high and fell) |
-| push T | not run yet | candidate 3 passed with 100 on seeds 1 and 3 |
-| align | not run yet | candidate 2: 4 of 7 seeds passed with 100 |
-| pack | not run yet | candidate 1 passed with 100 on seeds 0 and 1 |
-| bowls | not run yet | candidate 1 passed with 100 on seed 0; on seed 1 the small bowl was released 3 cm off |
+| Pilot | Reference in the simulator |
+| :-- | :-- |
+| push T | passes with 100 on 4 of 4 seeds, and so does its equal, big T aside first, on 4 of 4 |
+| bowls | passes with 100 on 7 of 8 seeds. On seed 1 the medium bowl came in too low and shoved the big one away; the script now prefers ways that come in from above. Rerun queued |
+| pour | candidate 3: passes with 100 on 6 of 6 seeds. Candidate 5 has new scenes; queued |
+| align | candidate 4: passes with 100 on 9 of 10 seeds. On seed 7 a block stayed 9 degrees askew; the script now looks and pushes on. Candidate 5 is running |
+| pack | candidate 5 is queued |
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm.

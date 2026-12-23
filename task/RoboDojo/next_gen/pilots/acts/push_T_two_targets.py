@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 
 import numpy as np
 
@@ -14,9 +15,16 @@ UP = 0.045  # the hand leaves a block this far upwards; blocks are at most 2.4 c
 FLOOR = 0.003 + arm.TIP - arm.GRASP  # height of the pads' middle with the fingertips 3 mm above the table
 
 
-def holds(item: layouts.Item):
-    """Grasps for a hand pointing straight down: across the stem, which runs along +x, or across the bar."""
+def holds(item: layouts.Item, pitch: float = 90.0):
+    """Grasps for a hand pointing straight down: across the stem, which runs along +x, or across the bar.
+
+    At another ``pitch`` the hand leans along the stem, so far that its palm stays above the table.
+    """
     length, width = item.size[:2]
+    if pitch != 90.0:
+        for angle in (90.0, 270.0):
+            yield Grip(np.array([length * 0.18, 0.0, FLOOR + 0.003]), arm.hand(pitch, angle), width / 3 + 0.02)
+        return
     for angle in (90.0, 270.0):
         yield Grip(np.array([length * 0.18, 0.0, FLOOR]), arm.down(angle), width / 3 + 0.02)
     for angle in (0.0, 180.0):  # beside the stem, where both faces of the bar are free
@@ -59,14 +67,14 @@ def stretch(side: str, grip: Grip, poses) -> int:
     return covered
 
 
-def slide(hands: Hands, scene, name: str, goals, yaw: float) -> None:
+def slide(hands: Hands, scene, name: str, goals, yaw: float, pitch: float = 90.0) -> None:
     """Slide a block along ``goals`` and turn it to ``yaw``; the hands change where one no longer reaches."""
     position, quaternion = hands.pose(name)
     start = (position[:2], yaw_of(quaternion))
     poses = [start, *path(start, yaw, goals)]
     while len(poses) > 1:
         options = [
-            (stretch(side, grip, poses), side, grip) for side in ("left", "right") for grip in holds(scene[name])
+            (stretch(side, grip, poses), side, grip) for side in ("left", "right") for grip in holds(scene[name], pitch)
         ]
         covered, side, grip = max(options, key=lambda option: option[0])
         if not covered:
@@ -97,8 +105,8 @@ def big_way(hands: Hands, scene) -> list:
     return list(layouts.way_round(start, pad.pos, others, layouts.passing(scene["t_big"]), 1.12)[0] or [pad.pos])
 
 
-def big_home(hands: Hands, scene) -> None:
-    slide(hands, scene, "t_big", big_way(hands, scene), scene["outline_big"].yaw)
+def big_home(hands: Hands, scene, **how) -> None:
+    slide(hands, scene, "t_big", big_way(hands, scene), scene["outline_big"].yaw, **how)
 
 
 def first_part(start, goals, share: float) -> list:
@@ -114,14 +122,14 @@ def first_part(start, goals, share: float) -> list:
     return part
 
 
-def onto_small_pad(hands: Hands, scene, name: str, goals=None) -> None:
+def onto_small_pad(hands: Hands, scene, name: str, goals=None, **how) -> None:
     pad = scene["outline_small"]
-    slide(hands, scene, name, goals or [pad.pos], pad.yaw)
+    slide(hands, scene, name, goals or [pad.pos], pad.yaw, **how)
 
 
-def right_blocks(hands: Hands, scene) -> None:
-    big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
+def right_blocks(hands: Hands, scene, **how) -> None:
+    big_home(hands, scene, **how)
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]), **how)
 
 
 def big_aside_first(hands: Hands, scene) -> None:
@@ -161,6 +169,7 @@ def shoves_the_big_one(hands: Hands, scene) -> None:
 
 ACTS = {
     "right_blocks": right_blocks,
+    "leaning_hand": partial(right_blocks, pitch=65.0),
     "big_aside_first": big_aside_first,
     "near_block": wrong_block,
     "far_block": wrong_block,

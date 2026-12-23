@@ -1,0 +1,368 @@
+{
+ "Rigid": {
+  "box": [
+   {
+    "category": "box",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "box",
+    "default_pos": [
+     -0.001929,
+     -0.088664,
+     0.765
+    ],
+    "default_ori": [
+     0.648437,
+     0.0,
+     0.0,
+     0.76126832
+    ],
+    "scale": [
+     1.085,
+     0.9425,
+     0.36
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.8
+    },
+    "visual": {}
+   }
+  ],
+  "correction_tape": [
+   {
+    "category": "correction_tape",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "tape",
+    "default_pos": [
+     -0.005252,
+     -0.087355,
+     0.77836
+    ],
+    "default_ori": [
+     0.89909084,
+     0.0,
+     0.0,
+     0.4377621
+    ],
+    "scale": [
+     1.0,
+     1.25,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.12
+    },
+    "visual": {}
+   }
+  ],
+  "shoe": [
+   {
+    "category": "shoe",
+    "category_idx": 6,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "shoe",
+    "default_pos": [
+     -0.134267,
+     -0.291913,
+     0.80215
+    ],
+    "default_ori": [
+     -0.99690335,
+     0.0,
+     0.0,
+     0.07863654
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.32
+    },
+    "visual": {
+     "color": [
+      0.045,
+      0.022,
+      0.008
+     ]
+    }
+   }
+  ],
+  "electric_toothbrush": [
+   {
+    "category": "electric_toothbrush",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "toothbrush",
+    "default_pos": [
+     -0.383208,
+     -0.111492,
+     0.77526
+    ],
+    "default_ori": [
+     0.40736182,
+     -0.40736182,
+     -0.57797608,
+     0.57797608
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.08
+    },
+    "visual": {}
+   }
+  ],
+  "power_bank": [
+   {
+    "category": "power_bank",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "power_bank",
+    "default_pos": [
+     0.28012,
+     -0.253813,
+     0.77943
+    ],
+    "default_ori": [
+     0.39054599,
+     0.0,
+     0.0,
+     0.92058342
+    ],
+    "scale": [
+     1.0,
+     1.12,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.22
+    },
+    "visual": {}
+   }
+  ],
+  "hammer": [
+   {
+    "category": "hammer",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "hammer",
+    "default_pos": [
+     0.302145,
+     -0.094152,
+     0.77562
+    ],
+    "default_ori": [
+     0.46139175,
+     0.0,
+     0.0,
+     0.88719651
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.35
+    },
+    "visual": {}
+   }
+  ],
+  "car": [
+   {
+    "category": "car",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "car",
+    "default_pos": [
+     -0.290561,
+     -0.237536,
+     0.79243
+    ],
+    "default_ori": [
+     0.90424453,
+     0.0,
+     0.0,
+     0.42701502
+    ],
+    "scale": [
+     1.08,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.45
+    },
+    "visual": {}
+   }
+  ]
+ },
+ "Geometry": {
+  "camera_stand": [
+   {
+    "category": "camera_stand",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Ground",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "camera_stand",
+    "default_pos": [
+     0.0,
+     -0.47,
+     0.765
+    ],
+    "default_ori": [
+     0.707,
+     -0.707,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "geometry",
+     "mass": 0.05
+    },
+    "visual": {}
+   }
+  ]
+ },
+ "Room": {
+  "default": "Simple_Room_nolight",
+  "default_pos": [
+   0,
+   0,
+   0
+  ],
+  "default_rot": [
+   1,
+   0,
+   0,
+   0
+  ],
+  "scale": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "Table": {
+  "default": "material_0122",
+  "scale": [
+   1.4,
+   1.1,
+   0.05
+  ],
+  "default_pos": [
+   0.0,
+   -0.05,
+   0.74
+  ],
+  "default_ori": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "Ground": {
+  "geometry": "cube",
+  "thickness": 0.1,
+  "axis": "Z",
+  "default_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": {
+   "type": "mdl",
+   "default": "material_0564",
+   "random": false
+  },
+  "physics_material": {
+   "static_friction": 1.0,
+   "dynamic_friction": 1.0,
+   "restitution": 0.0,
+   "friction_combine_mode": "multiply",
+   "restitution_combine_mode": "multiply",
+   "compliant_contact_stiffness": 0.0,
+   "compliant_contact_damping": 0.0
+  }
+ },
+ "Background": {
+  "intensity": 1000,
+  "category_name": "brown_photostudio_02_4k.hdr"
+ },
+ "Process": {
+  "values": [
+   100,
+   50,
+   30,
+   45,
+   25,
+   0
+  ],
+  "worth_shoe": 100,
+  "worth_toothbrush": 50,
+  "worth_car": 30,
+  "worth_hammer": 45,
+  "worth_power_bank": 25,
+  "best": 145,
+  "n_best": 2,
+  "next_best": 130
+ }
+}

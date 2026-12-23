@@ -1,0 +1,350 @@
+{
+ "Rigid": {
+  "block": [
+   {
+    "category": "block",
+    "category_idx": 7,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "big0",
+    "default_pos": [
+     -0.192046,
+     -0.098582,
+     0.863
+    ],
+    "default_ori": [
+     -0.57112172,
+     0.0,
+     0.0,
+     0.82086538
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.45
+    },
+    "visual": {}
+   },
+   {
+    "category": "block",
+    "category_idx": 20,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "small0",
+    "default_pos": [
+     -0.268182,
+     -0.120774,
+     0.858
+    ],
+    "default_ori": [
+     -0.40387064,
+     0.0,
+     0.0,
+     0.91481611
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.15
+    },
+    "visual": {}
+   },
+   {
+    "category": "block",
+    "category_idx": 7,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "big1",
+    "default_pos": [
+     0.205328,
+     -0.124814,
+     0.863
+    ],
+    "default_ori": [
+     -0.52749779,
+     0.0,
+     0.0,
+     0.8495564
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.45
+    },
+    "visual": {}
+   },
+   {
+    "category": "block",
+    "category_idx": 20,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "small1",
+    "default_pos": [
+     -0.109002,
+     0.03437,
+     0.78
+    ],
+    "default_ori": [
+     0.89151496,
+     0.0,
+     0.0,
+     0.45299125
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.15
+    },
+    "visual": {}
+   }
+  ],
+  "triangular_prism": [
+   {
+    "category": "triangular_prism",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "ruler",
+    "default_pos": [
+     -0.00676,
+     -0.271759,
+     0.77499
+    ],
+    "default_ori": [
+     0.99806319,
+     0.0,
+     0.0,
+     0.06220827
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.06
+    },
+    "visual": {}
+   }
+  ]
+ },
+ "Geometry": {
+  "laptop_stand": [
+   {
+    "category": "laptop_stand",
+    "category_idx": 1,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "large_stand",
+    "default_pos": [
+     0.134076,
+     -0.102197,
+     0.80426
+    ],
+    "default_ori": [
+     0.99722918,
+     0.0,
+     0.0,
+     -0.07439062
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "geometry",
+     "mass": 0.5
+    },
+    "visual": {}
+   },
+   {
+    "category": "laptop_stand",
+    "category_idx": 1,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "small_stand",
+    "default_pos": [
+     -0.225299,
+     -0.112815,
+     0.80426
+    ],
+    "default_ori": [
+     0.99428034,
+     0.0,
+     0.0,
+     0.10680167
+    ],
+    "scale": [
+     0.520847,
+     0.731707,
+     1.0
+    ],
+    "physics": {
+     "type": "geometry",
+     "mass": 0.5
+    },
+    "visual": {}
+   }
+  ],
+  "camera_stand": [
+   {
+    "category": "camera_stand",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Ground",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "camera_stand",
+    "default_pos": [
+     0.0,
+     -0.47,
+     0.765
+    ],
+    "default_ori": [
+     0.707,
+     -0.707,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "geometry",
+     "mass": 0.05
+    },
+    "visual": {}
+   }
+  ]
+ },
+ "Room": {
+  "default": "Simple_Room_nolight",
+  "default_pos": [
+   0,
+   0,
+   0
+  ],
+  "default_rot": [
+   1,
+   0,
+   0,
+   0
+  ],
+  "scale": [
+   0.5,
+   0.5,
+   0.5
+  ]
+ },
+ "Table": {
+  "default": "material_0122",
+  "scale": [
+   1.4,
+   1.1,
+   0.05
+  ],
+  "default_pos": [
+   0.0,
+   -0.05,
+   0.74
+  ],
+  "default_ori": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "Ground": {
+  "geometry": "cube",
+  "thickness": 0.1,
+  "axis": "Z",
+  "default_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": {
+   "type": "mdl",
+   "default": "material_0564",
+   "random": false
+  },
+  "physics_material": {
+   "static_friction": 1.0,
+   "dynamic_friction": 1.0,
+   "restitution": 0.0,
+   "friction_combine_mode": "multiply",
+   "restitution_combine_mode": "multiply",
+   "compliant_contact_stiffness": 0.0,
+   "compliant_contact_damping": 0.0
+  }
+ },
+ "Background": {
+  "intensity": 1000,
+  "category_name": "brown_photostudio_02_4k.hdr"
+ },
+ "Process": {
+  "small_top": [
+   0.1599,
+   0.09
+  ],
+  "least_weight": 0.6,
+  "big_weight": 0.45,
+  "weights": [
+   0.45,
+   0.15,
+   0.15,
+   0.45
+  ]
+ }
+}

@@ -1,8 +1,9 @@
 # stack_bowls_with_blockers: design
 
-Status: candidate 4, changed after the third review round. Scene claims hold on 200 seeds, the scripted executions
-score as below on 40 seeds, and a robot script reaches everything on 10 of 10 seeds (arm geometry, no physics). Results
-from the simulator are in `rollouts.md` once they are recorded.
+Status: candidate 4, **clean**: the fourth review round, with two new reviewers, found no blocker and no major point.
+Scene claims hold on 200 seeds, the scripted executions score as below on 40 seeds. In the simulator the reference passes
+with 100 on seven of eight seeds; on the eighth the script brought a bowl in too low, which has been changed. Results are
+in `rollouts.md` once they are recorded.
 
 ## Instruction
 
@@ -80,8 +81,8 @@ nest nearer for the other arm. A nested bowl may stand off the middle or a littl
 | S | a bowl is empty before another goes into it | both | neither, or no bowl went into another |
 | C | largest lean of a doll or bowl that nobody holds | 29 degrees | 52 degrees, which also fails the episode |
 | O | four things, a quarter each: medium bowl seated, small bowl seated, the dolls from the bowls stand on mats, the row is in order | all four | none |
-| P | dolls that had to be moved (the two from the bowls, and the one of the row if one is in the way) that stand on the mat they have in a complete row, whichever way it runs | all | none |
-| E | fewest lifts (two dolls, two bowls, and the doll of the row if one is in the way and was not slid) divided by those made. The longer way of a turned row is charged here and only here | the fewest | falls in proportion |
+| P | dolls that had to be moved (the two from the bowls, and the one of the row if one is in the way) that stand on the mat they have in a complete row. Counted for each of the two directions by itself; the better one counts | all | none |
+| E | fewest lifts (two dolls, two bowls, and the doll of the row if one is in the way) divided by those made, at most 1. The longer way of a turned row is charged here and only here | the fewest | falls in proportion |
 
 An object counts as lifted when it is held more than 1.5 cm above the height at which it stood, so dragging, sliding
 over a mat and riding along in a bowl are free; dipping and rising again within one grasp is one lift. A doll stands on
@@ -109,8 +110,9 @@ Points per measurement, mean over 40 scenes:
 | stacks the bowls with the dolls inside | no | 0 | 0 | 0 | 0 | 0 | 0 | 100 |
 | does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Filling the two free mats is right in 20% of the scenes, so that habit passes one time in five. Every failure scores
-below every pass here.
+The rows of wrong habits show only the scenes in which the habit is wrong. Filling the two free mats is right in 20% of
+the scenes, so that habit passes one time in five and scores 66 to 74 on average over all scenes. A right execution that
+knocks a doll over and stands it up again fails with 90, more than some slow passes would score.
 
 These are scripted traces without physics.
 
@@ -159,8 +161,23 @@ score 100.
 | Three dolls start in order. | B | minor | Deliberate, and said so above. |
 | Staging separates nothing that outcome does not. | A | minor | True for these executions. The five measurements and their shares are fixed, so it stays. It does tell a bowl that was set on a doll and taken off again. |
 
+Round 4 (`reviews/round4_*.md`), on candidate 4 with new reviewers: **no blocker, no major finding from either.** Both
+blind plans were the reference execution and score 100.
+
+| Finding | From | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| Five lifts score 15 or 12, depending on whether the doll of the row was slid. | B | minor | The fewest lifts are a fixed number per scene now. |
+| By its text, P can be full for a wrong row. | B | minor | It was counted for each direction by itself; the text says so. |
+| "Returned" can be met above the nest. | B | minor | Open, below. |
+| A failure can outscore a slow pass. | A | minor | The table no longer claims otherwise. The verdict separates them; the shares are fixed. |
+| Staging hardly separates anything. | A | minor | True here: a bowl with a doll in it cannot be nested. The five measurements and their shares are fixed. |
+| Whether the heights can be read from the pictures is not shown. | A, B | minor | Open, below. A hand camera can come closer, and a doll can be held next to another. |
+| Reach by distance only, no physics; the finger has to come out between the rims. | A, B | minor | The reference ran in the simulator with both arms: the fingers come out, the bowls seat. Reach is checked with the arm's kinematics and collision shapes. |
+| The table does not say which scenes it averages. | B | minor | It does now. |
+
 ## Open points
 
-- Whether the fingers fit between the rims when the bowls are nested (being tried in the simulator).
+- The arms count as back within 15 cm of their start, which the right hand can meet above the nest. It is lenient; the
+  original check of `stack_bowls` still asks for the start pose.
 
 - Whether a policy can read a height difference of 12% from the pictures.

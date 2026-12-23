@@ -37,6 +37,7 @@ def main() -> int:
     parser.add_argument("pilot")
     parser.add_argument("--acts", default="all", help="comma-separated names from acts/<pilot>.py")
     parser.add_argument("--seeds", default="0-2")
+    parser.add_argument("--count", type=int, help="only the first so many of the seeds whose scene the script fits")
     parser.add_argument("--out", default=str(ROOT / "rollouts"))
     parser.add_argument("--timeout", type=int, default=3600)
     parser.add_argument("--blind", action="store_true", help="no cameras; goes to <out>/blind")
@@ -53,10 +54,10 @@ def main() -> int:
     base = Path(args.out).resolve() / ("blind" if args.blind else "") / args.pilot
     episodes = []
     for act in acts:
-        for seed in numbers(args.seeds):
-            if not applies(args.pilot, act, seed):
-                print(f"{act} does not fit the scene of seed {seed}")
-                continue
+        fitting = [seed for seed in numbers(args.seeds) if applies(args.pilot, act, seed)]
+        if len(fitting) < (args.count or 1):
+            print(f"{act} fits the scenes of {len(fitting)} seeds only: {fitting}")
+        for seed in fitting[: args.count]:
             folder = base / act / f"seed{seed}"
             if (folder / "result.json").exists() and not args.redo:
                 continue

@@ -195,6 +195,14 @@ CASES = [
         low=99,
     ),
     Case(
+        "leaning_hand",
+        right_blocks,
+        "the same with the hand leaning 25 degrees; the trace is the same, the simulator shows whether a block rises",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "turns_before_the_way",
         partial(right_blocks, turn="first"),
         "the same, turning the matching T where it stands before pushing it on",

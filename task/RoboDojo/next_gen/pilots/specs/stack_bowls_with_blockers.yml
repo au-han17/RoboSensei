@@ -100,7 +100,6 @@ signals:
           value: {and: [{held: it}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
           gap: 0.5
       reduce: sum
-  row_pickups: {each: {<<: *lifts, of: row}}
   base_score:
     max:
       - {and: [medium_over_big, small_over_medium, arms_home]}
@@ -152,8 +151,10 @@ metrics:
     - id: pickups
       use: count_ratio
       count: pickups
-      best: {signal: {min: [$fewest_pickups, {sum: [4, row_pickups]}]}, at: end}
-      doc: two dolls and two bowls once each, and the doll of the row that has to move unless it was slid
+      best: $fewest_pickups
+      doc: >-
+        two dolls and two bowls once each, and the doll of the row that has to move. Whoever slides that one along the
+        table has a lift to spare, so that the same number of lifts always scores the same
   care:
     - id: nothing_falls_over
       use: peak

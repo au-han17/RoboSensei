@@ -172,6 +172,6 @@ Both reviewers, working blind, chose the reference plan (100 points). No blocker
 | :-- | :-- | :-- | :-- |
 | S charges a bump although the hand moved the big T off the pad. | A, B | major | `pushed` counted any way travelled in contact with another block. It counts only what a block travels while no hand touches it. A graze keeps full marks; the bump itself is charged under C. |
 | Stopping after the big T (28) scores less than going on with the wrong block (40). | A | major | S is paid when the matching block arrives, so the wrong block ends at 24 or 25. |
-| A lift of 3 mm voids the score, and the measured point is not named. | B | major | Open until it is measured: a block held by the stem, also with a tilted hand, is run in the simulator. |
+| A lift of 3 mm voids the score, and the measured point is not named. | B | major | It is the height of the block's middle. Measured on 8 runs in the simulator with an upright hand on the stem: 0.12 mm at most, 25 times less than the limit. A hand leaning by 25 degrees (`leaning_hand`) is queued. |
 | "Always the near block" passes half of the scenes. | A, B | minor | With two candidates that cannot be avoided. The mean falls from 70 to 62. |
 | The 70% that is visible of the smaller pad leaves out what the big T covers. | A, B | minor | True. The pad is seen in full once the big T has gone, which is before its size matters. |
