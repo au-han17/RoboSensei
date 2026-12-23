@@ -56,6 +56,12 @@ ASSUMPTIONS
   +x to the robot's right and +y away from it. ``table_yaw`` rotates them if that is not so. The
   trace origin is the centre of the table top (``layout_manager.table_info``).
 * Quaternions returned by the layout and robot managers are ``w, x, y, z``.
+* A spec speaks of the centre of an object's footprint at the height of its underside, and of a heading that
+  is 0 when the object lies as the spec draws it. The scene reports the asset's own origin and axes, which can
+  be anywhere. ``rests`` gives, per object, how the asset is turned when it lies that way and where its origin
+  is then, seen from the footprint centre; without an entry the scene's pose is taken as it is.
+* The robot manager reports the last arm link. ``tool`` is the distance from there to the fingertips along the
+  link's x axis.
 * ``placement_monitor.is_held`` says *that* an object is pinched, not by which arm. The arm is
   guessed: every arm whose tool centre is within ``hold_radius`` of the object (the nearest one
   if none is), then narrowed down, since a hand pinches one thing at a time and not with open
@@ -90,11 +96,13 @@ import numpy as np
 
 from kata.compiler import CompiledSpec
 from kata.errors import TraceError
+from kata.geometry import quat_multiply, quat_rotate
 from kata.scorecard import DenseReward, Scorecard
 from kata.trace import EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD, Trace, TraceBuilder, pair_key
 
 ARM_OF_ROBOT = {"left_arm": "left", "right_arm": "right", "support_arm0": "support"}
 FRAME_PERIOD = 0.05  # seconds between two recorded frames; the frame the specs' impulse limits were written for
+NEVER_HELD = ("fixture", "support", "cue")  # roles that are never picked up: no grasp tracking needed
 JOINT_MODES = {
     "ratio": "ratio",
     True: "ratio",
@@ -135,6 +143,11 @@ class TraceRecorder:
     period:
         Seconds between two recorded frames, 0.05 by default (``None``: every call of
         :meth:`capture` records, which changes what an impulse limit means).
+    rests:
+        Spec object name -> ``(rotation, origin)``: quaternion of the asset at rest and position of its origin
+        relative to the centre of the footprint at the underside (see ASSUMPTIONS above).
+    tool:
+        Distance from the reported arm link to the fingertips, along the link's x axis.
     approximate:
         Accept gripper contacts read from holds and tool-centre distance, and "contact with
         anything" without the bodies that are not reported (see ASSUMPTIONS above).
@@ -152,6 +165,8 @@ class TraceRecorder:
         keypoints: Mapping[str, Callable[[Any, int], Any]] | None = None,
         params: Mapping[str, Any] | None = None,
         period: float | None = FRAME_PERIOD,
+        rests: Mapping[str, tuple[Any, Any]] | None = None,
+        tool: float = 0.0,
         approximate: bool = False,
         table_yaw: float = 0.0,
         hold_radius: float = 0.12,
@@ -169,6 +184,8 @@ class TraceRecorder:
         if period is not None and not period > 0:
             raise TraceError("period is a positive number of seconds")
         self.period = period
+        self.rests = dict(rests or {})
+        self.tool = float(tool)
         self.approximate = bool(approximate)
         self.table_yaw = float(table_yaw)
         self.hold_radius = float(hold_radius)
@@ -219,8 +236,7 @@ class TraceRecorder:
         monitored = sorted(pair for pair, source in self._pairs.items() if source == "monitor")
         pairs = sorted((self.label(a), self.label(b)) for a, b in monitored)
         contact_labels = sorted({label for pair in pairs for label in pair})
-        fixed = ("fixture", "support", "cue")  # never picked up: no grasp tracking needed
-        held = sorted(self.label(name) for name in self._held_names if spec.role_of(name) not in fixed)
+        held = sorted(self.label(name) for name in self._held_names if spec.role_of(name) not in NEVER_HELD)
         objects = {self.label(name) for pair in monitored for name in pair if name in spec.objects}
         return {
             "contact_labels": contact_labels,
@@ -299,10 +315,7 @@ class TraceRecorder:
     # -- episode ------------------------------------------------------------------------
     def reset(self) -> None:
         """Start a new episode: call after ``env.reset()`` and before the first action."""
-        layout = self.env.scene_manager.layout_manager
-        table = layout.table_info[self.env_idx]
-        position = np.asarray(table["pos"], dtype=float).reshape(-1)
-        self._origin = np.array([position[0], position[1], float(table["height"])])
+        self.locate_table()
         step = float(self.env.dt)
         self._every = 1 if self.period is None else max(1, int(round(self.period / step)))
         self._builder = TraceBuilder(step * self._every, monitored=self._covered_pairs())
@@ -311,6 +324,12 @@ class TraceRecorder:
         self._online_score = 0.0
         self._calls = 0
         self._record_frame()
+
+    def locate_table(self) -> None:
+        """Take the centre of the table top as the origin of every recorded position."""
+        table = self.env.scene_manager.layout_manager.table_info[self.env_idx]
+        position = np.asarray(table["pos"], dtype=float).reshape(-1)
+        self._origin = np.array([position[0], position[1], float(table["height"])])
 
     def mark(self, name: str) -> None:
         """An external event happened at the latest frame (demonstration over, opponent moved)."""
@@ -325,17 +344,22 @@ class TraceRecorder:
         self._record_frame()
         return True
 
+    def pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """Where a spec object is now, as a trace would record it: position in the table frame and quaternion."""
+        layout = self.env.scene_manager.layout_manager
+        position, quaternion = layout.get_instance_pose(self.env_idx, label=self.label(name), relative=True)
+        if position is None:
+            raise TraceError(f"{self.compiled.id}: no scene instance labelled {self.label(name)!r} for {name!r}")
+        position, quaternion = self._at_rest(name, position, quaternion)
+        return self._to_table(position), self._rotate_quat(quaternion)
+
     def _record_frame(self) -> None:
         builder = self._require_builder()
         spec, req = self.compiled.spec, self.compiled.requirements
-        layout = self.env.scene_manager.layout_manager
 
         poses: dict[str, tuple[np.ndarray, np.ndarray | None]] = {}
         for name in self._objects:
-            position, quaternion = layout.get_instance_pose(self.env_idx, label=self.label(name), relative=True)
-            if position is None:
-                raise TraceError(f"{spec.id}: no scene instance labelled {self.label(name)!r} for {name!r}")
-            poses[name] = (self._to_table(position), self._rotate_quat(quaternion))
+            poses[name] = self.pose(name)
 
         grip: dict[str, float] = {}
         for robot in self.env.robot_manager.robot_list:
@@ -345,7 +369,8 @@ class TraceRecorder:
             pose = np.asarray(
                 self.env.robot_manager.get_delta_endpose(robot, [self.env_idx])[self.env_idx], dtype=float
             )
-            poses[f"{arm}_ee"] = (self._to_table(pose[:3]), self._rotate_quat(pose[3:7]))
+            tip = pose[:3] + quat_rotate(pose[3:7], (self.tool, 0.0, 0.0))
+            poses[f"{arm}_ee"] = (self._to_table(tip), self._rotate_quat(pose[3:7]))
             opening = float(
                 np.mean(np.abs(self.env.robot_manager.get_end_effector_real_val(robot, [self.env_idx])[self.env_idx]))
             )
@@ -401,6 +426,14 @@ class TraceRecorder:
         local = np.asarray(position, dtype=float).reshape(-1)[:3] - self._origin
         cos, sin = np.cos(-self.table_yaw), np.sin(-self.table_yaw)
         return np.array([cos * local[0] - sin * local[1], sin * local[0] + cos * local[1], local[2]])
+
+    def _at_rest(self, name: str, position: Any, quaternion: Any) -> tuple[Any, Any]:
+        """The object's own reference point and heading, from the pose of the asset's origin."""
+        if name not in self.rests or quaternion is None:
+            return position, quaternion
+        rotation, origin = (np.asarray(value, dtype=float) for value in self.rests[name])
+        turned = quat_multiply(np.asarray(quaternion, dtype=float).reshape(-1)[:4], rotation * (1, -1, -1, -1))
+        return np.asarray(position, dtype=float).reshape(-1)[:3] - quat_rotate(turned, origin), turned
 
     def _rotate_quat(self, quaternion: Any) -> np.ndarray | None:
         if quaternion is None:
@@ -468,6 +501,8 @@ class TraceRecorder:
             if not monitor.is_held(self.env_idx, self.label(name)) or not reach:
                 return None
             return near or [min(reach, key=reach.get)]
+        if monitor is not None and self.compiled.spec.role_of(name) in NEVER_HELD:
+            return None  # not watched because wiring() leaves it out: a closed hand nearby is no hold
         closed = [arm for arm in near if grip.get(arm, 1.0) < self.closed_below]  # fallback without a monitor
         return closed or None
 

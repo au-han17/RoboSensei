@@ -112,8 +112,8 @@ def gathers_on_large_stand(compiled, seed=0, *, order=ALL, gap=0.004):
 def gathers_on_table(compiled, seed=0):
     s, scene = _scene(compiled, seed)
     s.grasp("right", "ruler")  # out of the way first: the row takes the strip in front of the stands
-    s.carry("right", "ruler", [0.0, -0.30, 0.0], lift=0.03)
-    table = Surface((-0.05, -0.20), 0.0, 0.0)
+    s.carry("right", "ruler", [0.0, -0.35, 0.0], lift=0.03)
+    table = Surface((-0.05, -0.27), 0.0, 0.0)
     slots = _slots(ALL, gap=0.004)
     spot = table.local(scene["small1"].pos)
     slots["small1"] = (slots["small1"][0], 0.018)
@@ -159,8 +159,8 @@ def pushes_blocks_off(compiled, seed=0):
     """Nothing is lifted: the blocks are pushed over the edges and drop onto the table."""
     s, scene = _scene(compiled, seed)
     s.grasp("right", "ruler")
-    s.carry("right", "ruler", [0.0, -0.30, 0.0], lift=0.03)
-    table = Surface((-0.05, -0.20), 0.0, 0.0)
+    s.carry("right", "ruler", [0.0, -0.35, 0.0], lift=0.03)
+    table = Surface((-0.05, -0.27), 0.0, 0.0)
     slots = _slots(ALL, gap=0.004)
     for name in ("big0", "small0", "big1"):
         stand = _stand(scene, scene[name].on)

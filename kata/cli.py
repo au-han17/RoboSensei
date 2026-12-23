@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -220,7 +221,7 @@ def cmd_strategies(args: argparse.Namespace) -> int:
 def cmd_selfcheck(args: argparse.Namespace) -> int:
     from kata import selfcheck
 
-    return selfcheck.main()
+    return selfcheck.main(jobs=args.jobs)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -270,6 +271,9 @@ def build_parser() -> argparse.ArgumentParser:
     inventory.set_defaults(run=cmd_inventory)
 
     selfcheck = sub.add_parser("selfcheck", help="run the framework's built-in tests")
+    selfcheck.add_argument(
+        "--jobs", type=int, default=min(8, os.cpu_count() or 1), help="tests to run at the same time"
+    )
     selfcheck.set_defaults(run=cmd_selfcheck)
     return parser
 

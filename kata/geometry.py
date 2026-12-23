@@ -32,6 +32,20 @@ def quat_unrotate(quat: np.ndarray, vec: Sequence[float]) -> np.ndarray:
     return quat_rotate(np.asarray(quat, dtype=float) * np.array([1.0, -1.0, -1.0, -1.0]), vec)
 
 
+def quat_multiply(a: Sequence[float], b: Sequence[float]) -> np.ndarray:
+    """The rotation ``b`` followed by the rotation ``a``, both ``w, x, y, z``."""
+    aw, ax, ay, az = (float(v) for v in a)
+    bw, bx, by, bz = (float(v) for v in b)
+    return np.array(
+        [
+            aw * bw - ax * bx - ay * by - az * bz,
+            aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+        ]
+    )
+
+
 def quat_yaw(quat: np.ndarray) -> np.ndarray:
     """Heading (rotation about world z) of unit quaternions, in radians."""
     q = np.asarray(quat, dtype=float)

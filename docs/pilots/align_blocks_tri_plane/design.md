@@ -33,12 +33,21 @@ draft weighed mass times distance, a cost the instruction never mentioned.
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| large stand (`Geometry/laptop_stand/1`) | 30.7 x 12.3 cm top, 7.8 cm high | (0.12, 0.00) | +-0.02, +-0.015; yaw 8 to 18 either way | Holds the row with 16 cm to spare. In reach of both arms. |
-| small stand (same asset, scaled 0.39 x 0.65) | 12.0 x 8.0 cm top, 7.8 cm high | (-0.21, -0.02) | +-0.02, +-0.02; yaw 10 to 25 either way | 2.0 cm too short for the row, 14% of its length. |
+| large stand (`Geometry/laptop_stand/1`) | 30.7 x 12.3 cm top, 7.8 cm high | (0.12, -0.10) | +-0.02, +-0.015; yaw 8 to 18 either way | Holds the row with 16 cm to spare. Close enough for a hand that comes down steeply. |
+| small stand (same asset, scaled 0.39 x 0.65) | 12.0 x 8.0 cm top, 7.8 cm high | (-0.21, -0.12) | +-0.02, +-0.02; yaw 10 to 25 either way | 2.0 cm too short for the row, 14% of its length. |
 | big0, small0 | 4 cm, 0.30 kg; 3 cm, 0.15 kg | on the small stand | anywhere, 0.8 cm from its edges, 1.5 cm apart | Makes the small stand the surface that needs the fewest lifts. |
 | big1 | 4 cm, 0.30 kg | on the large stand | anywhere, 1.5 cm from its edges | The weight that would have to come down for the table. |
-| small1 | 3 cm, 0.15 kg | on the table in front of the stands | clear of stands and set square by 2.5 cm | Has to be lifted for either stand. |
-| set square (`Rigid/triangular_prism/0`) | 55 x 2.7 x 2.0 cm | (0.0, -0.235) | +-0.01; yaw within 6 | The only straight tool. |
+| small1 | 3 cm, 0.15 kg | on the table behind the stands | clear of stands and set square by 2.5 cm | Has to be lifted for either stand. |
+| set square (`Rigid/triangular_prism/0`) | 55 x 2.7 x 2.0 cm | (0.0, -0.275) | +-0.01; yaw within 6 | The only straight tool. |
+
+The first version had the stands 10 cm further away. At that distance neither hand can come down from above
+on them, and much of the large stand is out of reach. The set square lies in front because a hand that closes
+across it can only be tilted sideways; the loose block lies behind because a block can be taken from any side.
+
+Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`): the whole reference execution,
+every waypoint of it, is within reach on 400 of 400 seeds and takes at most 615 of the 900 steps
+(`python -m task.RoboDojo.next_gen.pilots.dry align_blocks_tri_plane --seeds 400`). That says nothing yet
+about collisions, grasps that hold, or pushes that work.
 
 ## The choice of surface
 
@@ -83,6 +92,6 @@ These are scripted traces without physics. Rerun: `python -m task.RoboDojo.next_
 
 ## Open points
 
-- Reach of every start and goal position, checked with the motion planner.
+- The reference execution with physics. Reach has been computed, see the layout.
 - Whether the 2.0 cm is visible in the head camera, checked on rendered frames.
 - Both reviews.

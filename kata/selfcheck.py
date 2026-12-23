@@ -13,6 +13,7 @@ the final score), and the scripted strategies with their stated expectations.
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 from functools import cache
 import math
 from pathlib import Path
@@ -28,6 +29,7 @@ from kata.catalog import render_catalog, render_vocabulary
 from kata.cli import SPEC_ROOT, compile_all, coverage, spec_paths
 from kata.compiler import CompiledSpec, compile_spec
 from kata.errors import SpecError, TraceError
+from kata.geometry import quat_multiply, quat_rotate
 from kata.recorder import ARM_OF_ROBOT, TraceRecorder
 from kata.scorecard import dense_reward
 from kata.spec import AXES, BASE_TASKS, load_yaml
@@ -779,19 +781,67 @@ def test_recorder_online_reward_adds_up():
 # --------------------------------------------------------------------------------------
 
 
-def main() -> int:
-    """Run every ``test_*`` function of this module; returns a process exit code."""
-    tests = [(name, fn) for name, fn in globals().items() if name.startswith("test_") and callable(fn)]
+def test_recorder_reads_reference_points_through_asset_frames():
+    """A scene that reports each asset's own origin and axes, and the last arm link, gives the same trace."""
+    compiled = _spec("tower_of_hanoi_bowls")
+    trace = next(c for c in strategies.load_cases("tower_of_hanoi_bowls") if c.name == "eight_moves").build(compiled)
+    rng = np.random.default_rng(0)
+    names = [name for name in trace.pos if name in compiled.spec.objects]
+    rests = {}
+    for name in names:
+        rotation = rng.normal(size=4)
+        rests[name] = (rotation / np.linalg.norm(rotation), rng.uniform(-0.1, 0.1, 3))
+    tilt = rng.normal(size=4)
+    tilt /= np.linalg.norm(tilt)
+    tool = 0.14
+
+    class AssetScene(ReplayEnv):
+        def get_instance_pose(self, env_idx, label=None, inst_name=None, relative=True):
+            position, quaternion = super().get_instance_pose(env_idx, label=label or inst_name)
+            quaternion = quat_multiply(tilt, quaternion)  # not upright, so the offset has to be turned in 3D
+            rotation, origin = rests[label or inst_name]
+            return position + quat_rotate(quaternion, origin), quat_multiply(quaternion, rotation)
+
+        def get_delta_endpose(self, robot, env_idx_list=None):
+            pose = np.array(super().get_delta_endpose(robot, env_idx_list)[0], dtype=float)
+            return {0: [*(pose[:3] - quat_rotate(pose[3:], (tool, 0.0, 0.0))), *pose[3:]]}
+
+    env = AssetScene(compiled, trace)
+    recorder = TraceRecorder(
+        env, compiled, labels=EXTENDED_MONITOR, params=trace.params, rests=rests, tool=tool, period=None
+    )
+    recorder.reset()
+    for env.t in range(1, trace.steps):
+        recorder.capture()
+    recorded = recorder.finish()
+    for name in recorded.pos:
+        assert np.allclose(recorded.pos[name], trace.pos[name], atol=1e-6), name
+        if name in rests:
+            wanted = np.array([quat_multiply(tilt, q) for q in trace.quat[name]])
+            assert np.allclose(np.abs(np.sum(recorded.quat[name] * wanted, axis=1)), 1.0, atol=1e-6), name
+
+
+def _run_one(name: str) -> tuple[str, float, str]:
+    begin = time.perf_counter()
+    try:
+        globals()[name]()
+    except Exception:  # noqa: BLE001 - report every failing check, then carry on with the rest
+        return name, time.perf_counter() - begin, traceback.format_exc()
+    return name, time.perf_counter() - begin, ""
+
+
+def main(jobs: int = 1) -> int:
+    """Run every ``test_*`` function of this module, ``jobs`` at a time; returns a process exit code."""
+    tests = [name for name, fn in globals().items() if name.startswith("test_") and callable(fn)]
+    if jobs > 1:
+        with ProcessPoolExecutor(jobs) as pool:
+            results = list(pool.map(_run_one, tests))
+    else:
+        results = map(_run_one, tests)
     failures = 0
-    for name, fn in tests:
-        begin = time.perf_counter()
-        try:
-            fn()
-        except Exception:  # noqa: BLE001 - report every failing check, then carry on with the rest
-            failures += 1
-            sys.stdout.write(f"FAIL  {name}\n{traceback.format_exc()}\n")
-        else:
-            sys.stdout.write(f"ok    {name}  ({time.perf_counter() - begin:.1f} s)\n")
+    for name, seconds, error in results:
+        failures += bool(error)
+        sys.stdout.write(f"FAIL  {name}\n{error}\n" if error else f"ok    {name}  ({seconds:.1f} s)\n")
     sys.stdout.write(f"{'FAILED' if failures else 'OK'}: {len(tests) - failures} of {len(tests)} checks passed\n")
     return 1 if failures else 0
 

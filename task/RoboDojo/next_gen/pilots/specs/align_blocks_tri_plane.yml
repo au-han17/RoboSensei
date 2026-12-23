@@ -39,12 +39,12 @@ regions:
 
 layout:
   place:
-    - {what: large_stand, on: table, at: [0.12, 0.0]}
-    - {what: small_stand, on: table, at: [-0.21, -0.02], note: "at least 10 cm from the large stand"}
+    - {what: large_stand, on: table, at: [0.12, -0.10]}
+    - {what: small_stand, on: table, at: [-0.21, -0.12], note: "at least 10 cm from the large stand"}
     - {what: [big0, small0], on: small_top}
     - {what: big1, on: large_top}
-    - {what: small1, on: table, at: [-0.05, -0.15]}
-    - {what: ruler, on: table, at: [0.0, -0.235]}
+    - {what: small1, on: table, at: [-0.05, 0.05]}
+    - {what: ruler, on: table, at: [0.0, -0.275]}
   randomize:
     - position and heading of both stands, never parallel to each other or to the table
     - position of every block, heading at least 12 degrees off the edges of its surface

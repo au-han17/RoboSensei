@@ -182,14 +182,14 @@ def align(rng: np.random.Generator) -> list[Item]:
             "large_stand",
             STAND_ASSET,
             STAND_SIZE,
-            (0.12 + rng.uniform(-0.02, 0.02), rng.uniform(-0.015, 0.015), 0.0),
+            (0.12 + rng.uniform(-0.02, 0.02), -0.10 + rng.uniform(-0.015, 0.015), 0.0),
             either_way(rng, 8, 18),
         )
         small = Item(
             "small_stand",
             STAND_ASSET,
             SMALL_STAND_SIZE,
-            (-0.21 + rng.uniform(-0.02, 0.02), -0.02 + rng.uniform(-0.02, 0.02), 0.0),
+            (-0.21 + rng.uniform(-0.02, 0.02), -0.12 + rng.uniform(-0.02, 0.02), 0.0),
             either_way(rng, 10, 25),
             scale=(SMALL_STAND_SIZE[0] / STAND_SIZE[0], SMALL_STAND_SIZE[1] / STAND_SIZE[1], 1.0),
         )
@@ -199,7 +199,7 @@ def align(rng: np.random.Generator) -> list[Item]:
     large, small = draw(stands)
 
     def set_square() -> Item:
-        spot = (rng.uniform(-0.01, 0.01), -0.235 + rng.uniform(-0.01, 0.01), 0.0)
+        spot = (rng.uniform(-0.01, 0.01), -0.275 + rng.uniform(-0.01, 0.01), 0.0)
         ruler = Item(
             "ruler", "Rigid/triangular_prism/0", (0.55, 0.027, 0.020), spot, float(rng.uniform(-6, 6)), mass=0.06
         )
@@ -232,7 +232,7 @@ def align(rng: np.random.Generator) -> list[Item]:
         return big0, small0
 
     def on_table() -> Item:
-        spot = (rng.uniform(-0.16, 0.05), rng.uniform(-0.19, -0.12), 0.0)
+        spot = (rng.uniform(-0.16, 0.05), rng.uniform(0.02, 0.08), 0.0)
         block = Item("small1", pos=spot, yaw=float(rng.uniform(0, 90)), **SMALL)
         need(min(turn(block.yaw, other.yaw) for other in (large, small, ruler)) >= 12)
         need(min(gap(block.corners, other.corners) for other in (large, small, ruler)) >= 0.025)
@@ -586,6 +586,19 @@ def asset_pose(item: Item) -> tuple[np.ndarray, np.ndarray]:
     half = math.radians(item.yaw) / 2
     place = np.array([*(item.rotation @ offset[:2]), offset[2]]) + np.array(item.pos) + (0.0, 0.0, TABLE_TOP)
     return place, quaternion_product((math.cos(half), 0.0, 0.0, math.sin(half)), frame["rotation"])
+
+
+def rests(layout: dict) -> dict[str, tuple[list, list]]:
+    """For every object of a layout file: how its asset is turned at rest and where its origin is then."""
+    found = {}
+    for kind in ("Rigid", "Geometry"):
+        for category, entries in (layout.get(kind) or {}).items():
+            for entry in entries:
+                asset = f"{kind}/{category}/{entry['category_idx']}"
+                if asset in FRAMES:
+                    origin = np.array(FRAMES[asset]["origin"]) * rest_scale(asset, list(entry["scale"]))
+                    found[entry["label"]] = (FRAMES[asset]["rotation"], origin.tolist())
+    return found
 
 
 def to_layout(items: dict[str, Item]) -> dict:
