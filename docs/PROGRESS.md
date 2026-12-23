@@ -169,8 +169,8 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 
 | Pilot | Reference in the simulator |
 | :-- | :-- |
-| push T | passes with 100 on 4 of 4 seeds, and so does its equal, big T aside first, on 4 of 4 |
-| bowls | passes with 100 on 7 of 8 seeds; seed 1, where a bowl had come in too low, passes with the corrected script. All ten seeds are being run again |
+| push T | passes with 100 on 4 of 4 seeds, and so do its equals: big T aside first, on 4 of 4, and pushing with a hand that leans by 25 degrees, on 4 of 4 |
+| bowls | passes with 100 on 10 of 10 seeds |
 | align | candidate 5: passes with 100 on 9 of 10 seeds. On seed 4 the left hand closed on nothing and the ruler hung from one hand; the script now grasps again. Rerun queued |
 | pack | candidate 5: passes with 100 on 2 of 5 seeds. In the other three the hammer dragged the box along or the shoe slid out of a fast hand; both are corrected in the script. Rerun queued |
 | pour | candidate 5: passes with 100 on 2 of 2 seeds. Stopped there, because the scenes changed once more: the cube that is too wide for a mug was not, see its design document. Rerun queued |
