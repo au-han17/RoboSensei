@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     0.008319,
-     -0.099746,
+     0.001113,
+     -0.077631,
      0.765
     ],
     "default_ori": [
-     -0.79267898,
+     -0.79929287,
      0.0,
      0.0,
-     -0.60963927
+     -0.60094169
     ],
     "scale": [
      1.085,
@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     0.00738,
-     -0.09905,
+     -0.000669,
+     -0.073393,
      0.77836
     ],
     "default_ori": [
-     0.97179306,
+     0.96236037,
      0.0,
      0.0,
-     0.2358352
+     0.27177658
     ],
     "scale": [
      1.0,
@@ -68,27 +68,27 @@
     "visual": {}
    }
   ],
-  "electric_toothbrush": [
+  "power_bank": [
    {
-    "category": "electric_toothbrush",
-    "category_idx": 0,
+    "category": "power_bank",
+    "category_idx": 2,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "toothbrush",
+    "label": "power_bank",
     "default_pos": [
-     -0.276286,
-     -0.036142,
-     0.77526
+     0.255715,
+     -0.215643,
+     0.77943
     ],
     "default_ori": [
-     -0.40111727,
-     0.40111727,
-     -0.58232717,
-     0.58232717
+     -0.76730197,
+     0.0,
+     0.0,
+     0.64128596
     ],
     "scale": [
      1.0,
@@ -97,7 +97,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.08
+     "mass": 0.22
     },
     "visual": {}
    }
@@ -114,15 +114,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     -0.3939,
-     -0.147876,
+     0.382697,
+     -0.094812,
      0.79243
     ],
     "default_ori": [
-     0.91598416,
+     -0.90454689,
      0.0,
      0.0,
-     0.40121443
+     0.42637416
     ],
     "scale": [
      1.0,
@@ -148,15 +148,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     0.264322,
-     -0.163956,
+     -0.260925,
+     -0.108526,
      0.80215
     ],
     "default_ori": [
-     -0.84694153,
+     -0.38670139,
      0.0,
      0.0,
-     0.53168604
+     0.92220498
     ],
     "scale": [
      1.0,
@@ -176,40 +176,6 @@
     }
    }
   ],
-  "power_bank": [
-   {
-    "category": "power_bank",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "power_bank",
-    "default_pos": [
-     0.332572,
-     -0.043458,
-     0.77943
-    ],
-    "default_ori": [
-     -0.8749897,
-     0.0,
-     0.0,
-     -0.48414152
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.22
-    },
-    "visual": {}
-   }
-  ],
   "hammer": [
    {
     "category": "hammer",
@@ -222,15 +188,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     -0.226086,
-     -0.244072,
+     -0.374927,
+     -0.045384,
      0.77562
     ],
     "default_ori": [
-     -0.10098881,
+     -0.94770238,
      0.0,
      0.0,
-     0.99488756
+     0.31915544
     ],
     "scale": [
      1.0,
@@ -240,6 +206,40 @@
     "physics": {
      "type": "rigid",
      "mass": 0.35
+    },
+    "visual": {}
+   }
+  ],
+  "electric_toothbrush": [
+   {
+    "category": "electric_toothbrush",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "toothbrush",
+    "default_pos": [
+     -0.085458,
+     -0.287584,
+     0.77526
+    ],
+    "default_ori": [
+     -0.45455858,
+     0.45455858,
+     -0.54164241,
+     0.54164241
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.08
     },
     "visual": {}
    }
@@ -347,5 +347,16 @@
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
  },
- "Process": {}
+ "Process": {
+  "values": [
+   75,
+   50,
+   35,
+   55,
+   45,
+   0
+  ],
+  "n_best": 3,
+  "next_best": 130
+ }
 }

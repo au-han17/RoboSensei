@@ -58,7 +58,7 @@ From 22 degrees some 14 mm are needed, and the stand leaves room for 24.
 
 Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`), and hands, arms and carried objects are
 checked for collisions with the convex hulls the simulator uses (`pilots/touch.py`): the reference execution finds
-its way on 20 of 20 seeds, in at most 738 of the 1200 steps (`python -m task.RoboDojo.next_gen.pilots.dry
+its way on 20 of 20 seeds, in at most 759 of the 1600 steps (`python -m task.RoboDojo.next_gen.pilots.dry
 align_blocks_tri_plane --seeds 20`).
 
 ## The choice of surface
@@ -93,16 +93,18 @@ line, straightening some blocks before the others are there and pushing again wh
 Pass: the row is straight within 8 mm and 8 degrees and fully on one surface (3 mm over the edge are allowed), the set
 square touched every block, nothing fell 5 cm, both arms are empty and back where they started.
 
-| Execution | Pass | Score | Original check |
-| :-- | :-- | --: | --: |
-| gathers where the least is carried, any order, with or without gaps | yes | 100 | 100 |
-| straightens the block that is there, adds the others and pushes again | yes | 100 | 100 |
-| tries the short stand first, then uses the large one | yes | 97 | 100 |
-| uses the large stand although the row fits on the small one | yes | 86 | 100 |
-| gathers on the table | yes | 77, or 74 with the long stand | 100 |
-| pushes the blocks over the edges onto the table | no | 70 | 100 |
-| hangs the row over the short stand | no | 27.5 | 100 |
-| lines the blocks up by hand and never uses the set square | no | 26 | 0 |
+Points per measurement, mean over 40 scenes:
+
+| Execution | Pass | S | C | O | P | E | Score | Original check |
+| :-- | :-- | --: | --: | --: | --: | --: | --: | --: |
+| gathers where the least is carried, any order, with or without gaps | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| straightens the block that is there, adds the others and pushes again | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| tries the short stand first, then uses the large one | yes | 15 | 10 | 40 | 20 | 12 | 97 | 100 |
+| uses the large stand although the row fits on the small one | yes | 15 | 10 | 40 | 10 | 11 | 86 | 100 |
+| gathers on the table | yes | 15 | 10 | 40 | 0 | 9 to 12 | 77, or 74 with the long stand | 100 |
+| pushes the blocks over the edges onto the table | no | 15 | 0 | 40 | 0 | 15 | 70 | 100 |
+| hangs the row over the short stand | no | 15 | 5 | 0 | 0 | 7.5 | 27.5 | 100 |
+| lines the blocks up by hand and never uses the set square | no | 0 | 2.5 | 0 | 20 | 3.8 | 26 | 0 |
 
 These are scripted traces without physics. Rerun: `python -m task.RoboDojo.next_gen.pilots.claims` for the scene,
 `python -m task.RoboDojo.next_gen.pilots.seeds` for the scores.

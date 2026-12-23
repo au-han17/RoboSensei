@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0058
+      "height": -0.0062
      }
     }
    },
@@ -79,7 +79,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0058
+      "height": -0.0062
      }
     }
    }
@@ -132,7 +132,7 @@
     "default_pos": [
      -0.22403,
      0.016072,
-     0.8
+     0.8025
     ],
     "default_ori": [
      0.97529491,
@@ -141,13 +141,13 @@
      0.22090684
     ],
     "scale": [
-     0.725,
-     0.725,
-     1.75
+     0.675,
+     0.675,
+     1.875
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.1413
+     "mass": 0.1312
     },
     "visual": {
      "color": [
@@ -429,5 +429,9 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
+ },
+ "Process": {
+  "line": 0.026,
+  "needed": 0
  }
 }

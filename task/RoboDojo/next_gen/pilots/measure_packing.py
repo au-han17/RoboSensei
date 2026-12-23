@@ -22,7 +22,6 @@ from task.RoboDojo.next_gen.pilots.measure_assets import mesh_points, rotate
 
 OUTPUT = Path(__file__).with_name("packing_sets.json")
 CELL = 0.004
-SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]
 
 
 def outline(asset: str, scale=(1.0, 1.0, 1.0)) -> tuple[np.ndarray, np.ndarray, float]:
@@ -47,7 +46,7 @@ def outline(asset: str, scale=(1.0, 1.0, 1.0)) -> tuple[np.ndarray, np.ndarray, 
 
 def main() -> None:
     scales = {"tape": TAPE_SCALE}
-    items = {name: outline(asset, scales.get(name, (1.0, 1.0, 1.0))) for name, (asset, _, _) in GOODS.items()}
+    items = {name: outline(asset, scales.get(name, (1.0, 1.0, 1.0))) for name, (asset, _) in GOODS.items()}
     ways = {
         name: [(lo, hi), (lo[::-1], hi[::-1]), (-hi, -lo), (-hi[::-1], -lo[::-1])]
         for name, (lo, hi, _) in items.items()
@@ -78,19 +77,15 @@ def main() -> None:
     rows = []
     for count in range(1, len(items) + 1):
         for names in itertools.combinations(items, count):
-            value = sum(GOODS[n][2] for n in names)
-            lost = sum(GOODS[c][2] for a, b, c in SPOILS if a in names and b in names)
             rows.append(
                 {
                     "items": list(names),
-                    "price": value,
-                    "arrives": value - lost,
                     "side_by_side": round(sum(items[n][2] for n in names), 4),
                     "nested_along": round(width(names, along), 4),  # rows across the box: 17.6 cm of floor
                     "nested_across": round(width(names, across), 4),  # rows along it: 18.0 cm
                 }
             )
-    rows.sort(key=lambda row: (-row["arrives"], row["side_by_side"]))
+    rows.sort(key=lambda row: row["side_by_side"])
     OUTPUT.write_text(
         "[\n" + ",\n".join(" " + json.dumps(row) for row in rows) + "\n]\n",
         encoding="utf-8",

@@ -170,7 +170,7 @@
     "default_pos": [
      0.049174,
      -0.017919,
-     0.8
+     0.8025
     ],
     "default_ori": [
      0.91170178,
@@ -179,13 +179,13 @@
      0.41085262
     ],
     "scale": [
-     0.725,
-     0.725,
-     1.75
+     0.675,
+     0.675,
+     1.875
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.1413
+     "mass": 0.1312
     },
     "visual": {
      "color": [
@@ -429,5 +429,9 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
+ },
+ "Process": {
+  "line": 0.038,
+  "needed": 1
  }
 }

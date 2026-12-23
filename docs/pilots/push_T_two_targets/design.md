@@ -82,14 +82,16 @@ way, which the small T needs anyway; pushing with closed fingers or holding a bl
 Pass: both pads served, the spare block moved less than 1 cm, no block shoved the big T by 8 mm, no block lifted
 more than 1 cm, both arms where they started. Lifting a block voids the score.
 
-| Execution | Pass | Score | Original check |
-| :-- | :-- | --: | --: |
-| right blocks, big first, small one round the spare; three ways of turning | yes | 100 | 100 |
-| clears the pad half way, serves it, finishes the big T | yes | 100 | 100 |
-| small T straight through, shoving the spare | no | 90 | 100 |
-| small T shoves the big one off the pad, by as little as possible or more | no | 85 | 100 |
-| medium T first, then corrected | no | 68 | 100 |
-| medium T on the small pad | no | 35 | 100 |
+Points per measurement, mean over 40 scenes:
+
+| Execution | Pass | S | C | O | P | E | Score | Original check |
+| :-- | :-- | --: | --: | --: | --: | --: | --: | --: |
+| right blocks, big first, small one round the spare; three ways of turning | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| clears the pad half way, serves it, finishes the big T | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| small T straight through, shoving the spare | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
+| small T shoves the big one off the pad, by as little as possible or more | no | 0 | 10 | 40 | 20 | 15 | 85 | 100 |
+| medium T first, then corrected | no | 15 | 0 | 40 | 0 | 13 | 68 | 100 |
+| medium T on the small pad | no | 15 | 0 | 20 | 0 | 0 | 35 | 100 |
 
 These are scripted traces without physics.
 

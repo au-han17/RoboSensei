@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from itertools import islice
+from itertools import islice, product
 import math
 
 import numpy as np
@@ -88,7 +88,13 @@ class Hands:
         self.opening = dict.fromkeys(SIDES, 1.0)
         self.holding: dict[str, tuple[str, Grip]] = {}
         self.pace = 1.0  # share of the usual speed while a hand holds something; below 1 it also starts smoothly
+        self.sway = 0.0
         self.steps = 0
+
+    def careful(self, pace: float = 1.0, sway: float = 0.0) -> None:
+        """Carry at ``pace``, and keep ``sway`` more height over things: what is held by its edge hangs askew."""
+        self.pace = pace
+        self.sway = self.world.sway = sway
 
     # One command per call ---------------------------------------------------------------------------------
 
@@ -197,7 +203,7 @@ class Hands:
         twin = Hands(paper)
         twin.joints = {side: joints.copy() for side, joints in self.joints.items()}
         twin.opening = dict(self.opening)
-        twin.pace = self.pace
+        twin.careful(self.pace, self.sway)
         paper.last = {side: (twin.joints[side], twin.opening[side]) for side in SIDES}
         for side, (name, grip) in self.holding.items():
             twin.holding[side] = (name, grip)
@@ -268,6 +274,17 @@ class Hands:
             self.line(side, point + (0, 0, 0.03 + above), facing)
         self.line(side, point + (0, 0, above), facing, SLOW)
         self.wait(0.12)
+        self.put_right(side, position, yaw, above)
+
+    def put_right(self, side: str, position, yaw: float, above: float) -> None:
+        """Move the held object on to where it should be by now, if it has slipped or was held up on the way."""
+        for _ in range(2):
+            at, _ = self.pose(self.holding[side][0])
+            if np.linalg.norm((at - position)[:2]) < 0.002:
+                return
+            point, facing = self._as_it_sits(side, position, yaw, above)
+            self.line(side, point + (0, 0, above), facing, SLOW)
+            self.wait(0.12)
 
     def _as_it_sits(self, side: str, position, yaw: float, above: float) -> tuple[np.ndarray, np.ndarray]:
         """``hand_for`` with the object as it has come to sit in the hand, if the arm can make up for that."""
@@ -296,12 +313,22 @@ class Hands:
         self.back(side, leave, least=min(leave, 0.05))
 
     def back(self, side: str, distance: float, least: float) -> None:
-        """Back along the hand's own direction, at least ``least`` and up to ``distance`` where the arm allows it."""
+        """Back along the hand's own direction, at least ``least`` and up to ``distance`` where the arm allows it.
+
+        Where it does not, more steeply upward, and in the last resort straight up while the hand tilts.
+        """
         position, facing = self.tip(side)
-        gone = self._free_way(side, -facing[:, 0], distance)
-        if gone < least - 1e-6:
-            raise Unreachable(f"{side} hand cannot back off from {np.round(position, 3).tolist()}")
-        self.line(side, position - gone * facing[:, 0], facing)
+        for upward in (0.0, 0.5, 1.0, 3.0):
+            way = -facing[:, 0] + (0.0, 0.0, upward)
+            way /= np.linalg.norm(way)
+            gone = self._free_way(side, way, distance)
+            if gone >= least - 1e-6:
+                return self.line(side, position + gone * way, facing)
+        for tilt, axis in product((10, -10, 20, -20, 30, -30), (1, 2)):
+            turned = _about(facing[:, axis], math.radians(tilt)) @ facing
+            if self._can_go(side, position + (0, 0, least), turned):
+                return self.line(side, position + (0, 0, least), turned, SLOW)
+        raise Unreachable(f"{side} hand cannot back off from {np.round(position, 3).tolist()}")
 
     def up(self, side: str, height: float) -> None:
         """Straight up to ``height``, or as far as the arm gets with the hand turned as it is."""
@@ -339,6 +366,17 @@ class Hands:
             for side, goal in goals.items():
                 self.joints[side] = starts[side] + (goal - starts[side]) * ease
             self.send()
+
+    def _can_go(self, side: str, target: np.ndarray, rotation: np.ndarray, steps: int = 12) -> bool:
+        """Whether the arm can hold the hand all along the way that ``line`` takes to this pose."""
+        start, facing = self.tip(side)
+        axis, angle = _between(facing, rotation)
+        near = self.joints[side]
+        for share in np.arange(1, steps + 1) / steps:
+            near = arm.inverse(side, start + share * (target - start), _about(axis, share * angle) @ facing, near)
+            if near is None:
+                return False
+        return True
 
     def _free_way(self, side: str, direction: np.ndarray, distance: float) -> float:
         """How much of ``distance`` the fingertips can go in a straight line with the hand turned as it is."""
@@ -427,15 +465,17 @@ class Paper:
         self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
         self.hits: dict[tuple[str, str], tuple[float, int]] = {}  # (hand or load, object): greatest depth, when
         self.water = {"bottle": layouts.LIQUID_LEVEL} if "bottle" in scene else {}
+        self.sway = 0.0
 
     def command(self, action) -> None:
+        before = {name: self.at[name][0] for name, _, _ in self.carried.values()}
         for side, (name, offset, turn) in self.carried.items():
             tip, rotation, _ = arm.forward(side, action[side][0])
             whole = rotation @ turn
             self.at[name] = (tip + rotation @ offset, _quaternion(whole))
         self.log.append({side: arm.forward(side, joints)[0] for side, (joints, _) in action.items()})
         self.last = action
-        self.feel(action)
+        self.feel(action, before)
         if self.water:
             self.run_out()
 
@@ -458,8 +498,8 @@ class Paper:
         inside = [size for name, size in layouts.SOLIDS.items() if self.over(name, mug)]
         return layouts.level_with(self.water.get(mug, 0.0), inside)
 
-    def feel(self, action) -> None:
-        """Note what the hands run into."""
+    def feel(self, action, before) -> None:
+        """Note what the hands and their loads run into; ``before`` is where the loads were one command ago."""
         everything = [(n, item, self.at[n][0], rotation_of(self.at[n][1])) for n, item in self.scene.items()]
         for side, (joints, opening) in action.items():
             held, width = self.between.get(side, ("", 0.0))
@@ -472,6 +512,8 @@ class Paper:
         for carried in {name for name, _, _ in self.carried.values()}:
             others = [entry for entry in everything if entry[0] != carried]
             position, rotation = self.at[carried][0], rotation_of(self.at[carried][1])
+            if self.sway and np.linalg.norm((position - before[carried])[:2]) > 0.004:
+                position = position - (0.0, 0.0, self.sway)
             for name, depth in touch.bumps(self.scene[carried], position, rotation, others).items():
                 self._note(carried, name, depth)
 

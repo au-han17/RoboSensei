@@ -6,7 +6,7 @@ from env.environment.task_env import TaskEnv
 from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 ITEMS = ("shoe", "toothbrush", "car", "hammer", "power_bank", "tape")
-FLOOR = (0.180, 0.178)  # inner floor of the scaled box, its centre 5 mm towards -x
+FLOOR = (0.180, 0.176)  # inner floor of the scaled box, its centre 5 mm towards -x
 WALLS = 0.035
 
 
@@ -24,7 +24,10 @@ class pack_objects_into_box_knapsack(PilotTask, TaskEnv):
         return count
 
     def run_reward(self):
-        """As in pack_objects_into_box, what counts is how many items are in the box; three fit."""
+        """As in pack_objects_into_box, what counts is how many items are in the box, not which."""
         self.reward_manager.check(
-            [lambda env_idx: self.packed(env_idx) >= 3, self.reward_manager.all_robot_back_to_origin()]
+            [
+                lambda env_idx: self.packed(env_idx) >= self.episode_params(env_idx)["n_best"],
+                self.reward_manager.all_robot_back_to_origin(),
+            ]
         )

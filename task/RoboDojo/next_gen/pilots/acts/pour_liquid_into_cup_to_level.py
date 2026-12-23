@@ -27,6 +27,7 @@ ROOM = 0.012  # to leave between the bottle and the mug it does not pour into
 CARRIED = 0.10  # height of the bottle's underside on the way
 HOLD = 0.014  # how far the fingers overlap a solid
 GENTLE = 0.5
+CLOSE = 0.003  # of the line: near enough to leave it at that
 TRIES = 48
 
 
@@ -151,21 +152,24 @@ class Bottle:
         hands.take(self.side, "bottle", grip, above=0.08)
         hands.up(self.side, CARRIED + NECK)
 
-    def tip(self, mug: str, tilt: float) -> None:
+    def tip(self, mug: str, tilt: float) -> bool:
+        """Tip the bottle by ``tilt``, unless the arm cannot; it stays where it is then."""
         self.look(0.15)
         point, facing = self.pose(mug, tilt)
         goal = arm.inverse(self.side, point, facing, self.hands.joints[self.side])
         if goal is None:
-            raise Unreachable(f"{self.side} hand tipping the bottle by {tilt:.0f} degrees over {mug}")
+            self.hands.send()
+            return False
         self.hands._to(self.side, goal)
+        return True
 
-    def pour(self, mug: str, line: float = layouts.LINE, most: float = 1.0) -> bool:
+    def pour(self, mug: str, line: float, most: float = 1.0) -> bool:
         """Pour until the water stands at ``line``; False if the bottle ran dry before. ``most`` is the fastest
         rise that is allowed, in millimetres per command."""
         hands = self.hands
         self.over(mug)
         tilt, rate, seen = READY, 0.0, 1000 * hands.level(mug)
-        aim, idle = 1000 * line, 0
+        aim, idle, last = 1000 * line, 0, LAST
         while True:
             missing = aim - seen
             if missing - 8 * rate < 0.3:  # what is still in the air arrives within about eight commands
@@ -178,14 +182,15 @@ class Bottle:
                 if aim - seen < 1.2:
                     dry = False
                     break
-                tilt = min(LAST, tilt + 20)
+                tilt = min(last, tilt + 20)
                 most = 0.25
             want = float(np.clip(0.08 * missing, 0.12, most))
-            tilt = float(np.clip(tilt + np.clip(1.2 * (want - rate), -1.5, 0.8), READY, LAST))
-            self.tip(mug, tilt)
+            tilt = float(np.clip(tilt + np.clip(1.2 * (want - rate), -1.5, 0.8), READY, last))
+            if not self.tip(mug, tilt):
+                last = tilt = tilt - 1.0
             now = 1000 * hands.level(mug)
             rate, seen = 0.8 * rate + 0.2 * (now - seen), now
-            idle = idle + 1 if tilt >= LAST - 0.1 and abs(rate) < 0.03 else 0
+            idle = idle + 1 if tilt >= last - 0.1 and abs(rate) < 0.03 else 0
             if idle > 15:
                 dry = True
                 break
@@ -312,51 +317,97 @@ def finish(hands: Hands) -> None:
 
 # Executions -------------------------------------------------------------------------------------------------
 
-LINE = layouts.LINE
+
+def filler(hands: Hands, scene, mug: str) -> str | None:
+    """The solid that brings the water in ``mug`` closest to the line, seen from where it stands now."""
+    line, water = layouts.line_of(scene), hands.level(mug)
+    if line - water < CLOSE:
+        return None
+    return min(layouts.SOLIDS, key=lambda name: abs(layouts.level_with(water, [layouts.SOLIDS[name]]) - line))
 
 
-def water_then(hands: Hands, scene, *, first="mug_a", second="mug_b", solid="cube") -> None:
-    pours(hands, scene, ((first, LINE), (second, LINE)))
+def water_then(hands: Hands, scene, *, first="mug_a", second="mug_b", solid="fits") -> None:
+    line = layouts.line_of(scene)
+    pours(hands, scene, ((first, line), (second, line)))
+    solid = filler(hands, scene, second) if solid == "fits" else solid
     if solid:
         put_in(hands, scene, solid, second)
     finish(hands)
 
 
-def cube_before(hands: Hands, scene, *, into="mug_a") -> None:
-    put_in(hands, scene, "cube", into)
-    pours(hands, scene, (("mug_a", LINE), ("mug_b", LINE)))
+def solid_before(hands: Hands, scene, *, into="mug_a", solid=None) -> None:
+    line = layouts.line_of(scene)
+    put_in(hands, scene, solid or layouts.fitting(line), into)
+    pours(hands, scene, (("mug_a", line), ("mug_b", line)))
+    finish(hands)
+
+
+def leaves_room(hands: Hands, scene) -> None:
+    line = layouts.line_of(scene)
+    solid = layouts.fitting(line)
+    width, depth, height = layouts.SOLIDS[solid]
+    pours(hands, scene, (("mug_a", line - width * depth * min(height, line) / layouts.MUG_AREA), ("mug_b", line)))
+    put_in(hands, scene, solid, "mug_a")
     finish(hands)
 
 
 def levels_out(hands: Hands, scene) -> None:
     """A little into each mug in turn, then two solids, then the last drops into both."""
+    line = layouts.line_of(scene)
     pours(hands, scene, (("mug_a", 0.018), ("mug_b", 0.018), ("mug_a", 0.025)))
     put_in(hands, scene, "small_cube", "mug_a")
     put_in(hands, scene, "cube", "mug_b")
-    pours(hands, scene, (("mug_a", LINE), ("mug_b", LINE)))
+    pours(hands, scene, (("mug_a", line), ("mug_b", line)))
     finish(hands)
 
 
 def pours_beside(hands: Hands, scene) -> None:
-    pours(hands, scene, (("mug_a", LINE), ("mug_b", LINE)), beside=True)
-    put_in(hands, scene, "cube", "mug_b")
+    line = layouts.line_of(scene)
+    pours(hands, scene, (("mug_a", line), ("mug_b", line)), beside=True)
+    put_in(hands, scene, layouts.fitting(line), "mug_b")
+    finish(hands)
+
+
+def shares(hands: Hands, scene, *, short: float, solid=None) -> None:
+    """Stops the first mug ``short`` of the line, so that what is missing is split between the two."""
+    line = layouts.line_of(scene)
+    pours(hands, scene, (("mug_a", line - short), ("mug_b", line)))
+    if solid:
+        put_in(hands, scene, solid, "mug_b")
     finish(hands)
 
 
 def even_split(hands: Hands, scene) -> None:
-    pours(hands, scene, (("mug_a", layouts.LIQUID_LEVEL / 2), ("mug_b", LINE)))
+    shares(hands, scene, short=layouts.line_of(scene) - layouts.LIQUID_LEVEL / 2)
+
+
+def small_cube_and_shares(hands: Hands, scene) -> None:
+    missing = layouts.lacks(layouts.line_of(scene), [layouts.SOLIDS["small_cube"]])
+    shares(hands, scene, short=missing / 2, solid="small_cube")
+
+
+def empties_the_bottle(hands: Hands, scene) -> None:
+    """Pours on over the second mug until nothing comes out."""
+    pours(hands, scene, (("mug_a", layouts.line_of(scene)), ("mug_b", layouts.LIQUID_LEVEL)))
     finish(hands)
 
 
-ACTS = {
-    "water_then_cube": water_then,
+ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out of a mug with this hand ("swaps")
+    "water_then_solid": water_then,
     "other_mug_first": partial(water_then, first="mug_b", second="mug_a"),
-    "cube_before": cube_before,
-    "cube_before_in_second": partial(cube_before, into="mug_b"),
+    "solid_before": solid_before,
+    "solid_before_in_second": partial(solid_before, into="mug_b"),
+    "leaves_room": leaves_room,
+    "post_where_it_fits": partial(water_then, solid="post"),
+    "large_cube_before": partial(solid_before, solid="cube"),
+    "cube_for_nothing": partial(solid_before, solid="cube"),
+    "levels_out": levels_out,
+    "empties_the_bottle": empties_the_bottle,
     "only_water": partial(water_then, solid=None),
     "even_split": even_split,
     "small_cube": partial(water_then, solid="small_cube"),
+    "small_cube_and_shares": small_cube_and_shares,
     "post": partial(water_then, solid="post"),
-    "levels_out": levels_out,
+    "large_cube": partial(water_then, solid="cube"),
     "pours_beside": pours_beside,
 }

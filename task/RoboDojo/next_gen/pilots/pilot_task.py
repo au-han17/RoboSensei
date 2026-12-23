@@ -5,7 +5,7 @@ from pathlib import Path
 
 from env.environment.process_task import ProcessTask
 from kata.spec import load_yaml
-from task.RoboDojo.next_gen.pilots.layouts import PROCESS, rests
+from task.RoboDojo.next_gen.pilots.layouts import PROCESS, rests, worded
 
 SPECS = Path(__file__).parent / "specs"
 
@@ -28,7 +28,7 @@ class PilotTask(ProcessTask):
         return rests(self.scene_manager.layout_manager.saved_layouts[env_idx])
 
     def gen_instruction(self, env_idx):
-        return [" ".join(self.compiled.spec.instruction.split())]
+        return [worded(self.compiled.spec.instruction, self.episode_params(env_idx))]
 
     def gen_detailed_instruction(self, env_idx):
         return self.gen_instruction(env_idx)[0]

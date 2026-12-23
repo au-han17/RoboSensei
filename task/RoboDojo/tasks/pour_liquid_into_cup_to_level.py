@@ -1,7 +1,5 @@
 """Pilot: two mugs with a line, not enough water, three solids. Scored by KATA, see docs/pilots."""
 
-import math
-
 import numpy as np
 
 from env.environment.task_env import TaskEnv
@@ -10,7 +8,8 @@ from task.RoboDojo.next_gen.pilots.moves import rotation_of
 from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 MUGS = ("mug_a", "mug_b")
-CLOSE = 0.004
+CLOSE = 0.005  # what both mugs together may be off the line
+MOUTH = 0.218  # of the bottle, above its underside
 
 
 class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
@@ -30,7 +29,21 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         def level(mug):
             return lambda env, env_idx: env.level(env_idx, mug)
 
-        return {f"level/{mug}": level(mug) for mug in MUGS} | {"spilled": lambda env, idx: env.spilled(idx)}
+        def mouth_to(mug):
+            return lambda env, env_idx: env.mouth_to(env_idx, mug)
+
+        return (
+            {f"level/{mug}": level(mug) for mug in MUGS}
+            | {f"mouth_to/{mug}": mouth_to(mug) for mug in MUGS}
+            | {"spilled": lambda env, env_idx: env.spilled(env_idx)}
+        )
+
+    def mouth_to(self, env_idx, mug) -> float:
+        """From the mouth of the bottle to the middle of a mug, horizontally."""
+        position, quaternion = self.recorders[env_idx].pose("bottle")
+        middle, turned = self.recorders[env_idx].pose(mug)
+        mouth = position + MOUTH * rotation_of(quaternion)[:, 2]
+        return float(np.hypot(*(mouth - middle - rotation_of(turned) @ (*layouts.MUG_AXIS, 0.0))[:2]))
 
     def particles(self, env_idx) -> np.ndarray:
         """Positions of the water in the frame of the pilots, read once per physics step."""
@@ -75,8 +88,10 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
     def run_reward(self):
         """Both mugs at the line, the bottle and the mugs upright. How the level got there does not matter here."""
         rm = self.reward_manager
-        at_the_line = [
-            lambda env_idx, mug=mug: math.isclose(self.level(env_idx, mug), layouts.LINE, abs_tol=CLOSE) for mug in MUGS
-        ]
+
+        def at_the_line(env_idx):
+            line = self.episode_params(env_idx)["line"]
+            return sum(abs(self.level(env_idx, mug) - line) for mug in MUGS) < CLOSE
+
         upright = [rm.is_axis_up(label=label, axis=[0, 0, 1], threshold=15) for label in ("bottle", *MUGS)]
-        rm.check([rm.all_robot_back_to_origin(), *upright, *at_the_line])
+        rm.check([rm.all_robot_back_to_origin(), *upright, at_the_line])

@@ -84,14 +84,16 @@ def slide(hands: Hands, scene, name: str, goals, yaw: float) -> None:
 def way(scene, small_from):
     pad = scene["outline_big"]
     home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
-    return layouts.way_round(small_from, scene["outline_small"].pos, [scene["t_medium"], home], layouts.PASSING)[0]
+    return layouts.way_round(
+        small_from, scene["outline_small"].pos, [scene["t_spare"], home], layouts.passing(scene["t_match"])
+    )[0]
 
 
 def big_way(hands: Hands, scene) -> list:
     """The big block goes round the two others where it would brush against one of them."""
     pad, start = scene["outline_big"], hands.pose("t_big")[0]
-    others = [replace(scene[n], pos=tuple(hands.pose(n)[0])) for n in ("t_medium", "t_small")]
-    return list(layouts.way_round(start, pad.pos, others, layouts.PASSING_BIG, 1.12)[0] or [pad.pos])
+    others = [replace(scene[n], pos=tuple(hands.pose(n)[0])) for n in ("t_spare", "t_match")]
+    return list(layouts.way_round(start, pad.pos, others, layouts.passing(scene["t_big"]), 1.12)[0] or [pad.pos])
 
 
 def big_home(hands: Hands, scene) -> None:
@@ -118,44 +120,46 @@ def onto_small_pad(hands: Hands, scene, name: str, goals=None) -> None:
 
 def right_blocks(hands: Hands, scene) -> None:
     big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
 
 
 def big_aside_first(hands: Hands, scene) -> None:
     """The big block goes most of the way, off the small pad; it comes home last."""
     part = first_part(hands.pose("t_big")[0], big_way(hands, scene), 0.62)
     slide(hands, scene, "t_big", part, scene["outline_big"].yaw)
-    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
     big_home(hands, scene)
 
 
-def near_block_covers_it(hands: Hands, scene) -> None:
+def wrong_block(hands: Hands, scene) -> None:
     big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_medium")
+    onto_small_pad(hands, scene, "t_spare")
 
 
-def covers_then_corrects(hands: Hands, scene) -> None:
-    near_block_covers_it(hands, scene)
-    back = scene["t_medium"]
-    slide(hands, scene, "t_medium", [back.pos], back.yaw)
-    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+def wrong_then_corrects(hands: Hands, scene) -> None:
+    wrong_block(hands, scene)
+    back = scene["t_spare"]
+    slide(hands, scene, "t_spare", [back.pos], back.yaw)
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
 
 
 def straight_through(hands: Hands, scene) -> None:
     big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_small")
+    onto_small_pad(hands, scene, "t_match")
 
 
 def shoves_the_big_one(hands: Hands, scene) -> None:
-    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
     big_home(hands, scene)
 
 
 ACTS = {
     "right_blocks": right_blocks,
     "big_aside_first": big_aside_first,
-    "near_block_covers_it": near_block_covers_it,
-    "covers_then_corrects": covers_then_corrects,
+    "near_block": wrong_block,
+    "far_block": wrong_block,
+    "near_block_then_corrects": wrong_then_corrects,
     "straight_through": straight_through,
     "shoves_the_big_one": shoves_the_big_one,
+    "big_only": big_home,
 }

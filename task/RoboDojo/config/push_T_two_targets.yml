@@ -27,4 +27,4 @@ Rigid:
     select_mode:
       nums: 3
       mode: "allow_duplicate"
-      label: ["t_big", "t_medium", "t_small"]
+      label: ["t_big", "t_match", "t_spare"]

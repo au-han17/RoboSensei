@@ -4,13 +4,13 @@ kind: upgrade
 base: [align_blocks]
 dimension: planning
 operators: [lift, choice, staging]
-step_lim: 1200
+step_lim: 1600
 
 instruction: >-
-  Gather the four blocks on a single surface, the table or one of the two fixed stands, and then push them
-  with the set square into one straight row, all turned the same way and each sitting fully on that surface.
-  Carry as little block weight in total as you can, do not let a block fall, and return both arms to where
-  they started.
+  Gather the four blocks on one surface, the table or one of the two fixed stands, and then push them with the
+  long three-sided ruler into one straight row, all turned the same way and each sitting fully on that surface.
+  Keep the total weight of the blocks you lift as small as you can: every lift counts, however far it goes, and
+  sliding a block along does not. Do not let a block fall, and return both arms to where they started.
 premise: >-
   align_blocks puts three equal blocks on the table and checks, at the end, that they are in line.
   Nothing has to be decided before the push.
@@ -22,7 +22,7 @@ upgrade: >-
   behind it: docs/pilots/align_blocks_tri_plane/design.md.
 
 assets:
-  ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm set square of align_blocks"}
+  ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm ruler with a triangular cross-section of align_blocks"}
   big: {ref: Rigid/block/7, count: 2, role: target, doc: "4 cm cube, 0.30 kg"}
   small: {ref: Rigid/block/20, count: 2, role: target, doc: "3 cm cube, 0.15 kg"}
   large_stand: {ref: Geometry/laptop_stand/1, role: support, doc: "30.7 x 12.3 cm top, 7.8 cm high, fixed"}
@@ -54,7 +54,7 @@ layout:
     - length of the small stand, too short for the row in half of the scenes
     - position and heading of both stands, never parallel to each other or to the table
     - position of every block, heading at least 12 degrees off the edges of its surface
-    - position and heading of the set square
+    - position and heading of the ruler
   note: the ranges are in pilots/layouts.py
 
 signals:
@@ -84,23 +84,25 @@ signals:
       - {and: [{ge: [{n_on: [blocks, large_top]}, 4]}, {gt: [over_large, 0.003]}]}
       - {and: [{ge: [{n_on: [blocks, small_top]}, 4]}, {gt: [over_small, 0.003]}]}
   aligned: {and: [gathered, straight, {not: sticks_out}]}
-  touched: {each: {of: blocks, as: it, do: {latch: {contact: [it, ruler]}}, reduce: mean}}
+  touched: # pushed: the ruler moved while it was against the block, even if the block had little way to go
+    each: {of: blocks, as: it, do: {latch: {and: [{contact: [it, ruler]}, {gt: [{speed: ruler}, 0.01]}]}}, reduce: mean}
   all_touched: {ge: [touched, 1]}
   pushing: {and: [{contact: [ruler, blocks]}, {gt: [{displacement: ruler}, 0.01]}]}
   push_begins: {gt: [{delta: {rises: {value: pushing, gap: 0.5}}}, 0]}
   base_score: {and: [{lt: [line_err, 0.008]}, all_touched, arms_home]}
   worst_fall: {each: {of: blocks, as: it, do: {fallen: it}, reduce: max}}
-  # A block counts as lifted when a hand has it off every surface; held and slid along one, it does not.
+  # A block counts as lifted when a hand has it off every surface; held and slid along one, it does not. One that
+  # is pushed over an edge counts as well: it got to another surface.
   big0_up: {and: [{held: big0}, {gt: [{z: big0}, 0.01]}, {gt: [{abs: {sub: [{z: big0}, 0.078]}}, 0.01]}]}
   small0_up: {and: [{held: small0}, {gt: [{z: small0}, 0.01]}, {gt: [{abs: {sub: [{z: small0}, 0.078]}}, 0.01]}]}
   small1_up: {and: [{held: small1}, {gt: [{z: small1}, 0.01]}, {gt: [{abs: {sub: [{z: small1}, 0.078]}}, 0.01]}]}
   big1_up: {and: [{held: big1}, {gt: [{z: big1}, 0.01]}, {gt: [{abs: {sub: [{z: big1}, 0.078]}}, 0.01]}]}
   weight_lifted:
     sum:
-      - {mul: [0.30, {rises: {value: big0_up, gap: 0.5}}]}
-      - {mul: [0.15, {rises: {value: small0_up, gap: 0.5}}]}
-      - {mul: [0.15, {rises: {value: small1_up, gap: 0.5}}]}
-      - {mul: [0.30, {rises: {value: big1_up, gap: 0.5}}]}
+      - {mul: [0.30, {rises: {value: {or: [big0_up, {gt: [{fallen: big0}, 0.015]}]}, gap: 0.5}}]}
+      - {mul: [0.15, {rises: {value: {or: [small0_up, {gt: [{fallen: small0}, 0.015]}]}, gap: 0.5}}]}
+      - {mul: [0.15, {rises: {value: {or: [small1_up, {gt: [{fallen: small1}, 0.015]}]}, gap: 0.5}}]}
+      - {mul: [0.30, {rises: {value: {or: [big1_up, {gt: [{fallen: big1}, 0.015]}]}, gap: 0.5}}]}
 
 stages:
   - id: gather
@@ -108,10 +110,10 @@ stages:
     done: gathered
     progress: {ramp: [n_together, 2, 4]}
   - id: line_up
-    doc: the set square pushes the first block
+    doc: the ruler pushes the first block
     done: pushing
   - id: sweep
-    doc: the blocks form a straight row, fully on the surface, each touched by the set square
+    doc: the blocks form a straight row, fully on the surface, each touched by the ruler
     done: {and: [aligned, all_touched]}
     progress: {closeness: {value: line_err, scale: 0.05, tol: 0.008}}
   - id: retreat
@@ -133,8 +135,14 @@ metrics:
   outcome:
     - id: row_made
       use: level
-      signal: {mul: [gathered, {not: sticks_out}, touched, {closeness: {value: line_err, scale: 0.05, tol: 0.008}}]}
-      doc: the four blocks sit fully on one surface and lie within 8 mm of one line; only what the set square touched counts
+      signal:
+        mul:
+          - gathered
+          - {not: sticks_out}
+          - touched
+          - {closeness: {value: line_err, scale: 0.05, tol: 0.008}}
+          - {closeness: {value: heading_err, scale: 0.50, tol: 0.14}}
+      doc: the four blocks sit fully on one surface, within 8 mm of one line and 8 degrees of one heading; only what the ruler pushed counts
   plan:
     - id: surface_choice
       use: regret
@@ -145,7 +153,7 @@ metrics:
       use: level
       signal: {hold: [{ramp: [n_together, 2, 4]}, push_begins]}
       at: end
-      doc: how many of the blocks still missing were on the common surface when the set square began its last push
+      doc: how many of the blocks still missing were on the common surface when the ruler began its last push
   economy:
     - id: weight_lifted
       use: count_ratio
@@ -162,7 +170,8 @@ metrics:
 
 success:
   all: [aligned, all_touched, arms_home, hands_empty, {lt: [worst_fall, 0.05]}]
+  decisions: {plane: 0.99}
 
 notes: >-
-  One measurement per axis. Whether the set square is pushed with one or two arms, along which edge and in
+  One measurement per axis. Whether the ruler is pushed with one or two arms, along which edge and in
   which direction does not matter, nor where on the surface the row lies.

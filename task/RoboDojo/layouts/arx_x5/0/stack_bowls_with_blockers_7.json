@@ -543,6 +543,23 @@
     "slot4"
    ]
   },
+  "turned_mats": {
+   "doll_in_big": [
+    "slot4"
+   ],
+   "doll_in_medium": [
+    "slot3"
+   ],
+   "doll_row0": [
+    "slot2"
+   ],
+   "doll_row1": [
+    "slot1"
+   ],
+   "doll_row2": [
+    "slot0"
+   ]
+  },
   "heights": [
    0.0825,
    0.073,

@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "t_big",
     "default_pos": [
-     0.265784,
+     -0.265784,
      -0.146465,
      0.7725
     ],
     "default_ori": [
-     -0.4904137,
+     -0.87148976,
      0.0,
      0.0,
-     0.87148976
+     0.4904137
     ],
     "scale": [
      1.6,
@@ -48,26 +48,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_medium",
+    "label": "t_match",
     "default_pos": [
-     0.107127,
-     -0.221538,
+     -0.100186,
+     -0.237368,
      0.7725
     ],
     "default_ori": [
-     0.01902529,
+     0.9806273,
      0.0,
      0.0,
-     0.999819
+     0.19588289
     ],
     "scale": [
-     1.2,
-     1.2,
+     1.0,
+     1.0,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.504
+     "mass": 0.35
     },
     "visual": {
      "color": [
@@ -86,26 +86,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_small",
+    "label": "t_spare",
     "default_pos": [
-     -0.338034,
+     0.338034,
      -0.217435,
      0.7725
     ],
     "default_ori": [
-     -0.63569418,
+     -0.771941,
      0.0,
      0.0,
-     0.771941
+     0.63569418
     ],
     "scale": [
-     1.0,
-     1.0,
+     1.2,
+     1.2,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.35
+     "mass": 0.504
     },
     "visual": {
      "color": [
@@ -130,15 +130,15 @@
     "need_check_stable": true,
     "label": "outline_small",
     "default_pos": [
-     0.26347,
+     -0.26347,
      -0.222599,
      0.76505
     ],
     "default_ori": [
-     -0.84319965,
+     -0.53760056,
      0.0,
      0.0,
-     0.53760056
+     0.84319965
     ],
     "scale": [
      1.0,
@@ -168,15 +168,15 @@
     "need_check_stable": true,
     "label": "outline_big",
     "default_pos": [
-     0.029997,
+     -0.029997,
      -0.101125,
      0.76505
     ],
     "default_ori": [
-     0.37838789,
+     0.92564713,
      0.0,
      0.0,
-     0.92564713
+     0.37838789
     ],
     "scale": [
      1.6,

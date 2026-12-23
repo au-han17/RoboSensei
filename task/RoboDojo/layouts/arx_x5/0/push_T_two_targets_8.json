@@ -48,7 +48,7 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_medium",
+    "label": "t_spare",
     "default_pos": [
      0.098912,
      -0.206246,
@@ -86,7 +86,7 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_small",
+    "label": "t_match",
     "default_pos": [
      -0.313443,
      -0.247947,

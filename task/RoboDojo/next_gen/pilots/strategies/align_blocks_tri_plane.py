@@ -15,7 +15,7 @@ from task.RoboDojo.next_gen.pilots import common, layouts
 
 PILOT = "align_blocks_tri_plane"
 EDGE = {"big0": 0.04, "small0": 0.03, "small1": 0.03, "big1": 0.04}
-RULER_HALF = 0.0135  # half the depth of the set square
+RULER_HALF = 0.0135  # half the depth of the ruler
 ROUGH = 0.004  # a block set down by hand is this far off the line
 
 
@@ -61,7 +61,7 @@ def _put(s, surface, slots, names):
 
 
 def _push(s, surface, names, start, end, *, x=0.0, steps=14):
-    """Carry the set square to the near side of the row and push it from ``start`` to ``end`` (its far face)."""
+    """Carry the ruler to the near side of the row and push it from ``start`` to ``end`` (its far face)."""
     if "ruler" not in s.holding:
         s.grasp("right", "ruler")
     s.carry("right", "ruler", surface.world(x, start - RULER_HALF), lift=0.06, release=False)
@@ -163,7 +163,7 @@ def gathers_where_least_is_carried(compiled, seed=0):
 
 
 def lines_up_by_hand(compiled, seed=0):
-    """The row on the cheapest surface, but the set square stays where it is."""
+    """The row on the cheapest surface, but the ruler stays where it is."""
     s, scene = _scene(compiled, seed)
     if row_fits(scene):
         return gathers_on_small_stand(compiled, seed, push=False)
@@ -188,6 +188,36 @@ def hangs_over_small_stand(compiled, seed=0):
         common.turn(s, name, stand.yaw)
     s.step(4)
     _push(s, stand, ALL, -0.020, 0.0)
+    return _end(s)
+
+
+def hands_over(compiled, seed=0):
+    """One hand passes a big block to the other in the air: the block is lifted once."""
+    s, scene = _scene(compiled, seed)
+    if row_fits(scene):
+        name, stand = "big1", _stand(scene, "small_stand")
+        first, second = sorted(("big0", "small0"), key=lambda n: stand.local(scene[n].pos)[0])
+        slots, near = _slots(("big1", first, second, "small1"), gap=0.003, near=-0.020), -0.020
+        for waiting in (first, second):
+            s.grasp("left", waiting)
+            s.carry("left", waiting, stand.world(*slots[waiting]), lift=0.0)
+            common.turn(s, waiting, stand.yaw)
+        rest, giver, taker, stroke = ("small1",), "right", "left", (-0.032, -0.012)
+    else:
+        name, stand = "big0", _stand(scene, "large_stand")
+        slots, near = _clear_row(s.pos["big1"].copy(), stand, ALL, gap=0.004)
+        rest, giver, taker, stroke = ("small0", "small1"), "left", "right", (near - 0.012, near + 0.016)
+    s.grasp(giver, name)
+    s.carry(giver, name, [-0.02, -0.12, 0.16], lift=0.0, release=False)
+    s.grasp(taker, name)
+    s.step(6)
+    s.carry(taker, name, stand.world(*slots[name]), lift=0.0, release=False)
+    common.turn(s, name, stand.yaw)
+    s.release(name)
+    s.step(2)
+    _put(s, stand, slots, rest)
+    s.step(4)
+    _push(s, stand, ALL, *stroke)
     return _end(s)
 
 
@@ -252,6 +282,14 @@ CASES = [
         low=99,
     ),
     Case(
+        "hands_over",
+        hands_over,
+        "the same, but a big block goes from one hand to the other in the air",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "other_order_with_gaps",
         short(partial(gathers_on_large_stand, order=("small1", "big1", "big0", "small0"), gap=0.012)),
         "the same surface, another order, 12 mm between the blocks",
@@ -279,7 +317,7 @@ CASES = [
         "ignores_the_small_stand",
         long(gathers_on_large_stand),
         "takes the large stand although the row would fit on the small one",
-        success=True,
+        success=False,
         low=85,
         high=87,
         axes={"plan": (0.5, 0.5), "economy": (0.75, 0.75)},
@@ -288,7 +326,7 @@ CASES = [
         "gathers_on_table",
         gathers_on_table,
         "takes the table because it has the most room: both big blocks come down",
-        success=True,
+        success=False,
         high=80,
         axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0), "economy": (0.6, 0.8)},
     ),
@@ -312,7 +350,7 @@ CASES = [
     Case(
         "lines_up_by_hand",
         lines_up_by_hand,
-        "sets the blocks down in a straight row and never uses the set square",
+        "sets the blocks down in a straight row and never uses the ruler",
         success=False,
         high=60,
         axes={"staging": (0.0, 0.0), "outcome": (0.0, 0.0), "plan": (1.0, 1.0)},

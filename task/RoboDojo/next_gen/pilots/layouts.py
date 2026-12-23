@@ -56,6 +56,7 @@ class Item:
     on: str = "table"
     visual: dict = field(default_factory=dict)
     outline: str = "box"  # "box", "disc", or "t" for a T whose bar is at the -x end
+    value: int | None = None  # what the instruction says it is worth
 
     @property
     def rotation(self) -> np.ndarray:
@@ -306,8 +307,9 @@ def pad(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
     )
 
 
-PASSING = 0.055  # corner of the small T to its centre plus 5 mm: turned any way, it goes past
-PASSING_BIG = 0.085  # the same for the big T
+def passing(block: Item) -> float:
+    """From the corner of a T to its centre plus 5 mm: turned any way, it goes past."""
+    return math.hypot(*block.size[:2]) / 2 + 0.005
 
 
 def _free(points: np.ndarray, obstacles: list[np.ndarray]) -> np.ndarray:
@@ -347,18 +349,26 @@ def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5
     return [], math.inf
 
 
+# The kinds of scene: which size the smaller pad is made for, and whether that block starts near the pad or on the
+# other side of the table. No habit ("the near one", "the far one", "the smallest") is right in all of them.
+PUSH_KINDS = [(0.4, "small", False), (0.6, "medium", False), (0.8, "small", True), (1.0, "medium", True)]
+
+
 def push_t(rng: np.random.Generator, share: float) -> list[Item]:
+    size, near = next((size, near) for upto, size, near in PUSH_KINDS if share < upto)
+    other = {"small": "medium", "medium": "small"}[size]
+
     def around(x: float, y: float, dx: float, dy: float) -> tuple[float, float]:
         return x + rng.uniform(-dx, dx), y + rng.uniform(-dy, dy)
 
     def turned(from_yaw: float) -> float:
         """A heading clearly different from ``from_yaw`` that is not a multiple of 90 degrees off it."""
         yaw = from_yaw + either_way(rng, 35, 145)
-        need(turn(yaw, from_yaw) >= 10)
+        need(turn(yaw, from_yaw) >= 10 and turn(yaw) >= 8)
         return yaw
 
     def pads() -> tuple[Item, Item]:
-        small = pad("small", "outline_small", *around(0.25, -0.225, 0.03, 0.025), rng.uniform(0, 360))
+        small = pad(size, "outline_small", *around(0.25, -0.225, 0.03, 0.025), rng.uniform(0, 360))
         big = pad("big", "outline_big", *around(0.01, -0.085, 0.03, 0.02), rng.uniform(0, 360))
         need(turn(small.yaw) >= 10 and turn(big.yaw) >= 10 and turn(big.yaw, small.yaw) >= 10)
         need(math.dist(small.pos, big.pos) >= 0.24)
@@ -374,38 +384,41 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         block = tee("big", "t_big", x, y, turned(big_pad.yaw))
         need(0.11 <= covered(block, small_pad) <= 0.32)
         need(turn(block.yaw, small_pad.yaw) >= 8)
-        need(must_give_way(block, small_pad) >= 0.020)
+        need(must_give_way(block, small_pad, size) >= 0.020)
         need(clear(block, big_pad) >= 0.03)
         return block
 
     big = draw(big_t, 500)
 
-    def small_t() -> Item:
-        block = tee("small", "t_small", *around(-0.32, -0.21, 0.03, 0.04), turned(small_pad.yaw))
+    def far_t() -> Item:
+        kind, name = (other, "t_spare") if near else (size, "t_match")
+        block = tee(kind, name, *around(-0.32, -0.21, 0.03, 0.04), turned(small_pad.yaw))
         need(clear(block, big_pad) >= 0.03)
-        need(min(turn(block.yaw, other.yaw) for other in (big, big_pad)) >= 8)
+        need(min(turn(block.yaw, thing.yaw) for thing in (big, big_pad)) >= 8)
         return block
 
-    small = draw(small_t)
+    far = draw(far_t)
 
-    def medium_t() -> Item:
+    def near_t() -> Item:
         away, angle = rng.uniform(0.145, 0.175), math.radians(rng.uniform(160, 200))
         x, y = small_pad.pos[0] + away * math.cos(angle), small_pad.pos[1] + away * math.sin(angle)
         need(y >= -0.25)
         yaw = turned(small_pad.yaw)
-        need(min(turn(yaw, other.yaw) for other in (big, big_pad, small)) >= 8)
-        block = tee("medium", "t_medium", x, y, yaw)
-        need(min(clear(block, other) for other in (small_pad, big_pad, big, small)) >= 0.025)
-        start, goal, spare = (np.array(item.pos[:2]) for item in (small, small_pad, block))
-        need(_segment_distance(spare, start, goal) <= 0.035)  # it stands in the way
+        need(min(turn(yaw, thing.yaw) for thing in (big, big_pad, far)) >= 8)
+        kind, name = (size, "t_match") if near else (other, "t_spare")
+        block = tee(kind, name, x, y, yaw)
+        need(min(clear(block, thing) for thing in (small_pad, big_pad, big, far)) >= 0.025)
+        start, goal, middle = (np.array(item.pos[:2]) for item in (far, small_pad, block))
+        need(_segment_distance(middle, start, goal) <= 0.035)  # it stands in the way of the far one
+        match, spare = (block, far) if near else (far, block)
         home = tee("big", "t_big", *big_pad.pos[:2], big_pad.yaw)
-        length = way_round(small.pos, small_pad.pos, [block, home], PASSING, 1.12)[1]
-        need(length <= 1.12 * math.dist(small.pos, small_pad.pos))
-        length = way_round(big.pos, big_pad.pos, [block, small], PASSING_BIG, 1.12)[1]
+        length = way_round(match.pos, small_pad.pos, [spare, home], passing(match), 1.12)[1]
+        need(length <= 1.12 * math.dist(match.pos, small_pad.pos))
+        length = way_round(big.pos, big_pad.pos, [block, far], passing(big), 1.12)[1]
         need(length <= 1.12 * math.dist(big.pos, big_pad.pos))
         return block
 
-    items = [small_pad, big_pad, big, draw(medium_t, 200), small]
+    items = [small_pad, big_pad, big, draw(near_t, 200), far]
     if rng.random() < 0.5:  # the far block may be on either side, so neither arm is favoured
         for item in items:
             item.pos = (-item.pos[0], *item.pos[1:])
@@ -413,9 +426,9 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
     return items
 
 
-def must_give_way(big: Item, small_pad: Item) -> float:
-    """How far the big T has to be shoved, at least, before the small T can lie on its pad."""
-    home, least = tee("small", "home", *small_pad.pos[:2], small_pad.yaw), math.inf
+def must_give_way(big: Item, small_pad: Item, size: str) -> float:
+    """How far the big T has to be shoved, at least, before the block of that size can lie on the smaller pad."""
+    home, least = tee(size, "home", *small_pad.pos[:2], small_pad.yaw), math.inf
     for angle in np.radians(np.arange(0, 360, 15)):
         low, high = 0.0, 0.12
         while high - low > 0.0005:
@@ -463,16 +476,60 @@ BOX_FLOOR = (0.180, 0.176)  # inner floor along and across the box, after scalin
 BOX_FLOOR_AT = (-0.005, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
 BOX_BASE = 0.0012  # thickness of the bottom
 MUD = [0.045, 0.022, 0.008]  # the instruction calls the shoe muddy, so it has to look like that
-GOODS = {  # name: (asset, mass, value)
-    "shoe": ("Rigid/shoe/6", 0.32, 60),
-    "toothbrush": ("Rigid/electric_toothbrush/0", 0.08, 50),
-    "hammer": ("Rigid/hammer/2", 0.35, 45),
-    "car": ("Rigid/car/0", 0.45, 30),
-    "power_bank": ("Rigid/power_bank/2", 0.22, 25),
-    "tape": ("Rigid/correction_tape/0", 0.12, 5),
+GOODS = {  # name: (asset, mass)
+    "shoe": ("Rigid/shoe/6", 0.32),
+    "toothbrush": ("Rigid/electric_toothbrush/0", 0.08),
+    "car": ("Rigid/car/0", 0.45),
+    "hammer": ("Rigid/hammer/2", 0.35),
+    "power_bank": ("Rigid/power_bank/2", 0.22),
+    "tape": ("Rigid/correction_tape/0", 0.12),
 }
+SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]  # packed together, the third is lost
 # A quarter wider than the asset: as it is, the tape would all but fit in beside the best set.
 TAPE_SCALE = (1.0, 1.25, 1.0)
+
+
+def arrives(names, values: dict[str, int]) -> int:
+    """What a load is worth after the ride."""
+    lost = {loser for a, b, loser in SPOILS if a in names and b in names}
+    return sum(values[name] for name in names if name not in lost)
+
+
+def loads(items: dict[str, Item]) -> list[tuple[int, tuple[str, ...]]]:
+    """Every load that fits side by side, the best one first; of two that are worth the same, the smaller one."""
+    values = {name: items[name].value for name in GOODS}
+    sets = [names for count in range(1, len(GOODS) + 1) for names in combinations(GOODS, count)]
+    fitting = [names for names in sets if sum(items[name].size[1] for name in names) <= BOX_FLOOR[1]]
+    return sorted(((arrives(names, values), names) for names in fitting), key=lambda load: (-load[0], len(load[1])))
+
+
+# The kinds of scene, by what is worth taking. No habit ("shoe out", "the three that lie lowest", "the dearest of
+# each pair") is right in all of them.
+LOADS = [
+    (0.5, ("toothbrush", "hammer", "power_bank")),
+    (0.75, ("shoe", "power_bank")),
+    (1.0, ("shoe", "hammer")),
+]
+
+
+def prices(rng: np.random.Generator, items: dict[str, Item], wanted: tuple[str, ...]) -> None:
+    """Values with which ``wanted`` is the best load, by a tenth to a quarter over the ones that tempt."""
+    worth = dict(zip(GOODS, (5 * rng.integers([9, 7, 5, 5, 4], [22, 13, 12, 12, 12])).tolist(), strict=False))
+    need(len(set(worth.values())) == len(worth) and worth["shoe"] == max(worth.values()))
+    need("shoe" not in wanted or worth[wanted[1]] >= max(worth["hammer"], worth["power_bank"], worth["car"]))
+    for name, item in items.items():
+        item.value = 0 if name == "tape" else worth.get(name)
+    ranked = loads(items)
+    need(all(set(wanted) <= set(names) for value, names in ranked if value == ranked[0][0]))  # no ties
+    second = next(value for value, _ in ranked if value < ranked[0][0])
+    need(1.10 <= ranked[0][0] / second <= 1.20)
+    # The dearest things that fit, the dearer one of each pair, and all that neither harms nor suffers.
+    tempting = [("shoe", "hammer"), ("shoe", "power_bank"), ("toothbrush", "hammer", "power_bank")]
+    need(all(ranked[0][0] <= 1.25 * arrives(names, item_values(items)) for names in tempting))
+
+
+def item_values(items: dict[str, Item]) -> dict[str, int]:
+    return {name: items[name].value for name in GOODS}
 
 
 def pack(rng: np.random.Generator, share: float) -> list[Item]:
@@ -485,7 +542,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         mass=0.8,
     )
     inside = box.rotation @ (np.array(BOX_FLOOR_AT) + rng.uniform(-0.003, 0.003, 2)) + np.array(box.pos[:2])
-    asset, mass, _ = GOODS["tape"]
+    asset, mass = GOODS["tape"]
     tape = lying(
         "tape", asset, (*inside, BOX_BASE), box.yaw + either_way(rng, 38, 52), scale=TAPE_SCALE, mass=mass, on="box"
     )
@@ -497,7 +554,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
             x, y = rng.uniform(-0.14, 0.14), rng.uniform(-0.31, -0.27)
         else:
             x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.27, -0.03)
-        asset, mass, _ = GOODS[name]
+        asset, mass = GOODS[name]
         visual = {"color": MUD} if name == "shoe" else {}
         item = lying(name, asset, (x, y), rng.uniform(0, 360), mass=mass, visual=visual)
         need(all(clear(item, other) >= 0.025 for other in placed))
@@ -505,9 +562,12 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
         return item
 
-    for name in rng.permutation([n for n in GOODS if n != "tape"]):
+    for name in rng.permutation(["shoe", "toothbrush", "hammer", "car", "power_bank"]):
         placed.append(draw(lambda name=name: beside(str(name))))
-    return [placed[0], tape, *placed[1:]]
+    items = {item.name: item for item in [placed[0], tape, *placed[1:]]}
+    wanted = next(names for upto, names in LOADS if share < upto)
+    draw(lambda: prices(rng, items, wanted) or True, 4000)
+    return list(items.values())
 
 
 # stack_bowls_with_blockers --------------------------------------------------------------------------------
@@ -583,7 +643,23 @@ def bowls(rng: np.random.Generator, share: float) -> list[Item]:
     for (name, bowl), rank in zip(IN_BOWLS.items(), loose, strict=True):
         here = next(b for b in stack if b.name == bowl)
         held.append(doll(name, rank, (*here.pos[:2], BOWL_FLOOR[bowl]), bowl))
-    return [*mats, *row, *stack, *held]
+    items = {item.name: item for item in [*mats, *row, *stack, *held]}
+    need(all(one_arm(*ends) <= CARRY for ends in doll_carries(items)))
+    return list(items.values())
+
+
+CARRY = 0.62  # as far as a hand reaches that is tilted by 30 degrees
+
+
+def one_arm(*places: Item) -> float:
+    """How far the better placed arm has to reach to get to all of these places."""
+    return min(max(math.hypot(at.pos[0] - x, at.pos[1] + 0.45) for at in places) for x in (-0.3, 0.3))
+
+
+def doll_carries(items: dict[str, Item]) -> list[tuple[Item, Item]]:
+    """From where to where the dolls go that have to be moved."""
+    own = own_mats(items)
+    return [(items[items[name].on], items[f"mat{own[name]}"]) for name in (*IN_BOWLS, *to_shift(items))]
 
 
 def own_mats(items: dict[str, Item]) -> dict[str, int]:
@@ -603,10 +679,12 @@ def to_shift(items: dict[str, Item]) -> list[str]:
 MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
 MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
 MUG_AREA = math.pi * MUG_RADIUS**2
-LINE = 0.038  # height of the red line above that floor
+# Height of the red line above that floor. The bottle always holds the same, so the line decides what is needed:
+# nothing but the water, then the small cube or the post, then the 3.6 cm cube.
+LINES = (0.026, 0.034, 0.038)
 LIQUID_STRETCH = 1.4  # the bottle holds this much more than in pour_liquid_into_cup
 LIQUID_LEVEL = 0.0582  # how high all of it would stand in one mug, measured (docs/pilots/<pilot>/design.md)
-SOLIDS = {"cube": (0.036, 0.036, 0.036), "small_cube": (0.030, 0.030, 0.030), "post": (0.029, 0.029, 0.070)}
+SOLIDS = {"cube": (0.036, 0.036, 0.036), "small_cube": (0.030, 0.030, 0.030), "post": (0.027, 0.027, 0.075)}
 SOLID_ASSET = {"cube": "Rigid/block/7", "small_cube": "Rigid/block/20", "post": "Rigid/block/7"}
 SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
 
@@ -627,10 +705,32 @@ def level_with(liquid: float, solids=()) -> float:
     return level
 
 
+MUG_ORIGIN = 0.0381  # of the mug's own frame, above its underside
+
+
+def line_of(items: dict[str, Item]) -> float:
+    """Height of the red line in the mugs of this scene, above their inner floor."""
+    return round(items["mug_a"].visual["line"]["height"] + MUG_ORIGIN - MUG_FLOOR, 5)
+
+
+def lacks(line: float, solids=()) -> float:
+    """How much water is missing for both lines once ``solids`` stand in the mugs, as a height in one mug."""
+    under = sum(w * d * min(line, h) for w, d, h in solids)
+    return 2 * line - under / MUG_AREA - LIQUID_LEVEL
+
+
+def fitting(line: float) -> str | None:
+    """The solid that closes the gap best once one mug is at ``line`` and the other holds the rest of the water."""
+    if lacks(line) <= 0:
+        return None
+    return min(SOLIDS, key=lambda name: abs(level_with(LIQUID_LEVEL - line, [SOLIDS[name]]) - line))
+
+
 def pour(rng: np.random.Generator, share: float) -> list[Item]:
     """Two mugs in the middle, the bottle on one side; the solids lie anywhere around them."""
     side = float(rng.choice([-1.0, 1.0]))
-    line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": round(LINE + MUG_FLOOR - 0.0381, 5)}
+    height = round(LINES[int(len(LINES) * share)] + MUG_FLOOR - MUG_ORIGIN, 5)
+    line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": height}
 
     def mug(name: str, x: float) -> Item:
         spot = (x + rng.uniform(-0.015, 0.015), -0.14 + rng.uniform(-0.02, 0.02))
@@ -714,6 +814,11 @@ def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
 PROCESS = "Process"  # key of a layout file with what KATA has to know about this scene; RoboDojo skips it
 
 
+def worded(instruction: str, params: dict) -> str:
+    """The instruction as the robot gets it: with the values of this scene, if it names any."""
+    return " ".join(instruction.format(**dict(zip(GOODS, params.get("values", ()), strict=False))).split())
+
+
 def episode_params(items: dict[str, Item]) -> dict:
     """What differs from scene to scene and has to be told to the scoring."""
     params = {}
@@ -721,8 +826,17 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["small_top"] = [round(edge, 4) for edge in items["small_stand"].size[:2]]
     if "doll_in_big" in items:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
+        params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}
         params["heights"] = [round(items[name].size[2], 4) for name in DOLLS]
         params["fewest_pickups"] = 4 + len(to_shift(items))
+    if "tape" in items:
+        ranked = loads(items)
+        params["values"] = [items[name].value for name in GOODS]
+        params["n_best"] = len(ranked[0][1])
+        params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
+    if "bottle" in items:
+        params["line"] = line_of(items)
+        params["needed"] = int(lacks(line_of(items)) > 0)
     return params
 
 

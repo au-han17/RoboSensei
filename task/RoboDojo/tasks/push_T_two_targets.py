@@ -11,9 +11,9 @@ class push_T_two_targets(PilotTask, TaskEnv):
         rm.check(
             [
                 lambda env_idx: self.fits(env_idx, "t_big", "outline_big"),
-                lambda env_idx: any(self.fits(env_idx, t, "outline_small") for t in ("t_small", "t_medium")),
+                lambda env_idx: any(self.fits(env_idx, t, "outline_small") for t in ("t_match", "t_spare")),
                 rm.all_robot_back_to_origin(),
             ]
         )
-        for block in ("t_big", "t_medium", "t_small"):
+        for block in ("t_big", "t_match", "t_spare"):
             rm.query([rm.is_lift(label=block, z_threshold=0.01)], 0)

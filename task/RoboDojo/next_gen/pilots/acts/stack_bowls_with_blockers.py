@@ -12,6 +12,7 @@ from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, choose, yaw_of
 
 CAREFUL = 0.5
+SWAY = 0.025  # height to keep over things while a bowl travels: its far side hangs up to 1.5 cm lower than planned
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 SEAT = {"bowl_medium": 0.0194, "bowl_small": 0.0194 + 0.0072}  # underside in the nest, from the big bowl's
 MAT = 0.005
@@ -61,7 +62,7 @@ def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: f
 
 def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop) -> None:
     hands.make_way(side, hands.pose(name)[0], goal)
-    hands.pace = CAREFUL if name.startswith("bowl") else 1.0  # held by its rim, a bowl swings out of a fast hand
+    hands.careful(*((CAREFUL, SWAY) if name.startswith("bowl") else ()))  # a fast hand swings a bowl by its rim
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
     hands.put(side, goal, yaw, over=OVER, drop=drop)
@@ -135,6 +136,35 @@ def fills_free_mats(hands: Hands, scene, nearest: bool = False) -> None:
     nest_all(hands, scene)
 
 
+def nests_first(hands: Hands, scene) -> None:
+    for name in BLOCKERS:
+        set_down(hands, scene, name)
+    nest_all(hands, scene)
+    sort_dolls(hands, scene)
+    for side in ("left", "right"):
+        hands.home(side)
+
+
+def turns_the_row_round(hands: Hands, scene) -> None:
+    own = {name: 4 - mat for name, mat in layouts.own_mats(scene).items()}
+    wrong = [name for name in layouts.ON_MATS if scene[name].on != f"mat{own[name]}"]
+    for name in wrong:
+        set_down(hands, scene, name)
+    for name in (*wrong, *BLOCKERS):
+        doll_to(hands, scene, name, own[name])
+    nest_all(hands, scene)
+
+
+def stacks_on_the_dolls(hands: Hands, scene) -> None:
+    """The bowls go on top of each other with the dolls still in them."""
+    for name, below in (("bowl_medium", "doll_in_big"), ("bowl_small", "doll_in_medium")):
+        doll = hands.pose(below)[0]
+        top = doll + (0.0, 0.0, scene[below].size[2] - layouts.BOWL_FLOOR[name] + 0.002)
+        bring(hands, scene, name, top, rim_grips(scene[name]), drop=0.004, fine=0.01)
+    for side in ("left", "right"):
+        hands.home(side)
+
+
 def dolls_put_aside(hands: Hands, scene) -> None:
     for name in BLOCKERS:
         set_down(hands, scene, name)
@@ -172,6 +202,9 @@ ACTS = {
     "finds_its_mat_taken": finds_its_mat_taken,
     "fills_free_mats": fills_free_mats,
     "nearest_free_mats": partial(fills_free_mats, nearest=True),
+    "nests_first": nests_first,
+    "turns_the_row_round": turns_the_row_round,
+    "stacks_on_the_dolls": stacks_on_the_dolls,
     "dolls_put_aside": dolls_put_aside,
     "knocks_a_doll_over": knocks_a_doll_over,
 }

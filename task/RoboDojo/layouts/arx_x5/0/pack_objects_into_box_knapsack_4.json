@@ -347,5 +347,16 @@
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
  },
- "Process": {}
+ "Process": {
+  "values": [
+   95,
+   45,
+   25,
+   50,
+   35,
+   0
+  ],
+  "n_best": 2,
+  "next_best": 130
+ }
 }

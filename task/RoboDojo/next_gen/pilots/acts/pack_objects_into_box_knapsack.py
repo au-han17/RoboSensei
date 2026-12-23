@@ -23,18 +23,28 @@ CLOSE = 0.002  # between items that lie side by side
 OPENED = 0.003  # by which each finger moves away from an item to let it go
 HELD = 0.007  # of an item's height that the fingers need at least
 LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
-BEST = ("power_bank", "toothbrush", "hammer")  # from front to back
+FRONT_TO_BACK = ("power_bank", "car", "tape", "toothbrush", "shoe", "hammer")  # the first order that is tried
+# A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers.
+HANDLE, HANDLE_THICK, BALANCE = 0.016, 0.013, 0.015
+
+
+def best(scene) -> tuple[str, ...]:
+    load = layouts.loads(scene)[0][1]
+    return tuple(name for name in FRONT_TO_BACK if name in load)
 
 
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
     """Fingers on the long sides of an item, at one of the given fingertip heights above its underside."""
+    width, shifts = item.size[1] + 2 * OPENED, (0.0, 0.02, -0.02, 0.04, -0.04)
+    if item.name == "hammer":
+        width, shifts, heights = HANDLE + 0.014, (BALANCE, BALANCE + 0.008, BALANCE - 0.008), (HANDLE_THICK - HELD,)
     for height in heights:
-        for shift in (0.0, 0.02, -0.02, 0.04, -0.04):
+        for shift in shifts:
             for pitch in pitches:
                 for angle in (90.0, 270.0):
                     rotation = arm.down(angle) if pitch == 90 else arm.hand(pitch, angle)
                     offset = np.array([shift, 0.0, height + arm.TIP - arm.GRASP])
-                    yield Grip(offset, rotation, min(item.size[1] + 2 * OPENED, arm.OPENING))
+                    yield Grip(offset, rotation, min(width, arm.OPENING))
 
 
 def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> None:
@@ -193,13 +203,11 @@ def in_a_row(hands: Hands, scene, names, build) -> None:
         raise Unreachable("no order in which the items can be laid side by side")
 
 
-def packs(hands: Hands, scene, names=BEST) -> None:
-    def fill(hands: Hands, names) -> None:
-        for name, middle in upwards(scene, lanes(scene, names)):
-            lay(hands, scene, name, middle)
+def packs(hands: Hands, scene, names=None) -> None:
+    names = names or best(scene)
 
     tape_out(hands, scene)
-    in_a_row(hands, scene, names, fill)
+    in_a_row(hands, scene, names, partial(fill_box, scene=scene))
     finish(hands)
 
 
@@ -227,14 +235,15 @@ def packs_on_top_of_the_tape(hands: Hands, scene) -> None:
         for name, middle in upwards(scene, lanes(scene, names)):
             lay(hands, scene, name, middle, floor=FLOOR + scene["tape"].size[2])
 
-    in_a_row(hands, scene, BEST, fill)
+    in_a_row(hands, scene, best(scene), fill)
     finish(hands)
 
 
 def clears_the_tape_late(hands: Hands, scene) -> None:
-    bank = scene["power_bank"]
-    lay(hands, scene, "power_bank", lanes(scene, BEST)["power_bank"], floor=FLOOR + scene["tape"].size[2])
-    carry(hands, scene, "power_bank", free_spots(scene, bank), across(bank, (bank.size[2] * 0.5,)))
+    names = best(scene)
+    first = scene[names[0]]
+    lay(hands, scene, first.name, lanes(scene, names)[first.name], floor=FLOOR + scene["tape"].size[2])
+    carry(hands, scene, first.name, free_spots(scene, first), across(first, (first.size[2] * 0.5,)))
     packs(hands, scene)
 
 
@@ -253,27 +262,45 @@ def swaps_the_car_late(hands: Hands, scene) -> None:
     finish(hands)
 
 
-def drops_the_hammer(hands: Hands, scene) -> None:
+def drops_one(hands: Hands, scene) -> None:
+    """The last item that goes in is let go above the walls."""
+
     def fill(hands: Hands, names) -> None:
         spots = lanes(scene, names)
-        for name in ("toothbrush", "power_bank", "hammer"):
-            lay(hands, scene, name, spots[name], fall=0.09 if name == "hammer" else 0.0)
+        for index, (name, middle) in enumerate(upwards(scene, spots)):
+            lay(hands, scene, name, middle, fall=0.09 if index == len(names) - 1 else 0.0)
 
     tape_out(hands, scene)
-    in_a_row(hands, scene, BEST, fill)
+    in_a_row(hands, scene, best(scene), fill)
     finish(hands)
 
 
+def tape_beside(hands: Hands, scene) -> None:
+    """Lets the tape fall onto the table instead of setting it down."""
+    tape = scene["tape"]
+    carry(hands, scene, "tape", free_spots(scene, tape), across(tape, (0.004, 0.010)), drops=(0.08,))
+    in_a_row(hands, scene, best(scene), partial(fill_box, scene=scene))
+    finish(hands)
+
+
+def fill_box(hands: Hands, names, scene) -> None:
+    for name, middle in upwards(scene, lanes(scene, names)):
+        lay(hands, scene, name, middle)
+
+
 ACTS = {
-    "best_set": packs,
-    "best_set_crosswise": partial(packs, names=("hammer", "toothbrush", "power_bank")),
+    "best_load": packs,
+    "best_load_other_order": lambda hands, scene: packs(hands, scene, best(scene)[::-1]),
+    "drops_the_tape_outside": tape_beside,
     "swaps_the_car_late": swaps_the_car_late,
     "clears_the_tape_late": clears_the_tape_late,
     "leaves_out_what_does_harm": partial(packs, names=("power_bank", "toothbrush", "car")),
-    "keeps_the_dearest": partial(packs, names=("hammer", "shoe")),
-    "most_expensive_set": partial(packs, names=("hammer", "toothbrush", "shoe")),
+    "leaves_the_shoe": partial(packs, names=("power_bank", "toothbrush", "hammer")),
+    "shoe_and_hammer": partial(packs, names=("hammer", "shoe")),
+    "adds_the_toothbrush": lambda hands, scene: packs(hands, scene, (*best(scene), "toothbrush")),
+    "dearest_that_fit": partial(packs, names=("hammer", "toothbrush", "shoe")),
     "car_beside_the_hammer": partial(packs, names=("hammer", "toothbrush", "car")),
     "leaves_the_tape": leaves_the_tape,
-    "drops_the_hammer": drops_the_hammer,
+    "drops_one": drops_one,
     "packs_on_top_of_the_tape": packs_on_top_of_the_tape,
 }

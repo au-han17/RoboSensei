@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "t_big",
     "default_pos": [
-     -0.274785,
-     -0.156799,
+     -0.241853,
+     -0.164563,
      0.7725
     ],
     "default_ori": [
-     0.25674955,
+     0.81031101,
      0.0,
      0.0,
-     0.96647797
+     0.58600005
     ],
     "scale": [
      1.6,
@@ -48,26 +48,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_medium",
+    "label": "t_spare",
     "default_pos": [
-     -0.119477,
-     -0.206338,
+     -0.091931,
+     -0.217761,
      0.7725
     ],
     "default_ori": [
-     0.68732072,
+     -0.9313392,
      0.0,
      0.0,
-     0.72635407
+     0.36415286
     ],
     "scale": [
-     1.2,
-     1.2,
+     1.0,
+     1.0,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.504
+     "mass": 0.35
     },
     "visual": {
      "color": [
@@ -86,26 +86,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_small",
+    "label": "t_match",
     "default_pos": [
-     0.319771,
-     -0.173502,
+     0.321908,
+     -0.175191,
      0.7725
     ],
     "default_ori": [
-     0.40688964,
+     -0.76778672,
      0.0,
      0.0,
-     0.91347733
+     0.64070551
     ],
     "scale": [
-     1.0,
-     1.0,
+     1.2,
+     1.2,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.35
+     "mass": 0.504
     },
     "visual": {
      "color": [
@@ -130,19 +130,19 @@
     "need_check_stable": true,
     "label": "outline_small",
     "default_pos": [
-     -0.264149,
-     -0.237594,
+     -0.260529,
+     -0.240477,
      0.76505
     ],
     "default_ori": [
-     -0.23382923,
+     0.87086987,
      0.0,
      0.0,
-     0.97227768
+     0.49151366
     ],
     "scale": [
-     1.0,
-     0.941176,
+     1.2,
+     1.129412,
      1.0
     ],
     "physics": {
@@ -168,15 +168,15 @@
     "need_check_stable": true,
     "label": "outline_big",
     "default_pos": [
-     -0.000336,
-     -0.083739,
+     0.007149,
+     -0.086012,
      0.76505
     ],
     "default_ori": [
-     0.77746634,
+     0.46545004,
      0.0,
      0.0,
-     0.62892456
+     0.88507416
     ],
     "scale": [
      1.6,

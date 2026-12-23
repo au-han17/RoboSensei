@@ -4,12 +4,12 @@ kind: upgrade
 base: [stack_bowls]
 dimension: long_horizon
 operators: [information, coupling, staging]
-step_lim: 1500
+step_lim: 2000
 
 instruction: >-
-  Nest the three bowls inside one another, empty. The dolls that stand in them belong in the row on the mats, one
-  doll to a mat, so that all five stand in order of height. Do not knock anything over, use as few pick-ups as you
-  can, and return both arms to where they started.
+  Nest the three bowls inside one another, empty. The dolls that stand in them belong in the row on the fixed mats,
+  one doll to a mat, so that all five stand in order of height. Do not knock anything over, lift things as few
+  times as you can, and return both arms to where they started.
 premise: >-
   stack_bowls has three identical, empty bowls. Its check asks that the bowl centres are within 4 cm of each
   other and that each bowl is at least 5 mm higher than the one below. It sets no upper limit on that height.
@@ -36,6 +36,9 @@ params:
   own_mats:
     example: {doll_row0: [slot0], doll_row1: [slot1], doll_row2: [slot3], doll_in_big: [slot2], doll_in_medium: [slot4]}
     doc: "the mat of every doll in the complete row, for the direction in which the fewest dolls have to move"
+  turned_mats:
+    example: {doll_row0: [slot4], doll_row1: [slot3], doll_row2: [slot1], doll_in_big: [slot2], doll_in_medium: [slot0]}
+    doc: "the same for a row in the other direction, for which more dolls have to move"
   heights: {example: [0.105, 0.093, 0.073, 0.0825, 0.065], doc: "heights of the dolls, in the order of the group dolls"}
   fewest_pickups: {example: 4, doc: "two dolls and two bowls, and one more where a doll of the row has to move up"}
 
@@ -82,6 +85,9 @@ signals:
   sorted: {and: [one_to_a_mat, {or: [{lt: [disorder, 0.01]}, {gt: [disorder, 0.99]}]}]}
   in_own_place: {n_allowed: {of: dolls, slots: slot, allowed: $own_mats}}
   placed_right: {clip: [{div: [{sub: [in_own_place, {initial: in_own_place}]}, {sub: [5, {initial: in_own_place}]}]}, 0, 1]}
+  in_turned_place: {n_allowed: {of: dolls, slots: slot, allowed: $turned_mats}}
+  placed_turned: {clip: [{div: [{sub: [in_turned_place, {initial: in_turned_place}]}, {sub: [5, {initial: in_turned_place}]}]}, 0, 1]}
+  in_the_row: {max: [placed_right, placed_turned]}
   leaning: {cummax: {each: {of: things, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
   # Lifted: held higher than anything stands (a nested bowl stands at 27 mm). Holding a bowl to drag it is free.
   pickups: {each: {of: things, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.035]}]}, gap: 0.5}}, reduce: sum}}
@@ -106,25 +112,27 @@ stages:
     done: nested
     progress: {frac: [{count: [medium_seated, small_seated]}, 2]}
   - id: sort
+    after: [clear]
     doc: five dolls stand on the five mats in order of height
     done: sorted
-    progress: placed_right
+    progress: in_the_row
   - id: retreat
+    after: [nest, sort]
     done: {and: [nested, sorted, arms_home, hands_empty]}
 
 metrics:
   outcome:
     - id: nest_and_row
       use: level
-      signal: {frac: [{sum: [medium_seated, small_seated, on_a_mat]}, 4]}
-      doc: of four things asked for, how many hold (two bowls seated in the nest, two dolls standing on mats)
+      signal: {mean: [medium_seated, small_seated, {frac: [on_a_mat, 2]}, sorted]}
+      doc: of four things asked for, how many hold (two bowls seated in the nest, both dolls on mats, the row in order)
   plan:
     - id: dolls_in_their_own_places
       use: level
-      signal: placed_right
+      signal: {max: [placed_right, {mul: [0.5, placed_turned]}]}
       doc: >-
-        share of the dolls that had to be moved (the two from the bowls, and the one of the row that is in the way)
-        that stand where the row is in order with the fewest dolls moved
+        share of the dolls not yet in their places (the two from the bowls and any of the row that is in the way)
+        that end where the row is in order with the fewest dolls moved; a row in the other direction counts half
   staging:
     - id: emptied_before_nesting
       use: precedence

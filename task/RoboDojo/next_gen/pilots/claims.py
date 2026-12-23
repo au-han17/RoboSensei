@@ -24,17 +24,21 @@ from task.RoboDojo.next_gen.pilots.layouts import (
     BOX_FLOOR,
     BOX_FLOOR_AT,
     DOLLS,
+    GOODS,
     IN_BOWLS,
     ON_MATS,
-    PASSING,
-    PASSING_BIG,
+    arrives,
     clear,
     covered,
+    doll_carries,
     gap,
     heading,
     inset,
+    loads,
     must_give_way,
+    one_arm,
     out_of_line,
+    passing,
     sample,
     tee,
     to_shift,
@@ -105,81 +109,99 @@ def align_facts(scene: dict) -> dict:
 
 
 def push_t_facts(scene: dict) -> dict:
-    small, medium, big = scene["t_small"], scene["t_medium"], scene["t_big"]
+    match, spare, big = scene["t_match"], scene["t_spare"], scene["t_big"]
     small_pad, big_pad = scene["outline_small"], scene["outline_big"]
     home = tee("big", "home", *big_pad.pos[:2], big_pad.yaw)
 
     def distance(a, b) -> float:
         return float(np.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1]))
 
-    straight = distance(small, small_pad)
-    way = way_round(small.pos, small_pad.pos, [medium, home], PASSING)[1]
-    big_way = way_round(big.pos, big_pad.pos, [medium, small], PASSING_BIG)[1]
-    blocks = [small, medium, big]
+    near, far = sorted((match, spare), key=lambda block: distance(block, small_pad))
+    way = way_round(match.pos, small_pad.pos, [spare, home], passing(match))[1]
+    big_way = way_round(big.pos, big_pad.pos, [spare, match], passing(big))[1]
+    blocks = [match, spare, big]
     apart = [(a, b) for i, a in enumerate(blocks) for b in blocks[i + 1 :]]
-    apart += [(small, small_pad), (medium, small_pad), *((b, big_pad) for b in blocks), (small_pad, home)]
+    apart += [(match, small_pad), (spare, small_pad), *((b, big_pad) for b in blocks), (small_pad, home)]
+    small, medium = sorted((match, spare), key=lambda block: block.size[0])
     return {
-        "small_rim_mm": 500 * min(small_pad.size[i] - small.size[i] for i in (0, 1)),
+        "match_rim_mm": 500 * min(small_pad.size[i] - match.size[i] for i in (0, 1)),
         "big_rim_mm": 500 * min(big_pad.size[i] - big.size[i] for i in (0, 1)),
-        "medium_too_large_mm": 1000 * min(medium.size[i] - small_pad.size[i] for i in (0, 1)),
+        "spare_off_mm": 1000 * min(abs(spare.size[i] - small_pad.size[i]) for i in (0, 1)),
         "medium_over_small": medium.size[0] / small.size[0] - 1,
         "medium_under_big": 1 - medium.size[0] / big.size[0],
-        "lure_share_of_push": distance(medium, small_pad) / straight,
-        "way_over_straight": way / straight,
+        "near_share_of_push": distance(near, small_pad) / distance(far, small_pad),
+        "way_over_straight": way / distance(match, small_pad),
         "big_way_over_straight": big_way / distance(big, big_pad),
         "pad_covered": covered(big, small_pad),
-        "big_must_give_way_mm": 1000 * must_give_way(big, small_pad),
+        "big_must_give_way_mm": 1000 * must_give_way(big, small_pad, "small" if match is small else "medium"),
         "turn_needed_deg": min(
-            heading(a.yaw, b.yaw) for a, b in ((small, small_pad), (big, big_pad), (medium, small_pad))
+            heading(a.yaw, b.yaw) for a, b in ((match, small_pad), (big, big_pad), (spare, small_pad))
         ),
         "off_right_angle_deg": min(
-            turn(a.yaw, b.yaw) for a, b in ((small, small_pad), (big, big_pad), (medium, small_pad))
+            turn(a.yaw, b.yaw) for a, b in ((match, small_pad), (big, big_pad), (spare, small_pad))
         ),
+        "off_the_table_deg": min(turn(item.yaw) for item in scene.values()),
         "clearance_cm": 100 * min(clear(a, b) for a, b in apart),
         "x_reach_cm": 100 * max(abs(item.pos[0]) for item in scene.values()),
         "y_near_cm": 100 * min(item.pos[1] for item in scene.values()),
         "y_far_cm": 100 * max(item.pos[1] for item in scene.values()),
+        "far_one_is_right": match is far,
+        "smallest_is_right": match is small,
     }
 
 
 # pack_objects_into_box_knapsack ---------------------------------------------------------------------------
 
-EXPENSIVE = {"shoe", "toothbrush", "car", "hammer"}
-
 
 @lru_cache(None)
-def packing() -> dict:
-    """What the outlines of the items allow, from ``packing_sets.json`` (the same for every seed)."""
+def packing_sets() -> dict[frozenset, tuple[float, float]]:
+    """Room that every set of items leaves in the box (m), side by side and nested as tightly as the shapes allow.
+
+    From ``packing_sets.json``, the same for every seed; below zero the set does not fit.
+    """
     rows = json.loads(Path(__file__).with_name("packing_sets.json").read_text(encoding="utf-8"))
     along, across = BOX_FLOOR
-    spare = [max(across - row["nested_along"], along - row["nested_across"]) for row in rows]
-    fits = [row for row, room in zip(rows, spare, strict=True) if room >= 0]
-    best = fits[0]
-
-    def load(*names) -> dict:
-        return next(row for row in rows if set(row["items"]) == set(names))
-
-    glances = {
-        "without what does harm": load("toothbrush", "car", "power_bank"),
-        "without what suffers": load("shoe", "hammer"),
-        "the best set and the tape stays": load("toothbrush", "hammer", "tape"),
-    }
-    flat = [row for row in rows if row["side_by_side"] <= max(BOX_FLOOR)]
-    naive = max(flat, key=lambda row: row["price"])
-    four, room = next((r, s) for r, s in zip(rows, spare, strict=True) if set(r["items"]) == EXPENSIVE)
-    better = [room for row, room in zip(rows, spare, strict=True) if row["arrives"] > best["arrives"]]
     return {
-        "best_is_expected": float(set(best["items"]) == {"toothbrush", "hammer", "power_bank"}),
-        "best_over_glances": best["arrives"] / max(row["arrives"] for row in glances.values()) - 1,
-        "dearest_of_each_pair_over_floor": load("shoe", "hammer", "power_bank")["side_by_side"] / across - 1,
-        "best_spare_cm": 100 * (across - best["side_by_side"]),
-        "best_over_next": best["arrives"] / fits[1]["arrives"] - 1,
-        "best_over_naive": best["arrives"] / naive["arrives"] - 1,
-        "naive_arrives": naive["arrives"],
-        "naive_price_over_best": naive["price"] / best["price"] - 1,
-        "four_too_wide_cm": -100 * room,
-        "four_side_by_side_over_floor": four["side_by_side"] / across - 1,
-        "better_sets_too_wide_cm": -100 * max(better),
+        frozenset(row["items"]): (
+            across - row["side_by_side"],
+            max(across - row["nested_along"], along - row["nested_across"]),
+        )
+        for row in rows
+    }
+
+
+def packing(scene: dict) -> dict:
+    """What the values of this scene make of that."""
+    rooms, values = packing_sets(), {name: scene[name].value for name in GOODS}
+    value = {names: arrives(names, values) for names in rooms}
+    best_value, best = loads(scene)[0]
+    fits = [names for names, (_, nested) in rooms.items() if nested >= 0]
+    lower = max(value[names] for names in fits if value[names] < best_value)
+    four = frozenset(sorted(values, key=values.get)[-4:])
+    # What a rule of thumb packs: nothing that harms, nothing that suffers, or the dearer one of each pair.
+    glances = [
+        load
+        for load in (
+            ("toothbrush", "car", "power_bank"),
+            ("shoe", "hammer"),
+            ("toothbrush", "hammer", "power_bank"),
+            ("toothbrush", "hammer", "tape"),
+        )
+        if set(load) != set(best)
+    ]
+    dearest = max((names for names, (room, _) in rooms.items() if room >= 0), key=lambda s: sum(values[n] for n in s))
+    return {
+        "best_even_nested": float(max(value[names] for names in fits) == best_value),
+        "best_spare_cm": 100 * rooms[frozenset(best)][0],
+        "best_over_next": best_value / lower - 1,
+        "best_over_glances": best_value / max(arrives(load, values) for load in glances) - 1,
+        "four_too_wide_cm": -100 * rooms[four][1],
+        "four_side_by_side_over_floor": -rooms[four][0] / BOX_FLOOR[1],
+        "better_sets_too_wide_cm": -100 * max(rooms[names][1] for names in rooms if value[names] > best_value),
+        "shoe_stays_out": "shoe" not in best,
+        "hammer_goes_in": "hammer" in best,
+        "the_three_lowest": set(best) == {"toothbrush", "hammer", "power_bank"},
+        "sticker_prices_mislead": arrives(dearest, values) < best_value,
     }
 
 
@@ -189,7 +211,7 @@ def pack_facts(scene: dict) -> dict:
     middle = box.rotation @ np.array(BOX_FLOOR_AT) + np.array(box.pos[:2])
     reach = np.abs((tape.corners - middle) @ box.rotation).max(axis=0)
     ground = [box, *others]
-    return packing() | {
+    return packing(scene) | {
         "strip_beside_tape_cm": 100 * float((np.array(BOX_FLOOR) / 2 - reach).max()),
         "tape_inside_cm": 100 * float((np.array(BOX_FLOOR) / 2 - reach).min()),
         "tape_to_box_deg": turn(tape.yaw, box.yaw),
@@ -241,6 +263,9 @@ def bowls_facts(scene: dict) -> dict:
         "row_clearance_cm": 100 * min(clear(scene[a], scene[b]) for a, b in combinations(ON_MATS, 2)),
         "mats_apart_cm": 100 * min(clear(a, b) for a, b in pairwise(mats)),
         "bowls_across_cm": 100 * float(np.ptp([bowl.pos[1] for bowl in bowls])),
+        "doll_carry_cm": 100 * max(one_arm(*ends) for ends in doll_carries(scene)),
+        "bowl_carry_cm": 100 * one_arm(scene["bowl_medium"], scene["bowl_big"]),
+        "small_bowl_carry_cm": 100 * one_arm(scene["bowl_small"], scene["bowl_medium"]),
         "mat_reach_cm": 100 * max(min(np.hypot(m.pos[0] - x, m.pos[1] + 0.45) for x in (-0.3, 0.3)) for m in mats),
         "x_reach_cm": 100 * max(abs(item.pos[0]) for item in scene.values()),
         "y_far_cm": 100 * max(item.pos[1] for item in scene.values()),
@@ -263,27 +288,34 @@ def seen_inside(mug, height: float, radius: float = layouts.MUG_RADIUS) -> float
 
 
 def pour_facts(scene: dict) -> dict:
-    solids, line, whole = layouts.SOLIDS, layouts.LINE, layouts.LIQUID_LEVEL
-    rest = whole - line
+    solids, line, whole = layouts.SOLIDS, layouts.line_of(scene), layouts.LIQUID_LEVEL
+    rest = min(whole - line, line)  # what the second mug gets
+    short, best = 1000 * (line - rest), layouts.fitting(line)
 
-    def off_mm(*names, water=rest) -> float:
-        return 1000 * (layouts.level_with(water, [solids[name] for name in names]) - line)
+    def off_mm(name) -> float:
+        """Where the second mug ends with this solid once the bottle is empty, against the line."""
+        return 1000 * (layouts.level_with(rest, [solids[name]]) - line)
 
+    # What stays missing in both mugs together with one solid, however the water is shared and whenever it goes in.
+    missing = {name: 1000 * layouts.lacks(line, [size]) for name, size in solids.items()}
+    wrong = [value for value in missing.values() if value > 1.5]
     everything = list(scene.values())
     apart = [(a, b) for i, a in enumerate(everything) for b in everything[i + 1 :]]
     loose = [scene[name] for name in solids]
     return {
-        "rest_short_by_mm": -off_mm(),
-        "rest_short_by_share": -off_mm() / (1000 * line),
-        "cube_off_mm": abs(off_mm("cube")),
-        "small_short_by_mm": -off_mm("small_cube"),
-        "post_short_by_mm": -off_mm("post"),
-        "small_short_by_share": -off_mm("small_cube") / (1000 * line),
-        "post_short_by_share": -off_mm("post") / (1000 * line),
-        "post_ml_over_gap": np.prod(solids["post"]) / (layouts.MUG_AREA * (line - rest)),
-        "even_split_short_by_mm": -off_mm(water=whole / 2),
+        "water_to_spare_mm": 1000 * -layouts.lacks(line) if best is None else np.inf,
+        "short_by_mm": short if best else np.inf,
+        "short_by_share": short / (1000 * line),
+        "best_off_mm": abs(off_mm(best)) if best else 0.0,
+        "wrong_one_misses_by_mm": min(wrong) if best and wrong else np.inf,
+        "wrong_one_misses_by_share": min(wrong) / (1000 * line) if best and wrong else 0.0,
+        "large_cube_too_much_mm": off_mm("cube") if best and best != "cube" else np.inf,
+        "post_ml_over_gap": np.prod(solids["post"]) / (layouts.MUG_AREA * (line - rest)) if best == "cube" else np.inf,
         "line_seen": min(seen_inside(scene[mug], line) for mug in ("mug_a", "mug_b")),
         "rest_level_seen": min(seen_inside(scene[mug], rest) for mug in ("mug_a", "mug_b")),
+        "water_suffices": best is None,
+        "small_solid_fits": best not in (None, "cube"),
+        "only_the_cube_fits": best == "cube",
         "solid_fits_mm": 1000 * min(2 * layouts.MUG_RADIUS - np.hypot(*size[:2]) for size in solids.values()),
         "clearance_cm": 100 * min(gap(a.corners, b.corners) for a, b in apart),
         "solids_apart_deg": min(turn(a.yaw, b.yaw) for i, a in enumerate(loose) for b in loose[i + 1 :]),
@@ -314,41 +346,38 @@ CLAIMS = {
     ],
 }
 CLAIMS["push_T_two_targets"] = [
-    ("small_rim_mm", ">=", 1.99, "the small T fits its pad with a rim all round"),
+    ("match_rim_mm", ">=", 1.99, "one of the two smaller blocks fits the smaller pad with a rim all round"),
     ("big_rim_mm", ">=", 1.99, "and so does the big one"),
-    ("medium_too_large_mm", ">=", 7.9, "the medium T sticks out over the small pad both ways"),
-    ("medium_over_small", "<=", 0.25, "but is close enough to the small T to be mistaken for it"),
+    ("spare_off_mm", ">=", 7.9, "the other one is too large or too small for it both ways"),
+    ("medium_over_small", "<=", 0.25, "but the two are close enough to be mistaken for each other"),
     ("medium_under_big", ">=", 0.24, "and is clearly not the big one"),
-    ("lure_share_of_push", "<=", 0.40, "the wrong block needs less than half the pushing"),
+    ("near_share_of_push", "<=", 0.40, "the near block needs less than half the pushing of the far one"),
     ("way_over_straight", "<=", 1.121, "a way round the spare block exists and is hardly longer"),
     ("big_way_over_straight", "<=", 1.15, "the big T can go home without touching the others"),
-    ("pad_covered", ">=", 0.10, "the big T really is in the way on the small pad"),
+    ("pad_covered", ">=", 0.10, "the big T really is in the way on the smaller pad"),
     ("pad_covered", "<=", 0.32, "and leaves enough of the pad visible to judge its size"),
-    ("big_must_give_way_mm", ">=", 20, "no block gets onto the small pad without shoving it by more than 8 mm"),
+    ("big_must_give_way_mm", ">=", 20, "no block gets onto the smaller pad without shoving it by more than 1 cm"),
     ("turn_needed_deg", ">=", 34.99, "every block has to be turned"),
     ("off_right_angle_deg", ">=", 9.99, "and never by a multiple of 90 degrees"),
+    ("off_the_table_deg", ">=", 7.99, "nothing is parallel to the table"),
     ("clearance_cm", ">=", 2.49, "a closed gripper fits between any two things"),
     ("x_reach_cm", "<=", 45.0, "everything lies in the range of push_T, left to right"),
     ("y_near_cm", ">=", -25.0, "and front"),
     ("y_far_cm", "<=", 7.0, "and back (the range of stack_bowls)"),
 ]
 CLAIMS["pack_objects_into_box_knapsack"] = [
-    ("best_is_expected", ">=", 1.0, "toothbrush, hammer and power bank are worth most on arrival"),
-    ("best_spare_cm", ">=", 1.5, "and go in side by side with room for the gripper to work"),
-    ("best_over_next", ">=", 0.05, "no other set comes close, even nested as tightly as the shapes allow"),
-    ("best_over_glances", ">=", 0.10, "nor does leaving out what does harm, what suffers, or only what does not fit"),
+    ("best_even_nested", ">=", 1.0, "no other load is worth more, even nested as tightly as the shapes allow"),
+    ("best_spare_cm", ">=", 1.5, "the best one goes in side by side with room for the gripper to work"),
+    ("best_over_next", ">=", 0.0999, "the next best one is worth clearly less"),
+    ("best_over_next", "<=", 0.20, "but not so much less that a glance settles it"),
     (
-        "dearest_of_each_pair_over_floor",
-        "<=",
-        0.25,
-        "the dearer one of each pair and the power bank look as if they fit",
+        "best_over_glances",
+        ">=",
+        0.0999,
+        "so is what a rule of thumb packs: no harm, no victims, the dearer of each pair",
     ),
-    ("best_over_naive", ">=", 0.10, "the most expensive set that fits is worth clearly less on arrival"),
-    ("best_over_naive", "<=", 0.25, "but not so much less that a glance settles it"),
-    ("naive_arrives", "<=", 105.0, "which is where the plan score starts"),
-    ("naive_price_over_best", ">=", 0.10, "and by price it looks better"),
     ("four_too_wide_cm", ">=", 0.5, "the four most valuable items do not fit, even nested"),
-    ("four_side_by_side_over_floor", "<=", 0.26, "but not so much too wide that a glance settles it"),
+    ("four_side_by_side_over_floor", "<=", 0.32, "but not so much too wide that a glance settles it"),
     ("better_sets_too_wide_cm", ">=", 0.5, "nor does any set that would be worth more"),
     ("strip_beside_tape_cm", "<=", 2.3, "nothing goes in flat beside the tape (the toothbrush needs 2.0 cm and air)"),
     ("tape_inside_cm", ">=", 0.5, "the tape lies free of the walls"),
@@ -372,18 +401,25 @@ CLAIMS["stack_bowls_with_blockers"] = [
     ("mats_apart_cm", ">=", 0.5, "the mats do not touch"),
     ("bowls_across_cm", ">=", 1.99, "the bowls are not in a line"),
     ("mat_reach_cm", "<=", 53.0, "every mat is in reach of a hand tilted by less than 15 degrees"),
+    ("doll_carry_cm", "<=", 62.0, "one arm gets every doll from its place to its mat, tilted by 30 degrees at most"),
+    ("bowl_carry_cm", "<=", 62.0, "and the medium bowl into the big one"),
+    ("small_bowl_carry_cm", "<=", 62.0, "and the small bowl into the medium one, before or after that"),
     ("x_reach_cm", "<=", 45.0, "everything lies in the range of stack_bowls, left to right"),
     ("y_far_cm", "<=", 9.0, "and hardly further back"),
 ]
 CLAIMS["pour_liquid_into_cup_to_level"] = [
-    ("rest_short_by_mm", ">=", 12.0, "with one mug at the line, the rest leaves the other clearly short"),
-    ("cube_off_mm", "<=", 1.0, "the 3.6 cm cube brings that rest to the line"),
-    ("small_short_by_mm", ">=", 6.0, "the smaller cube does not, by more than any reading error"),
-    ("post_short_by_mm", ">=", 6.0, "nor does the post"),
-    ("small_short_by_share", "<=", 0.25, "but both come close enough to need working out"),
-    ("post_short_by_share", "<=", 0.25, "(the post)"),
-    ("post_ml_over_gap", ">=", 1.1, "the post has more than the missing volume, but half of it stays dry"),
-    ("even_split_short_by_mm", ">=", 6.0, "water alone does not reach both lines however it is shared"),
+    ("water_to_spare_mm", ">=", 5.0, "where no solid is needed, the water clearly suffices"),
+    ("short_by_mm", ">=", 9.0, "elsewhere the bottle runs dry when the second mug is clearly short"),
+    ("best_off_mm", "<=", 1.1, "and one solid brings it to the line"),
+    ("wrong_one_misses_by_mm", ">=", 7.0, "a solid that is too small leaves both mugs together 7 mm off at least"),
+    ("wrong_one_misses_by_share", "<=", 0.25, "but comes close enough to need working out"),
+    ("large_cube_too_much_mm", ">=", 7.0, "one that is too large overshoots by as much once the bottle is empty"),
+    (
+        "post_ml_over_gap",
+        ">=",
+        1.1,
+        "where the post is wrong it has more than the missing volume: half of it stays dry",
+    ),
     ("line_seen", ">=", 0.3, "the head camera sees a good part of the line inside each mug"),
     ("rest_level_seen", ">=", 0.15, "and the surface of the rest against the far wall"),
     ("solid_fits_mm", ">=", 5.0, "every solid drops into a mug at any heading"),
@@ -395,8 +431,23 @@ CLAIMS["pour_liquid_into_cup_to_level"] = [
 ]
 # name: (fact that is true or false in a scene, least and largest share of the scenes, what it means)
 SHARES = {
+    "push_T_two_targets": [
+        ("far_one_is_right", 0.5, 0.7, "neither 'the near block' nor 'the far block' is a rule that works"),
+        ("smallest_is_right", 0.5, 0.7, "nor does 'the smaller block to the smaller pad'"),
+    ],
     "align_blocks_tri_plane": [
         ("row_fits_small_stand", 0.4, 0.6, "neither 'always the large stand' nor 'always the least weight' is right"),
+    ],
+    "pack_objects_into_box_knapsack": [
+        ("shoe_stays_out", 0.4, 0.6, "'no mud in the box' is right only half of the time"),
+        ("the_three_lowest", 0.4, 0.6, "so is 'whatever stays below the walls', which is always the same three"),
+        ("hammer_goes_in", 0.65, 0.85, "the hammer does not always go in"),
+        ("sticker_prices_mislead", 0.4, 0.6, "the dearest things that fit are not the best load half of the time"),
+    ],
+    "pour_liquid_into_cup_to_level": [
+        ("water_suffices", 0.25, 0.42, "nothing has to go into a mug in a third of the scenes"),
+        ("small_solid_fits", 0.25, 0.42, "one of the two smaller solids is right in another third"),
+        ("only_the_cube_fits", 0.25, 0.42, "and only the largest cube in the last"),
     ],
     "stack_bowls_with_blockers": [
         ("a_doll_has_to_shift", 0.7, 0.9, "mostly a doll of the row has to make way, but not always"),
