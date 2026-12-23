@@ -52,14 +52,13 @@ high, and 0.2 to 0.3 mm is how much a level varies from second to second.
 | Fact | Known |
 | :-- | :-- |
 | where the line is, how wide the mugs are, how large each stone is | from the start images |
-| whether the bottle holds enough | **only when it runs dry, or does not.** It is opaque, and the robot has no scale |
+| whether the bottle holds enough | **not before it is tipped.** It is opaque, and the robot has no scale. How far it has to be tipped until water runs tells roughly how full it is; that it runs dry tells it for certain |
 | how much is missing | then: the height between the water and the line, seen from above in the mug |
 | which stone makes up for it | then: the missing height times the width of the mug, against what of a stone will be under water |
 
-The draft rewarded putting a block in before pouring. That was a reward for a guess. Now it makes no difference when a
-stone goes in: before, between or after the pours, all score 100. What is scored is what the robot does once it knows.
-A robot that puts a stone in on a guess gains nothing, loses 10 points where the water would have sufficed, and fails
-where the guess was wrong: putting the largest stone in first passes in 45% of the scenes.
+The draft rewarded putting a block in before pouring. That was a reward for a guess. Now a stone may go in at any time
+after the robot has begun to pour, and all of these score the same. A stone that goes in before is a guess: it costs the
+points for staging, and where the water would have sufficed it was not needed and the episode fails.
 
 ## Layout (metres)
 
@@ -97,8 +96,9 @@ poured level.
 
 ## Executions that must score the same
 
-Either mug first; the stone before, between or after the pours, in either mug; the small cube or the post for the small
-gap; the cube before pouring there, which leaves water in the bottle; stopping over a mug to look, however long;
+Either mug first; the stone between or after the pours, in either mug; the small cube or the post for the small
+gap; the cube before the second pour there, which leaves water in the bottle; with one pour more, the stone before or
+after the mugs are levelled; stopping over a mug to look, however long;
 stopping the first mug short on purpose and raising it with the stone last. Either arm.
 
 ## Scoring
@@ -112,7 +112,8 @@ stopping the first mug short on purpose and raising it with the stone last. Eith
 | E | 2 pours divided by the pours made. A pour lasts until the bottle is tipped over the other mug or stands on the table again. Pouring from mug to mug counts too | 2 | falls in proportion |
 
 Pass: the water in each mug is within 3.3 mm of the line (the 3 mm of the instruction and 0.3 mm for how exactly a level
-of particles can be read), the bottle stands, less than 8% is spilled, both arms are home.
+of particles can be read), the bottle stands, less than 5% is spilled, no stone more than needed
+was put in, both arms are home.
 
 Points per measurement, over the scenes of 40 seeds in which the execution makes sense:
 
@@ -137,7 +138,7 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | shares the water evenly, nothing else | no | 15 | 0 | 24 to 37 | 0 | 0 | 40 to 51 |
 | a stone into a dry mug and no water; does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Missing the lines never scores above 68 here, below every pass. An execution that gets the water right and then leaves
+Every failure in this table scores 80 or less, every pass 85 or more. An execution that gets the water right and then leaves
 the bottle lying or an arm away from home fails with more. These are scripted traces without physics. The gripper of this
 robot cannot take a stone out of a mug again, so the swap is scored on paper only.
 
