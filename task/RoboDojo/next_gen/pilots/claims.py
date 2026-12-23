@@ -10,13 +10,20 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+from itertools import pairwise
 import json
 import os
+from pathlib import Path
 import sys
 
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots.layouts import (
+    BOX_FLOOR,
+    BOX_FLOOR_AT,
+    DOLL_IN_BOWL,
+    DOLL_ON_MAT,
     PASSING,
     PASSING_BIG,
     clear,
@@ -126,6 +133,89 @@ def push_t_facts(scene: dict) -> dict:
     }
 
 
+# pack_objects_into_box_knapsack ---------------------------------------------------------------------------
+
+EXPENSIVE = {"shoe", "toothbrush", "car", "hammer"}
+
+
+@lru_cache(None)
+def packing() -> dict:
+    """What the outlines of the items allow, from ``packing_sets.json`` (the same for every seed)."""
+    rows = json.loads(Path(__file__).with_name("packing_sets.json").read_text(encoding="utf-8"))
+    along, across = BOX_FLOOR
+    spare = [max(across - row["nested_along"], along - row["nested_across"]) for row in rows]
+    fits = [row for row, room in zip(rows, spare, strict=True) if room >= 0]
+    best = fits[0]
+    flat = [row for row in rows if row["side_by_side"] <= max(BOX_FLOOR)]
+    naive = max(flat, key=lambda row: row["price"])
+    four, room = next((r, s) for r, s in zip(rows, spare, strict=True) if set(r["items"]) == EXPENSIVE)
+    better = [room for row, room in zip(rows, spare, strict=True) if row["arrives"] > best["arrives"]]
+    return {
+        "best_is_expected": float(set(best["items"]) == {"toothbrush", "car", "power_bank"}),
+        "best_spare_cm": 100 * (across - best["side_by_side"]),
+        "best_over_next": best["arrives"] / fits[1]["arrives"] - 1,
+        "best_over_naive": best["arrives"] / naive["arrives"] - 1,
+        "naive_arrives": naive["arrives"],
+        "naive_price_over_best": naive["price"] / best["price"] - 1,
+        "four_too_wide_cm": -100 * room,
+        "four_side_by_side_over_floor": four["side_by_side"] / across - 1,
+        "better_sets_too_wide_cm": -100 * max(better),
+    }
+
+
+def pack_facts(scene: dict) -> dict:
+    box, tape = scene["box"], scene["tape"]
+    others = [item for name, item in scene.items() if name not in ("box", "tape")]
+    middle = box.rotation @ np.array(BOX_FLOOR_AT) + np.array(box.pos[:2])
+    reach = np.abs((tape.corners - middle) @ box.rotation).max(axis=0)
+    ground = [box, *others]
+    return packing() | {
+        "strip_beside_tape_cm": 100 * float((np.array(BOX_FLOOR) / 2 - reach).max()),
+        "tape_inside_cm": 100 * float((np.array(BOX_FLOOR) / 2 - reach).min()),
+        "tape_to_box_deg": turn(tape.yaw, box.yaw),
+        "apart_deg": min(turn(a.yaw, b.yaw) for i, a in enumerate(ground) for b in ground[i + 1 :]),
+        "box_to_table_deg": turn(box.yaw),
+        "clearance_cm": 100 * min(clear(a, b) for i, a in enumerate(ground) for b in ground[i + 1 :]),
+        "x_reach_cm": 100 * max(abs(item.pos[0]) for item in others),
+        "y_far_cm": 100 * max(item.pos[1] for item in others),
+    }
+
+
+# stack_bowls_with_blockers --------------------------------------------------------------------------------
+
+
+def bowls_facts(scene: dict) -> dict:
+    mats = [scene[f"mat{i}"] for i in range(5)]
+    row = {i: scene[name].size[2] for i, name in DOLL_ON_MAT.items()}
+    row |= {own: scene[name].size[2] for name, (_, own) in DOLL_IN_BOWL.items()}
+    heights = [row[i] for i in range(5)]
+    owns = [own for _, own in DOLL_IN_BOWL.values()]
+
+    def distance(a, b) -> float:
+        return float(np.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1]))
+
+    further = []
+    for bowl, own in DOLL_IN_BOWL.values():
+        other = next(o for o in owns if o != own)
+        further.append(distance(scene[bowl], mats[own]) - distance(scene[bowl], mats[other]))
+    bowls = [scene[name] for name in ("bowl_big", "bowl_medium", "bowl_small")]
+    apart = [clear(a, b) for i, a in enumerate(bowls) for b in [*bowls[i + 1 :], *mats]]
+    dolls_apart = [clear(scene[a], scene[b]) for a, b in (("doll_13", "doll_11"), ("doll_11", "doll_7"))]
+    return {
+        "row_in_order": float(heights == sorted(heights, reverse=True)),
+        "height_step": min(a / b for a, b in pairwise(heights)) - 1,
+        "own_mat_further_cm": 100 * min(further),
+        "doll_9_above_rim_cm": 100 * (scene["doll_9"].pos[2] + scene["doll_9"].size[2] - scene["bowl_big"].size[2]),
+        "doll_5_below_rim_mm": 1000 * (scene["bowl_medium"].size[2] - scene["doll_5"].pos[2] - scene["doll_5"].size[2]),
+        "clearance_cm": 100 * min(apart),
+        "row_clearance_cm": 100 * min(dolls_apart),
+        "mats_apart_cm": 100 * min(clear(a, b) for a, b in pairwise(mats)),
+        "mat_to_table_deg": min(turn(mat.yaw) for mat in mats),
+        "x_reach_cm": 100 * max(abs(item.pos[0]) for item in scene.values()),
+        "y_far_cm": 100 * max(item.pos[1] for item in scene.values()),
+    }
+
+
 # name: (fact, comparison, limit, what it means)
 CLAIMS = {
     "align_blocks_tri_plane": [
@@ -162,7 +252,45 @@ CLAIMS["push_T_two_targets"] = [
     ("y_near_cm", ">=", -25.0, "and front"),
     ("y_far_cm", "<=", 7.0, "and back (the range of stack_bowls)"),
 ]
-FACTS = {"align_blocks_tri_plane": align_facts, "push_T_two_targets": push_t_facts}
+CLAIMS["pack_objects_into_box_knapsack"] = [
+    ("best_is_expected", ">=", 1.0, "toothbrush, car and power bank are worth most on arrival"),
+    ("best_spare_cm", ">=", 1.5, "and go in side by side with room for the gripper to work"),
+    ("best_over_next", ">=", 0.05, "no other set comes close, even nested as tightly as the shapes allow"),
+    ("best_over_naive", ">=", 0.10, "the most expensive set that fits is worth clearly less on arrival"),
+    ("best_over_naive", "<=", 0.25, "but not so much less that a glance settles it"),
+    ("naive_arrives", "<=", 105.0, "which is where the plan score starts"),
+    ("naive_price_over_best", ">=", 0.10, "and by price it looks better"),
+    ("four_too_wide_cm", ">=", 0.5, "the four most valuable items do not fit, even nested"),
+    ("four_side_by_side_over_floor", "<=", 0.26, "but are only just too wide"),
+    ("better_sets_too_wide_cm", ">=", 0.5, "nor does any set that would be worth more"),
+    ("strip_beside_tape_cm", "<=", 2.3, "nothing goes in flat beside the tape (the toothbrush needs 2.0 cm and air)"),
+    ("tape_inside_cm", ">=", 1.0, "the tape lies free of the walls"),
+    ("tape_to_box_deg", ">=", 37.9, "across the floor"),
+    ("apart_deg", ">=", 4.99, "nothing is parallel to anything else"),
+    ("box_to_table_deg", ">=", 7.99, "nor the box to the table"),
+    ("clearance_cm", ">=", 2.49, "a gripper fits between any two things"),
+    ("x_reach_cm", "<=", 45.0, "everything lies in the range of pack_objects_into_box, left to right"),
+    ("y_far_cm", "<=", 4.0, "and hardly further back"),
+]
+CLAIMS["stack_bowls_with_blockers"] = [
+    ("row_in_order", ">=", 1.0, "with both dolls on their mats the row runs in order of height"),
+    ("height_step", ">=", 0.15, "neighbours in the row differ visibly"),
+    ("own_mat_further_cm", ">=", 2.99, "for both dolls the nearer free mat is the wrong one"),
+    ("doll_9_above_rim_cm", ">=", 2.0, "the 9 cm doll sticks out of its bowl"),
+    ("doll_5_below_rim_mm", ">=", 2.0, "the 5 cm doll does not"),
+    ("clearance_cm", ">=", 3.49, "a gripper fits between bowls and mats"),
+    ("row_clearance_cm", ">=", 3.0, "and between the dolls of the row"),
+    ("mats_apart_cm", ">=", 0.5, "the mats do not touch"),
+    ("mat_to_table_deg", ">=", 2.99, "no mat is parallel to the table"),
+    ("x_reach_cm", "<=", 45.0, "everything lies in the range of stack_bowls, left to right"),
+    ("y_far_cm", "<=", 9.0, "and hardly further back"),
+]
+FACTS = {
+    "align_blocks_tri_plane": align_facts,
+    "push_T_two_targets": push_t_facts,
+    "pack_objects_into_box_knapsack": pack_facts,
+    "stack_bowls_with_blockers": bowls_facts,
+}
 
 
 def measure(task: tuple[str, int]) -> dict:

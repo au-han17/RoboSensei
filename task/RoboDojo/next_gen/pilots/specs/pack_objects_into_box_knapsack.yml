@@ -3,84 +3,98 @@ title: Pack the most value that arrives usable
 kind: upgrade
 base: [pack_objects_into_box]
 dimension: planning
-operators: [choice, budget, information]
-step_lim: 1200
+operators: [choice, budget, staging]
+step_lim: 1500
 
 instruction: >-
-  Pack this box for a move. Lay the items lengthwise on the floor of the box, in one layer. The box
-  will be closed and carried by van, so its contents will rub and knock against each other. Pack
-  the highest total value that arrives usable. Values: shoe 60, toothbrush 50, toy car 45, hammer
-  30, power bank 25, correction tape 10. The shoe was worn outdoors this morning and is still
-  muddy. The toothbrush is in daily use and has no cap. The hammer has a steel head and lies
-  loose. The toy car is a collector's model with thin plastic parts. Return both arms when done.
+  Pack this box for a move so that what arrives is worth as much as possible. Anything that gets dirty or
+  broken on the way is worth nothing. Values: shoe 60, toothbrush 50, toy car 45, hammer 30, power bank 25,
+  correction tape 5 (already in the box). The box will be closed and driven over rough roads, so whatever is
+  in it slides about and knocks together. The shoe is caked in wet mud, the toothbrush has no cap over its
+  bristles, the hammer is solid steel and the toy car is a fragile collector's model. Lay everything flat on
+  the floor of the box, side by side and all pointing the same way, with nothing on top of anything else. Do
+  not drop anything, pick nothing up more often than you need to, and return both arms when done.
 premise: >-
-  pack_objects_into_box names four objects and scores how many of them end up in the box:
-  10, 25, 50 or 100 points for one to four. Which objects, and what happens to them in the box,
-  does not matter.
+  pack_objects_into_box names four objects and scores how many of them end up in the box: 10, 25, 50 or 100
+  points for one to four. Which objects, and what happens to them in the box, does not matter.
 upgrade: >-
-  Six items, each with a value, and room for three of them side by side. The four most valuable
-  ones are the four of the base task, and they do not fit in one layer. Two pairs must not travel
-  together, and the instruction never says so: it only says that the shoe is muddy and the
-  toothbrush uncapped, that the hammer is loose and heavy and the model car fragile. What can be
-  packed is therefore limited by the value, by the width of the box, and by two rules the robot
-  has to infer.
+  Six items with a value each and room for three. The four most valuable ones are the four of the base task,
+  and they do not fit. Two pairs must not travel together, which the instruction implies but never says. A
+  worthless item lies across the floor and has to come out first. Design and every number behind it:
+  docs/pilots/pack_objects_into_box_knapsack/design.md.
 
 assets:
-  box: {ref: Rigid/box/0, role: container, doc: "inner floor 19 x 17 cm, walls 10 cm"}
-  shoe: {ref: Rigid/shoe/4, role: target}
-  toothbrush: {ref: Rigid/electric_toothbrush/0, role: target}
-  car: {ref: Rigid/car/7, role: target}
-  hammer: {ref: Rigid/hammer/0, role: target}
-  power_bank: {ref: Rigid/power_bank/2, role: target}
-  tape: {ref: Rigid/correction_tape/0, role: target}
+  box: {ref: Rigid/box/0, role: container, doc: "8.5% wider and 3% shorter: floor 18.0 x 17.8 cm, walls 10 cm"}
+  shoe: {ref: Rigid/shoe/6, role: target, doc: "17.5 x 7.0 cm"}
+  toothbrush: {ref: Rigid/electric_toothbrush/0, role: target, doc: "16.8 x 2.0 cm"}
+  car: {ref: Rigid/car/0, role: target, doc: "15.6 x 6.9 cm"}
+  hammer: {ref: Rigid/hammer/2, role: target, doc: "16.0 x 6.6 cm"}
+  power_bank: {ref: Rigid/power_bank/2, role: target, doc: "15.0 x 6.8 cm"}
+  tape: {ref: Rigid/correction_tape/0, role: obstacle, doc: "14.4 x 6.0 cm, starts in the box"}
 new_assets: 0
 
 groups:
   goods: [shoe, toothbrush, car, hammer, power_bank, tape]
+  others: [shoe, toothbrush, car, hammer, power_bank]
 
 regions:
-  box_in: {on: box, kind: container, size: [0.19, 0.17], top: 0.0, band: [-0.01, 0.10]}
+  box_in: {on: box, kind: container, size: [0.180, 0.178], offset: [-0.005, 0.0], top: 0.0034, band: [-0.01, 0.10]}
 
 layout:
   place:
-    - {what: box, on: table, at: [0.0, -0.03], note: "12 degrees askew"}
-    - {what: [shoe, toothbrush, car, hammer, power_bank, tape], on: table}
+    - {what: box, on: table, at: [0.0, -0.015]}
+    - {what: tape, on: box_in, note: "across the floor at about 45 degrees: nothing else lies flat beside it"}
+    - {what: [shoe, toothbrush, car, hammer, power_bank], on: table}
   randomize:
-    - item positions and headings (as in pack_objects_into_box), the heading of the box
-    - values, within the rule that the best usable set leaves out the most valuable item
-  note: exact nominal positions are in pilots/scenes.py
+    - position and heading of the box, 8 to 20 degrees askew
+    - positions and headings of all items around it
+  note: the ranges are in pilots/layouts.py
 
 params:
   widths:
-    example: [0.070, 0.021, 0.058, 0.059, 0.069, 0.060]
-    doc: "width each item takes when it lies lengthwise (m), in the order of the group goods"
-  values: {example: [60, 50, 45, 30, 25, 10], doc: "value of each item, as printed in the instruction"}
-  capacity: {example: 0.170, doc: "inner width of the box floor (m)"}
-  n_best: {example: 3, doc: "number of items in the best usable set"}
+    example: [0.070, 0.0201, 0.0689, 0.066, 0.0685, 0.0604]
+    doc: "width each item takes when it lies flat (m), in the order of the group goods"
+  values: {example: [60, 50, 45, 30, 25, 5], doc: "value of each item, as in the instruction"}
+  capacity: {example: 0.178, doc: "inner width of the box floor (m)"}
+  naive_value: {example: 105, doc: "what is left of the set that is worth most if nobody thinks of the road"}
+  n_best: {example: 3, doc: "number of items in the best set"}
 
 signals:
   n_packed: {n_in: [goods, box_in]}
-  n_valid:
+  n_flat:
     each:
       of: goods
       as: it
-      do:
-        and:
-          - {in: [it, box_in]}
-          - {not: {held: it}}
-          - {lt: [{dz: [it, box]}, 0.02]}
-          - {lt: [{yaw_err: {of: it, to: box, symmetry: 2}}, 0.26]}
+      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{dz: [it, box]}, 0.02]}]}
       reduce: count
-  stacked: {each: {of: goods, as: it, do: {and: [{in: [it, box_in]}, {ge: [{dz: [it, box]}, 0.02]}]}, reduce: any}}
-  box_skew: {yaw_err: {of: box, to: 0.0, symmetry: 2}}
-  box_square: {lt: [box_skew, 0.087]}
-  dirt: {and: [{in: [shoe, box_in]}, {in: [toothbrush, box_in]}]}
-  impact: {and: [{in: [hammer, box_in]}, {in: [car, box_in]}]}
-  n_spoiled: {count: [dirt, impact]}
-  nothing_spoiled: {lt: [n_spoiled, 1]}
-  n_usable: {clip: [{sub: [n_valid, n_spoiled]}, 0, 6]}
-  removals: {each: {of: goods, as: it, do: {falls: {in: [it, box_in]}}, reduce: sum}}
-  packed_validly: {and: [{ge: [n_valid, $n_best]}, {not: stacked}, box_square]}
+  n_along:
+    each:
+      of: goods
+      as: it
+      do: {and: [{in: [it, box_in]}, {lt: [{yaw_err: {of: it, to: box, symmetry: 2}}, 0.26]}]}
+      reduce: count
+  n_square:
+    each:
+      of: goods
+      as: it
+      do: {and: [{in: [it, box_in]}, {lt: [{yaw_err: {of: it, to: box, symmetry: 4}}, 0.26]}]}
+      reduce: count
+  parallel: {or: [{ge: [n_along, n_packed]}, {and: [{ge: [n_square, n_packed]}, {le: [n_along, 0]}]}]}
+  in_order: {and: [{ge: [n_packed, 1]}, {ge: [n_flat, n_packed]}, parallel]}
+  first_in:
+    each:
+      of: others
+      as: it
+      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{speed: it}, 0.02]}]}
+      reduce: any
+  first_lies_flat:
+    each:
+      of: others
+      as: it
+      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{dz: [it, box]}, 0.02]}]}
+      reduce: any
+  worst_fall: {each: {of: goods, as: it, do: {fallen: it}, reduce: max}}
+  pickups: {each: {of: goods, as: it, do: {rises: {value: {held: it}, gap: 0.5}}, reduce: sum}}
   base_score:
     sum:
       - {mul: [0.10, {ge: [n_packed, 1]}]}
@@ -88,16 +102,19 @@ signals:
       - {mul: [0.25, {ge: [n_packed, 3]}]}
       - {mul: [0.50, {ge: [n_packed, 4]}]}
 
+events:
+  first_set_down: {first: first_in}
+
 stages:
-  - id: first_item
-    doc: the first item lies in the box
-    done: {ge: [n_packed, 1]}
+  - id: clear_floor
+    doc: the first item lies on the floor of the box, not on the tape
+    done: first_lies_flat
   - id: pack
-    doc: as many items as the best set holds lie lengthwise on the floor of a squared box
-    done: packed_validly
-    progress: {frac: [n_valid, $n_best]}
+    doc: as many items as the best set holds lie flat, side by side and parallel
+    done: {and: [in_order, {ge: [n_flat, $n_best]}]}
+    progress: {frac: [n_flat, $n_best]}
   - id: retreat
-    done: {and: [packed_validly, arms_home, hands_empty]}
+    done: {and: [in_order, {ge: [n_flat, $n_best]}, arms_home, hands_empty]}
 
 decisions:
   load:
@@ -107,54 +124,49 @@ decisions:
     sizes: $widths
     values: $values
     capacity: $capacity
+    reference: $naive_value
     conflicts:
       - [shoe, toothbrush, toothbrush]
       - [hammer, car, car]
     doc: >-
-      Which items go in. Value of a set = the sum of its values, less the item that the other one
-      of a pair spoils. The best set is found by trying all 64; a set wider than the box earns
-      nothing.
+      Which items go in. Value of a set = the sum of its values, less the item that the other one of a pair
+      spoils. The best set is found by trying all 64.
 
 metrics:
   outcome:
-    - id: valid_packing
+    - id: packed_in_order
       use: level
-      signal: {mul: [box_square, {not: stacked}, {frac: [n_usable, $n_best]}]}
-      doc: items that lie lengthwise on the floor of the squared box and arrive usable, out of the three of the best set
+      signal: {mul: [parallel, {ge: [n_flat, n_packed]}, {frac: [n_flat, $n_best]}]}
+      doc: items that lie flat, side by side and parallel, out of the three of the best set; nothing on top
   plan:
-    - id: usable_value
+    - id: value_that_arrives
       use: regret
       decision: load
-      doc: value that arrives usable, divided by the best possible (120)
+      doc: 1 for the best set (120), 0 for what the most expensive set is still worth on arrival (105)
   staging:
-    - id: box_squared_first
-      use: residual
-      signal: box_skew
-      at: first_item.done
-      tol: 0.05
-      scale: 0.20
-      doc: heading error of the box when the first item goes in; an empty box turns without shifting its load
-  economy:
-    - id: no_take_backs
-      use: excess
-      count: removals
-      allow: 2
-      doc: every item taken out of the box again costs half the credit
-  care:
-    - id: nothing_spoiled
+    - id: floor_cleared_first
       use: level
-      signal: {ramp: [n_spoiled, 2, 0]}
-      gate: progress
-      doc: of the two pairs that must not travel together, how many were kept apart
+      signal: first_lies_flat
+      at: first_set_down
+      doc: the first item set down lies on the floor of the box, not on the tape
+  economy:
+    - id: pickups
+      use: count_ratio
+      count: pickups
+      best: 4
+      doc: the tape once and three items once, divided by the pickups made
+  care:
+    - id: nothing_dropped
+      use: peak
+      signal: worst_fall
+      soft: 0.03
+      hard: 0.08
+      doc: height an item lost without a hand holding it
 
 success:
-  all: [packed_validly, nothing_spoiled, arms_home, hands_empty]
+  all: [in_order, arms_home, hands_empty, {lt: [worst_fall, 0.08]}]
   decisions: {load: 0.99}
 
 notes: >-
-  Pilot version: one measurement per axis. The floor of Rigid/box/0 was measured on the mesh
-  (19.0 x 17.0 cm; the 29 cm of its bounding box are the two flaps). Every item is longer than half
-  the floor, so lengthwise items lie side by side and the box is a one-dimensional knapsack of 17.0
-  cm. The base_score signal is the count score of pack_objects_into_box applied to any of the six
-  items. Not yet run in simulation; whether readers infer exactly these two conflicts from the
-  four sentences should be checked with a few people.
+  One measurement per axis. Which item goes in first, where it lies, whether the row runs along or across
+  the box, and whether the box is moved make no difference.

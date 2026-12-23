@@ -24,6 +24,18 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[4]
 OUTPUT = ROOT / "task/RoboDojo/layouts/arx_x5"
 TABLE_TOP = 0.765
+FRAMES = json.loads(Path(__file__).with_name("asset_frames.json").read_text(encoding="utf-8"))
+
+
+def rest_scale(asset: str, scale) -> np.ndarray:
+    """Scale along the axes of the resting asset, for a scale along its own axes (they differ by right angles)."""
+    w, x, y, z = FRAMES[asset]["rotation"]
+    turn = [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+    ]
+    return np.abs(np.array(turn)).round(3) @ np.array(scale, dtype=float)
 
 
 @dataclass
@@ -37,10 +49,9 @@ class Item:
     yaw: float = 0.0  # degrees
     mass: float | None = None
     scale: tuple[float, float, float] = (1.0, 1.0, 1.0)
-    origin: float | None = None  # height of the asset's origin above its underside; half the height if unset
     on: str = "table"
     visual: dict = field(default_factory=dict)
-    outline: str = "box"  # "box", or "t" for a T whose bar is at the -x end
+    outline: str = "box"  # "box", "disc", or "t" for a T whose bar is at the -x end
 
     @property
     def rotation(self) -> np.ndarray:
@@ -57,6 +68,10 @@ class Item:
         """Convex polygons that make up the footprint."""
         if self.outline == "box":
             return [self.corners]
+        if self.outline == "disc":
+            angles = np.radians(np.arange(0, 360, 20))
+            radius = max(self.size[:2]) / 2
+            return [np.array(self.pos[:2]) + radius * np.stack([np.cos(angles), np.sin(angles)], axis=1)]
         length, width = self.size[:2]
         bar, stem = length / 4, width / 3  # proportions of Rigid/t/0
         pieces = [(-length / 2, -length / 2 + bar, width / 2), (-length / 2 + bar, length / 2, stem / 2)]
@@ -121,6 +136,12 @@ def turn(first: float, second: float = 0.0) -> float:
     """Angle in degrees between the sides of two rectangles, 0 to 45."""
     angle = abs(first - second) % 90.0
     return min(angle, 90.0 - angle)
+
+
+def lying(name: str, asset: str, pos, yaw: float = 0.0, *, scale=(1.0, 1.0, 1.0), **extra) -> Item:
+    """An item with the measured size of its asset, resting the way ``asset_frames.json`` says."""
+    size = tuple(float(v) for v in np.array(FRAMES[asset]["size"]) * rest_scale(asset, scale))
+    return Item(name, asset, size, (*pos[:2], pos[2] if len(pos) > 2 else 0.0), yaw % 360, scale=scale, **extra)
 
 
 class Retry(Exception):
@@ -252,7 +273,6 @@ def pad(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
         (x, y, 0.0),
         yaw % 360,
         scale=(s, s * PAD_NARROWER, 1.0),
-        origin=0.0,
         visual={"color": RED},
         outline="t",
     )
@@ -375,9 +395,116 @@ def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
     return np.all(edges[None, :, 0] * rel[:, :, 1] - edges[None, :, 1] * rel[:, :, 0] >= 0, axis=1)
 
 
+# pack_objects_into_box_knapsack ---------------------------------------------------------------------------
+
+BOX_SCALE = (1.085, 0.97, 1.0)  # wider, so that the best set goes in with 2 cm to spare, and a little shorter
+BOX_FLOOR = (0.180, 0.178)  # inner floor along and across the box, after scaling
+BOX_FLOOR_AT = (-0.005, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
+BOX_BASE = 0.0034  # thickness of the bottom
+GOODS = {  # name: (asset, mass, value)
+    "shoe": ("Rigid/shoe/6", 0.32, 60),
+    "toothbrush": ("Rigid/electric_toothbrush/0", 0.08, 50),
+    "car": ("Rigid/car/0", 0.45, 45),
+    "hammer": ("Rigid/hammer/2", 0.35, 30),
+    "power_bank": ("Rigid/power_bank/2", 0.22, 25),
+    "tape": ("Rigid/correction_tape/0", 0.12, 5),
+}
+
+
+def pack(rng: np.random.Generator) -> list[Item]:
+    box = lying(
+        "box",
+        "Rigid/box/0",
+        (rng.uniform(-0.02, 0.02), rng.uniform(-0.03, 0.0)),
+        either_way(rng, 8, 20),
+        scale=BOX_SCALE,
+        mass=0.8,
+    )
+    inside = box.rotation @ (np.array(BOX_FLOOR_AT) + rng.uniform(-0.003, 0.003, 2)) + np.array(box.pos[:2])
+    asset, mass, _ = GOODS["tape"]
+    tape = lying("tape", asset, (*inside, BOX_BASE), box.yaw + either_way(rng, 38, 52), mass=mass, on="box")
+    placed = [box]
+
+    def beside(name: str) -> Item:
+        zone = rng.integers(5)
+        if zone == 4:
+            x, y = rng.uniform(-0.14, 0.14), rng.uniform(-0.24, -0.20)
+        else:
+            x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.23, 0.04)
+        asset, mass, _ = GOODS[name]
+        item = lying(name, asset, (x, y), rng.uniform(0, 360), mass=mass)
+        need(all(clear(item, other) >= 0.025 for other in placed))
+        need(all(turn(item.yaw, other.yaw) >= 5 for other in placed))
+        need(float(item.corners[:, 1].min()) >= -0.30 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
+        return item
+
+    for name in rng.permutation([n for n in GOODS if n != "tape"]):
+        placed.append(draw(lambda name=name: beside(str(name))))
+    return [placed[0], tape, *placed[1:]]
+
+
+# stack_bowls_with_blockers --------------------------------------------------------------------------------
+
+BOWL_ASSET = {"bowl_big": "Rigid/bowl/11", "bowl_medium": "Rigid/bowl/2", "bowl_small": "Rigid/bowl/1"}
+BOWL_FLOOR = {"bowl_big": 0.0166, "bowl_medium": 0.0065, "bowl_small": 0.0065}  # inner floor above the underside
+DOLL_ON_MAT = {0: "doll_13", 1: "doll_11", 3: "doll_7"}  # mats are numbered from the tallest doll to the smallest
+DOLL_IN_BOWL = {"doll_9": ("bowl_big", 2), "doll_5": ("bowl_medium", 4)}  # bowl it stands in, mat it belongs on
+DOLL_ASSET = {f"doll_{13 - 2 * i}": f"Rigid/matryoshka_dolls/{i}" for i in range(5)}
+MAT_PITCH, MAT_HEIGHT = 0.11, 0.005
+
+
+def bowls(rng: np.random.Generator) -> list[Item]:
+    """Mirrored for half of the seeds, so the row falls from left to right or from right to left."""
+    side = float(rng.choice([-1.0, 1.0]))
+    lean = math.radians(either_way(rng, 4, 9))
+    centre = np.array([rng.uniform(-0.02, 0.02), rng.uniform(0.03, 0.05)])
+    along = side * np.array([math.cos(lean), side * math.sin(lean)])
+
+    def mat(index: int) -> Item:
+        x, y = centre + (index - 2) * MAT_PITCH * along
+        yaw = math.degrees(lean) + either_way(rng, 5, 20)
+        need(turn(yaw) >= 3)
+        return lying(f"mat{index}", "Geometry/cube_cushion/1", (x, y), yaw)
+
+    mats = [draw(lambda index=index: mat(index)) for index in range(5)]
+
+    def doll(name: str, pos, on: str) -> Item:
+        return lying(name, DOLL_ASSET[name], pos, rng.uniform(0, 360), outline="disc", on=on)
+
+    row = [doll(name, (*mats[i].pos[:2], MAT_HEIGHT), f"mat{i}") for i, name in DOLL_ON_MAT.items()]
+
+    def three() -> list[Item]:
+        spots = {
+            "bowl_big": (0.27 + rng.uniform(-0.03, 0.03), -0.16 + rng.uniform(-0.025, 0.02)),
+            "bowl_medium": (0.02 + rng.uniform(-0.03, 0.03), -0.17 + rng.uniform(-0.025, 0.025)),
+            "bowl_small": (-0.24 + rng.uniform(-0.03, 0.03), -0.16 + rng.uniform(-0.03, 0.03)),
+        }
+        found = [
+            lying(name, BOWL_ASSET[name], (side * x, y), rng.uniform(0, 360), outline="disc")
+            for name, (x, y) in spots.items()
+        ]
+        need(all(clear(a, b) >= 0.035 for i, a in enumerate(found) for b in [*found[i + 1 :], *mats]))
+        heights = [bowl.pos[1] for bowl in found]
+        need(max(heights) - min(heights) >= 0.02)  # not in a line of their own
+        return found
+
+    stack = draw(three)
+    held = []
+    for name, (bowl, _) in DOLL_IN_BOWL.items():
+        here = next(b for b in stack if b.name == bowl)
+        held.append(doll(name, (*here.pos[:2], BOWL_FLOOR[bowl]), bowl))
+    for name, (bowl, own) in DOLL_IN_BOWL.items():
+        here = next(b for b in stack if b.name == bowl).pos
+        other = next(o for n, (_, o) in DOLL_IN_BOWL.items() if n != name)
+        need(math.dist(here[:2], mats[other].pos[:2]) + 0.03 <= math.dist(here[:2], mats[own].pos[:2]))
+    return [*mats, *row, *stack, *held]
+
+
 PILOTS: dict[str, Callable[[np.random.Generator], list[Item]]] = {
     "align_blocks_tri_plane": align,
     "push_T_two_targets": push_t,
+    "pack_objects_into_box_knapsack": pack,
+    "stack_bowls_with_blockers": bowls,
 }
 
 
@@ -446,20 +573,33 @@ def record(category: str, index: int, label: str, position, orientation, scale, 
     }
 
 
+def quaternion_product(a, b) -> np.ndarray:
+    """Rotation ``b`` followed by ``a`` (w, x, y, z)."""
+    aw, av, bw, bv = a[0], np.array(a[1:]), b[0], np.array(b[1:])
+    return np.array([aw * bw - av @ bv, *(aw * bv + bw * av + np.cross(av, bv))])
+
+
+def asset_pose(item: Item) -> tuple[np.ndarray, np.ndarray]:
+    """Where the simulator has to put the asset's origin, and how it has to turn it, for an item to lie as given."""
+    frame = FRAMES[item.asset]
+    offset = np.array(frame["origin"]) * rest_scale(item.asset, item.scale)
+    half = math.radians(item.yaw) / 2
+    place = np.array([*(item.rotation @ offset[:2]), offset[2]]) + np.array(item.pos) + (0.0, 0.0, TABLE_TOP)
+    return place, quaternion_product((math.cos(half), 0.0, 0.0, math.sin(half)), frame["rotation"])
+
+
 def to_layout(items: dict[str, Item]) -> dict:
     layout: dict = {"Rigid": {}, "Geometry": {}}
     for item in items.values():
         kind, category, index = item.asset.split("/")
-        origin = item.size[2] / 2 if item.origin is None else item.origin
-        half = math.radians(item.yaw) / 2
         physics = {"type": kind.lower()} | ({"mass": item.mass} if item.mass else {"mass": 0.5})
-        position = (item.pos[0], item.pos[1], TABLE_TOP + item.pos[2] + origin)
+        position, rotation = asset_pose(item)
         entry = record(
             category,
             int(index),
             item.name,
             position,
-            (math.cos(half), 0, 0, math.sin(half)),
+            rotation,
             item.scale,
             physics,
             item.visual,

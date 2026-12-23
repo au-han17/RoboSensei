@@ -18,12 +18,14 @@ Nothing here launches Isaac Sim and nothing here is part of the runnable task in
 | `brief.py` | Writes the brief from the same numbers. |
 
 The pilots are being redesigned one by one. A redesigned pilot is described in `docs/pilots/<pilot>/design.md` and
-no longer uses `scenes.py`, `proofs.py` or `results.json`, which keep the numbers of the deck. So far: align.
+no longer uses `scenes.py`, `proofs.py` or `results.json`, which keep the numbers of the deck. So far: all but pour.
 
 | File | What it is |
 | :-- | :-- |
 | `layouts.py` | Draws the start scene for any seed and writes the layout file the simulator loads. |
 | `claims.py` | Checks every claim about a redesigned scene over thousands of seeds, without the evaluator. |
+| `measure_assets.py` | Writes `asset_frames.json`: size and resting pose of every asset the pilots use. |
+| `measure_packing.py` | Writes `packing_sets.json`: the narrowest way each set of items can lie in the box. |
 | `seeds.py` | Scores every scripted execution of a redesigned pilot on many seeds. |
 
 ## Rebuild everything

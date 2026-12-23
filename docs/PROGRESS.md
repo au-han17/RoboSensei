@@ -82,9 +82,9 @@ joint commands on both versions (`replay.py`, written but never run; its hook st
 | :-- | :-- | :-- | :-- | :-- |
 | align | redesigned, hold on 1000 seeds | rewritten, 100 seeds as designed | no | none yet |
 | pour | draft with the known flaw | draft | no | none yet |
-| push T | draft | draft | no | none yet |
-| pack | draft | draft | no | none yet |
-| bowls | draft | draft | no | none yet |
+| push T | redesigned, hold on 1000 seeds | rewritten, 100 seeds as designed | no | none yet |
+| pack | redesigned, hold on 1000 seeds | rewritten, 50 seeds as designed | no | none yet |
+| bowls | redesigned, hold on 1000 seeds | rewritten, 50 seeds as designed | no | none yet |
 
 - Redesigned pilots are described in `docs/pilots/<pilot>/design.md`.
 - The pour design depends on how the simulated liquid behaves, which has to be measured first: how exactly a

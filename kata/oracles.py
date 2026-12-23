@@ -1104,10 +1104,11 @@ def _group_assignment(program: Program, name: str, cfg: dict[str, Any], where: s
 @oracle(
     "knapsack",
     required=("items", "container", "sizes", "values", "capacity"),
-    optional=("conflicts",),
+    optional=("conflicts", "reference"),
     summary="Not everything fits: which objects should go into the container? Optimum = most valuable "
     "set within capacity (exhaustive search); an overfull container earns nothing. 'conflicts' lists "
-    "[a, b, loser] triples: packed together, the loser is worth nothing.",
+    "[a, b, loser] triples: packed together, the loser is worth nothing. 'reference' is the value that earns "
+    "nothing (default 0): what a plan that misses the point still gets.",
 )
 def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
     items = _objects(program, cfg["items"], f"{where}.items")
@@ -1116,6 +1117,7 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
     sizes_get = program.values(cfg["sizes"], f"{where}.sizes")
     values_get = program.values(cfg["values"], f"{where}.values")
     capacity = program.number(cfg["capacity"], f"{where}.capacity")
+    reference = program.number(cfg.get("reference", 0.0), f"{where}.reference")
     conflicts: list[tuple[int, int, int]] = []
     for entry in cfg.get("conflicts") or []:
         if not isinstance(entry, list) or len(entry) != 3 or any(member not in items for member in entry):
@@ -1139,7 +1141,10 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         used = sum(sizes[i] for i in packed)
         gained = solvers.surviving_value(packed, values, conflicts) if used <= room + 1e-9 else 0.0
         spoiled = [items[loser] for a, b, loser in conflicts if a in packed and b in packed]
-        regret = float(min(1.0, max(0.0, (optimal - gained) / optimal)))
+        floor = reference(ctx)
+        if floor >= optimal:
+            raise TraceError(f"decision {name}: the reference {floor:g} is no less than the best value {optimal:g}")
+        regret = float(min(1.0, max(0.0, (optimal - gained) / (optimal - floor))))
         return DecisionResult(
             id=name,
             oracle="knapsack",
@@ -1148,7 +1153,7 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
             progress=float(bool(packed)),
             optimal_cost=-optimal,
             observed_cost=-gained,
-            reference_cost=0.0,
+            reference_cost=-floor,
             choice=[items[i] for i in packed],
             optimal_choice=[items[i] for i in best],
             detail={"used": round(used, 4), "capacity": round(room, 4), "spoiled": spoiled},

@@ -4,21 +4,20 @@ kind: upgrade
 base: [stack_bowls]
 dimension: long_horizon
 operators: [information, coupling, staging]
-step_lim: 1200
+step_lim: 1500
 
 instruction: >-
-  Stack the three bowls into one nest. Put anything that is in the way where it belongs. Return
-  both arms when done.
+  Nest the three bowls inside one another. Any doll that is in the way belongs in the row on the mats, one
+  doll to a mat, so that the row runs in order of height. Do not knock anything over, pick nothing up more
+  often than you need to, and return both arms when done.
 premise: >-
-  stack_bowls has three identical, empty bowls. Its check asks that the bowl centres are within
-  4 cm of each other and that each bowl is at least 5 mm higher than the one below. It sets no
-  upper limit on that height.
+  stack_bowls has three identical, empty bowls. Its check asks that the bowl centres are within 4 cm of each
+  other and that each bowl is at least 5 mm higher than the one below. It sets no upper limit on that height.
 upgrade: >-
-  Three bowls of different sizes on the table, so the nest has one order. A 9 cm doll stands in
-  the big bowl and sticks out. A 5 cm doll stands in the medium bowl, 3 mm below its rim: it is
-  seen only from above. Behind the bowls five mats lie in a row; three carry dolls of 13, 11 and
-  7 cm, so the row has one gap for each doll that is in the way. For both dolls the nearest free
-  mat is the wrong one. A small bowl set down on the hidden doll passes the check of stack_bowls.
+  Three bowls of different sizes, so the nest has one order. A 9 cm doll stands in the big bowl and a 5 cm
+  doll in the medium one, just below its rim. Behind the bowls five mats lie in a row; three carry dolls of
+  13, 11 and 7 cm, so the row has one gap for each doll that is in the way. For both dolls the nearer free
+  mat is the wrong one. Design and every number behind it: docs/pilots/stack_bowls_with_blockers/design.md.
 
 assets:
   bowl_big: {ref: Rigid/bowl/11, role: target, doc: "18 cm"}
@@ -26,16 +25,17 @@ assets:
   bowl_small: {ref: Rigid/bowl/1, role: target, doc: "11 cm"}
   doll_9: {ref: Rigid/matryoshka_dolls/2, role: obstacle, doc: "9 cm, stands in the big bowl, 2.7 cm above its rim"}
   doll_5: {ref: Rigid/matryoshka_dolls/4, role: obstacle, doc: "5 cm, stands in the medium bowl, 3 mm below its rim"}
-  row0: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "13 cm, on mat 1"}
-  row1: {ref: Rigid/matryoshka_dolls/1, role: distractor, doc: "11 cm, on mat 2"}
-  row3: {ref: Rigid/matryoshka_dolls/3, role: distractor, doc: "7 cm, on mat 4"}
+  doll_13: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "13 cm, on the first mat"}
+  doll_11: {ref: Rigid/matryoshka_dolls/1, role: distractor, doc: "11 cm, on the second mat"}
+  doll_7: {ref: Rigid/matryoshka_dolls/3, role: distractor, doc: "7 cm, on the fourth mat"}
   mat: {ref: Geometry/cube_cushion/1, count: 5, role: fixture, doc: "8 x 8 cm mats in a row, 11 cm apart"}
 new_assets: 0
 
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
   blockers: [doll_9, doll_5]
-  things: [bowl_big, bowl_medium, bowl_small, doll_9, doll_5, row0, row1, row3]
+  dolls: [doll_13, doll_11, doll_9, doll_7, doll_5]
+  things: [bowl_big, bowl_medium, bowl_small, doll_13, doll_11, doll_9, doll_7, doll_5]
 
 regions:
   slot: {on: mat, kind: slot, size: [0.08, 0.08], top: 0.005, band: [-0.01, 0.04]}
@@ -44,19 +44,20 @@ regions:
 
 layout:
   place:
-    - {what: mat, on: table, at: [-0.22, 0.03], step: [0.11, 0.0]}
-    - {what: row0, on: slot0}
-    - {what: row1, on: slot1}
-    - {what: row3, on: slot3}
-    - {what: bowl_big, on: table, at: [0.27, -0.15]}
-    - {what: bowl_medium, on: table, at: [0.02, -0.16]}
-    - {what: bowl_small, on: table, at: [-0.24, -0.15]}
+    - {what: mat, on: table, at: [-0.22, 0.04], step: [0.11, 0.0]}
+    - {what: doll_13, on: slot0}
+    - {what: doll_11, on: slot1}
+    - {what: doll_7, on: slot3}
+    - {what: bowl_big, on: table, at: [0.27, -0.16]}
+    - {what: bowl_medium, on: table, at: [0.02, -0.17]}
+    - {what: bowl_small, on: table, at: [-0.24, -0.16]}
     - {what: doll_9, on: bowl_big}
     - {what: doll_5, on: bowl_medium}
   randomize:
-    - which two of the five dolls are in the bowls (the small one always in a bowl deep enough to hide it)
-    - bowl positions, so that the nearest free mat stays the wrong one
-  note: exact nominal positions are in pilots/scenes.py
+    - position and slant of the row, heading of every mat and doll
+    - positions of the bowls, with the nearer free mat staying the wrong one
+    - the whole scene is mirrored for half of the seeds, so the row rises or falls from left to right
+  note: the ranges are in pilots/layouts.py
 
 signals:
   doll_9_inside: {in: [doll_9, big_in]}
@@ -68,9 +69,10 @@ signals:
   nested: {and: [medium_seated, small_seated]}
   on_a_mat: {n_allowed: {of: blockers, slots: slot, allowed: {}}}
   in_own_slot: {n_allowed: {of: blockers, slots: slot, allowed: {doll_9: [slot2], doll_5: [slot4]}}}
-  sorted: {ge: [in_own_slot, 2]}
-  trapped: {or: [{and: [doll_9_inside, medium_over_big]}, {and: [doll_5_inside, small_over_medium]}]}
-  grasping: {gt: [{n_held: things}, 0]}
+  row_kept: {n_allowed: {of: [doll_13, doll_11, doll_7], slots: slot, allowed: {doll_13: [slot0], doll_11: [slot1], doll_7: [slot3]}}}
+  sorted: {ge: [{sum: [in_own_slot, row_kept]}, 5]}
+  leaning: {cummax: {each: {of: dolls, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
+  pickups: {each: {of: things, as: it, do: {rises: {value: {held: it}, gap: 0.5}}, reduce: sum}}
   base_score:
     max:
       - {and: [medium_over_big, small_over_medium, arms_home]}
@@ -92,7 +94,7 @@ stages:
     done: nested
     progress: {frac: [{count: [medium_seated, small_seated]}, 2]}
   - id: sort
-    doc: each doll stands in its own gap of the row
+    doc: five dolls stand on the five mats in order of height
     done: sorted
     progress: {frac: [in_own_slot, 2]}
   - id: retreat
@@ -108,33 +110,31 @@ metrics:
     - id: dolls_in_their_own_gaps
       use: level
       signal: {frac: [in_own_slot, 2]}
-      doc: the row is sorted by size, so each doll has one mat; the nearest free mat is the other one
+      doc: dolls standing where the row stays in order of height; the nearer free mat is the other one
   staging:
     - id: emptied_before_nesting
       use: precedence
       pairs: [[e_big_emptied, e_medium_goes_in], [e_medium_emptied, e_small_goes_in]]
       doc: a bowl is emptied before another bowl goes into it
   economy:
-    - id: four_moves
+    - id: pickups
       use: count_ratio
-      signal: grasping
+      count: pickups
       best: 4
-      to: nest.done
       doc: two dolls and two bowls are picked up once each; the big bowl and the row stay
   care:
-    - id: nothing_trapped_under_a_bowl
-      use: exposure
-      signal: trapped
-      budget: 2.0
-      gate: nest
-      doc: seconds a doll spends under a bowl that was set down on it
+    - id: nothing_falls_over
+      use: peak
+      signal: leaning
+      soft: 0.25
+      hard: 0.9
+      doc: largest angle at which a doll leaned while no hand held it
 
 success:
-  all: [nested, sorted, arms_home, hands_empty]
+  all: [nested, sorted, arms_home, hands_empty, {lt: [leaning, 0.9]}]
 
 notes: >-
-  Pilot version: one measurement per axis. Cavities were profiled on the meshes: the medium bowl
-  sits 1.94 cm above the underside of the big one, the small bowl 0.72 cm above the medium one; on
-  the hidden doll it sits 5.65 cm above it. base_score is the is_stacked check of stack_bowls with
-  its 15 points for any two bowls. Not yet run in simulation; to verify there: that the 5 cm doll
-  stands stably in the medium bowl and stays out of view of the head camera's side.
+  One measurement per axis. The order of the two dolls, the arm that moves each thing and the moment at
+  which a doll goes to its mat make no difference. Cavities were profiled on the meshes: the medium bowl
+  sits 1.94 cm above the underside of the big one, the small bowl 0.72 cm above the medium one; on the
+  hidden doll it sits 5.65 cm above it. base_score is the is_stacked check of stack_bowls.
