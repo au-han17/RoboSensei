@@ -1,0 +1,766 @@
+"""Built-in checks of the process-evaluation framework.
+
+Run them either way::
+
+    python -m env.process_eval selfcheck
+    python -m pytest env/process_eval/selfcheck.py
+
+Nothing here starts Isaac Sim: specs are compiled and scored on synthetic and scripted episodes.
+The checks cover the exact solvers behind the decision oracles, the properties every spec must
+have (it compiles from existing assets, an idle episode earns nothing, the dense reward sums to
+the final score), and the scripted strategies with their stated expectations.
+"""
+
+from __future__ import annotations
+
+from functools import cache
+import math
+from pathlib import Path
+import sys
+import tempfile
+import time
+import traceback
+
+import numpy as np
+
+from env.process_eval import demo, geometry as geo, solvers, strategies
+from env.process_eval.catalog import render_catalog, render_vocabulary
+from env.process_eval.cli import SPEC_ROOT, compile_all, coverage, spec_paths
+from env.process_eval.compiler import CompiledSpec, compile_spec
+from env.process_eval.errors import SpecError, TraceError
+from env.process_eval.recorder import ARM_OF_ROBOT, TraceRecorder
+from env.process_eval.scorecard import dense_reward
+from env.process_eval.spec import AXES, BASE_TASKS, load_yaml
+from env.process_eval.synthetic import IDLE_TOLERANCE, Scenario, dry_run, idle_trace, random_trace
+from env.process_eval.trace import ARM_CODES, Trace
+
+EXPECTED_UPGRADES = 42
+MIN_COMPOSITES = 12
+
+
+@cache
+def _specs() -> tuple[CompiledSpec, ...]:
+    compiled, errors = compile_all(spec_paths())
+    assert not errors, "specs that do not compile:\n" + "\n".join(errors)
+    return tuple(compiled)
+
+
+def _spec(spec_id: str) -> CompiledSpec:
+    return next(item for item in _specs() if item.id == spec_id)
+
+
+@cache
+def _strategy_results():
+    return strategies.run_all(_specs())
+
+
+def _scripted_cases(per_spec: int | None = None):
+    """Every scripted episode as ``(compiled spec, case)``; ``per_spec`` keeps the first few of each spec."""
+    for compiled in _specs():
+        if strategies.strategy_path(compiled.id).exists():
+            for case in strategies.load_cases(compiled.id)[:per_spec]:
+                yield compiled, case
+
+
+def _close(a: float, b: float, tol: float = 1e-9) -> bool:
+    return abs(a - b) <= tol
+
+
+# --------------------------------------------------------------------------------------
+# solvers: the "easy to verify" half of each decision
+
+
+def test_regret_is_normalised_between_optimum_and_reference():
+    assert _close(solvers.norm_regret(5.0, 2.0, 8.0), 0.5)
+    assert solvers.norm_regret(1.0, 2.0, 8.0) == 0.0  # better than the bound: clipped
+    assert solvers.norm_regret(20.0, 2.0, 8.0) == 1.0
+    assert solvers.norm_regret(None, 2.0, 8.0) == 1.0  # no decision observed
+    # Nothing at stake (reference within 2 % of the optimum): any sensible choice is free.
+    assert solvers.norm_regret(10.1, 10.0, 10.1) == 0.0
+    assert solvers.norm_regret(10.5, 10.0, 10.1) == 1.0
+
+
+def test_assignment_is_exact():
+    cost, choice = solvers.best_assignment(np.array([[4.0, 1.0, 3.0], [2.0, 0.0, 5.0], [3.0, 2.0, 2.0]]))
+    assert _close(cost, 5.0) and choice == [1, 0, 2]
+    blocked, choice = solvers.best_assignment(np.array([[math.inf, 1.0], [math.inf, 2.0]]))
+    assert math.isinf(blocked) and choice == []
+    crowded, _ = solvers.best_assignment(np.ones((3, 2)))
+    assert math.isinf(crowded)  # more items than slots
+
+
+def test_tower_of_hanoi_needs_seven_moves():
+    def on_last_peg(count):
+        return lambda state: state[0][2] == tuple(range(count))
+
+    three = ((0, 1, 2), (), ())
+    assert (
+        solvers.stack_distance((three, frozenset()), on_last_peg(3), capacity=(3, 3, 3), sizes=(3, 2, 1), buffer=False)
+        == 7
+    )
+    two = ((0, 1), (), ())
+    assert (
+        solvers.stack_distance((two, frozenset()), on_last_peg(2), capacity=(2, 2, 2), sizes=(2, 1), buffer=False) == 3
+    )
+
+
+def test_touring_and_its_random_reference():
+    xs = np.array([1.0, 2.0, 4.0])
+    dist = np.abs(xs[:, None] - xs[None, :])
+    length, order = solvers.best_path(list(xs), dist)
+    assert _close(length, 4.0) and order == [0, 1, 2]
+    assert _close(solvers.random_path_cost(list(xs), dist), 38.0 / 6.0)
+
+
+def test_two_arm_schedule_of_the_breakfast_jobs():
+    durations = [10.0, 20.0, 12.0, 6.0, 8.0]  # load, toast, pour, set plate, serve
+    parents = [[], [0], [], [], [1, 3]]
+    arms = ["both", "none", "any", "any", "both"]
+    assert _close(solvers.list_schedule_makespan([0, 1, 2, 3, 4], durations, parents, arms), 38.0)
+    assert _close(solvers.list_schedule_makespan([2, 3, 0, 1, 4], durations, parents, arms), 50.0)  # pouring first
+    assert _close(sum(durations), 56.0)  # the serial reference
+
+
+def test_flow_shop_order_matters():
+    assert _close(solvers.flow_shop_makespan([0, 1], [3.0, 1.0], [1.0, 3.0]), 7.0)
+    assert _close(solvers.flow_shop_makespan([1, 0], [3.0, 1.0], [1.0, 3.0]), 5.0)
+
+
+def test_belt_picking_depends_on_the_number_of_arms():
+    one = solvers.best_pick_value([0.0, 1.0], [5.0, 3.0], window=2.0, service=4.0, arms=1)
+    two = solvers.best_pick_value([0.0, 1.0], [5.0, 3.0], window=2.0, service=4.0, arms=2)
+    assert _close(one, 5.0) and _close(two, 8.0)
+
+
+def test_knapsack_partition_and_change():
+    value, chosen = solvers.best_knapsack([3.0, 4.0, 2.0], [4.0, 5.0, 3.0], 5.0)
+    assert _close(value, 7.0) and sorted(chosen) == [0, 2]
+    assert _close(solvers.best_partition([3, 1, 1, 2, 2, 1]), 0.0)
+    assert _close(solvers.best_partition([5, 3, 1]), 1.0)
+    assert _close(solvers.best_partition([5, 3, 1], side_a=[0, 1]), 7.0)  # an early commitment costs
+    assert _close(solvers.mean_partition((5.0, 3.0, 1.0)), 5.0)  # what a split made without looking leaves
+    assert solvers.coin_change_min([1, 3, 4], 6) == 2  # 3 + 3; greedy 4 + 1 + 1 needs three
+    assert solvers.coin_change_min([2], 3) is None
+    assert solvers.coin_change_min([1, 3, 4], 0) == 0
+
+
+def test_tic_tac_toe_and_equations():
+    assert solvers.ttt_value((0,) * 9, 1) == 0  # perfect play draws
+    assert solvers.ttt_value((1, 1, 0, 2, 2, 0, 0, 0, 0), 1) == 1  # the robot completes its row
+    assert solvers.ttt_value((1, 1, 0, 2, 2, 0, 0, 0, 0), 2) == -1
+    assert solvers.ttt_winner((1, 1, 1, 0, 0, 0, 0, 0, 0)) == 1
+    assert solvers.equation_holds(["3", "+", "4", "=", "7"])
+    assert solvers.equation_holds(["1", "2", "-", "5", "=", "7"])  # adjacent digits form 12
+    assert solvers.equation_holds(["6", "÷", "2", "=", "3"])
+    assert not solvers.equation_holds(["2", "x", "3", "=", "5"])
+    assert not solvers.equation_holds(["3", "+", "=", "3"])
+
+
+def test_two_hands_beat_one():
+    bars = np.array([[0.0], [1.0], [2.0], [3.0]])
+    tune = [0, 3, 0, 3]
+    assert _close(solvers.two_hand_best(bars, tune), 0.0)  # one hand parks on each bar
+    one_handed, _ = solvers.two_hand_cost(bars, tune, [0, 0, 0, 0])
+    assert _close(one_handed, 9.0)
+
+
+# --------------------------------------------------------------------------------------
+# properties of every spec
+
+
+def test_every_spec_compiles_from_existing_assets():
+    summary = coverage(list(_specs()))
+    assert summary["upgrades"] == EXPECTED_UPGRADES
+    assert summary["composites"] >= MIN_COMPOSITES
+    assert summary["base_tasks_without_upgrade"] == []
+    assert summary["base_tasks_upgraded_twice"] == []
+    assert summary["new_assets"] == 0
+    assert len(BASE_TASKS) == EXPECTED_UPGRADES
+    for compiled in _specs():
+        spec = compiled.spec
+        assert all(any(node.axis == axis for node in compiled.metrics) for axis in AXES), (
+            f"{spec.id}: an axis has no metric"
+        )
+        assert (spec.kind == "upgrade") == (len(spec.base) == 1), f"{spec.id}: an upgrade has one base task"
+        path = next(SPEC_ROOT.rglob(f"{spec.id}.yml"))
+        assert path.parent.name == spec.kind, f"{spec.id}: filed under the wrong folder"
+
+
+def test_idle_episode_earns_nothing_and_rewards_telescope():
+    for compiled in _specs():
+        result = dry_run(compiled)  # raises when the dense reward does not sum to the final score
+        assert result.problems() == [], f"{compiled.id}: {result.problems()}"
+        assert result.idle.total <= IDLE_TOLERANCE and not result.idle.success
+        assert result.idle.success_weighted == 0.0
+
+
+def test_catalog_lists_every_spec():
+    text = render_catalog(list(_specs()))
+    for compiled in _specs():
+        assert f"`{compiled.id}`" in text or f"({compiled.id}" in text or compiled.id in text
+    assert "Signal operators" in render_vocabulary()
+
+
+# --------------------------------------------------------------------------------------
+# the worked example
+
+
+def test_demo_separates_what_a_goal_check_cannot():
+    results = demo.run()
+    expert, wrong_plane, shortcut, idle = (results[name] for name in ("expert", "wrong_plane", "shortcut", "idle"))
+    # The final arrangement is the same in the first three episodes ...
+    assert expert[1] and wrong_plane[1] and shortcut[1] and not idle[1]
+    # ... the process score is not.
+    assert expert[0].total > wrong_plane[0].total + 20 > shortcut[0].total + 20 > idle[0].total + 20
+    assert expert[0].success and wrong_plane[0].success and not shortcut[0].success and not idle[0].success
+    assert expert[0].total >= 99.0 and idle[0].total == 0.0
+    assert wrong_plane[0].axes["plan"] < 0.05 and wrong_plane[0].axes["outcome"] > 0.99
+    assert shortcut[0].axes["outcome"] < 0.05  # the rule drains the outcome credit
+
+
+def test_dense_reward_sums_to_the_score_and_shaping_cancels():
+    compiled = compile_spec(demo.SPEC_PATH)
+    evaluation = compiled.run(demo.expert())
+    reward = dense_reward(evaluation)
+    assert _close(float(reward.score_increment.sum()), float(evaluation.score[-1] - evaluation.score[0]))
+    # Potential-based shaping with a zero terminal potential adds a constant, -phi(s0), to every return.
+    assert _close(float(reward.shaping.sum()), -float(reward.potential[0]), 1e-9)
+    assert np.all(np.isfinite(reward.reward)) and reward.reward[0] == 0.0
+    assert np.count_nonzero(np.abs(reward.score_increment) > 1e-12) > 10  # a dense signal, not one terminal bit
+
+
+def test_the_reward_of_a_step_does_not_depend_on_what_follows():
+    """Cut an episode short and let the scene stand still instead: the score up to the cut is unchanged."""
+    checked = 0
+    for compiled, case in _scripted_cases(per_spec=2):
+        trace = case.build(compiled)
+        running = compiled.run(trace).score
+        for cut in sorted({int(v) for v in np.linspace(3, trace.steps - 2, 4)}):
+            other = compiled.run(trace.head(cut + 1).held_still(15)).score
+            gap = float(np.abs(other[: cut + 1] - running[: cut + 1]).max())
+            assert gap <= 1e-9, (
+                f"{compiled.id}/{case.name}: score before step {cut} changes by {100 * gap:.2f} with the future"
+            )
+            checked += 1
+    assert checked >= 100
+    for compiled in _specs():  # random episodes: events in unusual orders, every input exercised
+        for seed in (0, 1):
+            trace = random_trace(compiled, steps=120, seed=seed)
+            running = compiled.run(trace).score
+            for cut in (30, 60, 90):
+                other = compiled.run(trace.head(cut + 1).held_still(10)).score
+                gap = float(np.abs(other[: cut + 1] - running[: cut + 1]).max())
+                assert gap <= 1e-9, (
+                    f"{compiled.id}, random episode {seed}: score before step {cut} changes with the future"
+                )
+
+
+def test_events_that_need_hindsight_do_not_compile():
+    """'The last time X' is known only when the episode is over, so no reward could be paid for it in time."""
+
+    def with_event(event):
+        spec = load_yaml(demo.SPEC_PATH)
+        spec["events"] = {**spec.get("events", {}), "e_probe": event}
+        spec["signals"]["probe"] = {"fired": "e_probe"}
+        return spec
+
+    for event in ({"last": "coplanar"}, {"fall": ["coplanar", -1]}, {"rise": ["coplanar", 0]}, {"mark": ["note", -1]}):
+        try:
+            compile_spec(with_event(event))
+        except SpecError as error:
+            assert "only known once the episode is over" in str(error), str(error)
+        else:
+            raise AssertionError(f"{event} compiled")
+    compile_spec(with_event({"fall": ["coplanar", 2]}))
+
+
+def _nudged(trace: Trace, sign: float) -> Trace:
+    """The same episode with every body moved by about a nanometre, each in a direction of its own."""
+    rng = np.random.default_rng(7)
+    out = trace.head(trace.steps)
+    for name in sorted(out.pos):
+        out.pos[name] = out.pos[name] + sign * 1e-9 * rng.uniform(0.5, 1.0, size=3)
+    return out
+
+
+def test_scripted_episodes_do_not_sit_on_a_threshold():
+    """A score that moves when every body moves by a nanometre would differ from one machine to the next."""
+    fragile = []
+    for compiled, case in _scripted_cases():
+        trace = case.build(compiled)
+        base = compiled.evaluate(trace)
+        for sign in (1.0, -1.0):
+            card = compiled.evaluate(_nudged(trace, sign))
+            if abs(card.total - base.total) > 0.05 or card.success != base.success:
+                fragile.append(f"{compiled.id}/{case.name} ({base.total:.2f} or {card.total:.2f})")
+                break
+    assert not fragile, "on a threshold: " + "; ".join(fragile)
+
+
+def test_trace_round_trip_keeps_the_score():
+    compiled = compile_spec(demo.SPEC_PATH)
+    trace = demo.wrong_plane()
+    before = compiled.evaluate(trace)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "episode.npz"
+        trace.save(path)
+        after = compiled.evaluate(Trace.load(path))
+    assert _close(before.total, after.total, 1e-9) and before.success == after.success
+    assert before.to_dict()["metrics"] == after.to_dict()["metrics"]
+
+
+# --------------------------------------------------------------------------------------
+# scripted strategies
+
+
+def test_scripted_strategies_meet_their_expectations():
+    results, _missing = _strategy_results()
+    found = strategies.problems(results)
+    assert not found, "\n".join(found)
+    assert len(results) >= MIN_COMPOSITES
+
+
+def test_every_spec_has_a_reference_execution():
+    results, missing = _strategy_results()
+    assert missing == [], f"specs without a strategy file: {missing}"
+    for spec_id, spec_results in results.items():
+        reference = spec_results[0].card
+        assert reference is not None and reference.success, f"{spec_id}: the reference execution does not succeed"
+        assert reference.total >= strategies.REFERENCE_FLOOR, (
+            f"{spec_id}: reference execution scores {reference.total:.1f}"
+        )
+        assert len(spec_results) >= 3, f"{spec_id}: needs a reference execution and at least two flawed cases"
+
+
+# Decisions whose admissible answers all cost the same on the nominal scene: only admissibility is decided.
+ADMISSIBILITY_ONLY = {("plug_in_charger_two_outlets", "outlets")}
+
+
+def test_every_decision_has_something_at_stake_on_its_nominal_scene():
+    """A reference choice as good as the optimum leaves nothing to decide; the decisions of that kind are listed."""
+    results, _ = _strategy_results()
+    flat = set()
+    for spec_id, spec_results in results.items():
+        for decision in spec_results[0].card.decisions:
+            best, reference = decision["optimal_cost"], decision["reference_cost"]
+            if reference - best <= max(1e-9, 0.02 * abs(best)):  # the indifference band of solvers.norm_regret
+                flat.add((spec_id, decision["id"]))
+    assert flat == ADMISSIBILITY_ONLY, f"decisions with nothing at stake on the nominal scene: {sorted(flat)}"
+
+
+def test_same_terminal_state_different_score():
+    """The claim of the whole framework, on four tasks: equal outcomes, unequal process scores."""
+    results, _ = _strategy_results()
+    pairs = [
+        ("breakfast_service", "work_while_it_toasts", "pour_first", "plan"),
+        ("key_under_cups", "right_cup_first", "all_three_cups", "plan"),
+        ("sweep_minority_sort", "pick_the_few", "pick_the_many", "plan"),
+        ("ruler_rake_and_sort", "one_stroke", "three_strokes", "economy"),
+    ]
+    for spec_id, good, worse, axis in pairs:
+        cards = {result.case.name: result.card for result in results[spec_id]}
+        assert cards[good].success and cards[worse].success
+        assert _close(cards[good].axes["outcome"], 1.0, 1e-6) and _close(cards[worse].axes["outcome"], 1.0, 1e-6)
+        assert cards[worse].axes[axis] < cards[good].axes[axis] - 0.1
+        assert cards[worse].total < cards[good].total - 4.0
+
+
+def test_a_broken_rule_fails_an_otherwise_perfect_final_state():
+    results, _ = _strategy_results()
+    cards = {result.case.name: result.card for result in results["power_up_workstation"]}
+    live = cards["plug_in_live"]
+    assert not live.success and [rule.id for rule in live.rules if rule.broken] == ["never_plug_into_a_live_strip"]
+    assert live.success_weighted == 0.0 and cards["switch_off_first"].success_weighted >= 99.0
+    # The declared precedence is part of the schedule: plugging in first is not a valid order at all.
+    setup = next(decision for decision in live.decisions if decision["id"] == "setup")
+    assert setup["quality"] == 0.0
+
+
+def test_oracles_declare_the_holds_they_read():
+    """An oracle that asks whether an object is in a hand needs its grasp record, whatever the signals read."""
+    spec = load_yaml(SPEC_ROOT / "upgrade" / "sweep_blocks_two_zone.yml")
+    assert spec["signals"]["bracing"] == {"or": [{"contact": ["grippers", "pan"]}, {"held": "pan"}]}
+    spec["signals"]["bracing"] = {"contact": ["grippers", "pan"]}  # now only the site decision asks about the pan
+    assert "pan" in compile_spec(spec).requirements.held
+    for spec_id in ("stack_blocks_equal_towers", "solve_equation_many_solutions", "play_tic_tac_toe_to_win"):
+        compiled = _spec(spec_id)
+        targets = [name for name in compiled.spec.objects if compiled.spec.role_of(name) == "target"]
+        assert targets and set(targets) <= compiled.requirements.held, spec_id
+
+
+def test_a_flickering_contact_is_counted_once_when_a_gap_is_asked_for():
+    """Contact in physics chatters; ``rises`` with ``gap`` counts a switch-on only after that long off."""
+    compiled = _spec("sweep_blocks_two_zone")
+    trace = idle_trace(compiled, steps=60)
+    held = np.zeros(trace.steps, dtype=np.int8)
+    held[[5, 7, 9, 30, 31, 33]] = ARM_CODES["left"]
+    trace.held["pan"] = held
+    plain, spaced, far = compiled.series(
+        trace,
+        {"rises": {"held": "pan"}},
+        {"rises": {"value": {"held": "pan"}, "gap": 0.1}},
+        {"rises": {"value": {"held": "pan"}, "gap": 2.0}},
+    ).values()
+    assert (plain[-1], spaced[-1], far[-1]) == (5.0, 2.0, 1.0)
+
+
+def test_a_region_tips_with_the_object_it_rides_on():
+    """What lies in a tilted cup is in the cup; what is above its rim along the cup's axis is not."""
+    compiled = _spec("pour_balls_into_vase_gather_first")
+    trace = idle_trace(compiled)
+    region = compiled.spec.regions["cup_in"]
+    tilt = 1.2
+    quat = np.array([np.cos(tilt / 2), np.sin(tilt / 2), 0.0, 0.0])
+    trace.quat["cup"] = np.broadcast_to(quat, trace.quat["cup"].shape).copy()
+    below_the_rim = region.top + region.band[1] - 0.005
+    above = region.top + region.band[1] + 0.03
+    for ball, height in (("ball0", below_the_rim), ("ball1", above)):
+        local = np.array([region.offset[0], region.offset[1], height])
+        trace.pos[ball] = trace.pos["cup"] + geo.quat_rotate(quat, local)
+    inside = compiled.series(trace, {"in": ["ball0", "cup_in"]}, {"in": ["ball1", "cup_in"]})
+    first, second = list(inside.values())
+    assert first.all() and not second.any()
+    # the same two points, with the cup upright: the first is now beside the cup
+    trace.quat["cup"] = np.broadcast_to(np.array([1.0, 0.0, 0.0, 0.0]), trace.quat["cup"].shape).copy()
+    upright = list(compiled.series(trace, {"in": ["ball0", "cup_in"]}).values())[0]
+    assert not upright.any()
+
+
+def test_scenario_starts_from_the_layout_and_scores_like_idle():
+    compiled = _spec("tower_of_hanoi_bowls")
+    scenario = Scenario(compiled)
+    scenario.step(40)
+    card = compiled.evaluate(scenario.build())
+    idle = compiled.evaluate(idle_trace(compiled))
+    assert card.total <= IDLE_TOLERANCE and _close(card.total, idle.total, 1e-6) and not card.success
+
+
+# --------------------------------------------------------------------------------------
+# the Isaac-side recorder, exercised without a simulator
+
+
+class _Robot:
+    def __init__(self, arm_name: str):
+        self.arm_name = arm_name
+
+
+class _Articulation:
+    def __init__(self, replay, label: str):
+        self.replay, self.label = replay, label
+
+    def get_joint_info(self, dof: str) -> dict:
+        return {"position": float(self.replay.trace.joints[dof][self.replay.t]), "lower": 0.0, "upper": 1.0}
+
+
+class _Hinge:
+    def get_joint_info(self, dof: str) -> dict:
+        return {"position": 0.3, "lower": -0.1, "upper": 1.9}
+
+
+class ReplayEnv:
+    """Stands in for a ``TaskEnv``: answers the recorder's queries from a finished trace.
+
+    It offers exactly the manager methods the recorder calls, with the table top away from the
+    env origin, so that recording a replayed episode has to reproduce its score.
+    """
+
+    TABLE = np.array([0.10, -0.20, 0.765])
+    OPEN = 0.04
+
+    def __init__(self, compiled: CompiledSpec, trace: Trace):
+        self.spec, self.trace, self.dt, self.t = compiled.spec, trace, trace.dt, 0
+        self.scene_manager = self.robot_manager = self.contact_monitor = self.placement_monitor = self
+        self.layout_manager = self
+        self.table_info = {0: {"pos": [self.TABLE[0], self.TABLE[1], 0.74], "height": float(self.TABLE[2])}}
+        self.robot_list = [_Robot(name) for name, arm in ARM_OF_ROBOT.items() if f"{arm}_ee" in trace.pos]
+        self.item_supports = {label: "table" for label in trace.held}
+        self.contact_pairs: tuple[tuple[str, str], ...] = ()
+
+    def enable_contact_monitor(self, labels, velocity_labels=(), contact_pairs=None):
+        """Same signature as ``TaskEnv.enable_contact_monitor``; like the real monitor it watches only these pairs."""
+        self.contact_pairs = tuple(tuple(pair) for pair in contact_pairs)
+        return self
+
+    # layout manager
+    def get_instance_pose(self, env_idx, label=None, inst_name=None, relative=True):
+        name = label or inst_name
+        return self.trace.pos[name][self.t] + self.TABLE, self.trace.quat[name][self.t]
+
+    def get_instance_name(self, env_idx, label):
+        return label
+
+    def get_instance_metadata(self, env_idx, inst_name=None, label=None):
+        return {"owner": inst_name}
+
+    def get_functional_points(self, tag, type, config, ret, obj_name, env_idx):
+        if type != "passive":
+            return []
+        frame = next(f for f in self.spec.frames.values() if f.parent == obj_name and f.tag == tag)
+        return [[*(self.trace.pos[frame.name][self.t] + self.TABLE), 1.0, 0.0, 0.0, 0.0]]
+
+    def get_scene_object(self, env_idx, inst_name):
+        return _Articulation(self, inst_name)
+
+    # robot manager
+    def get_delta_endpose(self, robot, env_idx_list=None):
+        name = f"{ARM_OF_ROBOT[robot.arm_name]}_ee"
+        return {0: [*(self.trace.pos[name][self.t] + self.TABLE), *self.trace.quat[name][self.t]]}
+
+    def get_end_effector_real_val(self, robot, env_idx_list=None):
+        """Finger opening: the recorded one, else closed while the arm holds something and open otherwise."""
+        arm = ARM_OF_ROBOT[robot.arm_name]
+        opening = self.trace.grip.get(arm)
+        if opening is not None:
+            return {0: np.full(2, self.OPEN * float(opening[self.t]))}
+        if self.t == 0:  # the recorder takes the opening at reset as fully open
+            return {0: np.full(2, self.OPEN)}
+        holding = any(int(codes[self.t]) & ARM_CODES[arm] for codes in self.trace.held.values())
+        return {0: np.full(2, self.OPEN * (0.3 if holding else 1.0))}
+
+    # monitors
+    def is_held(self, env_idx, label):
+        return bool(self.trace.held[label][self.t] > 0)
+
+    def holders(self, env_idx, label):
+        code = int(self.trace.held[label][self.t])
+        return [robot for robot, arm in ARM_OF_ROBOT.items() if code & ARM_CODES[arm]]
+
+    def get_contact_samples(self, env_idx, label_a, label_b, *, after_step=None, upto_step=None):
+        key = tuple(sorted((label_a, label_b)))
+        touching = self.trace.contacts.get(key)
+        if touching is None or frozenset(key) not in {frozenset(pair) for pair in self.contact_pairs}:
+            return []
+        first = 0 if after_step is None else after_step + 1
+        return [
+            {"step": step, "forces": [[self.trace.impulses[key][step] / self.dt, 0.0, 0.0]]}
+            for step in range(first, self.t + 1)
+            if touching[step]
+        ]
+
+
+EXTENDED_MONITOR = {body: body for body in ("table", "left_gripper", "right_gripper", "support_gripper")}
+
+
+def _record_replay(
+    spec_id: str,
+    case_name: str,
+    *,
+    exact_holders: bool,
+    period: float | None = None,
+    extended: bool = True,
+    approximate: bool = False,
+):
+    """Score a scripted episode directly and through the recorder.
+
+    ``extended``: the contact monitor also reports the table top and the gripper fingers, so every
+    contact is read from it. Without it the stand-in behaves like today's monitor.
+    """
+    compiled = _spec(spec_id)
+    case = next(case for case in strategies.load_cases(spec_id) if case.name == case_name)
+    trace = case.build(compiled)
+    env = ReplayEnv(compiled, trace)
+    if not exact_holders:
+        env.holders = None  # the monitor as it is today: it only says that something is held
+    recorder = TraceRecorder(
+        env,
+        compiled,
+        labels=EXTENDED_MONITOR if extended else None,
+        approximate=approximate,
+        joints={name: (name, name, False) for name in compiled.requirements.joints},  # replayed in the spec's own units
+        channels={
+            name: (lambda e, _i, n=name: float(e.trace.channels[n][e.t])) for name in compiled.requirements.channels
+        },
+        keypoints={
+            name: (lambda e, _i, n=name: e.trace.pos[n][e.t] + e.TABLE)
+            for name in compiled.requirements.frames
+            if compiled.spec.frames[name].keypoint is not None
+        },
+        params=trace.params,
+        period=period,
+        hold_radius=0.15,
+    )
+    wiring = recorder.wiring()
+    env.enable_contact_monitor(labels=wiring["contact_labels"], contact_pairs=wiring["contact_pairs"])
+    marks = {index: name for name, indices in trace.marks.items() for index in indices}
+    recorder.reset()
+    for step in range(trace.steps):
+        env.t = step
+        if step:
+            recorder.capture()
+        if step in marks:
+            recorder.mark(marks[step])
+    return compiled.evaluate(trace), recorder.scorecard(), recorder
+
+
+def test_recorder_reproduces_scripted_episodes_through_a_stand_in_env():
+    for spec_id, case_name in (
+        ("power_up_workstation", "switch_off_first"),  # joints, a channel, object contacts, a two-handed carry
+        ("power_up_workstation", "plug_in_live"),  # ... and the rule it has to catch
+        ("key_under_cups", "right_cup_first"),  # support-arm mark, insertion contact
+        ("tower_of_hanoi_bowls", "eight_moves"),
+    ):
+        direct, recorded, recorder = _record_replay(spec_id, case_name, exact_holders=True)
+        assert _close(direct.total, recorded.total, 0.05), (
+            f"{spec_id}/{case_name}: {direct.total:.2f} vs {recorded.total:.2f}"
+        )
+        assert direct.success == recorded.success
+        assert [rule.broken for rule in direct.rules] == [rule.broken for rule in recorded.rules]
+        wiring = recorder.wiring()
+        keys = {"contact_labels", "contact_pairs", "held_items", "contact_report", "derived_pairs", "unrecorded_pairs"}
+        assert set(wiring) == keys and not wiring["unrecorded_pairs"]
+
+
+def test_recorder_reproduces_every_spec_when_the_monitor_reports_table_and_fingers():
+    """The reference episode and one flawed episode of every spec, through the stand-in, give the same score."""
+    checked, off = 0, []
+    for compiled, case in _scripted_cases(per_spec=2):
+        direct, recorded, recorder = _record_replay(compiled.id, case.name, exact_holders=True)
+        wiring = recorder.wiring()
+        assert not wiring["derived_pairs"] and not wiring["unrecorded_pairs"], compiled.id
+        if abs(direct.total - recorded.total) > 0.05 or direct.success != recorded.success:
+            off.append(f"{compiled.id}/{case.name}: {direct.total:.2f} vs {recorded.total:.2f}")
+        checked += 1
+    assert not off, "; ".join(off)
+    assert checked >= 2 * MIN_COMPOSITES
+
+
+def test_recorder_refuses_contacts_that_nothing_reports():
+    """Today's contact monitor knows neither the table top nor the fingers: no score rather than a wrong one."""
+
+    def record(spec_id: str, **options):
+        case = strategies.load_cases(spec_id)[0]
+        return _record_replay(spec_id, case.name, exact_holders=True, extended=False, **options)
+
+    # a contact with the table that the spec names: refused, with or without approximations
+    for approximate in (False, True):
+        try:
+            record("ruler_rake_and_sort", approximate=approximate)
+        except TraceError as error:
+            assert "'ruler' <-> 'table'" in str(error)
+        else:
+            raise AssertionError("a table contact was scored without being recorded")
+
+    # finger contacts and "contact with anything": refused unless the approximation is asked for
+    try:
+        record("align_blocks_tri_plane")
+    except TraceError as error:
+        assert "'any' <-> 'cube0'" in str(error) and "left_gripper" in str(error)
+    else:
+        raise AssertionError("finger contacts were scored without being recorded")
+    direct, recorded, recorder = record("align_blocks_tri_plane", approximate=True)
+    wiring = recorder.wiring()
+    assert ("cube0", "left_gripper") in wiring["derived_pairs"] and ("cube0", "table") in wiring["unrecorded_pairs"]
+    assert recorded.success == direct.success and abs(direct.total - recorded.total) < 1.0
+
+    # object-object contacts only: nothing to refuse, nothing approximated
+    direct, recorded, recorder = record("tower_of_hanoi_bowls")
+    wiring = recorder.wiring()
+    assert not wiring["derived_pairs"] and not wiring["unrecorded_pairs"] and wiring["contact_pairs"]
+    assert _close(direct.total, recorded.total, 0.05)
+
+
+def test_recorder_reads_a_joint_in_the_direction_a_spec_expects():
+    """Share of the range, its inverse, raw, below the upper limit, or a reader of the task's own."""
+    compiled = _spec("store_laptop_and_headphones_blocked")
+    trace = idle_trace(compiled)
+    env = ReplayEnv(compiled, trace)
+    env.get_scene_object = lambda env_idx, inst_name: _Hinge()
+
+    def read(source):
+        return TraceRecorder(env, compiled, labels=EXTENDED_MONITOR, joints={"laptop_hinge": source})._joint(
+            "laptop_hinge"
+        )
+
+    assert _close(read(("laptop", "hinge")), 0.2) and _close(read(("laptop", "hinge", True)), 0.2)
+    assert _close(read(("laptop", "hinge", "inverse")), 0.8)
+    assert _close(read(("laptop", "hinge", "raw")), 0.3) and _close(read(("laptop", "hinge", False)), 0.3)
+    assert _close(read(("laptop", "hinge", "below_upper")), 1.6)
+    assert _close(read(lambda env, env_idx: 0.42), 0.42)
+    try:
+        read(("laptop", "hinge", "upside_down"))
+    except TraceError as error:
+        assert "upside_down" in str(error)
+    else:
+        raise AssertionError("an unknown joint mode was accepted")
+
+
+def test_recorder_without_arm_identity_stays_close():
+    """Today's monitor does not say which arm holds an item; the proximity rule has to be nearly as good."""
+    direct, recorded, _ = _record_replay("tower_of_hanoi_bowls", "seven_moves", exact_holders=False, extended=False)
+    assert abs(direct.total - recorded.total) < 1.0 and direct.success == recorded.success
+
+
+def test_recorder_can_sample_slower_than_physics():
+    """A frame every other step: half the frames, no impulse lost, and nearly the same score."""
+    compiled = _spec("power_up_workstation")
+    trace = strategies.load_cases("power_up_workstation")[0].build(compiled)
+    direct, recorded, recorder = _record_replay(
+        "power_up_workstation", "switch_off_first", exact_holders=True, period=2 * trace.dt
+    )
+    thinned = recorder.finish()
+    assert _close(thinned.dt, 2 * trace.dt) and thinned.steps == (trace.steps - 1) // 2 + 1
+    seen = (trace.steps - 1) // 2 * 2 + 1  # steps covered by the recorded frames
+    pairs = [tuple(pair) for pair in recorder.wiring()["contact_pairs"]]  # object-object contacts the spec reads
+    assert pairs
+    for pair in pairs:
+        assert _close(float(np.sum(thinned.impulses.get(pair, 0.0))), float(np.sum(trace.impulses[pair][:seen])), 1e-9)
+    assert direct.success == recorded.success and abs(direct.total - recorded.total) < 3.0
+
+
+def test_reference_executions_survive_half_the_frame_rate():
+    """Recorded with every other frame, a reference execution still succeeds and keeps its score.
+
+    A specification whose reference collapses here detects something from a pose that is reached and left
+    within one frame; such things have to be read from contacts, which are summed between frames.
+    """
+    worst = 0.0
+    for compiled, case in _scripted_cases(per_spec=1):
+        direct, recorded, _ = _record_replay(compiled.id, case.name, exact_holders=True, period=2 * 0.05)
+        assert recorded.success, f"{compiled.id}/{case.name} fails at half the frame rate ({recorded.total:.1f} points)"
+        worst = max(worst, abs(direct.total - recorded.total))
+        assert abs(direct.total - recorded.total) < 2.0, (
+            f"{compiled.id}/{case.name}: {direct.total:.1f} -> {recorded.total:.1f}"
+        )
+    assert worst < 2.0
+
+
+def test_recorder_online_reward_adds_up():
+    compiled = _spec("equation_keypad")
+    case = strategies.load_cases("equation_keypad")[0]
+    trace = case.build(compiled)
+    env = ReplayEnv(compiled, trace)
+    joints = {name: (name, name, False) for name in compiled.requirements.joints}
+    recorder = TraceRecorder(env, compiled, labels=EXTENDED_MONITOR, joints=joints, params=trace.params)
+    wiring = recorder.wiring()
+    env.enable_contact_monitor(labels=wiring["contact_labels"], contact_pairs=wiring["contact_pairs"])
+    recorder.reset()
+    total = 0.0
+    for step in range(1, trace.steps):
+        env.t = step
+        recorder.capture()
+        total += recorder.online_reward()
+    assert _close(100.0 * total, recorder.scorecard().total, 1e-6)
+
+
+# --------------------------------------------------------------------------------------
+
+
+def main() -> int:
+    """Run every ``test_*`` function of this module; returns a process exit code."""
+    tests = [(name, fn) for name, fn in globals().items() if name.startswith("test_") and callable(fn)]
+    failures = 0
+    for name, fn in tests:
+        begin = time.perf_counter()
+        try:
+            fn()
+        except Exception:  # noqa: BLE001 - report every failing check, then carry on with the rest
+            failures += 1
+            sys.stdout.write(f"FAIL  {name}\n{traceback.format_exc()}\n")
+        else:
+            sys.stdout.write(f"ok    {name}  ({time.perf_counter() - begin:.1f} s)\n")
+    sys.stdout.write(f"{'FAILED' if failures else 'OK'}: {len(tests) - failures} of {len(tests)} checks passed\n")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

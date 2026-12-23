@@ -1,0 +1,204 @@
+"""Vectorised geometry and small combinatorial helpers used by signals and oracles.
+
+Conventions: positions are ``[T, 3]`` arrays in the table frame (origin on the table top,
+x to the robot's right, y away from the robot, z up); quaternions are ``[T, 4]`` in
+``(w, x, y, z)`` order, matching ``LayoutManager.get_instance_pose``.
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_left, bisect_right
+from collections.abc import Sequence
+
+import numpy as np
+
+EPS = 1e-9
+_AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
+
+
+def quat_rotate(quat: np.ndarray, vec: Sequence[float]) -> np.ndarray:
+    """Rotate ``vec`` by unit quaternions ``quat`` (``[..., 4]``, wxyz)."""
+    q = np.asarray(quat, dtype=float)
+    v = np.broadcast_to(np.asarray(vec, dtype=float), q.shape[:-1] + (3,))
+    w = q[..., 0:1]
+    u = q[..., 1:4]
+    uv = np.cross(u, v)
+    uuv = np.cross(u, uv)
+    return v + 2.0 * (w * uv + uuv)
+
+
+def quat_unrotate(quat: np.ndarray, vec: Sequence[float]) -> np.ndarray:
+    """Express ``vec`` in the frame of unit quaternions ``quat`` (the inverse of :func:`quat_rotate`)."""
+    return quat_rotate(np.asarray(quat, dtype=float) * np.array([1.0, -1.0, -1.0, -1.0]), vec)
+
+
+def quat_yaw(quat: np.ndarray) -> np.ndarray:
+    """Heading (rotation about world z) of unit quaternions, in radians."""
+    q = np.asarray(quat, dtype=float)
+    w, x, y, z = q[..., 0], q[..., 1], q[..., 2], q[..., 3]
+    return np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
+
+def yaw_to_quat(yaw: np.ndarray | float) -> np.ndarray:
+    """Quaternion (wxyz) for a pure rotation about world z."""
+    half = 0.5 * np.asarray(yaw, dtype=float)
+    zeros = np.zeros_like(half)
+    return np.stack([np.cos(half), zeros, zeros, np.sin(half)], axis=-1)
+
+
+def wrap_angle(angle: np.ndarray | float, period: float = 2.0 * np.pi) -> np.ndarray:
+    """Wrap ``angle`` into ``[-period / 2, period / 2)``."""
+    return (np.asarray(angle, dtype=float) + 0.5 * period) % period - 0.5 * period
+
+
+def axis_tilt(quat: np.ndarray, axis: str = "z") -> np.ndarray:
+    """Angle between a body axis and world +z (0 = that axis points straight up)."""
+    world = quat_rotate(quat, _AXES[axis])
+    return np.arccos(np.clip(world[..., 2], -1.0, 1.0))
+
+
+def cumulative_path(pos: np.ndarray) -> np.ndarray:
+    """Cumulative path length of a ``[T, d]`` track (first element is 0)."""
+    pos = np.asarray(pos, dtype=float)
+    if len(pos) < 2:
+        return np.zeros(len(pos))
+    step = np.linalg.norm(np.diff(pos, axis=0), axis=1)
+    return np.concatenate(([0.0], np.cumsum(step)))
+
+
+def _principal_frame(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return (unit principal direction ``[T, 2]``, centred points ``[T, n, 2]``)."""
+    centred = points - points.mean(axis=1, keepdims=True)
+    sxx = (centred[..., 0] ** 2).sum(axis=1)
+    syy = (centred[..., 1] ** 2).sum(axis=1)
+    sxy = (centred[..., 0] * centred[..., 1]).sum(axis=1)
+    theta = 0.5 * np.arctan2(2.0 * sxy, sxx - syy)
+    return np.stack([np.cos(theta), np.sin(theta)], axis=1), centred
+
+
+def line_residual(points: np.ndarray) -> np.ndarray:
+    """Largest perpendicular distance of ``[T, n, 2]`` points to their best-fit line."""
+    points = np.asarray(points, dtype=float)
+    if points.shape[1] < 3:
+        return np.zeros(points.shape[0])
+    direction, centred = _principal_frame(points)
+    normal = np.stack([-direction[:, 1], direction[:, 0]], axis=1)
+    return np.abs((centred * normal[:, None, :]).sum(axis=2)).max(axis=1)
+
+
+def anchor_offset(points: np.ndarray) -> np.ndarray:
+    """Distance of the remaining points to the line through the two farthest-apart points.
+
+    Two points always define a line, so the staging quality of a row of ``n`` objects is how
+    far the other ``n - 2`` are from the line its two end points define.  For three points this
+    is the triangle's shortest altitude.
+    """
+    points = np.asarray(points, dtype=float)
+    steps, count, _ = points.shape
+    if count < 3:
+        return np.zeros(steps)
+    diff = points[:, :, None, :] - points[:, None, :, :]
+    dist2 = (diff**2).sum(axis=3)
+    first, second = np.divmod(dist2.reshape(steps, -1).argmax(axis=1), count)
+    rows = np.arange(steps)
+    start = points[rows, first]
+    chord = points[rows, second] - start
+    length = np.linalg.norm(chord, axis=1)
+    rel = points - start[:, None, :]
+    cross = chord[:, None, 0] * rel[..., 1] - chord[:, None, 1] * rel[..., 0]
+    out = np.abs(cross).max(axis=1) / np.maximum(length, EPS)
+    out[length < EPS] = 0.0
+    return out
+
+
+def spread(points: np.ndarray) -> np.ndarray:
+    """Largest pairwise distance among ``[T, n, d]`` points."""
+    points = np.asarray(points, dtype=float)
+    if points.shape[1] < 2:
+        return np.zeros(points.shape[0])
+    diff = points[:, :, None, :] - points[:, None, :, :]
+    return np.sqrt((diff**2).sum(axis=3).reshape(points.shape[0], -1).max(axis=1))
+
+
+def rms_radius(points: np.ndarray) -> np.ndarray:
+    """Root-mean-square distance of ``[T, n, d]`` points to their centroid."""
+    points = np.asarray(points, dtype=float)
+    centred = points - points.mean(axis=1, keepdims=True)
+    return np.sqrt((centred**2).sum(axis=2).mean(axis=1))
+
+
+def gap_cv(points: np.ndarray) -> np.ndarray:
+    """Coefficient of variation of consecutive gaps along the row's principal axis."""
+    points = np.asarray(points, dtype=float)
+    if points.shape[1] < 3:
+        return np.zeros(points.shape[0])
+    direction, centred = _principal_frame(points)
+    along = np.sort((centred * direction[:, None, :]).sum(axis=2), axis=1)
+    gaps = np.diff(along, axis=1)
+    return gaps.std(axis=1) / np.maximum(gaps.mean(axis=1), EPS)
+
+
+def point_rect_distance(local_xy: np.ndarray, half: Sequence[float]) -> np.ndarray:
+    """Distance from points (in the rectangle's frame) to an axis-aligned rectangle."""
+    local_xy = np.asarray(local_xy, dtype=float)
+    dx = np.maximum(np.abs(local_xy[..., 0]) - half[0], 0.0)
+    dy = np.maximum(np.abs(local_xy[..., 1]) - half[1], 0.0)
+    return np.hypot(dx, dy)
+
+
+def levenshtein(a: Sequence, b: Sequence) -> int:
+    """Edit distance between two symbol sequences."""
+    if not a:
+        return len(b)
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, item_a in enumerate(a, start=1):
+        cur = [i]
+        for j, item_b in enumerate(b, start=1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (item_a != item_b)))
+        prev = cur
+    return prev[-1]
+
+
+def common_prefix(a: Sequence, b: Sequence) -> int:
+    """Length of the longest common prefix."""
+    count = 0
+    for item_a, item_b in zip(a, b, strict=False):
+        if item_a != item_b:
+            break
+        count += 1
+    return count
+
+
+def lis_length(values: Sequence[float], *, strict: bool = False) -> int:
+    """Length of the longest non-decreasing (or strictly increasing) subsequence."""
+    tails: list[float] = []
+    for value in values:
+        index = bisect_left(tails, value) if strict else bisect_right(tails, value)
+        if index == len(tails):
+            tails.append(value)
+        else:
+            tails[index] = value
+    return len(tails)
+
+
+def kendall_distance(coords: np.ndarray, keys: Sequence[float], *, descending: bool = False) -> np.ndarray:
+    """Normalised count of pairs whose spatial order disagrees with their key order.
+
+    ``coords`` is ``[T, n]`` (one coordinate per item); returns ``[T]`` in ``[0, 1]``.
+    Pairs with equal keys are ignored.
+    """
+    coords = np.asarray(coords, dtype=float)
+    steps, count = coords.shape
+    wrong = np.zeros(steps)
+    pairs = 0
+    sign = -1.0 if descending else 1.0
+    for i in range(count):
+        for j in range(i + 1, count):
+            want = np.sign(keys[i] - keys[j]) * sign
+            if want == 0:
+                continue
+            pairs += 1
+            wrong += np.sign(coords[:, i] - coords[:, j]) != want
+    return wrong / pairs if pairs else wrong
