@@ -756,8 +756,9 @@ STONES = {
     "cube": (0.037, 0.037, 0.037),
     "small_cube": (0.029, 0.029, 0.029),
     "post": (0.0265, 0.0265, 0.080),
-    "wide_cube": (0.044, 0.044, 0.044),  # narrower than a mug, but its corners do not go in
+    "wide_cube": (0.048, 0.048, 0.048),  # narrower than a mug, but its corners do not go in
 }
+ROUNDED = 0.92  # how far a stone's corners are apart, as a share of what sharp ones would be; measured on the mesh
 STONE_ASSET = {name: "Rigid/block/20" if name == "small_cube" else "Rigid/block/7" for name in STONES}
 SOLIDS = ("solid_1", "solid_2", "solid_3")  # every scene has three of the stones, dealt out anew
 SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
@@ -803,7 +804,12 @@ def stone_of(item: Item) -> str:
 
 def goes_in(size) -> bool:
     """Whether a solid drops into a mug: in no position are its corners further apart than the mug is wide."""
-    return math.hypot(*sorted(size)[:2]) < 2 * MUG_RADIUS
+    return corners_of(size) < 2 * MUG_RADIUS
+
+
+def corners_of(size) -> float:
+    """How far the corners of a stone are apart, across its slimmest section."""
+    return ROUNDED * math.hypot(*sorted(size)[:2])
 
 
 def lacks(items: dict[str, Item], solids=()) -> float:

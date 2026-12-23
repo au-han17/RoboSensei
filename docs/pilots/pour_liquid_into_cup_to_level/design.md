@@ -39,7 +39,7 @@ line, the bottle is empty and the stone goes in then. All in millimetres.
 | small cube | 2.9 cm | 24 ml | |
 | cube | 3.7 cm | 51 ml | |
 | post | 2.65 x 2.65 x 8.0 cm | 56 ml | half of it or more stays above the water |
-| wide cube | 4.4 cm | 85 ml | narrower than the mug (5.8 cm), but its corners are 6.2 cm apart, so it stays on the rim |
+| wide cube | 4.8 cm | 106 ml | narrower than the mug (5.8 cm), but its rounded corners are 6.2 cm apart, so it stays on the rim |
 
 Three of the four stones are on the table. In every scene with a gap the cube is one of them, together with at least one
 of the two small stones, so the choice between a large and a small one always has to be made. The one with the most volume
@@ -49,6 +49,12 @@ is.
 The levels are measured with the simulator's particles (`python -m task.RoboDojo.next_gen.pilots.liquid`): the bottle's
 content was poured half and half into two mugs for each of the four fillings. n thousand particles stand 2.0 + 6.87 n mm
 high, and 0.2 to 0.3 mm is how much a level varies from second to second.
+
+How far a stone lifts the level is computed from its outer size. Two things the simulator does differently cancel out for
+the cube: its edges are rounded, which takes away 4.6% of its volume, and the water keeps a little distance from it. The
+rise in the simulator was 18.0 mm for a cube of 3.6 cm (computed: 17.7) and 19.4 mm for one of 3.7 cm (19.2). A small stone
+lifts less than computed, 7.7 mm instead of 9.2 for the 2.9 cm cube, because a layer of water stays under it; the second
+mug still ended 0.4 mm from the line.
 
 ## What the robot can know, and when
 
@@ -71,7 +77,7 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 | :-- | :-- | :-- | :-- | :-- |
 | two mugs (`Rigid/mug/15`) with a red line | inside 5.8 cm wide, 6.9 cm deep | (0.065, -0.14) and (-0.08, -0.14) | +-0.015, +-0.02; any heading | Both arms reach both, and the camera between the arms sees at least a third of the line and of the lowest level against the far wall. |
 | bottle (`Rigid/wuliangye/0`), opaque | 8.2 cm wide, 21.8 cm high | (0.27, -0.10) | -0.03 to +0.04, +-0.05 | An arm holds it round its body and tips it over both mugs. |
-| three stones out of four | cubes of 2.9, 3.7 or 4.4 cm, or a post of 2.65 x 2.65 x 8 cm | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
+| three stones out of four | cubes of 2.9, 3.7 or 4.8 cm, or a post of 2.65 x 2.65 x 8 cm | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
 
 The stones are stone grey and 2.4 times as heavy as water: a wooden block would float, and then a different one would be
 right.
@@ -222,7 +228,7 @@ Both reviewers, working blind, chose the reference plan. No blocker, two major f
 | What a pour is stands in the scoring only. | A | minor | The instruction says it. |
 | A run that spills 7.9% passes. | B | minor | The limit is 5%. |
 | One mug exact and the other 6.6 mm off seems to give the full 40. | B | minor | It does not, each mug is scored on its own; the table says so now. |
-| The wide cube has rounded edges in the picture. | B | minor | Open: measure it in the simulator. |
+| The wide cube has rounded edges in the picture. | B | minor | Right, and it mattered: measured on the mesh, the corners of the 4.4 cm cube were 5.7 cm apart, not 6.2, so it would have gone in. The cube is 4.8 cm now, 6.2 cm across its real corners, and the claims use the measured shape. |
 | The bottle is not named among what has to be done at the end. | A | minor | "Retreat" asks for a standing bottle. |
 
 ### Round 4
@@ -240,7 +246,7 @@ points.
 | The sizes of the stones are not in the layout table. | A, B | minor | They are now. |
 | Trying whether a stone goes in could count as putting it in. | A | minor | It does not: a stone counts when it is let go inside a mug. |
 | A pour after setting the bottle down looks like the same pour. | A, B | minor | The instruction says that it is not. |
-| The distance between the bottle and the other mug is not checked for all seeds. | B | minor | Open. The rehearsals check collisions on the seeds that are run. |
+| The distance between the bottle and the other mug is not checked for all seeds. | B | minor | The scene generator keeps the bottle at least 7 cm from both mugs, for every seed. |
 
 ## Open points
 

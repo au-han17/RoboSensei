@@ -326,7 +326,7 @@ def pour_facts(scene: dict) -> dict:
     too_small = [value for name, value in missing.items() if name not in enough]
     too_large = [off for name in enough if (off := 1000 * layouts.off_with(scene, name)) > 2 * 3.3]
     volume = {name: float(np.prod(size)) for name, size in solids.items()}
-    corners = [np.hypot(*sorted(size)[:2]) for size in solids.values()]
+    corners = [layouts.corners_of(size) for size in solids.values()]
     everything = list(scene.values())
     apart = [(a, b) for i, a in enumerate(everything) for b in everything[i + 1 :]]
     loose = [scene[name] for name in solids]

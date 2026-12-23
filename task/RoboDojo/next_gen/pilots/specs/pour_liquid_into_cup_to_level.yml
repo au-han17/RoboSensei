@@ -31,7 +31,7 @@ assets:
   mug_b: {ref: Rigid/mug/15, role: target}
   solid_1: {ref: Rigid/block/7, role: tool, doc: "one of four stones: a 3.7 cm cube (51 ml), a 2.9 cm cube (24 ml),"}
   solid_2: {ref: Rigid/block/7, role: tool, doc: "a post of 2.65 x 2.65 x 8 cm (56 ml, 21 to 27 ml of it under the line),"}
-  solid_3: {ref: Rigid/block/7, role: tool, doc: "or a 4.4 cm cube (85 ml), which is 6.2 cm across the corners"}
+  solid_3: {ref: Rigid/block/7, role: tool, doc: "or a 4.8 cm cube (106 ml), which is 6.2 cm across its rounded corners"}
 new_assets: 0
 
 groups:
@@ -59,7 +59,7 @@ params:
   line: {example: 0.038, doc: "height of the red line above the inner floor of a mug (m), different in every scene"}
   needed: {example: 1, doc: "how many solids it takes at least: none where the water suffices, else one"}
   short: {example: 0.0178, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
-  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.029, 0.029, 0.029], [0.044, 0.044, 0.044]], doc: "of the three solids (m); the level is read beside them"}
+  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.029, 0.029, 0.029], [0.048, 0.048, 0.048]], doc: "of the three solids (m); the level is read beside them"}
 
 channels:
   "level/{it}":
