@@ -388,11 +388,7 @@ class TraceRecorder:
             )
             tip = pose[:3] + quat_rotate(pose[3:7], (self.tool, 0.0, 0.0))
             poses[f"{arm}_ee"] = (self._to_table(tip), self._rotate_quat(pose[3:7]))
-            opening = float(
-                np.mean(np.abs(self.env.robot_manager.get_end_effector_real_val(robot, [self.env_idx])[self.env_idx]))
-            )
-            self._open.setdefault(arm, max(opening, 1e-6))
-            grip[arm] = float(np.clip(opening / self._open[arm], 0.0, 1.0))
+            grip[arm] = self._opening(arm, robot)
 
         for name in self._tag_frames:
             poses[name] = (self._functional_point(spec.frames[name].parent, spec.frames[name].tag), None)
@@ -406,6 +402,17 @@ class TraceRecorder:
         joints = {name: self._joint(name) for name in sorted(req.joints)}
         channels = {name: float(self.channel_readers[name](self.env, self.env_idx)) for name in sorted(req.channels)}
         builder.add_frame(poses, contacts=contacts, held=held, joints=joints, channels=channels, grip=grip)
+
+    def opening(self, arm: str) -> float:
+        """How far the fingers of an arm are open now, 1 as at the start of the episode."""
+        robots = self.env.robot_manager.robot_list
+        return self._opening(arm, next(r for r in robots if ARM_OF_ROBOT.get(getattr(r, "arm_name", "")) == arm))
+
+    def _opening(self, arm: str, robot) -> float:
+        measured = self.env.robot_manager.get_end_effector_real_val(robot, [self.env_idx])[self.env_idx]
+        opening = float(np.mean(np.abs(measured)))
+        self._open.setdefault(arm, max(opening, 1e-6))
+        return float(np.clip(opening / self._open[arm], 0.0, 1.0))
 
     def finish(self, params: Mapping[str, Any] | None = None) -> Trace:
         """The episode so far as a trace (at least two frames)."""

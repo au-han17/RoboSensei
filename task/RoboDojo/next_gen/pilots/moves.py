@@ -26,6 +26,7 @@ FAST, SLOW = 0.35, 0.10  # fingertip speed in free space and near objects, m/s
 SAG = 0.005  # by which the hand may dip below both ends of a movement of the joints
 TURN = 0.08  # largest rotation of the hand per command, rad
 SPARE = 0.02  # how much wider than an object the fingers open for it
+STILL, MORE = 0.01, 12  # share of the opening by which fingers that have closed still move, and how often to look
 
 
 class Unreachable(Exception):
@@ -277,6 +278,11 @@ class Hands:
         self.world.closing(side, name, grip.width - SPARE)
         self.grip(side, squeeze)
         self.wait(0.12)
+        for _ in range(MORE):  # turned one way, a wrist closes its fingers more slowly than turned the other way
+            before = self.world.fingers(side)
+            self.wait(0.08)
+            if abs(self.world.fingers(side) - before) < STILL:
+                break
 
     def put(self, side: str, position, yaw: float, *, over: float, drop: float = 0.002, leave: float = 0.06) -> None:
         """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``."""
@@ -550,6 +556,9 @@ class Paper:
 
     def missed(self, side, name) -> bool:
         return False
+
+    def fingers(self, side) -> float:
+        return 0.0
 
     def grasped(self, side, name) -> None:
         tip, rotation, _ = arm.forward(side, self.last[side][0])
