@@ -74,6 +74,16 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         heights = water.tops(local[water.inside(local)], solids)
         return float(np.median(heights)) if heights.size else 0.0
 
+    def where_the_water_is(self, env_idx) -> dict[str, int]:
+        """Number of particles in each vessel and elsewhere, for the record of a rollout."""
+        points = self.particles(env_idx)
+        found = {mug: water.inside(self.within(env_idx, mug, points)) for mug in MUGS}
+        position, quaternion = self.recorders[env_idx].pose("bottle")
+        local = (points - position) @ rotation_of(quaternion)
+        found["bottle"] = (np.hypot(local[:, 0], local[:, 1]) < 0.045) & (local[:, 2] > -0.005) & (local[:, 2] < MOUTH)
+        found["elsewhere"] = ~np.logical_or.reduce(list(found.values()))
+        return {name: int(np.count_nonzero(there)) for name, there in found.items()}
+
     def spilled(self, env_idx) -> float:
         """Share of the water that lies on or under the table, less what lay there at the start."""
         points = self.particles(env_idx)

@@ -87,6 +87,7 @@ def play(env, act: str, seed: int) -> dict:
         "designed_start": {name: np.round(item.pos, 4).tolist() for name, item in scene.items()},
         "end": {name: np.round(recorder.pose(name)[0], 4).tolist() for name in scene},
         "hands": world.log,
+        **({"water": env.where_the_water_is(0)} if hasattr(env, "where_the_water_is") else {}),
     }
 
 
