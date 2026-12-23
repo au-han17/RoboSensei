@@ -8,7 +8,11 @@ joint order, camera poses and lenses. In 43 of 54 configs every object also come
 2 mm and 1 degree. In nine configs one or a few objects that roll or tip while settling end up a little elsewhere. The two
 `fold_clothes` configs are a different experiment on 6.1, because Isaac Sim removed the cloth model that 5.1 uses.
 
-What this does not cover: camera images. Isaac Sim 5.1 crashes as soon as it renders on this machine (driver
+**The cameras stood still on 6.1 until 24 December 2026.** Every picture after the first showed the start of the
+episode, in every task without liquid or cloth. A policy evaluated before that fix was blind. It is fixed now, see the
+first row of the table of differences.
+
+What this does not cover: a comparison of the pictures themselves. Isaac Sim 5.1 crashes as soon as it renders on this machine (driver
 595.112.07), so 5.1 ran without images. No trained policy was run either.
 
 ## How it was measured
@@ -28,12 +32,14 @@ python3 contrib/isaacsim61/parity/run.py --versions 5.1 --nudge 0.0001 --tasks <
 python3 contrib/isaacsim61/parity/compare.py --json comparison.json
 python3 contrib/isaacsim61/parity/compare.py --versions 5.1,5.1-nudged --json sensitivity.json
 python3 contrib/isaacsim61/parity/summary.py comparison.json sensitivity.json
+python3 contrib/isaacsim61/parity/moving_picture.py push_T align_blocks   # do the cameras follow the arms?
 ```
 
 ## Differences
 
 | Task or module | What differs | Size | Cause | Fix, or why there is none | Affects scores |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| all tasks without liquid or cloth | the cameras show the start of the episode for ever | in `push_T` 0.0% of the head camera's pixels change while a hand moves 24 cm; 8.9% after the fix | without Fabric, PhysX has to write poses to the stage for the renderer. At run time `/physics/updateToUsd` is on in 5.1 and off in 6.1, with the same RoboDojo code. Only the liquid and cloth objects switched it on themselves. The validator sends zero actions, so nothing moved and nobody could see it | **fixed** in `env/environment/base_env.py`; `parity/moving_picture.py` checks it | yes: a policy that uses the cameras would fail. Replays and poses were never affected |
 | `fold_clothes`, `fold_clothes_random` | the cloth | outline after settling differs by 18 to 27 mm | Isaac Sim 6.1 removed particle cloth. The port uses surface deformables with its own stiffness and damping | none possible: the old model is gone. Results on 6.1 must be reported as a different environment | yes |
 | `fold_clothes_random` | friction, contact offsets and inertia of the 77 rigid objects cannot be read back on 6.1 | - | reloading the cloth replaces the physics stage, which leaves the reading interface without its view | not needed by the task; the values are set from the same files | not known |
 | `pour_liquid_into_cup`, `pour_liquid_into_cup_random` | number of water particles | 6047 instead of 6072 | newer scipy drops grid points that lie exactly on the hull in single precision | **fixed** in `env/scene_manager/objects/fluid.py`, commit `1224f04`; measured again: no difference | would have: the score counts particles |
@@ -49,6 +55,50 @@ python3 contrib/isaacsim61/parity/summary.py comparison.json sensitivity.json
 
 "Start pose only" means that the object is where the layout puts it within these numbers, and that a policy sees it there
 in its images. No other effect on the episode was found.
+
+## Identical commands
+
+One sequence of joint commands per task was planned on 5.1 and played on both versions through the same entry point a
+policy uses. Both arms first swing freely above the table, then each picks the nearest object from above, lifts it 12 cm
+and lets go. In `imitate_sorting_sequence`, `make_kong` and `play_tic_tac_toe` the recorded demonstration runs first. These are not attempts at the
+task: they are meant to make the same contacts in both versions. Scene of layout 0.
+
+What it shows so far:
+
+- **Arms.** Moving freely, every link is within 0.03 mm on both versions, so control, joint order and gripper commands act the
+  same. While a hand pushes against something it can be a few millimetres off for a moment.
+- **Grasps.** An object that one version lifts is lifted by the other, to the same height within 5 mm.
+- **Objects** that are dropped, pushed or tipped come to rest up to 30 mm apart. For the tasks where this is more than 5 mm the
+  same replay is run on 5.1 alone with the objects started 0.1 mm higher, to see how much of it is chance.
+- **Contacts, reward and score** change at the same commands (within 3 of 25 per second) in every task.
+
+<!-- replays: begin -->
+| Task | Commands | Arm links, moving freely | Arm links, handling objects | Objects, largest gap | The same on 5.1 alone | Raised by left, right arm on 5.1 and 6.1 | Contacts, reward and score |
+| :-- | --: | --: | --: | --: | --: | :-- | :-- |
+| `align_blocks` | 78 | 0.00 mm | 0.08 mm | 0.1 mm |  | 13 and 13 mm, - | the same |
+| `arrange_largest_number` | 208 | 0.00 mm | 4.38 mm | 4.4 mm |  | 0 and 0 mm, 1 and 0 mm | the same |
+| `build_tower` | 214 | 0.00 mm | 0.11 mm | 1.4 mm |  | 118 and 118 mm, 118 and 118 mm | the same |
+| `classify_objects` | 212 | 0.00 mm | 3.30 mm | 17.2 mm |  | 1 and 1 mm, 118 and 118 mm | the same |
+| `classify_objects_by_language` | 217 | 0.00 mm | 1.20 mm | 29.7 mm |  | 118 and 118 mm, 119 and 119 mm | the same |
+| `cover_blocks` | 221 | 0.00 mm | 0.00 mm | 0.0 mm |  | 118 and 118 mm, 118 and 118 mm | the same |
+| `deposit_coin` | 124 | 0.00 mm | 0.06 mm | 0.4 mm |  | 1 and 1 mm, - | the same |
+| `fasten_screws` | 211 | 0.00 mm | 0.05 mm | 3.5 mm |  | 118 and 118 mm, 118 and 118 mm | the same |
+| `fold_clothes` | 30 | 0.03 mm | 0.00 mm | 0.0 mm |  | -, - | the same |
+| `imitate_sorting_sequence` | 705 | 0.00 mm | 11.07 mm | 21.9 mm |  | 118 and 117 mm, 118 and 118 mm | the same |
+| `make_toast` | 227 | 0.00 mm | 0.37 mm | 7.1 mm |  | 1 and 0 mm, 0 and 0 mm | the same |
+| `pack_objects_into_box` | 229 | 0.00 mm | 0.08 mm | 4.5 mm |  | 0 and 0 mm, 0 and 0 mm | the same |
+| `pour_liquid_into_cup` | 250 | 0.00 mm | 6.30 mm | 13.6 mm |  | 0 and 0 mm, 2 and 5 mm | the same |
+| `push_T` | 130 | 0.00 mm | 0.09 mm | 0.0 mm |  | 0 and 0 mm, - | the same |
+| `stack_blocks` | 115 | 0.00 mm | 0.00 mm | 0.0 mm |  | -, 118 and 118 mm | the same |
+| `stack_bowls` | 239 | 0.00 mm | 0.01 mm | 2.3 mm |  | 95 and 95 mm, 95 and 96 mm | the same |
+<!-- replays: end -->
+
+```bash
+python3 contrib/isaacsim61/parity/run.py --replay --layouts 0                      # plan on 5.1, play on both
+python3 contrib/isaacsim61/parity/run.py --replay --layouts 0 --versions 5.1 --nudge 0.0001 --tasks <a,b>
+python3 contrib/isaacsim61/parity/compare_replay.py --versions 5.1,5.1-nudged --json alone.json
+python3 contrib/isaacsim61/parity/compare_replay.py --markdown table.md --alone alone.json
+```
 
 ## Every config
 

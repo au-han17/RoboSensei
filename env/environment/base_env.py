@@ -1,6 +1,7 @@
 from collections.abc import Sequence, Sequence as SequenceABC
 from typing import Any
 
+import carb.settings
 import gymnasium as gym
 from isaaclab.envs import DirectRLEnvCfg
 from isaaclab.scene import InteractiveSceneCfg
@@ -151,9 +152,22 @@ class BaseEnv(gym.Env):
         except Exception:
             traceback.print_exc()
             raise
+        if not self.use_fabric:
+            self._write_poses_to_stage()
         self.env_spacing = config.scene.env_spacing
         self.sim.env_spacing = self.env_spacing
         self.env_origins = self.sim.scene.env_origins
+
+    @staticmethod
+    def _write_poses_to_stage():
+        """Let the renderer see where things are.
+
+        Without Fabric, PhysX has to write every pose to the stage. Isaac Sim 5.1 leaves these settings on; 6.1 turns
+        them off, and the cameras then show the start of the episode for ever.
+        """
+        settings = carb.settings.get_settings()
+        for what in ("updateToUsd", "updateParticlesToUsd", "updateVelocitiesToUsd", "updateForceSensorsToUsd"):
+            settings.set_bool(f"/physics/{what}", True)
 
     def render(self):
         """
