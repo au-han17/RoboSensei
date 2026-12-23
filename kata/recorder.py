@@ -1,10 +1,11 @@
 """Record a :class:`~kata.trace.Trace` from a running RoboDojo ``TaskEnv``.
 
-STATUS: draft, compile-checked only. This module has not been run in Isaac Sim. It is written
-against the public methods of the current ``TaskEnv`` (``scene_manager.layout_manager``,
-``robot_manager``, ``contact_monitor``, ``placement_monitor``) and never imports Isaac Sim
-itself: it only calls methods on the environment it is handed. Everything marked ASSUMPTION
-below has to be confirmed in simulation before scores from it are trusted.
+STATUS: used in Isaac Sim 6.1 through ``env/environment/process_task.py``, on ``push_T`` and on the pilots. On
+``push_T`` recorded poses lie within 0.005 mm of the simulator's, and KATA and RoboDojo's own check agree in all six test
+episodes (``task/RoboDojo/next_gen/pilots/recorder_test.py``). Joints of articulated objects have not been read in the
+simulator yet, because no pilot has any. The module never imports Isaac Sim itself: it only calls methods on the
+environment it is handed (``scene_manager.layout_manager``, ``robot_manager``, ``contact_monitor``,
+``placement_monitor``).
 
 Typical use inside a task (one environment of the batch)::
 

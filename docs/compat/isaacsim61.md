@@ -43,7 +43,8 @@ python3 contrib/isaacsim61/parity/summary.py comparison.json sensitivity.json
 | `fill_egg_holder` | eggs roll a little further | 7.9 mm, 25 degrees; 0.9 mm and 3.5 degrees on 5.1 alone | contact solver of the newer PhysX | none found: shapes, mass, inertia, friction, offsets and solver settings are equal | start pose only |
 | `match_and_pick_from_conveyor` | one puppet in one of three layouts tips over differently | 13 mm, 29 degrees; 0.3 mm on 5.1 alone | the same | none found | start pose only |
 | `play_Xylophone` | the mallet rolls in one layout | 1.3 mm, 8 degrees; 0.9 degrees on 5.1 alone | the same | none found | start pose only |
-| `deposit_coin`, `pick_from_conveyor_by_image` | a coin, a figurine | 2.4 and 1.1 degrees, under 1.2 mm | the same | none found | start pose only |
+| `deposit_coin` | a coin | 1.1 mm, 2.4 degrees | chance: 1.2 mm and 3.4 degrees on 5.1 alone | none | start pose only |
+| `pick_from_conveyor_by_image` | a figurine | 1.1 degrees, under 1.2 mm | the same as for the eggs | none found | start pose only |
 | both conveyor tasks | a loose end panel of the conveyor | 2.4 mm in every layout | it is a separate body of the asset that settles | none needed: it is 1.7 m away, out of reach | no |
 
 "Start pose only" means that the object is where the layout puts it within these numbers, and that a policy sees it there
@@ -62,7 +63,7 @@ Largest difference of any object after settling, and what lies outside the toler
 | `classify_objects` | 67 | 0.04 mm, 0.03 deg | none |  |
 | `classify_objects_by_language` | 67 | 0.04 mm, 0.14 deg | none |  |
 | `cover_blocks` | 67 | 0.00 mm, 0.00 deg | none |  |
-| `deposit_coin` | 67 | 1.07 mm, 2.44 deg | settled rotation (deg) 2.44 (coin_0_15, 4 rows) |  |
+| `deposit_coin` | 67 | 1.07 mm, 2.44 deg | settled rotation (deg) 2.44 (coin_0_15, 4 rows) | 1.19 mm, 3.40 deg |
 | `fasten_screws` | 67 | 0.00 mm, 0.00 deg | none |  |
 | `fill_egg_holder` | 70 | 7.86 mm, 25.33 deg | settled position (mm) 7.86 (egg_0_13, 5 rows); settled rotation (deg) 25.3 (egg_0_13, 12 rows) | 0.91 mm, 3.53 deg |
 | `fill_pen_holder` | 67 | 0.21 mm, 0.14 deg | none |  |

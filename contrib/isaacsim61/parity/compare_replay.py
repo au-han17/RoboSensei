@@ -126,16 +126,18 @@ def compare_task(old, new):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--captures", default=str(ROOT / ".cache/parity/replay"))
+    parser.add_argument("--versions", default="5.1,6.1", help="two folders in it; 5.1,5.1-nudged shows sensitivity")
     parser.add_argument("--tasks", default="")
     parser.add_argument("--json", default="")
     args = parser.parse_args()
     base = Path(args.captures)
-    names = args.tasks.split(",") if args.tasks else sorted(p.name for p in (base / "6.1").glob("*") if p.is_dir())
+    first, second = args.versions.split(",")
+    names = args.tasks.split(",") if args.tasks else sorted(p.name for p in (base / second).glob("*") if p.is_dir())
     result = {}
     for name in names:
-        old, new = load(base / "5.1" / name), load(base / "6.1" / name)
+        old, new = load(base / first / name), load(base / second / name)
         if not old or not new:
-            print(f"{name}: not complete on {'5.1' if not old else '6.1'}")
+            print(f"{name}: not complete on {first if not old else second}")
             continue
         row = result[name] = compare_task(old, new)
         parts = "; ".join(
