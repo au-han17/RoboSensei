@@ -2,6 +2,9 @@
 
 One section per stage of `CLAUDE.md`. Last updated 2026-12-23.
 
+The user is away from 2026-12-23 and said to go ahead without asking, so open questions are recorded here and
+work continues around them.
+
 ## Open questions for the user
 
 1. **Mail settings for the quota alert.** No email can be sent until this file exists. Copy the example,
@@ -67,11 +70,31 @@ The user accepted the Isaac Sim licence on 2026-12-23.
   the scene after reset; `compare.py` compares the two.
 - 5.1 runs only with its viewport window disabled, because rendering crashes (question 2). Camera poses,
   lenses and observation layouts are still recorded; images are not.
+- The user's goal for this stage: a run on 6.1 is the same run as in the original RoboDojo.
 
-## Stage 3: airtight pilots — not started
+Next: finish the sweep over the 54 configs (`run.py --tasks all`; it skips what is done), then replay identical
+joint commands on both versions (`replay.py`, written but never run; its hook still has to be added to
+`capture.py`), then write `docs/compat/isaacsim61.md`.
 
-The align and pour flaws listed in `CLAUDE.md` are still in the committed drafts.
+## Stage 3: airtight pilots — in progress
 
-## Stage 4: KATA in the simulator — not started
+| Pilot | Scene and claims | Scoring | Rendered | Reviews |
+| :-- | :-- | :-- | :-- | :-- |
+| align | redesigned, hold on 1000 seeds | rewritten, 100 seeds as designed | no | none yet |
+| pour | draft with the known flaw | draft | no | none yet |
+| push T | draft | draft | no | none yet |
+| pack | draft | draft | no | none yet |
+| bowls | draft | draft | no | none yet |
+
+- Redesigned pilots are described in `docs/pilots/<pilot>/design.md`.
+- The pour design depends on how the simulated liquid behaves, which has to be measured first: how exactly a
+  level can be read, and whether a block dropped into a cup raises it.
+- The blind review round needs start frames from the three real cameras, rendered on 6.1.
+
+## Stage 4: KATA in the simulator — started
+
+- The evaluator is now the top-level package `kata` and imports without Isaac Sim. `env.process_eval` remains
+  as an alias for the draft tasks. All checks gave the same results before and after the move.
+- The recorder has not been run in the simulator.
 
 ## Stage 5: pilots and reference rollouts — not started
