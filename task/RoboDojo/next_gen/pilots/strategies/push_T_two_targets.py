@@ -16,6 +16,13 @@ from task.RoboDojo.next_gen.pilots import common, layouts
 PILOT = "push_T_two_targets"
 
 
+def way_of(scene) -> list:
+    """The matching T's way to its pad, round the spare block, with the big T at home."""
+    pad, block = scene["outline_big"], scene["t_match"]
+    home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
+    return layouts.way_round(block.pos, scene["outline_small"].pos, [scene["t_spare"], home], layouts.passing(block))[0]
+
+
 class Push:
     """An episode in progress: the trace being written and where the blocks have to go."""
 
@@ -39,12 +46,7 @@ class Push:
 
     def way(self):
         """The bends of the matching T's way round the spare block, with the big T at home."""
-        pad = self.scene["outline_big"]
-        home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
-        blocks = [self.scene["t_spare"], home]
-        return layouts.way_round(
-            self.s.pos["t_match"], self.scene["outline_small"].pos, blocks, layouts.passing(self.scene["t_match"])
-        )[0]
+        return way_of(self.scene)
 
     def match_home(self, *, turn="on the way"):
         pad, points = self.scene["outline_small"], self.way()
@@ -120,16 +122,29 @@ def wrong_then_corrects(compiled, seed=0):
 
 
 def straight_through(compiled, seed=0):
-    """Takes the straight line and shoves the spare block out of the way."""
+    """Takes the straight line and pushes the spare block ahead of it, onto the pad.
+
+    So it went in the simulator on seed 3. On seeds 0 and 5 the second hand tipped the spare block up when it came
+    down for the matching T, which ended the episode halfway.
+    """
     p = Push(compiled, seed)
     p.big_home()
-    pad, spare = p.scene["outline_small"], p.scene["t_spare"]
-    start, goal = p.s.pos["t_match"][:2].copy(), np.array(pad.pos[:2])
+    start, goal = p.s.pos["t_match"][:2].copy(), np.array(p.scene["outline_small"].pos[:2])
     ahead = (goal - start) / np.linalg.norm(goal - start)
-    side = np.array([-ahead[1], ahead[0]])
-    off = float((np.array(spare.pos[:2]) - start) @ side)
-    aside = np.array(spare.pos[:2]) + side * np.copysign(0.10 - abs(off), off if off else 1.0) + 0.02 * ahead
-    p.slide("t_match", goal, yaw=pad.yaw, steps=30, also={"t_spare": aside})
+    p.slide("t_match", goal - 0.08 * ahead, steps=30, also={"t_spare": goal})
+    p.s.step(4)
+    return common.finish(p.s)
+
+
+def squeezes_past(compiled, seed=0):
+    """Goes round the spare block too closely and shoves it aside by 5 cm; in the simulator it was 3 to 16 cm."""
+    p = Push(compiled, seed)
+    p.big_home()
+    pad, (*bends, goal), spare = p.scene["outline_small"], p.way(), p.s.pos["t_spare"][:2].copy()
+    for bend in bends:
+        away = (spare - bend) / np.linalg.norm(spare - bend)
+        p.slide("t_match", bend, steps=16, also={"t_spare": spare + 0.05 * away})
+    p.slide("t_match", goal, yaw=pad.yaw, steps=16)
     p.s.step(4)
     return common.finish(p.s)
 
@@ -180,6 +195,14 @@ def spare_is_near(scene) -> bool:
 
 near_is_wrong = partial(common.only_where, spare_is_near, PILOT)
 far_is_wrong = partial(common.only_where, lambda scene: not spare_is_near(scene), PILOT)
+
+
+def goes_round(scene) -> bool:
+    """Whether the matching T needs a bend to get past the spare one."""
+    return spare_is_near(scene) and len(way_of(scene)) > 1
+
+
+spare_in_the_way = partial(common.only_where, goes_round, PILOT)
 right_one_in_the_way = partial(
     common.only_where,
     lambda scene: layouts.straight_home_hits(scene["t_big"], scene["outline_big"], [scene["t_match"]]),
@@ -261,10 +284,18 @@ CASES = [
     Case(
         "straight_through",
         near_is_wrong(straight_through),
-        "right blocks, but the matching T shoves the spare one aside",
+        "the matching T straight towards its pad, pushing the spare one ahead of it",
         success=False,
-        high=91,
-        axes={"plan": (1.0, 1.0), "care": (0.0, 0.5)},
+        high=45,
+        axes={"plan": (0.0, 0.0), "outcome": (0.4, 0.5), "care": (0.0, 0.0)},
+    ),
+    Case(
+        "squeezes_past",
+        spare_in_the_way(squeezes_past),
+        "right blocks, but the matching T goes round the spare one too closely and shoves it aside",
+        success=False,
+        high=95,
+        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "care": (0.0, 0.5)},
     ),
     Case(
         "big_straight_through",

@@ -38,7 +38,11 @@ def hand_at(grip: Grip, position, yaw: float):
 
 
 def path(start, end, goals, count=12):
-    """Poses along a polyline: the block turns evenly on the way."""
+    """Poses along a polyline: the block turns evenly on the way, or first to the heading a goal has as third entry."""
+    if len(goals) > 1 and len(goals[0]) == 3:
+        bend = goals[0]
+        middle = start[1] + (bend[2] - start[1] + 180.0) % 360.0 - 180.0
+        return path(start, middle, [bend[:2]], count) + path((bend[:2], middle), end, goals[1:], count)
     points = [np.asarray(start[0][:2]), *[np.asarray(g[:2]) for g in goals]]
     lengths = [float(np.linalg.norm(b - a)) for a, b in zip(points, points[1:])]
     total, turn = max(sum(lengths), 1e-6), (end - start[1] + 180.0) % 360.0 - 180.0
@@ -90,12 +94,42 @@ def slide(hands: Hands, scene, name: str, goals, yaw: float, pitch: float = 90.0
     hands.all_home()  # the other one may have stepped aside
 
 
-def way(scene, small_from):
-    pad = scene["outline_big"]
+def way(scene, small_from, room: float = 1.0):
+    """The matching T's way to its pad, past the spare one and the big one at home, with ``room`` times the space it
+    needs whichever way it is turned. Every scene has one."""
+    pad, block = scene["outline_big"], scene["t_match"]
     home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
-    return layouts.way_round(
-        small_from, scene["outline_small"].pos, [scene["t_spare"], home], layouts.passing(scene["t_match"])
+    found = layouts.way_round(
+        small_from, scene["outline_small"].pos, [scene["t_spare"], home], room * layouts.passing(block)
     )[0]
+    if not found:
+        raise Unreachable("no way for t_match past the other blocks")
+    return found
+
+
+def narrow_way(hands: Hands, scene, name: str, room: float = 0.006) -> list:
+    """The shortest way of a small block to the smaller pad on which it stays ``room`` clear of the others, turning
+    evenly or by some part before the bend. It gets through gaps that ``way`` thinks too narrow."""
+    (spot, quaternion), pad = hands.pose(name), scene["outline_small"]
+    size = {"8.0": "small", "9.6": "medium"}[f"{100 * scene[name].size[0]:.1f}"]
+    begin, goal = (np.asarray(spot[:2]), yaw_of(quaternion)), np.asarray(pad.pos[:2])
+    others = [
+        replace(scene[n], pos=tuple(hands.pose(n)[0]), yaw=yaw_of(hands.pose(n)[1]))
+        for n in ("t_big", "t_spare", "t_match")
+        if n != name
+    ]
+    x, y = np.meshgrid(np.arange(-0.38, 0.381, 0.02), np.arange(-0.34, 0.031, 0.02))
+    bends = np.stack([x.ravel(), y.ravel()], axis=1)
+    lengths = np.linalg.norm(bends - begin[0], axis=1) + np.linalg.norm(bends - goal, axis=1)
+    near = [bends[i] for i in np.argsort(lengths) if lengths[i] < 1.6 * lengths.min()]
+    turn = (pad.yaw - begin[1] + 180.0) % 360.0 - 180.0
+    ways = [[goal], *([bend, goal] for bend in near)]
+    ways += [[np.append(bend, begin[1] + part * turn), goal] for bend in near for part in (0.0, 0.33, 0.67, 1.0)]
+    for goals in ways:
+        poses = path(begin, pad.yaw, goals)
+        if all(layouts.clear(layouts.tee(size, name, *p, yaw), other) >= room for p, yaw in poses for other in others):
+            return goals
+    raise Unreachable(f"no way for {name} past the other blocks")
 
 
 def big_way(hands: Hands, scene) -> list:
@@ -122,9 +156,8 @@ def first_part(start, goals, share: float) -> list:
     return part
 
 
-def onto_small_pad(hands: Hands, scene, name: str, goals=None, **how) -> None:
-    pad = scene["outline_small"]
-    slide(hands, scene, name, goals or [pad.pos], pad.yaw, **how)
+def onto_small_pad(hands: Hands, scene, name: str, goals, **how) -> None:
+    slide(hands, scene, name, goals, scene["outline_small"].yaw, **how)
 
 
 def right_blocks(hands: Hands, scene, **how) -> None:
@@ -142,7 +175,7 @@ def big_aside_first(hands: Hands, scene) -> None:
 
 def wrong_block(hands: Hands, scene) -> None:
     big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_spare")
+    onto_small_pad(hands, scene, "t_spare", narrow_way(hands, scene, "t_spare"))
 
 
 def wrong_then_corrects(hands: Hands, scene) -> None:
@@ -154,7 +187,12 @@ def wrong_then_corrects(hands: Hands, scene) -> None:
 
 def straight_through(hands: Hands, scene) -> None:
     big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_match")
+    onto_small_pad(hands, scene, "t_match", [scene["outline_small"].pos])
+
+
+def squeezes_past(hands: Hands, scene) -> None:
+    big_home(hands, scene)
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0], room=0.5))
 
 
 def big_straight_through(hands: Hands, scene) -> None:
@@ -175,6 +213,7 @@ ACTS = {
     "far_block": wrong_block,
     "near_block_then_corrects": wrong_then_corrects,
     "straight_through": straight_through,
+    "squeezes_past": squeezes_past,
     "big_straight_through": big_straight_through,
     "shoves_the_big_one": shoves_the_big_one,
     "big_only": big_home,

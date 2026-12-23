@@ -1,8 +1,8 @@
 # push_T_two_targets: design
 
-Status: candidate 4, after three rounds of reviews (no blocker; the major findings are answered below). Scene claims hold
-on 200 seeds and the scripted executions score as below on 40 seeds. Results from the simulator are in `rollouts.md`
-once they are recorded.
+Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, two major findings from
+each reviewer, answered below, but no new reviewer has seen the answers. Scene claims hold on 200 seeds and the scripted
+executions score as below on 40 seeds. Results from the simulator are in `rollouts.md` once they are recorded.
 
 ## Instruction
 
@@ -61,7 +61,7 @@ block. The blocks are slid, not lifted, held by the stem or the bar. In this lay
 | Lure | Why it tempts | What rules it out | Margin |
 | :-- | :-- | :-- | :-- |
 | the near block on the smaller pad | at most 33% of the pushing | where it is the spare, it is not the size of the pad | medium T on the small pad: sticks out by 12 mm in length and 8 mm in width; small T on the medium pad: 20 and 16 mm too short |
-| straight line for the far block | the shortest | the spare block stands on it | the way round is at most 12% longer |
+| straight line for the far block | the shortest | the spare block stands on it and is pushed ahead towards the pad | the way round is at most 12% longer |
 | the big T straight home | the shortest | the near block stands on it in 46% of the scenes, whether that is the spare or not | in the others the way is free |
 | the smaller block first | the pad looks almost free | the big T covers part of it | 11 to 32% of the pad |
 
@@ -99,7 +99,8 @@ Points per measurement, mean over 40 scenes:
 | right blocks, big first, the other one round the spare; three ways of turning | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | the same, but the big T brushes the matching block for 2 cm and moves it by 4 mm | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | clears the pad half way, serves it, finishes the big T | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
-| far block straight through, shoving the spare | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
+| right blocks, but squeezing past the spare one and shoving it by 5 cm | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
+| far block straight through, pushing the spare ahead of it | no | 0 | 0 | 20 | 0 | 5 | 25 | 0 |
 | big T straight home, shoving the right block beside its way by 3 cm | no | 15 | 4.4 | 40 | 20 | 15 | 94 | 100 |
 | a block shoves the big T off the pad, by as little as possible or more | no | 0 | 0 | 40 | 20 | 15 | 75 | 100 |
 | near block first, then corrected | no | 15 | 0 | 40 | 0 | 15 | 70 | 100 |
@@ -108,7 +109,24 @@ Points per measurement, mean over 40 scenes:
 | far block on the smaller pad, where the near one fits | no | 0 | 0 | 20 | 0 | 4 | 24 | 100 |
 | does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-These are scripted traces without physics.
+These are scripted traces without physics. Until 24 December the straight line was thought to shove the spare block aside
+and to end with both pads served (90 points). In the simulator the matching T never arrived: it ended 8 to 10 cm from its
+pad on seeds 0, 3 and 5, for 24 to 25 points. It pushed the spare block ahead each time. On seed 3 that came
+to rest 26 mm from the middle of the pad, which is what the script on paper does now. On seeds 0 and 5 the arms changed
+hands on the way: the second hand came down where the two blocks lay side by side and tipped the spare one up by 13 to
+15 mm, and RoboDojo's limit of 1 cm for lifting ended the episode there.
+
+Squeezing past with half the room was first put on paper as a shove of 2 cm (97 points). In the simulator it was 34, 51
+and 163 mm on seeds 0, 3 and 5 (94, 90 and 90 points), so the script on paper shoves by 5 cm now.
+
+The far block, where it is the wrong one, has to pass the near block and the big one at home. On 25 of the 30 such scenes
+among seeds 0 to 59 a way with one bend leaves them alone; on the other five (seeds 1, 7, 17, 49 and 51) none was
+found. Taken straight on seed 1, the block pushed the big one 3 cm off its pad and the score fell from 24 to 4. The
+rollouts are therefore recorded on scenes that have such a way.
+
+The original check accepts either small block on the smaller pad. RoboDojo ends an episode as soon as its check passes, so
+a robot that had taken the wrong block was stopped before it could correct that. An episode of a pilot now goes on until
+KATA passes it, too, or until the step limit (`PatientRewardManager` in `env/environment/process_task.py`).
 
 ## Reviews
 
@@ -163,6 +181,10 @@ score 100.
 ## Open points
 
 - Whether 1.25 leaves enough room for the corrections that pushing with closed fingers needs.
+- The hand that brings the matching block may push the big T off the pad with a finger. No block touches another, so S
+  and C are not reduced, as the scoring says. It happened on seed 2 of `shoves_the_big_one`: S was full, but the big T
+  dragged the matching block 12 mm off its pad when it left, and the episode failed with 71 points. No reviewer has seen
+  this case.
 
 ## Round 4
 
