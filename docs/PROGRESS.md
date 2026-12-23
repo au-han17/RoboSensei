@@ -110,8 +110,12 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   loaded, in all tasks without liquid or cloth. A policy that uses cameras would have failed for no visible reason. After
   the fix (`86b98f8`) 9% of the pixels change while the arms move, against none before (`moving_picture.py`, three tasks so
   far; all others follow).
-- **Replays of identical joint commands: running** for all base tasks (`replay.py`, `compare_replay.py`). The first two
-  agree: `stack_blocks` exactly, `imitate_sorting_sequence` with the same outcome and objects within 22 mm on the way.
+- **Replays of identical joint commands: done** for all 42 base tasks (`replay.py`, `compare_replay.py`). Arms agree within
+  0.03 mm, both versions lift the same objects, and contacts, reward and score change at the same commands. Objects end more
+  than 5 mm apart in 15 tasks; in 14 of them that is chance or a matter of 0.1 s, measured against slightly shifted replays on
+  5.1 alone.
+- **One difference in the physics:** fingers that close on the round top of a nesting doll squeeze it out on 6.1 (5 of 5
+  runs) and not on 5.1 (0 of 6). All engine settings are equal, so it is the newer PhysX and cannot be corrected here.
 - 5.1 runs only with its viewport window disabled, because rendering crashes (question 2). Camera poses, lenses
   and observation layouts are recorded; images are not.
 - No policy checkpoint is available under `XPolicyLab/policy/`, so step 5 is skipped.

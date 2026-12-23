@@ -115,6 +115,18 @@ def capture(version, task, layouts, out, timeout, cameras, plans, nudge):
     return problems_of(out)
 
 
+def turned(plans: Path, folder: Path, turn: float) -> Path:
+    """A copy of a task's plans with the first joint of both arms turned by ``turn``, eased in over ten commands."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for file in plans.glob("*.json"):
+        plan = json.loads(file.read_text())
+        for i, action in enumerate(plan["actions"]):
+            for side in ("left", "right"):
+                action[f"{side}_arm_joint_state"][0] += turn * min(1.0, (i + 1) / 10)
+        (folder / file.name).write_text(json.dumps(plan))
+    return folder
+
+
 def problems_of(out: Path) -> str:
     """Why the capture in ``out`` cannot be used, or an empty string."""
     if not (out / "done.json").exists():
@@ -135,6 +147,9 @@ def main():
     parser.add_argument("--cameras", action="store_true", help="also render")
     parser.add_argument("--replay", action="store_true", help="also run the scripted actions of replay.py")
     parser.add_argument("--nudge", type=float, default=0.0, help="metres, see capture.py; goes to <version>-nudged")
+    parser.add_argument(
+        "--turn", type=float, default=0.0, help="replay with both shoulders turned (rad); goes to <version>-turned<rad>"
+    )
     parser.add_argument("--redo", action="store_true", help="capture again even if a result exists")
     args = parser.parse_args()
     if os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
@@ -150,10 +165,13 @@ def main():
         for version in args.versions.split(","):
             kind = "replay" if args.replay else "cameras" if args.cameras else "state"
             folder = f"{version}-nudged" if args.nudge else version
+            folder += f"-turned{args.turn:g}" if args.turn else ""
             out = Path(args.out).resolve() / kind / folder / task
             plans = Path(args.out).resolve() / "plans" / task if args.replay else None
             if not args.redo and not problems_of(out):
                 continue
+            if args.turn:
+                plans = turned(plans, Path(args.out).resolve() / f"plans-turned{args.turn:g}" / task, args.turn)
             if out.exists():
                 shutil.rmtree(out)
             begin = time.time()

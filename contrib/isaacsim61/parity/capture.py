@@ -330,6 +330,26 @@ def describe_cameras(env):
     return result
 
 
+def engine_settings():
+    """What the physics engine is told besides the scene: every attribute of the physics scene, of the robots' bodies,
+    shapes and joints, and the settings under /physics. Read by hand, ``compare.py`` leaves it out."""
+    import carb.settings
+    import omni.usd
+    from pxr import Usd
+
+    stage, found = omni.usd.get_context().get_stage(), {}
+    for prim in Usd.PrimRange(stage.GetPseudoRoot(), Usd.TraverseInstanceProxies()):
+        path = str(prim.GetPath())
+        robot = any(word in path.lower() for word in ("robot", "arm", "arx")) and any(
+            schema.startswith(("Physics", "Physx", "Newton", "Omni")) for schema in prim.GetAppliedSchemas()
+        )
+        if prim.GetTypeName() == "PhysicsScene" or robot:
+            found[path] = {a.GetName(): plain(a.Get()) for a in prim.GetAttributes() if "hysics" in a.GetName()}
+            found[path] |= {a.GetName(): plain(a.Get()) for a in prim.GetAttributes() if "hysx" in a.GetName()}
+    settings = carb.settings.get_settings()
+    return {"prims": found, "settings": {key: plain(settings.get(key)) for key in ("/physics", "/persistent/physics")}}
+
+
 def layout_of(value):
     """Keys, shapes and dtypes of an observation, without its content."""
     if isinstance(value, dict):
@@ -357,6 +377,7 @@ def capture(env, record):
     state["objects"] = {name: describe_object(kind, name, obj, arrays) for kind, name, obj in scene_objects(env)}
     state["robots"] = describe_robots(env)
     state["cameras"] = describe_cameras(env)
+    read(state, engine=engine_settings)
     physics = env.sim.sim.get_physics_context()
     read(state, gravity=physics.get_gravity, solver=physics.get_solver_type, physics_dt=physics.get_physics_dt)
     if record["stable"] and not args.replay:
