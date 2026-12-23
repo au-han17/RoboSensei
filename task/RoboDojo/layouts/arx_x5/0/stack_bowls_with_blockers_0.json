@@ -29,7 +29,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.05
     },
     "visual": {}
    },
@@ -61,7 +61,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.05
     },
     "visual": {}
    },
@@ -93,7 +93,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.05
     },
     "visual": {}
    },
@@ -125,7 +125,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.05
     },
     "visual": {}
    },
@@ -157,7 +157,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.05
     },
     "visual": {}
    }
@@ -191,7 +191,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.25
     },
     "visual": {}
    },
@@ -223,7 +223,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.32
     },
     "visual": {}
    },
@@ -255,7 +255,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.5
+     "mass": 0.32
     },
     "visual": {}
    }

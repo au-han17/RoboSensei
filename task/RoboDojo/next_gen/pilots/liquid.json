@@ -1,0 +1,89 @@
+{
+ "category": "wuliangye",
+ "category_idx": 0,
+ "group": null,
+ "xlim": [
+  0.0,
+  0.0
+ ],
+ "ylim": [
+  0.0,
+  0.0
+ ],
+ "zlim": [
+  -0.133,
+  -0.133
+ ],
+ "qpos": [
+  1,
+  0,
+  0,
+  0
+ ],
+ "rotate_deg": 0,
+ "rotate_rand": false,
+ "relative_plane": "bottle",
+ "place_tag": null,
+ "margin": 0.01,
+ "check_mode": "enforce",
+ "need_check_stable": true,
+ "label": "wine",
+ "default_pos": [
+  -0.09974171470730485,
+  -0.1864502731528813,
+  0.8508287512843367
+ ],
+ "default_ori": [
+  1.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "physics": {
+  "type": "fluid",
+  "particle_system": {
+   "particle_contact_offset": 0.0025,
+   "contact_offset": 0.0025,
+   "rest_offset": 0.002,
+   "fluid_rest_offset": 0.0015,
+   "solid_rest_offset": 0.0015,
+   "max_velocity": 2,
+   "smoothing": false,
+   "anisotropy": false,
+   "isosurface": true
+  },
+  "particle_material": {
+   "adhesion": null,
+   "adhesion_offset_scale": null,
+   "cohesion": 0.005,
+   "particle_adhesion_scale": null,
+   "particle_friction_scale": null,
+   "drag": null,
+   "lift": null,
+   "friction": 0.1,
+   "damping": 0.99,
+   "gravity_scale": 1.0,
+   "viscosity": 0.0091,
+   "vorticity_confinement": null,
+   "surface_tension": 0.0074,
+   "density": null,
+   "cfl_coefficient": null
+  },
+  "interaction_with_object": true,
+  "mass": 0.5
+ },
+ "visual": {
+  "visible": true,
+  "visual_mdl_path": "$Robodojo_ASSETS/Material/Fluid/Linen_Blue.mdl",
+  "scale": [
+   1,
+   1,
+   1
+  ]
+ }
+}

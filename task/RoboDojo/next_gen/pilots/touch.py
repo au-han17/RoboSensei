@@ -33,6 +33,8 @@ BOX_ENDS = np.array(
 )
 BOX_SIDE, BOX_HEIGHT = 0.082, 0.098  # inner face and height of the walls in front and behind
 BOX_BOTTOM = 0.0034
+# The mug of the pour pilot: its body is a cup beside the middle of the outline, the handle a bar towards +x.
+MUG = {"axis": -0.0136, "outer": 0.0322, "inner": 0.0290, "floor": 0.0059, "handle": (0.018, 0.0454, 0.011)}
 SLIDING = {"link7": 1.0, "link8": -1.0}  # the fingers and the direction in which each one opens
 
 
@@ -67,6 +69,12 @@ def _solid(item: layouts.Item, points: np.ndarray) -> np.ndarray:
         solid = np.interp(z, heights, inner) <= 0.0
         wall[solid] = (np.interp(z, heights, outer) - radius)[solid]
         return np.minimum(wall, np.minimum(z, height - z))
+    if item.asset == "Rigid/mug/15":
+        x, y, z = points.T
+        radius, (near, far, thick) = np.hypot(x - MUG["axis"], y), MUG["handle"]
+        wall = np.minimum(MUG["outer"] - radius, np.maximum(radius - MUG["inner"], MUG["floor"] - z))
+        handle = np.minimum(np.minimum(x - near, far - x), np.minimum(thick - np.abs(y), radius - MUG["outer"] + 0.002))
+        return np.minimum(np.maximum(wall, handle), np.minimum(z, height - z))
     if item.name == "box":
         x, y, z = (points / (np.array(item.size) / BOX)).T
         half, (levels, *faces) = BOX[1] / 2, BOX_ENDS.T
@@ -234,7 +242,7 @@ def _round(asset: str, scale: float = 1.0) -> list:
 
 
 def main() -> None:
-    rounds = [name for name in layouts.FRAMES if "/bowl/" in name or "/matryoshka_dolls/" in name]
+    rounds = [n for n in layouts.FRAMES if any(kind in n for kind in ("/bowl/", "/matryoshka_dolls/", "/wuliangye/"))]
     found = {"hand": _hand(), "round": {name: _round(name) for name in rounds}}
     SHAPES.write_text(json.dumps(found, separators=(",", ":")) + "\n", encoding="utf-8")
     for name, rows in found["round"].items():

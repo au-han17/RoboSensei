@@ -23,7 +23,7 @@ Why each part is there:
 | Flaw | Change |
 | :-- | :-- |
 | "Where it belongs" was never said. | The instruction gives the rule of the row. |
-| Mats, dolls and bowls stood on a grid parallel to the table. | The row is slanted by 4 to 9 degrees and every mat is turned by its own angle. |
+| Mats, dolls and bowls stood on a grid parallel to the table. | The row is slanted by 4 to 9 degrees; the mats are round. |
 | One fixed drawing. | Positions are drawn per seed, and half of the seeds are mirrored, so the row rises or falls from left to right. |
 | Care repeated staging: both looked at a doll left under a bowl. | Care measures whether a doll fell over. |
 | Economy counted "any grasp", so two arms working at once were one. | Every pickup of every object counts. |
@@ -35,13 +35,13 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| five mats | 8 x 8 cm, 11 cm apart | row centred at (0.0, -0.01) | +-0.02, +-0.01; slanted 4 to 9 degrees | Behind the bowls, in reach of both arms. |
-| dolls of 13, 11 and 7 cm | | on mats 1, 2 and 4 | any heading | Leave the third and the last mat free. |
-| big bowl | 18 cm | (0.27, -0.21) | +-0.03, +-0.025 | Next to the last mat, while its doll belongs on the third. |
-| medium bowl | 14 cm | (0.02, -0.22) | +-0.03, +-0.025 | Next to the third mat, while its doll belongs on the last. |
-| small bowl | 11 cm | (-0.24, -0.21) | +-0.03, +-0.03 | On the other arm's side. |
-| 9 cm doll | | in the big bowl | | Sticks out by 2.7 cm. |
-| 5 cm doll | | in the medium bowl | | 3 mm below the rim. |
+| five round mats | 8 cm, 11 cm apart | row centred at (0.0, -0.01) | +-0.02, +-0.01; slanted 4 to 9 degrees | Behind the bowls, in reach of both arms. |
+| dolls of 13, 11 and 7 cm | 50 g each | on mats 1, 2 and 4 | any heading | Leave the third and the last mat free. |
+| big bowl | 18 cm, 250 g | (0.27, -0.21) | +-0.03, +-0.025 | Next to the last mat, while its doll belongs on the third. |
+| medium bowl | 14 cm, 320 g | (0.02, -0.22) | +-0.03, +-0.025 | Next to the third mat, while its doll belongs on the last. |
+| small bowl | 11 cm, 320 g | (-0.24, -0.21) | +-0.03, +-0.03 | On the other arm's side. |
+| 9 cm doll | 50 g | in the big bowl | | Sticks out by 2.7 cm. |
+| 5 cm doll | 50 g | in the medium bowl | | 3 mm below the rim. |
 
 Everything stood 5 cm further away in the first version, where a doll could not be lifted over the row. In this
 layout a script does the task on 100 of 100 seeds, in at most 554 of the 1500 steps (`pilots/dry.py`; arm geometry

@@ -28,7 +28,7 @@ NAMES = {
         "t_small": "T block 3",
     },
     "pack_objects_into_box_knapsack": {
-        "box": "open cardboard box, inner floor 18.0 x 17.8 cm, walls 10 cm high",
+        "box": "open cardboard box, inner floor 18.0 x 17.8 cm, walls 3.5 cm high, a slanting flap at both ends",
         "tape": "correction tape",
         "hammer": "hammer",
         "power_bank": "power bank",
@@ -36,8 +36,16 @@ NAMES = {
         "shoe": "shoe",
         "toothbrush": "electric toothbrush",
     },
+    "pour_liquid_into_cup_to_level": {
+        "mug_a": "mug 1, 5.8 cm wide and 6.9 cm deep inside, with a red line around the inner wall 3.8 cm above its floor",
+        "mug_b": "mug 2, like mug 1",
+        "bottle": "bottle with water in it, opaque, open at the top",
+        "cube": "stone block 1",
+        "small_cube": "stone block 2",
+        "post": "stone block 3",
+    },
     "stack_bowls_with_blockers": {
-        **{f"mat{i}": f"mat {i + 1} (thin square)" for i in range(5)},
+        **{f"mat{i}": f"mat {i + 1} (thin round disc)" for i in range(5)},
         "doll_13": "doll a",
         "doll_11": "doll b",
         "doll_7": "doll c",
@@ -63,17 +71,17 @@ def brief(pilot: str, seed: int) -> str:
     lines = ["# Instruction", "", " ".join(run.compile_pilot(pilot).spec.instruction.split()), ""]
     lines += ["# Objects at the start", ""]
     lines += [
-        "Positions are centimetres on the table: x to the robot's right, y away from the robot; the middle of",
+        "Positions are centimetres on the table: x to the robot's right, y away from the robot. The arms stand at"
+        " (-30, -45) and (30, -45); the table reaches from -70 to 70 in x and from -60 to 50 in y.",
         "",
     ]
-    lines[-2] += " the table is (0, 0) and the arms stand at (-30, -45) and (30, -45)."
     lines += [
         "| Object | Length x width x height (cm) | Mass (kg) | x, y | Stands on or in |",
         "| :-- | :-- | --: | :-- | :-- |",
     ]
     for name, item in sorted(scene.items(), key=lambda pair: names[pair[0]]):
         size = " x ".join(f"{100 * edge:.1f}" for edge in item.size)
-        mass = f"{item.mass:g}" if item.mass and name not in ("large_stand", "small_stand") else "-"
+        mass = f"{item.mass:g}" if item.mass and name not in ("large_stand", "small_stand", "bottle") else "-"
         on = names[item.on].split(" (")[0].split(",")[0] if item.on in names else item.on
         lines.append(f"| {names[name]} | {size} | {mass} | {100 * item.pos[0]:.0f}, {100 * item.pos[1]:.0f} | {on} |")
     return "\n".join([*lines, "", "# The robot", "", ROBOT, ""])

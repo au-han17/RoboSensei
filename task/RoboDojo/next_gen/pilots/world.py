@@ -8,10 +8,13 @@ class Over(Exception):
 
 
 class Simulator:
-    """The world of :class:`Hands` that is not made of paper."""
+    """The world of :class:`Hands` that is not made of paper.
 
-    def __init__(self, env):
-        self.env, self.recorder = env, env.recorders[0]
+    ``film`` = 3 takes a video frame at every third command (a frame is stored whenever the cameras are read).
+    """
+
+    def __init__(self, env, film: int = 0):
+        self.env, self.recorder, self.film = env, env.recorders[0], film
         self.actions, self.log = 0, []
 
     def command(self, action) -> None:
@@ -21,11 +24,16 @@ class Simulator:
         for side, (joints, opening) in action.items():
             message[f"{side}_arm_joint_state"] = [float(x) for x in joints]
             message[f"{side}_ee_joint_state"] = [float(opening)]
+        if self.film and self.actions % self.film == 0:
+            self.env.get_obs()
         self.env.take_action(message)
         self.actions += 1
 
     def pose(self, name):
         return self.recorder.pose(name)
+
+    def level(self, mug):
+        return self.env.level(0, mug)
 
     def closing(self, side, name, width) -> None:
         pass

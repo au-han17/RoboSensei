@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     -0.004694,
-     -0.077158,
+     0.014884,
+     -0.091696,
      0.765
     ],
     "default_ori": [
-     0.6158645,
+     0.6483348,
      0.0,
      0.0,
-     0.78785209
+     0.76135536
     ],
     "scale": [
      1.085,
@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     -0.006623,
-     -0.075971,
+     0.012477,
+     -0.088735,
      0.77836
     ],
     "default_ori": [
-     0.86959636,
+     -0.96755678,
      0.0,
      0.0,
-     0.49376327
+     0.25265367
     ],
     "scale": [
      1.0,
@@ -64,40 +64,6 @@
     "physics": {
      "type": "rigid",
      "mass": 0.12
-    },
-    "visual": {}
-   }
-  ],
-  "power_bank": [
-   {
-    "category": "power_bank",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "power_bank",
-    "default_pos": [
-     0.067146,
-     -0.275269,
-     0.77943
-    ],
-    "default_ori": [
-     -0.51818082,
-     0.0,
-     0.0,
-     0.85527109
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.22
     },
     "visual": {}
    }
@@ -114,15 +80,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     0.316722,
-     -0.155254,
+     -0.323671,
+     -0.161225,
      0.79243
     ],
     "default_ori": [
-     -0.36296464,
+     -0.33403601,
      0.0,
      0.0,
-     0.93180291
+     0.94256031
     ],
     "scale": [
      1.0,
@@ -132,74 +98,6 @@
     "physics": {
      "type": "rigid",
      "mass": 0.45
-    },
-    "visual": {}
-   }
-  ],
-  "shoe": [
-   {
-    "category": "shoe",
-    "category_idx": 6,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "shoe",
-    "default_pos": [
-     -0.223453,
-     -0.237989,
-     0.80215
-    ],
-    "default_ori": [
-     -0.82473966,
-     0.0,
-     0.0,
-     0.5655126
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.32
-    },
-    "visual": {}
-   }
-  ],
-  "electric_toothbrush": [
-   {
-    "category": "electric_toothbrush",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "toothbrush",
-    "default_pos": [
-     0.35053,
-     -0.236371,
-     0.77526
-    ],
-    "default_ori": [
-     0.31520157,
-     -0.31520157,
-     -0.63296759,
-     0.63296759
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.08
     },
     "visual": {}
    }
@@ -216,15 +114,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     -0.380925,
-     -0.053049,
+     0.330944,
+     -0.130804,
      0.77562
     ],
     "default_ori": [
-     0.13354209,
+     -0.97738169,
      0.0,
      0.0,
-     0.99104314
+     -0.21148293
     ],
     "scale": [
      1.0,
@@ -236,6 +134,114 @@
      "mass": 0.35
     },
     "visual": {}
+   }
+  ],
+  "electric_toothbrush": [
+   {
+    "category": "electric_toothbrush",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "toothbrush",
+    "default_pos": [
+     0.011935,
+     -0.2843,
+     0.77526
+    ],
+    "default_ori": [
+     0.49522749,
+     -0.49522749,
+     -0.50472739,
+     0.50472739
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.08
+    },
+    "visual": {}
+   }
+  ],
+  "power_bank": [
+   {
+    "category": "power_bank",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "power_bank",
+    "default_pos": [
+     -0.381321,
+     -0.048368,
+     0.77943
+    ],
+    "default_ori": [
+     0.33402716,
+     0.0,
+     0.0,
+     0.94256345
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.22
+    },
+    "visual": {}
+   }
+  ],
+  "shoe": [
+   {
+    "category": "shoe",
+    "category_idx": 6,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "shoe",
+    "default_pos": [
+     0.237341,
+     -0.267533,
+     0.80215
+    ],
+    "default_ori": [
+     0.19998651,
+     0.0,
+     0.0,
+     0.97979865
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.32
+    },
+    "visual": {
+     "color": [
+      0.045,
+      0.022,
+      0.008
+     ]
+    }
    }
   ]
  },

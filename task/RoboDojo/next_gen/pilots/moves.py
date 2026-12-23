@@ -217,6 +217,10 @@ class Hands:
     def pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         return self.world.pose(name)
 
+    def level(self, mug: str) -> float:
+        """How high the water stands in a mug, for the pour pilot."""
+        return self.world.level(mug)
+
     def take(
         self, side: str, name: str, grip: Grip, *, above: float = 0.06, over: float = 0.0, squeeze: float = 0.0
     ) -> None:
@@ -392,6 +396,7 @@ class Paper:
         self.log: list[dict] = []
         self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
         self.hits: dict[tuple[str, str], tuple[float, int]] = {}  # (hand or load, object): greatest depth, when
+        self.water = {"bottle": layouts.LIQUID_LEVEL} if "bottle" in scene else {}
 
     def command(self, action) -> None:
         for side, (name, offset, turn) in self.carried.items():
@@ -401,6 +406,27 @@ class Paper:
         self.log.append({side: arm.forward(side, joints)[0] for side, (joints, _) in action.items()})
         self.last = action
         self.feel(action)
+        if self.water:
+            self.run_out()
+
+    def run_out(self) -> None:
+        """A rough stand-in for the water: past an angle that grows as the bottle empties, it runs into a mug."""
+        position, quaternion = self.at["bottle"]
+        axis = rotation_of(quaternion)[:, 2]
+        tilt = math.degrees(math.acos(float(np.clip(axis[2], -1, 1))))
+        left = self.water["bottle"]
+        flow = min(left, 0.0001 * max(0.0, tilt - 84 - 45 * (1 - left / layouts.LIQUID_LEVEL)), 0.0015)
+        if flow > 0:
+            mouth = position + self.scene["bottle"].size[2] * axis
+            for name, (place, facing) in self.at.items():
+                middle = place[:2] + rotation_of(facing)[:2, :2] @ layouts.MUG_AXIS
+                if name.startswith("mug") and np.hypot(*(mouth[:2] - middle)) < layouts.MUG_RADIUS:
+                    self.water[name] = self.water.get(name, 0.0) + flow
+            self.water["bottle"] = left - flow
+
+    def level(self, mug: str) -> float:
+        inside = [size for name, size in layouts.SOLIDS.items() if self.over(name, mug)]
+        return layouts.level_with(self.water.get(mug, 0.0), inside)
 
     def feel(self, action) -> None:
         """Note what the hands run into."""
@@ -437,6 +463,12 @@ class Paper:
     def released(self, side, name) -> None:
         self.carried.pop(side)
         self.between.pop(side, None)
+        if name in layouts.SOLIDS and any(self.over(name, mug) for mug in ("mug_a", "mug_b")):
+            self.at[name][0][2] = layouts.MUG_FLOOR  # nothing falls on paper, but this has to get out of the way
+
+    def over(self, name: str, mug: str) -> bool:
+        middle = self.at[mug][0][:2] + rotation_of(self.at[mug][1])[:2, :2] @ layouts.MUG_AXIS
+        return bool(np.hypot(*(self.at[name][0][:2] - middle)) < 0.02)
 
 
 def _upright(yaw: float) -> np.ndarray:

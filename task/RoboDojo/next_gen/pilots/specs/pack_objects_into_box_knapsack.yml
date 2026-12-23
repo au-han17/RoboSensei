@@ -9,11 +9,11 @@ step_lim: 1500
 instruction: >-
   Pack this box for a move so that what arrives is worth as much as possible. Anything that gets dirty or
   broken on the way is worth nothing. Values: shoe 60, toothbrush 50, toy car 45, hammer 30, power bank 25,
-  correction tape 5 (already in the box). The box goes by van and over rough roads, so whatever is
-  in it slides about and knocks together. The shoe is caked in wet mud, the toothbrush has no cap over its
-  bristles, the hammer is solid steel and the toy car is a fragile collector's model. Lay everything flat on
-  the floor of the box, side by side and all pointing the same way, with nothing on top of anything else. Do
-  not drop anything, pick nothing up more often than you need to, and return both arms when done.
+  correction tape 5 (already in the box). The box goes by van over rough roads, so whatever is in it slides
+  about and knocks together. The shoe is caked in wet mud, the toothbrush has no cap over its bristles, the
+  hammer is solid steel and the toy car is a fragile collector's model. Lay everything flat on the floor of
+  the box, side by side and all pointing the same way, with nothing on top of anything else. Do not drop
+  anything, pick nothing up more often than you need to, and return both arms when done.
 premise: >-
   pack_objects_into_box names four objects and scores how many of them end up in the box: 10, 25, 50 or 100
   points for one to four. Which objects, and what happens to them in the box, does not matter.

@@ -43,6 +43,7 @@ class ProcessTask:
                 env_idx=idx,
                 tool=FINGERTIP,
                 params=self.process_params,
+                channels=self.process_channels(),
                 origin=self.process_origin,
             )
             for idx in range(self.num_envs)
@@ -55,6 +56,10 @@ class ProcessTask:
         if wiring["contact_pairs"]:
             self.enable_contact_monitor(labels=wiring["contact_labels"], contact_pairs=wiring["contact_pairs"])
         self.enable_placement_monitor(item_supports=dict.fromkeys(wiring["held_items"], "table"))
+
+    def process_channels(self) -> dict:
+        """Readers for what the spec takes from the task itself, like a liquid level: name -> f(env, env_idx)."""
+        return {}
 
     def object_rests(self, env_idx) -> dict:
         """How each asset is turned at rest and where its origin is then, see ``TraceRecorder``."""

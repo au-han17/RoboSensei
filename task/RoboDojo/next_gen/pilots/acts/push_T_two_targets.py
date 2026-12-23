@@ -105,6 +105,14 @@ def right_blocks(hands: Hands, scene) -> None:
     onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
 
 
+def big_aside_first(hands: Hands, scene) -> None:
+    """The big block goes most of the way, off the small pad; it comes home last."""
+    pad, start = scene["outline_big"], hands.pose("t_big")[0]
+    slide(hands, scene, "t_big", [start[:2] + 0.62 * (np.array(pad.pos[:2]) - start[:2])], pad.yaw)
+    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+    big_home(hands, scene)
+
+
 def near_block_covers_it(hands: Hands, scene) -> None:
     big_home(hands, scene)
     onto_small_pad(hands, scene, "t_medium")
@@ -129,6 +137,7 @@ def shoves_the_big_one(hands: Hands, scene) -> None:
 
 ACTS = {
     "right_blocks": right_blocks,
+    "big_aside_first": big_aside_first,
     "near_block_covers_it": near_block_covers_it,
     "covers_then_corrects": covers_then_corrects,
     "straight_through": straight_through,

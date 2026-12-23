@@ -201,7 +201,13 @@
      "type": "rigid",
      "mass": 0.32
     },
-    "visual": {}
+    "visual": {
+     "color": [
+      0.045,
+      0.022,
+      0.008
+     ]
+    }
    }
   ],
   "hammer": [

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 from itertools import permutations, product
 import math
 
@@ -63,12 +64,13 @@ def plan_moves(hands: Hands, scene, surface, row, names):
     return moves
 
 
-def gather(hands: Hands, scene, surface, fixed, names, near, limit):
+def gather(hands: Hands, scene, surface, fixed, names, near, limit, gaps=GAPS, first=0):
+    """Build a row, the most central first; ``first`` skips that many rows."""
     plans = (
         (row, plan_moves(hands, scene, surface, row, order))
-        for gap in GAPS
+        for gap in gaps
         for order in permutations(names)
-        for row in rows(scene, surface, fixed, near, limit, gap)
+        for row in rows(scene, surface, fixed, near, limit, gap)[first:]
     )
     row, moves = next((plan for plan in plans if plan[1] is not None), (None, None))
     if moves is None:
@@ -157,10 +159,10 @@ def middle_of(row) -> float:
 OTHERS = tuple(name for name in ALL if name != "big1")
 
 
-def gathers_on_large_stand(hands: Hands, scene) -> None:
+def gathers_on_large_stand(hands: Hands, scene, **row_like) -> None:
     surface = surface_of(scene, "large_stand")
     corner = near_corner(scene, surface)
-    row = gather(hands, scene, surface, "big1", OTHERS, corner + 0.002, 0.145)
+    row = gather(hands, scene, surface, "big1", OTHERS, corner + 0.002, 0.145, **row_like)
     far = scene["large_stand"].size[1] / 2 - EDGE["big1"]  # where the block would reach the edge of the stand
     set_aside(hands, scene, push(hands, scene, surface, corner - 0.012, min(corner + PUSH, far), middle_of(row)))
 
@@ -294,6 +296,7 @@ def pushes_blocks_off(hands: Hands, scene) -> None:
 
 ACTS = {
     "gathers_on_large_stand": gathers_on_large_stand,
+    "other_order_with_gaps": partial(gathers_on_large_stand, gaps=(0.022, 0.030), first=4),
     "gathers_on_table": gathers_on_table,
     "tries_small_stand_first": tries_small_stand_first,
     "pushes_before_gathering": pushes_before_gathering,

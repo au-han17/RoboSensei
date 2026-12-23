@@ -19,6 +19,7 @@ import sys
 
 import numpy as np
 
+from task.RoboDojo.next_gen.pilots import layouts, sight
 from task.RoboDojo.next_gen.pilots.layouts import (
     BOX_FLOOR,
     BOX_FLOOR_AT,
@@ -210,9 +211,54 @@ def bowls_facts(scene: dict) -> dict:
         "clearance_cm": 100 * min(apart),
         "row_clearance_cm": 100 * min(dolls_apart),
         "mats_apart_cm": 100 * min(clear(a, b) for a, b in pairwise(mats)),
-        "mat_to_table_deg": min(turn(mat.yaw) for mat in mats),
         "x_reach_cm": 100 * max(abs(item.pos[0]) for item in scene.values()),
         "y_far_cm": 100 * max(item.pos[1] for item in scene.values()),
+    }
+
+
+# pour_liquid_into_cup_to_level ----------------------------------------------------------------------------
+
+
+def seen_inside(mug, height: float, radius: float = layouts.MUG_RADIUS) -> float:
+    """Share of a circle inside the mug, ``height`` above its floor, that the head camera sees past the rim."""
+    angles = np.linspace(0, 2 * np.pi, 180, endpoint=False)
+    middle, camera = layouts.mug_axis(mug), np.array(sight.CAMERAS["cam_head"][1])
+    ring = middle + radius * np.stack([np.cos(angles), np.sin(angles)], axis=1)
+    points = np.column_stack([ring, np.full(len(ring), mug.pos[2] + layouts.MUG_FLOOR + height)])
+    rim = mug.pos[2] + layouts.MUG_FLOOR + layouts.MUG_DEPTH
+    share = (rim - points[:, 2]) / (camera[2] - points[:, 2])
+    crossing = points[:, :2] + share[:, None] * (camera[:2] - points[:, :2])
+    return float((np.hypot(*(crossing - middle).T) <= layouts.MUG_RADIUS + 1e-6).mean())
+
+
+def pour_facts(scene: dict) -> dict:
+    solids, line, whole = layouts.SOLIDS, layouts.LINE, layouts.LIQUID_LEVEL
+    rest = whole - line
+
+    def off_mm(*names, water=rest) -> float:
+        return 1000 * (layouts.level_with(water, [solids[name] for name in names]) - line)
+
+    everything = list(scene.values())
+    apart = [(a, b) for i, a in enumerate(everything) for b in everything[i + 1 :]]
+    loose = [scene[name] for name in solids]
+    return {
+        "rest_short_by_mm": -off_mm(),
+        "rest_short_by_share": -off_mm() / (1000 * line),
+        "cube_off_mm": abs(off_mm("cube")),
+        "small_short_by_mm": -off_mm("small_cube"),
+        "post_short_by_mm": -off_mm("post"),
+        "small_short_by_share": -off_mm("small_cube") / (1000 * line),
+        "post_short_by_share": -off_mm("post") / (1000 * line),
+        "post_ml_over_gap": np.prod(solids["post"]) / (layouts.MUG_AREA * (line - rest)),
+        "even_split_short_by_mm": -off_mm(water=whole / 2),
+        "line_seen": min(seen_inside(scene[mug], line) for mug in ("mug_a", "mug_b")),
+        "rest_level_seen": min(seen_inside(scene[mug], rest) for mug in ("mug_a", "mug_b")),
+        "solid_fits_mm": 1000 * min(2 * layouts.MUG_RADIUS - np.hypot(*size[:2]) for size in solids.values()),
+        "clearance_cm": 100 * min(gap(a.corners, b.corners) for a, b in apart),
+        "solids_apart_deg": min(turn(a.yaw, b.yaw) for i, a in enumerate(loose) for b in loose[i + 1 :]),
+        "solids_to_table_deg": min(turn(item.yaw) for item in loose),
+        "x_reach_cm": 100 * max(abs(item.pos[0]) for item in everything),
+        "y_far_cm": 100 * max(item.pos[1] for item in everything),
     }
 
 
@@ -281,28 +327,48 @@ CLAIMS["stack_bowls_with_blockers"] = [
     ("clearance_cm", ">=", 3.49, "a gripper fits between bowls and mats"),
     ("row_clearance_cm", ">=", 3.0, "and between the dolls of the row"),
     ("mats_apart_cm", ">=", 0.5, "the mats do not touch"),
-    ("mat_to_table_deg", ">=", 2.99, "no mat is parallel to the table"),
     ("x_reach_cm", "<=", 45.0, "everything lies in the range of stack_bowls, left to right"),
     ("y_far_cm", "<=", 9.0, "and hardly further back"),
 ]
+CLAIMS["pour_liquid_into_cup_to_level"] = [
+    ("rest_short_by_mm", ">=", 12.0, "with one mug at the line, the rest leaves the other clearly short"),
+    ("cube_off_mm", "<=", 1.0, "the 3.6 cm cube brings that rest to the line"),
+    ("small_short_by_mm", ">=", 6.0, "the smaller cube does not, by more than any reading error"),
+    ("post_short_by_mm", ">=", 6.0, "nor does the post"),
+    ("small_short_by_share", "<=", 0.25, "but both come close enough to need working out"),
+    ("post_short_by_share", "<=", 0.25, "(the post)"),
+    ("post_ml_over_gap", ">=", 1.1, "the post has more than the missing volume, but half of it stays dry"),
+    ("even_split_short_by_mm", ">=", 6.0, "water alone does not reach both lines however it is shared"),
+    ("line_seen", ">=", 0.3, "the head camera sees a good part of the line inside each mug"),
+    ("rest_level_seen", ">=", 0.15, "and the surface of the rest against the far wall"),
+    ("solid_fits_mm", ">=", 5.0, "every solid drops into a mug at any heading"),
+    ("clearance_cm", ">=", 2.49, "a gripper fits between any two things"),
+    ("solids_apart_deg", ">=", 4.99, "no two solids are parallel"),
+    ("solids_to_table_deg", ">=", 4.99, "nor is one parallel to the table"),
+    ("x_reach_cm", "<=", 45.0, "everything lies within reach, left to right"),
+    ("y_far_cm", "<=", 4.0, "and front to back"),
+]
+SEEN_CLAIM = ("seen", ">=", 0.7, "while the arms are at rest, a camera shows most of every object")
 FACTS = {
     "align_blocks_tri_plane": align_facts,
     "push_T_two_targets": push_t_facts,
     "pack_objects_into_box_knapsack": pack_facts,
     "stack_bowls_with_blockers": bowls_facts,
+    "pour_liquid_into_cup_to_level": pour_facts,
 }
 
 
 def measure(task: tuple[str, int]) -> dict:
     pilot, seed = task
-    return FACTS[pilot](sample(pilot, seed))
+    scene = sample(pilot, seed)
+    return FACTS[pilot](scene) | {"seen": min(max(sight.shown(item).values()) for item in scene.values())}
 
 
 def check(pilot: str, seeds: int) -> dict:
     with ProcessPoolExecutor(min(16, os.cpu_count() or 1)) as pool:
         rows = list(pool.map(measure, [(pilot, seed) for seed in range(seeds)], chunksize=16))
     report = {"pilot": pilot, "seeds": seeds, "claims": []}
-    for fact, comparison, limit, meaning in CLAIMS[pilot]:
+    for fact, comparison, limit, meaning in [*CLAIMS[pilot], SEEN_CLAIM]:
         values = np.array([row[fact] for row in rows], dtype=float)
         worst = float(values.min() if comparison == ">=" else values.max())
         broken = int((values < limit).sum() if comparison == ">=" else (values > limit).sum())

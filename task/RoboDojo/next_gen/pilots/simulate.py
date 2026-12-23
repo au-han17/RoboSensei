@@ -19,6 +19,7 @@ from task.RoboDojo.next_gen.pilots.seeds import problems_of
 from task.RoboDojo.next_gen.pilots.world import Over, Simulator, conditions
 
 PILOT, OUT = kit.args.task, Path(kit.args.out)
+FILM = 3  # commands per video frame: the videos run at three times the real speed
 EPISODES = [(act, int(seed)) for act, seed in (episode.split(":") for episode in kit.EPISODES)]
 
 
@@ -41,7 +42,7 @@ def play(env, act: str, seed: int) -> dict:
     env.run_reward()
     if hasattr(env, "get_score"):
         env.get_score()
-    world, note = Simulator(env), ""
+    world, note = Simulator(env, FILM if kit.args.cameras else 0), ""
     scene = layouts.sample(PILOT, seed)
     begin = {name: np.round(env.recorders[0].pose(name)[0], 4).tolist() for name in scene}
     hands = Hands(world)

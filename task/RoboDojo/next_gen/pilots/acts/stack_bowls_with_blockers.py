@@ -10,7 +10,7 @@ import numpy as np
 from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, choose, yaw_of
 
-CAREFUL = 0.35
+CAREFUL = 0.5
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 SEAT = {"bowl_medium": 0.0194, "bowl_small": 0.0194 + 0.0072}  # underside in the nest, from the big bowl's
 MAT = 0.005
@@ -118,6 +118,34 @@ def finds_it_late(hands: Hands, scene) -> None:
     finish(hands)
 
 
+def knocks_a_doll_over(hands: Hands, scene) -> None:
+    """On the way back from the row a closed hand tips the 11 cm doll over, away from the robot."""
+    doll_to(hands, scene, "doll_9", OWN["doll_9"])
+    doll = scene["doll_11"]
+    near = np.array(doll.pos) + (0.0, -0.07, 0.75 * doll.size[2])
+    for side in ("left", "right") if doll.pos[0] < 0 else ("right", "left"):
+        for pitch in (50, 40, 60, 30, 70):
+            rotation = arm.hand(pitch, 90)
+            if all(arm.inverse(side, near + (0.0, y, 0.0), rotation) is not None for y in (0.0, 0.06, 0.12)):
+                break
+        else:
+            continue
+        break
+    else:
+        raise Unreachable("no hand gets at the doll")
+    hands.make_way(side, near)
+    hands.grip(side, 0.0)
+    hands.swing(side, near, rotation, over=OVER)
+    hands.line(side, near + (0.0, 0.12, 0.0), rotation)
+    hands.up(side, OVER)
+    hands.home(side)
+    hands.grip(side, arm.OPENING)
+    doll_to(hands, scene, "doll_5", OWN["doll_5"])
+    nest(hands, scene, "bowl_medium")
+    nest(hands, scene, "bowl_small")
+    finish(hands)
+
+
 def dolls_put_aside(hands: Hands, scene) -> None:
     side = np.sign(scene["bowl_big"].pos[0])
     for name, x, y in (("doll_9", 0.42, -0.08), ("doll_5", 0.14, -0.30)):
@@ -134,4 +162,5 @@ ACTS = {
     "never_looks_inside": never_looks_inside,
     "finds_it_late": finds_it_late,
     "dolls_put_aside": dolls_put_aside,
+    "knocks_a_doll_over": knocks_a_doll_over,
 }

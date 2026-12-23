@@ -45,6 +45,8 @@ REST = {
     "Rigid/matryoshka_dolls/3": [UPRIGHT],
     "Rigid/matryoshka_dolls/4": [UPRIGHT],
     "Geometry/cube_cushion/1": [UPRIGHT],
+    "Rigid/mug/15": [UPRIGHT],
+    "Rigid/wuliangye/0": [UPRIGHT],
 }
 
 

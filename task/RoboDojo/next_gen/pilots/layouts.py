@@ -423,6 +423,7 @@ BOX_SCALE = (1.085, 0.97, 0.36)
 BOX_FLOOR = (0.180, 0.178)  # inner floor along and across the box, after scaling
 BOX_FLOOR_AT = (-0.005, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
 BOX_BASE = 0.0012  # thickness of the bottom
+MUD = [0.045, 0.022, 0.008]  # the instruction calls the shoe muddy, so it has to look like that
 GOODS = {  # name: (asset, mass, value)
     "shoe": ("Rigid/shoe/6", 0.32, 60),
     "toothbrush": ("Rigid/electric_toothbrush/0", 0.08, 50),
@@ -454,7 +455,8 @@ def pack(rng: np.random.Generator) -> list[Item]:
         else:
             x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.27, -0.03)
         asset, mass, _ = GOODS[name]
-        item = lying(name, asset, (x, y), rng.uniform(0, 360), mass=mass)
+        visual = {"color": MUD} if name == "shoe" else {}
+        item = lying(name, asset, (x, y), rng.uniform(0, 360), mass=mass, visual=visual)
         need(all(clear(item, other) >= 0.025 for other in placed))
         need(all(turn(item.yaw, other.yaw) >= 5 for other in placed))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
@@ -472,6 +474,8 @@ BOWL_FLOOR = {"bowl_big": 0.0166, "bowl_medium": 0.0065, "bowl_small": 0.0065}  
 DOLL_ON_MAT = {0: "doll_13", 1: "doll_11", 3: "doll_7"}  # mats are numbered from the tallest doll to the smallest
 DOLL_IN_BOWL = {"doll_9": ("bowl_big", 2), "doll_5": ("bowl_medium", 4)}  # bowl it stands in, mat it belongs on
 DOLL_ASSET = {f"doll_{13 - 2 * i}": f"Rigid/matryoshka_dolls/{i}" for i in range(5)}
+BOWL_MASS = {"bowl_big": 0.25, "bowl_medium": 0.32, "bowl_small": 0.32}  # as in the scenes of stack_bowls
+DOLL_MASS = 0.05  # as in sort_nesting_dolls_by_size
 MAT_PITCH, MAT_HEIGHT = 0.11, 0.005
 
 
@@ -491,7 +495,7 @@ def bowls(rng: np.random.Generator) -> list[Item]:
     mats = [draw(lambda index=index: mat(index)) for index in range(5)]
 
     def doll(name: str, pos, on: str) -> Item:
-        return lying(name, DOLL_ASSET[name], pos, rng.uniform(0, 360), outline="disc", on=on)
+        return lying(name, DOLL_ASSET[name], pos, rng.uniform(0, 360), outline="disc", on=on, mass=DOLL_MASS)
 
     row = [doll(name, (*mats[i].pos[:2], MAT_HEIGHT), f"mat{i}") for i, name in DOLL_ON_MAT.items()]
 
@@ -502,7 +506,7 @@ def bowls(rng: np.random.Generator) -> list[Item]:
             "bowl_small": (-0.24 + rng.uniform(-0.03, 0.03), -0.21 + rng.uniform(-0.03, 0.03)),
         }
         found = [
-            lying(name, BOWL_ASSET[name], (side * x, y), rng.uniform(0, 360), outline="disc")
+            lying(name, BOWL_ASSET[name], (side * x, y), rng.uniform(0, 360), outline="disc", mass=BOWL_MASS[name])
             for name, (x, y) in spots.items()
         ]
         need(all(clear(a, b) >= 0.035 for i, a in enumerate(found) for b in [*found[i + 1 :], *mats]))
@@ -522,11 +526,89 @@ def bowls(rng: np.random.Generator) -> list[Item]:
     return [*mats, *row, *stack, *held]
 
 
+# pour_liquid_into_cup_to_level ----------------------------------------------------------------------------
+
+MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
+MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
+MUG_AREA = math.pi * MUG_RADIUS**2
+LINE = 0.038  # height of the red line above that floor
+LIQUID_STRETCH = 1.4  # the bottle holds this much more than in pour_liquid_into_cup
+LIQUID_LEVEL = 0.0582  # how high all of it would stand in one mug, measured (docs/pilots/<pilot>/design.md)
+SOLIDS = {"cube": (0.036, 0.036, 0.036), "small_cube": (0.030, 0.030, 0.030), "post": (0.029, 0.029, 0.070)}
+SOLID_ASSET = {"cube": "Rigid/block/7", "small_cube": "Rigid/block/20", "post": "Rigid/block/7"}
+SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
+
+
+def mug_axis(mug: Item) -> np.ndarray:
+    """The middle of the mug's opening, x and y."""
+    return np.array(mug.pos[:2]) + mug.rotation @ MUG_AXIS
+
+
+def level_with(liquid: float, solids=()) -> float:
+    """Level in a mug whose liquid alone would stand ``liquid`` metres high, with solids standing in it side by
+    side (width, depth, height), like water: they push it up as far as they are under the surface."""
+    low, high = 0.0, 0.5
+    for _ in range(60):
+        level = (low + high) / 2
+        under = sum(w * d * min(level, h) for w, d, h in solids)
+        low, high = (level, high) if level * MUG_AREA - under < liquid * MUG_AREA else (low, level)
+    return level
+
+
+def pour(rng: np.random.Generator) -> list[Item]:
+    """Two mugs in the middle, the bottle on one side; the solids lie anywhere around them."""
+    side = float(rng.choice([-1.0, 1.0]))
+    line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": round(LINE + MUG_FLOOR - 0.0381, 5)}
+
+    def mug(name: str, x: float) -> Item:
+        spot = (x + rng.uniform(-0.015, 0.015), -0.14 + rng.uniform(-0.02, 0.02))
+        return lying(name, "Rigid/mug/15", spot, rng.uniform(0, 360), mass=0.5, visual={"line": line})
+
+    def mugs() -> list[Item]:
+        pair = [mug("mug_a", side * 0.065), mug("mug_b", side * -0.08)]
+        need(clear(*pair) >= 0.05 and abs(pair[0].pos[1] - pair[1].pos[1]) >= 0.01)
+        return pair
+
+    placed = draw(mugs)
+    spot = (side * (0.27 + rng.uniform(-0.03, 0.04)), -0.10 + rng.uniform(-0.05, 0.05))
+    placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), outline="disc", mass=0.15))
+    need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
+
+    def solid(name: str) -> Item:
+        size, asset = SOLIDS[name], SOLID_ASSET[name]
+        scale = tuple(round(v / own, 6) for v, own in zip(size, FRAMES[asset]["size"], strict=True))
+        spot = (rng.uniform(-0.32, 0.32), rng.uniform(-0.30, 0.02))
+        mass = round(SOLID_DENSITY * math.prod(size), 4)
+        item = lying(name, asset, spot, rng.uniform(0, 90), scale=scale, mass=mass, visual={"color": STONE})
+        need(all(clear(item, other) >= 0.05 for other in placed))
+        need(all(turn(item.yaw, other.yaw) >= 5 for other in placed if other.name in SOLIDS) and turn(item.yaw) >= 5)
+        return item
+
+    for name in rng.permutation(list(SOLIDS)):
+        placed.append(draw(lambda name=name: solid(str(name))))
+    return placed
+
+
+def liquid_in(bottle: Item) -> dict:
+    """The liquid of pour_liquid_into_cup, stretched upwards: more of it, equally dense, in the same bottle."""
+    base = json.loads(LIQUID.read_text(encoding="utf-8"))
+    place, _ = asset_pose(bottle)
+    base["default_pos"] = [round(float(v), 6) for v in place + (0.0, 0.0, LIQUID_ABOVE)]
+    base["scale"] = [1.0, 1.0, round(1 / LIQUID_STRETCH, 8)]  # the loader applies the visual scale twice
+    base["visual"] = base["visual"] | {"scale": [1.0, 1.0, LIQUID_STRETCH]}
+    return {"wuliangye": [base]}
+
+
+LIQUID = Path(__file__).with_name("liquid.json")  # the entry "Fluid" of the saved scenes of pour_liquid_into_cup
+LIQUID_ABOVE = 0.0150  # its middle above the bottle's origin, so that it starts just above the bottom inside
+
+
 PILOTS: dict[str, Callable[[np.random.Generator], list[Item]]] = {
     "align_blocks_tri_plane": align,
     "push_T_two_targets": push_t,
     "pack_objects_into_box_knapsack": pack,
     "stack_bowls_with_blockers": bowls,
+    "pour_liquid_into_cup_to_level": pour,
 }
 
 
@@ -535,12 +617,19 @@ def sample(pilot: str, seed: int) -> dict[str, Item]:
     return deepcopy(_sample(pilot, seed))
 
 
+SEEN = 0.7  # share of every object that some camera shows while the arms are still at rest
+
+
 @lru_cache(maxsize=8)
 def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
     rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed])
+    from task.RoboDojo.next_gen.pilots import sight
+
     for _ in range(attempts):
         try:
-            return {item.name: item for item in PILOTS[pilot](rng)}
+            items = PILOTS[pilot](rng)
+            need(all(max(sight.shown(item).values()) >= SEEN for item in items))
+            return {item.name: item for item in items}
         except Retry:
             continue
     raise RuntimeError(f"{pilot}: no valid scene for seed {seed} in {attempts} draws")
@@ -632,7 +721,9 @@ def to_layout(items: dict[str, Item]) -> dict:
     layout: dict = {"Rigid": {}, "Geometry": {}}
     for item in items.values():
         kind, category, index = item.asset.split("/")
-        physics = {"type": kind.lower()} | ({"mass": item.mass} if item.mass else {"mass": 0.5})
+        if kind == "Rigid" and not item.mass:
+            raise ValueError(f"{item.name} has no mass")
+        physics = {"type": kind.lower(), "mass": item.mass or 0.5}  # a fixture does not move, whatever it weighs
         position, rotation = asset_pose(item)
         entry = record(
             category,
@@ -645,6 +736,8 @@ def to_layout(items: dict[str, Item]) -> dict:
             item.visual,
         )
         layout.setdefault(kind, {}).setdefault(category, []).append(entry)
+    if "bottle" in items:
+        layout["Fluid"] = liquid_in(items["bottle"])
     pole = record(
         "camera_stand",
         0,
