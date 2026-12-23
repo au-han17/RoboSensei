@@ -1,0 +1,133 @@
+"""Robot motion for the push T pilot: blocks are taken by the stem and slid along the table, never lifted."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from task.RoboDojo.next_gen.pilots import arm, layouts
+from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, yaw_of
+
+SLIDE = 0.12  # m/s
+UP = 0.045  # the hand leaves a block this far upwards; blocks are at most 2.4 cm high
+FLOOR = 0.003 + arm.TIP - arm.GRASP  # height of the pads' middle with the fingertips 3 mm above the table
+
+
+def holds(item: layouts.Item):
+    """Grasps for a hand pointing straight down: across the stem, which runs along +x, or across the bar."""
+    length, width = item.size[:2]
+    for angle in (90.0, 270.0):
+        yield Grip(np.array([length * 0.18, 0.0, FLOOR]), arm.down(angle), width / 3 + 0.02)
+    for angle in (0.0, 180.0):  # beside the stem, where both faces of the bar are free
+        for side in (-1, 1):
+            yield Grip(np.array([-length * 3 / 8, side * width * 0.36, FLOOR]), arm.down(angle), length / 4 + 0.02)
+
+
+def hand_at(grip: Grip, position, yaw: float):
+    turned = about_z(yaw)
+    return np.array([*position[:2], 0.0]) + turned @ grip.offset, turned @ grip.rotation
+
+
+def path(start, end, goals, count=12):
+    """Poses along a polyline: the block turns evenly on the way."""
+    points = [np.asarray(start[0][:2]), *[np.asarray(g[:2]) for g in goals]]
+    lengths = [float(np.linalg.norm(b - a)) for a, b in zip(points, points[1:])]
+    total, turn = max(sum(lengths), 1e-6), (end - start[1] + 180.0) % 360.0 - 180.0
+    poses, done = [], 0.0
+    for a, b, length in zip(points, points[1:], lengths):
+        for i in range(1, count + 1):
+            poses.append((a + (b - a) * i / count, start[1] + turn * (done + length * i / count) / total))
+        done += length
+    return poses
+
+
+def stretch(side: str, grip: Grip, poses) -> int:
+    """How many of ``poses`` one hold covers: reachable without a jump, and the hand can leave at the end."""
+    before, covered = None, 0
+    for index, pose in enumerate(poses):
+        point, facing = hand_at(grip, *pose)
+        joints = arm.inverse(side, point, facing, before)
+        if joints is None or (before is not None and np.abs(joints - before).max() > 0.6):
+            break
+        leaves = arm.inverse(side, point + (0, 0, UP + 0.001), facing) is not None
+        if index == 0 and not leaves:
+            break
+        if leaves:
+            covered = index
+        before = joints
+    return covered
+
+
+def slide(hands: Hands, scene, name: str, goals, yaw: float) -> None:
+    """Slide a block along ``goals`` and turn it to ``yaw``; the hands change where one no longer reaches."""
+    position, quaternion = hands.pose(name)
+    start = (position[:2], yaw_of(quaternion))
+    poses = [start, *path(start, yaw, goals)]
+    while len(poses) > 1:
+        options = [
+            (stretch(side, grip, poses), side, grip) for side in ("left", "right") for grip in holds(scene[name])
+        ]
+        covered, side, grip = max(options, key=lambda option: option[0])
+        if not covered:
+            raise Unreachable(f"no hand slides {name} on from {np.round(poses[0][0], 2).tolist()}")
+        other = "left" if side == "right" else "right"
+        if np.abs(hands.joints[other]).max() > 0.01:
+            hands.home(other)
+        hands.take(side, name, grip, above=UP, over=0.06)
+        for pose in poses[1 : covered + 1]:
+            hands.line(side, *hand_at(grip, *pose), SLIDE)
+        hands.wait(0.2)
+        hands.release(side, UP)
+        poses = poses[covered:]
+    hands.home(side)
+
+
+def way(scene, small_from):
+    pad = scene["outline_big"]
+    home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
+    return layouts.way_round(small_from, scene["outline_small"].pos, [scene["t_medium"], home], layouts.PASSING)[0]
+
+
+def big_home(hands: Hands, scene) -> None:
+    pad = scene["outline_big"]
+    slide(hands, scene, "t_big", [pad.pos], pad.yaw)
+
+
+def onto_small_pad(hands: Hands, scene, name: str, goals=None) -> None:
+    pad = scene["outline_small"]
+    slide(hands, scene, name, goals or [pad.pos], pad.yaw)
+
+
+def right_blocks(hands: Hands, scene) -> None:
+    big_home(hands, scene)
+    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+
+
+def near_block_covers_it(hands: Hands, scene) -> None:
+    big_home(hands, scene)
+    onto_small_pad(hands, scene, "t_medium")
+
+
+def covers_then_corrects(hands: Hands, scene) -> None:
+    near_block_covers_it(hands, scene)
+    back = scene["t_medium"]
+    slide(hands, scene, "t_medium", [back.pos], back.yaw)
+    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+
+
+def straight_through(hands: Hands, scene) -> None:
+    big_home(hands, scene)
+    onto_small_pad(hands, scene, "t_small")
+
+
+def shoves_the_big_one(hands: Hands, scene) -> None:
+    onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
+    big_home(hands, scene)
+
+
+ACTS = {
+    "right_blocks": right_blocks,
+    "near_block_covers_it": near_block_covers_it,
+    "covers_then_corrects": covers_then_corrects,
+    "straight_through": straight_through,
+    "shoves_the_big_one": shoves_the_big_one,
+}

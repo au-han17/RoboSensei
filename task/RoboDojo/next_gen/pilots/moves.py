@@ -175,8 +175,10 @@ class Hands:
 
     def bring(self, side: str, position, yaw: float, *, over: float, above: float = 0.0) -> None:
         point, facing = self.hand_for(side, position, yaw)
-        self.swing(side, point + (0, 0, 0.05 + above), facing, over=over)
-        self.line(side, point + (0, 0, 0.03 + above), facing)
+        high = above > 0.05  # let go from here: nothing to approach
+        self.swing(side, point + (0, 0, above if high else above + 0.05), facing, over=over)
+        if not high:
+            self.line(side, point + (0, 0, 0.03 + above), facing)
         self.line(side, point + (0, 0, above), facing, SLOW)
         self.wait(0.12)
 
@@ -191,16 +193,34 @@ class Hands:
         self.grip(side, min(arm.OPENING, grip.width))
         self.world.released(side, name)
         self.wait(0.08)
+        self.back(side, leave, least=min(leave, 0.05))
+
+    def back(self, side: str, distance: float, least: float) -> None:
+        """Back along the hand's own direction, at least ``least`` and up to ``distance`` where the arm allows it."""
         position, facing = self.tip(side)
-        self.line(side, position - leave * facing[:, 0], facing, FAST)
+        gone = self._free_way(side, -facing[:, 0], distance)
+        if gone < least - 1e-6:
+            raise Unreachable(f"{side} hand cannot back off from {np.round(position, 3).tolist()}")
+        self.line(side, position - gone * facing[:, 0], facing)
 
     def up(self, side: str, height: float) -> None:
         """Straight up to ``height``, or as far as the arm gets with the hand turned as it is."""
+        position, _ = self.tip(side)
+        gone = self._free_way(side, np.array([0.0, 0.0, 1.0]), height - position[2])
+        if gone > 0:
+            self.line(side, position + (0, 0, gone))
+
+    def _free_way(self, side: str, direction: np.ndarray, distance: float) -> float:
+        """How much of ``distance`` the fingertips can go in a straight line with the hand turned as it is."""
         position, facing = self.tip(side)
-        for top in np.arange(height, position[2], -0.01):
-            if arm.inverse(side, [*position[:2], top], facing) is not None:
-                self.line(side, [*position[:2], top])
-                return
+        near, gone = self.joints[side], 0.0
+        while gone < distance:
+            step = min(distance, gone + 0.01)
+            near = arm.inverse(side, position + step * direction, facing, near)
+            if near is None:
+                break
+            gone = step
+        return gone
 
 
 def grips(item: layouts.Item, height: float, closing: Iterable[float], *, pitches=(90, 75, 60, 50), width=None):
@@ -222,22 +242,27 @@ def reaches(side: str, grip: Grip, position, yaw: float, *, above: float = 0.06,
     turned = about_z(yaw)
     point, facing = np.asarray(position, dtype=float) + turned @ grip.offset, turned @ grip.rotation
     joints = arm.inverse(side, point, facing)
-    if joints is None or arm.inverse(side, point + (0, 0, high), facing, joints) is None:
+    if joints is None:
         return None
-    if above and arm.inverse(side, point - above * facing[:, 0], facing, joints) is None:
-        return None
+    for leg in (np.array([0.0, 0.0, high]), -above * facing[:, 0]):
+        if any(arm.inverse(side, point + share * leg, facing, joints) is None for share in (0.25, 0.5, 0.75, 1.0)):
+            return None
     return joints
 
 
 def choose(sides: Iterable[str], poses, options, *, above: float = 0.06, high: float = 0.06):
     """The first arm and grasp that reach the object in every one of ``poses``, as ``(side, grip)``, or None.
 
-    A pose is ``(position, yaw in degrees)``; ``options`` are grasps, best first.
+    A pose is ``(position, yaw in degrees)``, or ``(position, yaw, high)`` where the hand has to get higher than
+    elsewhere; ``options`` are grasps, best first.
     """
     options = list(options)
     for grip in options:
         for side in sides:
-            if all(reaches(side, grip, *pose, above=above, high=high) is not None for pose in poses):
+            if all(
+                reaches(side, grip, *pose[:2], above=above, high=pose[2] if len(pose) > 2 else high) is not None
+                for pose in poses
+            ):
                 return side, grip
     return None
 

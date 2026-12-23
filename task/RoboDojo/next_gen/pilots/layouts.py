@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -295,18 +297,23 @@ def _free(points: np.ndarray, obstacles: list[np.ndarray]) -> np.ndarray:
     return best
 
 
-def way_round(start, goal, blocks: list[Item], radius: float) -> tuple[list[np.ndarray], float]:
-    """Shortest way for a disc from start to goal past ``blocks``, straight or with one bend, and its length."""
+def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5) -> tuple[list[np.ndarray], float]:
+    """Shortest way for a disc from start to goal past ``blocks``, straight or with one bend, and its length.
+
+    Ways longer than ``limit`` times the straight distance are not looked for.
+    """
     s, g = np.asarray(start[:2], dtype=float), np.asarray(goal[:2], dtype=float)
     obstacles = [part for block in blocks for part in block.parts]
     share = np.linspace(0.0, 1.0, 61)[:, None]
     if _free(s + share * (g - s), obstacles).min() >= radius:
         return [g], float(np.linalg.norm(g - s))
-    x, y = np.meshgrid(np.arange(-0.38, 0.381, 0.02), np.arange(-0.27, 0.101, 0.01))
+    x, y = np.meshgrid(np.arange(-0.38, 0.381, 0.02), np.arange(-0.34, 0.031, 0.01))
     bends = np.stack([x.ravel(), y.ravel()], axis=1)
     bends = bends[_free(bends, obstacles) >= radius]
     lengths = np.linalg.norm(bends - s, axis=1) + np.linalg.norm(bends - g, axis=1)
     for index in np.argsort(lengths):
+        if lengths[index] > limit * np.linalg.norm(g - s):
+            break
         bend = bends[index]
         way = np.concatenate([s + share * (bend - s), bend + share * (g - bend)])
         if _free(way, obstacles).min() >= radius:
@@ -325,8 +332,8 @@ def push_t(rng: np.random.Generator) -> list[Item]:
         return yaw
 
     def pads() -> tuple[Item, Item]:
-        small = pad("small", "outline_small", *around(0.25, -0.155, 0.03, 0.025), rng.uniform(0, 360))
-        big = pad("big", "outline_big", *around(-0.02, 0.01, 0.03, 0.02), rng.uniform(0, 360))
+        small = pad("small", "outline_small", *around(0.25, -0.225, 0.03, 0.025), rng.uniform(0, 360))
+        big = pad("big", "outline_big", *around(0.01, -0.085, 0.03, 0.02), rng.uniform(0, 360))
         need(turn(small.yaw) >= 10 and turn(big.yaw) >= 10 and turn(big.yaw, small.yaw) >= 10)
         need(math.dist(small.pos, big.pos) >= 0.24)
         return small, big
@@ -343,10 +350,10 @@ def push_t(rng: np.random.Generator) -> list[Item]:
         need(clear(block, big_pad) >= 0.03)
         return block
 
-    big = draw(big_t, 2000)
+    big = draw(big_t, 500)
 
     def small_t() -> Item:
-        block = tee("small", "t_small", *around(-0.32, -0.17, 0.03, 0.04), turned(small_pad.yaw))
+        block = tee("small", "t_small", *around(-0.32, -0.21, 0.03, 0.04), turned(small_pad.yaw))
         need(clear(block, big_pad) >= 0.03)
         return block
 
@@ -355,19 +362,19 @@ def push_t(rng: np.random.Generator) -> list[Item]:
     def medium_t() -> Item:
         away, angle = rng.uniform(0.145, 0.175), math.radians(rng.uniform(160, 200))
         x, y = small_pad.pos[0] + away * math.cos(angle), small_pad.pos[1] + away * math.sin(angle)
-        need(y >= -0.22)
+        need(y >= -0.25)
         block = tee("medium", "t_medium", x, y, turned(small_pad.yaw))
         need(min(clear(block, other) for other in (small_pad, big_pad, big, small)) >= 0.025)
         start, goal, spare = (np.array(item.pos[:2]) for item in (small, small_pad, block))
         need(_segment_distance(spare, start, goal) <= 0.035)  # it stands in the way
         home = tee("big", "t_big", *big_pad.pos[:2], big_pad.yaw)
-        length = way_round(small.pos, small_pad.pos, [block, home], PASSING)[1]
+        length = way_round(small.pos, small_pad.pos, [block, home], PASSING, 1.12)[1]
         need(length <= 1.12 * math.dist(small.pos, small_pad.pos))
-        length = way_round(big.pos, big_pad.pos, [block, small], PASSING_BIG)[1]
+        length = way_round(big.pos, big_pad.pos, [block, small], PASSING_BIG, 1.12)[1]
         need(length <= 1.12 * math.dist(big.pos, big_pad.pos))
         return block
 
-    items = [small_pad, big_pad, big, draw(medium_t, 2000), small]
+    items = [small_pad, big_pad, big, draw(medium_t, 200), small]
     if rng.random() < 0.5:  # the far block may be on either side, so neither arm is favoured
         for item in items:
             item.pos = (-item.pos[0], *item.pos[1:])
@@ -415,7 +422,7 @@ def pack(rng: np.random.Generator) -> list[Item]:
     box = lying(
         "box",
         "Rigid/box/0",
-        (rng.uniform(-0.02, 0.02), rng.uniform(-0.03, 0.0)),
+        (rng.uniform(-0.02, 0.02), rng.uniform(-0.10, -0.07)),
         either_way(rng, 8, 20),
         scale=BOX_SCALE,
         mass=0.8,
@@ -428,14 +435,14 @@ def pack(rng: np.random.Generator) -> list[Item]:
     def beside(name: str) -> Item:
         zone = rng.integers(5)
         if zone == 4:
-            x, y = rng.uniform(-0.14, 0.14), rng.uniform(-0.24, -0.20)
+            x, y = rng.uniform(-0.14, 0.14), rng.uniform(-0.31, -0.27)
         else:
-            x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.23, 0.04)
+            x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.27, -0.03)
         asset, mass, _ = GOODS[name]
         item = lying(name, asset, (x, y), rng.uniform(0, 360), mass=mass)
         need(all(clear(item, other) >= 0.025 for other in placed))
         need(all(turn(item.yaw, other.yaw) >= 5 for other in placed))
-        need(float(item.corners[:, 1].min()) >= -0.30 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
+        need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
         return item
 
     for name in rng.permutation([n for n in GOODS if n != "tape"]):
@@ -457,7 +464,7 @@ def bowls(rng: np.random.Generator) -> list[Item]:
     """Mirrored for half of the seeds, so the row falls from left to right or from right to left."""
     side = float(rng.choice([-1.0, 1.0]))
     lean = math.radians(either_way(rng, 4, 9))
-    centre = np.array([rng.uniform(-0.02, 0.02), rng.uniform(0.03, 0.05)])
+    centre = np.array([rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.0)])
     along = side * np.array([math.cos(lean), side * math.sin(lean)])
 
     def mat(index: int) -> Item:
@@ -475,9 +482,9 @@ def bowls(rng: np.random.Generator) -> list[Item]:
 
     def three() -> list[Item]:
         spots = {
-            "bowl_big": (0.27 + rng.uniform(-0.03, 0.03), -0.16 + rng.uniform(-0.025, 0.02)),
-            "bowl_medium": (0.02 + rng.uniform(-0.03, 0.03), -0.17 + rng.uniform(-0.025, 0.025)),
-            "bowl_small": (-0.24 + rng.uniform(-0.03, 0.03), -0.16 + rng.uniform(-0.03, 0.03)),
+            "bowl_big": (0.27 + rng.uniform(-0.03, 0.03), -0.21 + rng.uniform(-0.025, 0.02)),
+            "bowl_medium": (0.02 + rng.uniform(-0.03, 0.03), -0.22 + rng.uniform(-0.025, 0.025)),
+            "bowl_small": (-0.24 + rng.uniform(-0.03, 0.03), -0.21 + rng.uniform(-0.03, 0.03)),
         }
         found = [
             lying(name, BOWL_ASSET[name], (side * x, y), rng.uniform(0, 360), outline="disc")
@@ -508,8 +515,13 @@ PILOTS: dict[str, Callable[[np.random.Generator], list[Item]]] = {
 }
 
 
-def sample(pilot: str, seed: int, *, attempts: int = 200) -> dict[str, Item]:
+def sample(pilot: str, seed: int) -> dict[str, Item]:
     """The start scene of ``pilot`` for ``seed``: always the same objects for the same seed."""
+    return deepcopy(_sample(pilot, seed))
+
+
+@lru_cache(maxsize=8)
+def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
     rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed])
     for _ in range(attempts):
         try:

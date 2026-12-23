@@ -37,9 +37,13 @@ Why each part is there:
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| box (`Rigid/box/0`, 8.5% wider, 3% shorter) | floor 18.0 x 17.8 cm, walls 10 cm, 28 cm with its flaps | (0.0, -0.015) | +-0.02, +-0.015; yaw 8 to 20 either way | In reach of both arms. |
+| box (`Rigid/box/0`, 8.5% wider, 3% shorter) | floor 18.0 x 17.8 cm, walls 10 cm, 28 cm with its flaps | (0.0, -0.085) | +-0.02, +-0.015; yaw 8 to 20 either way | In reach of both arms. |
 | tape (14.4 x 6.0 cm) | | on the floor of the box | yaw 38 to 52 to the box | At most 2.2 cm of floor is left beside it. |
 | shoe (17.5 x 7.0), toothbrush (16.8 x 2.0), car (15.6 x 6.9), hammer (16.0 x 6.6), power bank (15.0 x 6.8) | cm | left, right or in front of the box, up to 0.40 to the side | anywhere clear of the others by 2.5 cm | No two are within 5 degrees of parallel. Which arm is nearer to what changes with the seed. |
+
+The box stood 7 cm further away in the first version, too far to lift the tape over its walls. In this layout a
+script packs the best set on 60 of 60 seeds, in at most 771 of the 1500 steps (`pilots/dry.py`; arm geometry only,
+no physics). Items point away from the robot in the box, like the hand that brings them.
 
 ## Which set
 

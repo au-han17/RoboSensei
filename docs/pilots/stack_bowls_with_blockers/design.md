@@ -32,13 +32,17 @@ Why each part is there:
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| five mats | 8 x 8 cm, 11 cm apart | row centred at (0.0, 0.04) | +-0.02, +-0.01; slanted 4 to 9 degrees | Behind the bowls, in reach of both arms. |
+| five mats | 8 x 8 cm, 11 cm apart | row centred at (0.0, -0.01) | +-0.02, +-0.01; slanted 4 to 9 degrees | Behind the bowls, in reach of both arms. |
 | dolls of 13, 11 and 7 cm | | on mats 1, 2 and 4 | any heading | Leave the third and the last mat free. |
-| big bowl | 18 cm | (0.27, -0.16) | +-0.03, +-0.025 | Next to the last mat, while its doll belongs on the third. |
-| medium bowl | 14 cm | (0.02, -0.17) | +-0.03, +-0.025 | Next to the third mat, while its doll belongs on the last. |
-| small bowl | 11 cm | (-0.24, -0.16) | +-0.03, +-0.03 | On the other arm's side. |
+| big bowl | 18 cm | (0.27, -0.21) | +-0.03, +-0.025 | Next to the last mat, while its doll belongs on the third. |
+| medium bowl | 14 cm | (0.02, -0.22) | +-0.03, +-0.025 | Next to the third mat, while its doll belongs on the last. |
+| small bowl | 11 cm | (-0.24, -0.21) | +-0.03, +-0.03 | On the other arm's side. |
 | 9 cm doll | | in the big bowl | | Sticks out by 2.7 cm. |
 | 5 cm doll | | in the medium bowl | | 3 mm below the rim. |
+
+Everything stood 5 cm further away in the first version, where a doll could not be lifted over the row. In this
+layout a script does the task on 100 of 100 seeds, in at most 554 of the 1500 steps (`pilots/dry.py`; arm geometry
+only, no physics).
 
 ## Lures
 

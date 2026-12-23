@@ -32,14 +32,18 @@ Why each part is there:
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| small pad | 8.4 x 6.4 cm | (0.25, -0.155) | +-0.03, +-0.025 | In front of one arm. |
-| big pad | 13.4 x 10.2 cm | (-0.02, 0.01) | +-0.03, +-0.02; at least 24 cm from the small pad | In reach of both arms, and off the small T's way. |
+| small pad | 8.4 x 6.4 cm | (0.25, -0.225) | +-0.03, +-0.025 | In front of one arm. |
+| big pad | 13.4 x 10.2 cm | (0.01, -0.085) | +-0.03, +-0.02; at least 24 cm from the small pad | In reach of both arms, and off the small T's way. |
 | big T | 12.8 x 9.6 cm | 7.5 to 10.5 cm behind the small pad | covers 11 to 29% of the pad | Has to leave before the small T can take the pad, and still shows how large the pad is. |
 | medium T | 9.6 x 7.2 cm | 14.5 to 17.5 cm beside the small pad | within 3.5 cm of the small T's straight line | The lure: a third of the pushing. It also stands in the way. |
-| small T | 8.0 x 6.0 cm | (-0.32, -0.17) | +-0.03, +-0.04 | On the far side, so both arms are needed. |
+| small T | 8.0 x 6.0 cm | (-0.32, -0.21) | +-0.03, +-0.04 | On the far side, so both arms are needed. |
 
 Every block starts 35 to 145 degrees from the heading it needs and at least 10 degrees off any multiple of 90.
 All blocks are 1.5 cm thick. Things that do not overlap by design are at least 2.5 cm apart.
+
+The first version had everything 7 to 9.5 cm further away, where a hand that points straight down cannot turn a
+block. The blocks are slid, not lifted, held by the stem or the bar. In this layout a script does that on 200 of
+200 seeds, in at most 515 of the 1200 steps (`pilots/dry.py`; arm geometry only, no physics).
 
 ## Lures
 
