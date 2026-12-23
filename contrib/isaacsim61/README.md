@@ -66,6 +66,10 @@ recordings because Kit can return shell exit code 0 after a Python exception.
 
 ## Compatibility changes
 
+- Switch off `/physics/updateToUsd` in `RenderSync`. With PhysX writing poses to
+  the stage every picture after the first one showed the start of the episode,
+  which a policy with zero actions cannot reveal. Check it with
+  `contrib/isaacsim61/parity/moving_picture.py`.
 - Update Kit experiences and legacy core/camera extensions; select GPUs with
   `active_cuda_gpus` instead of the removed `active_gpu` setting.
 - Update physics tensor imports and PhysX entry points, and retain the NVIDIA
