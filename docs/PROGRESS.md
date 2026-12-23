@@ -92,7 +92,7 @@ Limits:
   the weekly limit of a single model.
 - It runs in the desktop app and uses a little of the quota each hour.
 
-## Stage 2: RoboDojo on Isaac Sim 6.1 — in progress
+## Stage 2: RoboDojo on Isaac Sim 6.1 — done
 
 The user accepted the Isaac Sim licence on 2026-12-23. The user's goal for this stage: a run on 6.1 is the same
 run as in the original RoboDojo.
@@ -109,7 +109,8 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   physics writes to the stage. That setting is on in 5.1 and off in 6.1, so every picture showed the scene as it was
   loaded, in all tasks without liquid or cloth. A policy that uses cameras would have failed for no visible reason. After
   the fix (`86b98f8`) 6 to 15% of the pixels change while the arms move, against none before (`moving_picture.py`, all 54
-  configs; between two pictures without motion at most 0.006% change).
+  configs; between two pictures without motion at most 0.006% change). The fix does not touch the physics: five tasks
+  replayed before and after it agree to the last digit.
 - **Replays of identical joint commands: done** for all 42 base tasks (`replay.py`, `compare_replay.py`). Arms agree within
   0.03 mm, both versions lift the same objects, and contacts, reward and score change at the same commands. Objects end more
   than 5 mm apart in 15 tasks; in 14 of them that is chance or a matter of 0.1 s, measured against slightly shifted replays on
