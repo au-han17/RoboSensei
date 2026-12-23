@@ -1,0 +1,151 @@
+id: align_blocks_tri_plane
+title: Align four blocks that start on three surfaces
+kind: upgrade
+base: [align_blocks]
+dimension: planning
+operators: [lift, choice, staging]
+step_lim: 900
+
+instruction: >-
+  Bring the four blocks onto one surface and push them into one straight row with the set square.
+  Once the set square touches a block, do not grasp a block again. Return both arms when done.
+premise: >-
+  align_blocks puts three equal blocks on the table and checks, at the end, that they are in line.
+  Nothing has to be decided before the push.
+upgrade: >-
+  Two big blocks (0.30 kg) and two small ones (0.10 kg) start on three surfaces. A big and a small
+  block share a short stand that has no room for four. The other small block lies on the table,
+  the surface with the most room. The other big block stands on a long stand next to the short
+  one. Three answers look reasonable: go where most blocks already are (no room), go where there
+  is most room (the table: both heavy blocks have to come down), or go to the long stand (one
+  light block goes up, two blocks cross a 1 cm gap). Only the last is both possible and cheapest.
+
+assets:
+  ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm set square of align_blocks"}
+  big: {ref: Rigid/block/7, count: 2, role: target, doc: "4 cm cube, 0.30 kg"}
+  small: {ref: Rigid/block/20, count: 2, role: target, doc: "3 cm cube, 0.10 kg"}
+  long_stand: {ref: Geometry/laptop_stand/1, role: support, doc: "30.7 x 12.3 cm top, 7.8 cm high"}
+  short_stand:
+    ref: Geometry/laptop_stand/1
+    role: support
+    doc: "the same stand scaled (0.26, 0.48, 1): an 8.0 x 5.9 cm top at the same height"
+new_assets: 0
+
+groups:
+  blocks: [big0, small0, small1, big1]
+
+regions:
+  long_top: {on: long_stand, kind: support, size: [0.307, 0.123], top: 0.078}
+  short_top: {on: short_stand, kind: support, size: [0.0798, 0.059], top: 0.078}
+
+layout:
+  place:
+    - {what: long_stand, on: table, at: [0.06, 0.01]}
+    - {what: short_stand, on: table, at: [-0.03, -0.091], note: "1 cm in front of the long stand"}
+    - {what: [big0, small0], on: short_top}
+    - {what: big1, on: long_top, note: "at the front edge, right of the middle"}
+    - {what: small1, on: table, at: [0.085, -0.13]}
+    - {what: ruler, on: table, at: [0.0, -0.235]}
+  randomize:
+    - which big block and which small block share the short stand
+    - positions of the two stands as a pair, and of the table block
+    - block headings (35 deg, as in align_blocks)
+  note: exact nominal positions are in pilots/scenes.py
+
+signals:
+  n_together: {n_common: blocks}
+  gathered: {ge: [n_together, 4]}
+  line_err: {line_residual: blocks}
+  row_offset: {anchor_offset: blocks}
+  aligned: {and: [gathered, {lt: [line_err, 0.008]}]}
+  ruler_touch: {contact: [ruler, blocks]}
+  all_swept: {each: {of: blocks, as: it, do: {latch: {contact: [ruler, it]}}, reduce: all}}
+  hand_on_block: {or: [{contact: [grippers, blocks]}, {gt: [{n_held: blocks}, 0]}]}
+  hand_after_push: {after: [hand_on_block, line_up.done]}
+  base_score: {and: [{lt: [line_err, 0.008]}, all_swept, arms_home]}
+  work:
+    sum:
+      - {mul: [0.30, {path: big0}]}
+      - {mul: [0.10, {path: small0}]}
+      - {mul: [0.10, {path: small1}]}
+      - {mul: [0.30, {path: big1}]}
+
+stages:
+  - id: gather
+    doc: all four blocks rest on one surface
+    done: gathered
+    progress: {ramp: [n_together, 2, 4]}
+  - id: line_up
+    doc: the set square touches the first block
+    done: ruler_touch
+    progress: {closeness: [row_offset, 0.10]}
+  - id: sweep
+    doc: the row is within tolerance and every block was moved by the set square
+    done: {and: [aligned, all_swept]}
+    progress: {closeness: {value: line_err, scale: 0.05, tol: 0.008}}
+  - id: retreat
+    done: {and: [aligned, all_swept, arms_home, hands_empty]}
+
+decisions:
+  plane:
+    oracle: support_choice
+    objects: blocks
+    candidates: [table, long_top, short_top]
+    need: {span: 0.14}
+    weights: [0.30, 0.10, 0.10, 0.30]
+    clearance: [0.02, 0.015, 0.015, 0.02]
+    doc: >-
+      Which surface receives all four blocks. Cost of a surface = transport work: for every block
+      that is not on it yet, mass x (distance to stand on it + height change). A surface is
+      admissible only if it is at least as long as the row (14 cm).
+
+metrics:
+  outcome:
+    - id: row_made
+      use: level
+      signal: {mul: [gathered, {closeness: {value: line_err, scale: 0.05, tol: 0.008}}]}
+      doc: the four blocks share a surface and lie within 8 mm of one line
+  plan:
+    - id: surface_choice
+      use: regret
+      decision: plane
+      doc: 1 for the cheapest admissible surface, 0 for the dearest one
+  staging:
+    - id: row_before_the_push
+      use: residual
+      signal: row_offset
+      at: line_up.done
+      tol: 0.008
+      scale: 0.05
+      doc: how far the blocks are from the line through the two outer ones when the set square first touches
+  economy:
+    - id: transport_work
+      use: count_ratio
+      count: work
+      best: {decision: plane}
+      slack: 1.5
+      to: gather.done
+      doc: work of the cheapest plan divided by the mass x distance actually carried while gathering
+  care:
+    - id: stands_stay_put
+      use: peak
+      signal: {max_displacement: [long_stand, short_stand]}
+      soft: 0.01
+      hard: 0.05
+      doc: pushing on a light stand must not shove the stand
+
+rules:
+  - id: hands_off_after_the_push_starts
+    never: hand_after_push
+    budget: 1.0
+    grace: 0.1
+    doc: >-
+      Once the set square has touched a block, blocks are moved with the set square only. Stands in
+      for the lift counter of align_blocks, which cannot stay: the blocks have to be carried.
+
+success:
+  all: [aligned, all_swept, arms_home, hands_empty]
+
+notes: >-
+  Pilot version: one measurement per axis. Sizes are asset bounding boxes; the stand tops were
+  checked for flatness on the meshes. Not yet run in simulation.
