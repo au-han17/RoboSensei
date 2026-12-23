@@ -7,6 +7,7 @@ policy cannot do: a rollout shows that an execution is possible and what it scor
 
 import json
 from pathlib import Path
+import subprocess
 import time
 
 import numpy as np
@@ -62,6 +63,20 @@ class Simulator:
         )
 
 
+def commit() -> str:
+    """The code that is about to run, asked here and not by ``rollout.py``, which may wait long for the simulator."""
+
+    def git(*arguments) -> str:
+        done = subprocess.run(["git", *arguments], cwd=Path(__file__).parent, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    changed = git("status", "--porcelain", "--untracked-files=no")
+    return git("rev-parse", "HEAD") + (" with uncommitted changes" if changed else "")
+
+
+COMMIT = commit()
+
+
 def conditions(env) -> list[str]:
     """What RoboDojo's own check still waits for: it strikes a condition off its list once it has been met."""
     left = [env.reward_manager.check_list[0], env.reward_manager.final_check_list[0]]
@@ -104,7 +119,7 @@ def play(env, act: str, seed: int) -> dict:
         "pilot": PILOT,
         "script": act,
         "seed": seed,
-        "commit": kit.args.note,
+        "commit": COMMIT,
         "actions": world.actions,
         "kata_success": bool(card.success),
         "total": round(float(card.total), 2),

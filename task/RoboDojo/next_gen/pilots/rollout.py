@@ -15,7 +15,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import time
 
@@ -30,10 +29,6 @@ def numbers(text: str) -> list[int]:
         low, _, high = part.partition("-")
         found += range(int(low), int(high or low) + 1)
     return found
-
-
-def git(*arguments) -> str:
-    return subprocess.run(["git", *arguments], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
 def main() -> int:
@@ -68,9 +63,7 @@ def main() -> int:
         print("nothing to do")
         return 0
     base.mkdir(parents=True, exist_ok=True)
-    changed = git("status", "--porcelain", "--untracked-files=no")
-    commit = git("rev-parse", "HEAD") + (" with uncommitted changes" if changed else "")
-    arguments = ["--task", args.pilot, "--episodes", ",".join(episodes), "--out", str(base), "--note", commit]
+    arguments = ["--task", args.pilot, "--episodes", ",".join(episodes), "--out", str(base)]
     begin = time.time()
     launch(
         "6.1",
