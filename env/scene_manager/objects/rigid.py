@@ -13,6 +13,7 @@ from scipy.spatial import ConvexHull, QhullError
 import torch
 
 from env.scene_manager.layout_manager import LayoutManager
+from env.scene_manager.objects.paint import paint, paint_line
 from env.scene_manager.objects.physics_material import PhysicsMaterial
 from env.scene_manager.objects.physics_utils import (
     disable_nested_rigid_bodies,
@@ -163,6 +164,10 @@ class RigidObject(SingleRigidPrim, SingleGeometryPrim):
             orientation=self.default_ori,
             scale=self.scale,
         )
+        if self.visual_config.get("color") is not None:
+            paint(self.stage, prim_path, self.visual_config["color"])
+        if self.visual_config.get("line"):
+            paint_line(self.stage, prim_path, **self.visual_config["line"])
         root_prim = self.stage.GetPrimAtPath(self._prim_path)
         if self.physics_config.get("kinematic", False):
             set_kinematic_body(root_prim)
