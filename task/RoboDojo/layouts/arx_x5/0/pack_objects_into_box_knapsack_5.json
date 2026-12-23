@@ -12,19 +12,19 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     0.013737,
-     -0.076658,
+     -0.003932,
+     -0.098879,
      0.765
     ],
     "default_ori": [
-     0.65601557,
+     -0.76804718,
      0.0,
      0.0,
-     0.75474735
+     -0.64039326
     ],
     "scale": [
      1.085,
-     0.97,
+     0.959,
      0.36
     ],
     "physics": {
@@ -46,98 +46,24 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     0.014339,
-     -0.075169,
+     -0.005447,
+     -0.099439,
      0.77836
     ],
     "default_ori": [
-     -0.94322585,
+     -0.90215095,
      0.0,
      0.0,
-     0.33215207
+     0.43142052
     ],
     "scale": [
      1.0,
-     1.0,
+     1.25,
      1.0
     ],
     "physics": {
      "type": "rigid",
      "mass": 0.12
-    },
-    "visual": {}
-   }
-  ],
-  "shoe": [
-   {
-    "category": "shoe",
-    "category_idx": 6,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "shoe",
-    "default_pos": [
-     0.295402,
-     -0.114,
-     0.80215
-    ],
-    "default_ori": [
-     0.35545484,
-     0.0,
-     0.0,
-     0.93469346
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.32
-    },
-    "visual": {
-     "color": [
-      0.045,
-      0.022,
-      0.008
-     ]
-    }
-   }
-  ],
-  "car": [
-   {
-    "category": "car",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "car",
-    "default_pos": [
-     -0.102799,
-     -0.272047,
-     0.79243
-    ],
-    "default_ori": [
-     -0.20647316,
-     0.0,
-     0.0,
-     0.97845226
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.45
     },
     "visual": {}
    }
@@ -154,15 +80,15 @@
     "need_check_stable": true,
     "label": "toothbrush",
     "default_pos": [
-     -0.261696,
-     -0.074226,
+     0.386289,
+     -0.10679,
      0.77526
     ],
     "default_ori": [
-     -0.56890125,
-     0.56890125,
-     -0.41994211,
-     0.41994211
+     0.28790223,
+     -0.28790223,
+     -0.64584232,
+     0.64584232
     ],
     "scale": [
      1.0,
@@ -172,6 +98,40 @@
     "physics": {
      "type": "rigid",
      "mass": 0.08
+    },
+    "visual": {}
+   }
+  ],
+  "car": [
+   {
+    "category": "car",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "car",
+    "default_pos": [
+     -0.393972,
+     -0.117022,
+     0.79243
+    ],
+    "default_ori": [
+     -0.75978707,
+     0.0,
+     0.0,
+     0.65017198
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.45
     },
     "visual": {}
    }
@@ -188,15 +148,15 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     -0.313907,
-     -0.250494,
+     -0.222928,
+     -0.215125,
      0.77943
     ],
     "default_ori": [
-     0.22065307,
+     -0.40968175,
      0.0,
      0.0,
-     0.97535236
+     0.91222851
     ],
     "scale": [
      1.0,
@@ -222,15 +182,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     0.251612,
-     -0.269186,
+     -0.036229,
+     -0.293097,
      0.77562
     ],
     "default_ori": [
-     -0.75564954,
+     -0.79388489,
      0.0,
      0.0,
-     -0.65497615
+     0.60806807
     ],
     "scale": [
      1.0,
@@ -242,6 +202,46 @@
      "mass": 0.35
     },
     "visual": {}
+   }
+  ],
+  "shoe": [
+   {
+    "category": "shoe",
+    "category_idx": 6,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "shoe",
+    "default_pos": [
+     0.276471,
+     -0.030777,
+     0.80215
+    ],
+    "default_ori": [
+     0.84776025,
+     0.0,
+     0.0,
+     0.53037964
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.32
+    },
+    "visual": {
+     "color": [
+      0.045,
+      0.022,
+      0.008
+     ]
+    }
    }
   ]
  },
@@ -346,5 +346,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }

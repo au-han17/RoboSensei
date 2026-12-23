@@ -7,17 +7,19 @@ operators: [lift, choice, staging]
 step_lim: 1200
 
 instruction: >-
-  Use the set square to push the four blocks into one straight row on a single surface: the table or
-  one of the two stands, which are fixed. Every block has to sit fully on that surface. Lift as little
-  weight as possible, do not let a block fall, and return both arms when done.
+  Gather the four blocks on a single surface, the table or one of the two fixed stands, and then push them
+  with the set square into one straight row, all turned the same way and each sitting fully on that surface.
+  Carry as little block weight in total as you can, do not let a block fall, and return both arms to where
+  they started.
 premise: >-
   align_blocks puts three equal blocks on the table and checks, at the end, that they are in line.
   Nothing has to be decided before the push.
 upgrade: >-
   Two big blocks and two small ones start on three surfaces. The small stand already holds one of
-  each and would need the least lifting, but the row is 14 cm long and the stand 12. The table has the
-  most room, but both big blocks would have to come down. The large stand is the cheapest surface
-  that holds the row. Design and every number behind it: docs/pilots/align_blocks_tri_plane/design.md.
+  each and needs the least carrying, but the row is 14 cm long and the stand about 12 cm in one half of the
+  scenes and 16 in the other. Where the row does not fit, the large stand is the cheapest surface that holds
+  it. The table has the most room, but both big blocks would have to come down. Design and every number
+  behind it: docs/pilots/align_blocks_tri_plane/design.md.
 
 assets:
   ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm set square of align_blocks"}
@@ -27,15 +29,18 @@ assets:
   small_stand:
     ref: Geometry/laptop_stand/1
     role: support
-    doc: "the same stand scaled to a 12.0 x 8.0 cm top at the same height, fixed"
+    doc: "the same stand scaled to a top 9 cm deep and 11.2 to 12.2 or 15.7 to 16.7 cm long, as high, fixed"
 new_assets: 0
+
+params:
+  small_top: {example: [0.120, 0.090], doc: "length and depth of the top of the small stand in this scene"}
 
 groups:
   blocks: [big0, small0, small1, big1]
 
 regions:
   large_top: {on: large_stand, kind: support, size: [0.307, 0.123], top: 0.078}
-  small_top: {on: small_stand, kind: support, size: [0.120, 0.080], top: 0.078}
+  small_top: {on: small_stand, kind: support, size: $small_top, top: 0.078}
 
 layout:
   place:
@@ -46,6 +51,7 @@ layout:
     - {what: small1, on: table, at: [-0.05, 0.05]}
     - {what: ruler, on: table, at: [0.0, -0.275]}
   randomize:
+    - length of the small stand, too short for the row in half of the scenes
     - position and heading of both stands, never parallel to each other or to the table
     - position of every block, heading at least 12 degrees off the edges of its surface
     - position and heading of the set square
@@ -78,19 +84,23 @@ signals:
       - {and: [{ge: [{n_on: [blocks, large_top]}, 4]}, {gt: [over_large, 0.003]}]}
       - {and: [{ge: [{n_on: [blocks, small_top]}, 4]}, {gt: [over_small, 0.003]}]}
   aligned: {and: [gathered, straight, {not: sticks_out}]}
-  all_pushed: {each: {of: blocks, as: it, do: {ge: [{pushed: [it, ruler]}, 0.005]}, reduce: all}}
+  touched: {each: {of: blocks, as: it, do: {latch: {contact: [it, ruler]}}, reduce: mean}}
+  all_touched: {ge: [touched, 1]}
   pushing: {and: [{contact: [ruler, blocks]}, {gt: [{displacement: ruler}, 0.01]}]}
-  base_score: {and: [{lt: [line_err, 0.008]}, all_pushed, arms_home]}
+  push_begins: {gt: [{delta: {rises: {value: pushing, gap: 0.5}}}, 0]}
+  base_score: {and: [{lt: [line_err, 0.008]}, all_touched, arms_home]}
   worst_fall: {each: {of: blocks, as: it, do: {fallen: it}, reduce: max}}
+  # A block counts as lifted when a hand has it off every surface; held and slid along one, it does not.
+  big0_up: {and: [{held: big0}, {gt: [{z: big0}, 0.01]}, {gt: [{abs: {sub: [{z: big0}, 0.078]}}, 0.01]}]}
+  small0_up: {and: [{held: small0}, {gt: [{z: small0}, 0.01]}, {gt: [{abs: {sub: [{z: small0}, 0.078]}}, 0.01]}]}
+  small1_up: {and: [{held: small1}, {gt: [{z: small1}, 0.01]}, {gt: [{abs: {sub: [{z: small1}, 0.078]}}, 0.01]}]}
+  big1_up: {and: [{held: big1}, {gt: [{z: big1}, 0.01]}, {gt: [{abs: {sub: [{z: big1}, 0.078]}}, 0.01]}]}
   weight_lifted:
     sum:
-      - {mul: [0.30, {rises: {value: {held: big0}, gap: 0.5}}]}
-      - {mul: [0.15, {rises: {value: {held: small0}, gap: 0.5}}]}
-      - {mul: [0.15, {rises: {value: {held: small1}, gap: 0.5}}]}
-      - {mul: [0.30, {rises: {value: {held: big1}, gap: 0.5}}]}
-
-events:
-  first_push: {first: pushing}
+      - {mul: [0.30, {rises: {value: big0_up, gap: 0.5}}]}
+      - {mul: [0.15, {rises: {value: small0_up, gap: 0.5}}]}
+      - {mul: [0.15, {rises: {value: small1_up, gap: 0.5}}]}
+      - {mul: [0.30, {rises: {value: big1_up, gap: 0.5}}]}
 
 stages:
   - id: gather
@@ -101,11 +111,11 @@ stages:
     doc: the set square pushes the first block
     done: pushing
   - id: sweep
-    doc: the blocks form a straight row, fully on the surface, each moved by the set square
-    done: {and: [aligned, all_pushed]}
+    doc: the blocks form a straight row, fully on the surface, each touched by the set square
+    done: {and: [aligned, all_touched]}
     progress: {closeness: {value: line_err, scale: 0.05, tol: 0.008}}
   - id: retreat
-    done: {and: [aligned, all_pushed, arms_home, hands_empty]}
+    done: {and: [aligned, all_touched, arms_home, hands_empty]}
 
 decisions:
   plane:
@@ -123,25 +133,25 @@ metrics:
   outcome:
     - id: row_made
       use: level
-      signal: {mul: [gathered, {not: sticks_out}, {closeness: {value: line_err, scale: 0.05, tol: 0.008}}]}
-      doc: the four blocks sit fully on one surface and lie within 8 mm of one line
+      signal: {mul: [gathered, {not: sticks_out}, touched, {closeness: {value: line_err, scale: 0.05, tol: 0.008}}]}
+      doc: the four blocks sit fully on one surface and lie within 8 mm of one line; only what the set square touched counts
   plan:
     - id: surface_choice
       use: regret
       decision: plane
-      doc: 1 for the surface that takes the least lifting and holds the row, 0 for the one that takes the most
+      doc: 1 for the surface that takes the least carrying and holds the row, 0 for the one that takes the most
   staging:
     - id: gathered_before_the_push
       use: level
-      signal: {ramp: [n_together, 2, 4]}
-      at: first_push
-      doc: how many of the blocks still missing were on the common surface when the set square pushed first
+      signal: {hold: [{ramp: [n_together, 2, 4]}, push_begins]}
+      at: end
+      doc: how many of the blocks still missing were on the common surface when the set square began its last push
   economy:
     - id: weight_lifted
       use: count_ratio
       count: weight_lifted
       best: {decision: plane}
-      doc: weight the cheapest plan lifts, divided by the weight lifted (a block counts at every new grasp)
+      doc: weight the cheapest plan lifts, divided by the weight lifted; a block counts every time it leaves a surface
   care:
     - id: no_block_falls
       use: peak
@@ -151,7 +161,7 @@ metrics:
       doc: height a block lost without a hand holding it
 
 success:
-  all: [aligned, all_pushed, arms_home, hands_empty, {lt: [worst_fall, 0.05]}]
+  all: [aligned, all_touched, arms_home, hands_empty, {lt: [worst_fall, 0.05]}]
 
 notes: >-
   One measurement per axis. Whether the set square is pushed with one or two arms, along which edge and in

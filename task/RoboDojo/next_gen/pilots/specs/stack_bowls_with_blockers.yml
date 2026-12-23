@@ -1,5 +1,5 @@
 id: stack_bowls_with_blockers
-title: Stack the bowls and put what is in the way where it belongs
+title: Nest the bowls and sort the dolls that stand in them into the row
 kind: upgrade
 base: [stack_bowls]
 dimension: long_horizon
@@ -7,35 +7,43 @@ operators: [information, coupling, staging]
 step_lim: 1500
 
 instruction: >-
-  Nest the three bowls inside one another. Any doll that is in the way belongs in the row on the mats, one
-  doll to a mat, so that the row runs in order of height. Do not knock anything over, pick nothing up more
-  often than you need to, and return both arms when done.
+  Nest the three bowls inside one another, empty. The dolls that stand in them belong in the row on the mats, one
+  doll to a mat, so that all five stand in order of height. Do not knock anything over, use as few pick-ups as you
+  can, and return both arms to where they started.
 premise: >-
   stack_bowls has three identical, empty bowls. Its check asks that the bowl centres are within 4 cm of each
   other and that each bowl is at least 5 mm higher than the one below. It sets no upper limit on that height.
 upgrade: >-
-  Three bowls of different sizes, so the nest has one order. A 9 cm doll stands in the big bowl and a 5 cm
-  doll in the medium one, just below its rim. Behind the bowls five mats lie in a row; three carry dolls of
-  13, 11 and 7 cm, so the row has one gap for each doll that is in the way. For both dolls the nearer free
-  mat is the wrong one. Design and every number behind it: docs/pilots/stack_bowls_with_blockers/design.md.
+  Three bowls of different sizes, so the nest has one order. A doll stands in the big bowl and one in the medium
+  bowl. Behind the bowls five mats lie in a row and three of them carry dolls. The five dolls differ by 12 percent
+  from one to the next. In four of five scenes the two free mats are not where the two dolls belong: one of the
+  standing dolls has to move up first. Design and every number behind it:
+  docs/pilots/stack_bowls_with_blockers/design.md.
 
 assets:
   bowl_big: {ref: Rigid/bowl/11, role: target, doc: "18 cm"}
   bowl_medium: {ref: Rigid/bowl/2, role: target, doc: "14 cm"}
   bowl_small: {ref: Rigid/bowl/1, role: target, doc: "11 cm"}
-  doll_9: {ref: Rigid/matryoshka_dolls/2, role: obstacle, doc: "9 cm, stands in the big bowl, 2.7 cm above its rim"}
-  doll_5: {ref: Rigid/matryoshka_dolls/4, role: obstacle, doc: "5 cm, stands in the medium bowl, 3 mm below its rim"}
-  doll_13: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "13 cm, on the first mat"}
-  doll_11: {ref: Rigid/matryoshka_dolls/1, role: distractor, doc: "11 cm, on the second mat"}
-  doll_7: {ref: Rigid/matryoshka_dolls/3, role: distractor, doc: "7 cm, on the fourth mat"}
+  doll_in_big: {ref: Rigid/matryoshka_dolls/2, role: obstacle, doc: "stands in the big bowl"}
+  doll_in_medium: {ref: Rigid/matryoshka_dolls/4, role: obstacle, doc: "stands in the medium bowl"}
+  doll_row0: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "in the row, the tallest of the three"}
+  doll_row1: {ref: Rigid/matryoshka_dolls/1, role: distractor, doc: "in the row"}
+  doll_row2: {ref: Rigid/matryoshka_dolls/3, role: distractor, doc: "in the row, the smallest of the three"}
   mat: {ref: Geometry/cube_cushion/1, count: 5, role: fixture, doc: "8 x 8 cm mats in a row, 11 cm apart"}
 new_assets: 0
 
+params:
+  own_mats:
+    example: {doll_row0: [slot0], doll_row1: [slot1], doll_row2: [slot3], doll_in_big: [slot2], doll_in_medium: [slot4]}
+    doc: "the mat of every doll in the complete row, for the direction in which the fewest dolls have to move"
+  heights: {example: [0.105, 0.093, 0.073, 0.0825, 0.065], doc: "heights of the dolls, in the order of the group dolls"}
+  fewest_pickups: {example: 4, doc: "two dolls and two bowls, and one more where a doll of the row has to move up"}
+
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
-  blockers: [doll_9, doll_5]
-  dolls: [doll_13, doll_11, doll_9, doll_7, doll_5]
-  things: [bowl_big, bowl_medium, bowl_small, doll_13, doll_11, doll_9, doll_7, doll_5]
+  blockers: [doll_in_big, doll_in_medium]
+  dolls: [doll_row0, doll_row1, doll_row2, doll_in_big, doll_in_medium]
+  things: [bowls, dolls]
 
 regions:
   slot: {on: mat, kind: slot, size: [0.08, 0.08], top: 0.005, band: [-0.01, 0.04]}
@@ -44,51 +52,55 @@ regions:
 
 layout:
   place:
-    - {what: mat, on: table, at: [-0.22, 0.04], step: [0.11, 0.0]}
-    - {what: doll_13, on: slot0}
-    - {what: doll_11, on: slot1}
-    - {what: doll_7, on: slot3}
-    - {what: bowl_big, on: table, at: [0.27, -0.16]}
-    - {what: bowl_medium, on: table, at: [0.02, -0.17]}
-    - {what: bowl_small, on: table, at: [-0.24, -0.16]}
-    - {what: doll_9, on: bowl_big}
-    - {what: doll_5, on: bowl_medium}
+    - {what: mat, on: table, at: [-0.22, -0.03], step: [0.11, 0.0]}
+    - {what: doll_row0, on: slot0}
+    - {what: doll_row1, on: slot1}
+    - {what: doll_row2, on: slot3}
+    - {what: bowl_big, on: table, at: [0.27, -0.23]}
+    - {what: bowl_medium, on: table, at: [0.02, -0.24]}
+    - {what: bowl_small, on: table, at: [-0.24, -0.23]}
+    - {what: doll_in_big, on: bowl_big}
+    - {what: doll_in_medium, on: bowl_medium}
   randomize:
+    - which dolls stand in the bowls and which of the mats are free
     - position and slant of the row, heading of every mat and doll
-    - positions of the bowls, with the nearer free mat staying the wrong one
+    - positions of the bowls and which of them lies where
     - the whole scene is mirrored for half of the seeds, so the row rises or falls from left to right
   note: the ranges are in pilots/layouts.py
 
 signals:
-  doll_9_inside: {in: [doll_9, big_in]}
-  doll_5_inside: {in: [doll_5, medium_in]}
+  big_empty: {not: {in: [doll_in_big, big_in]}}
+  medium_empty: {not: {in: [doll_in_medium, medium_in]}}
   medium_over_big: {and: [{lt: [{dist_xy: [bowl_medium, bowl_big]}, 0.04]}, {gt: [{dz: [bowl_medium, bowl_big]}, 0.005]}, {not: {held: bowl_medium}}]}
   small_over_medium: {and: [{lt: [{dist_xy: [bowl_small, bowl_medium]}, 0.04]}, {gt: [{dz: [bowl_small, bowl_medium]}, 0.005]}, {not: {held: bowl_small}}]}
   medium_seated: {and: [medium_over_big, {near: [{dz: [bowl_medium, bowl_big]}, 0.0194, 0.008]}]}
   small_seated: {and: [small_over_medium, {near: [{dz: [bowl_small, bowl_medium]}, 0.0072, 0.006]}]}
   nested: {and: [medium_seated, small_seated]}
   on_a_mat: {n_allowed: {of: blockers, slots: slot, allowed: {}}}
-  in_own_slot: {n_allowed: {of: blockers, slots: slot, allowed: {doll_9: [slot2], doll_5: [slot4]}}}
-  row_kept: {n_allowed: {of: [doll_13, doll_11, doll_7], slots: slot, allowed: {doll_13: [slot0], doll_11: [slot1], doll_7: [slot3]}}}
-  sorted: {ge: [{sum: [in_own_slot, row_kept]}, 5]}
-  leaning: {cummax: {each: {of: dolls, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
-  pickups: {each: {of: things, as: it, do: {rises: {value: {held: it}, gap: 0.5}}, reduce: sum}}
+  one_to_a_mat: {each: {of: slot, as: m, do: {near: [{n_in: [dolls, "{m}"]}, 1, 0.1]}, reduce: all}}
+  disorder: {order_error: {of: dolls, axis: x, keys: $heights}}
+  sorted: {and: [one_to_a_mat, {or: [{lt: [disorder, 0.01]}, {gt: [disorder, 0.99]}]}]}
+  in_own_place: {n_allowed: {of: dolls, slots: slot, allowed: $own_mats}}
+  placed_right: {clip: [{div: [{sub: [in_own_place, {initial: in_own_place}]}, {sub: [5, {initial: in_own_place}]}]}, 0, 1]}
+  leaning: {cummax: {each: {of: things, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
+  # Lifted: held higher than anything stands (a nested bowl stands at 27 mm). Holding a bowl to drag it is free.
+  pickups: {each: {of: things, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.035]}]}, gap: 0.5}}, reduce: sum}}
   base_score:
     max:
       - {and: [medium_over_big, small_over_medium, arms_home]}
       - {mul: [0.15, {or: [medium_over_big, small_over_medium]}]}
 
 events:
-  e_big_emptied: {first: {not: doll_9_inside}}
-  e_medium_emptied: {first: {not: doll_5_inside}}
+  e_big_emptied: {first: big_empty}
+  e_medium_emptied: {first: medium_empty}
   e_medium_goes_in: {first: medium_over_big}
   e_small_goes_in: {first: small_over_medium}
 
 stages:
   - id: clear
     doc: both dolls are out of the bowls
-    done: {and: [{not: doll_9_inside}, {not: doll_5_inside}]}
-    progress: {frac: [{count: [{not: doll_9_inside}, {not: doll_5_inside}]}, 2]}
+    done: {and: [big_empty, medium_empty]}
+    progress: {frac: [{count: [big_empty, medium_empty]}, 2]}
   - id: nest
     doc: medium in big, small in medium, both seated
     done: nested
@@ -96,7 +108,7 @@ stages:
   - id: sort
     doc: five dolls stand on the five mats in order of height
     done: sorted
-    progress: {frac: [in_own_slot, 2]}
+    progress: placed_right
   - id: retreat
     done: {and: [nested, sorted, arms_home, hands_empty]}
 
@@ -107,10 +119,12 @@ metrics:
       signal: {frac: [{sum: [medium_seated, small_seated, on_a_mat]}, 4]}
       doc: of four things asked for, how many hold (two bowls seated in the nest, two dolls standing on mats)
   plan:
-    - id: dolls_in_their_own_gaps
+    - id: dolls_in_their_own_places
       use: level
-      signal: {frac: [in_own_slot, 2]}
-      doc: dolls standing where the row stays in order of height; the nearer free mat is the other one
+      signal: placed_right
+      doc: >-
+        share of the dolls that had to be moved (the two from the bowls, and the one of the row that is in the way)
+        that stand where the row is in order with the fewest dolls moved
   staging:
     - id: emptied_before_nesting
       use: precedence
@@ -120,21 +134,21 @@ metrics:
     - id: pickups
       use: count_ratio
       count: pickups
-      best: 4
-      doc: two dolls and two bowls are picked up once each; the big bowl and the row stay
+      best: $fewest_pickups
+      doc: two dolls and two bowls are picked up once each, and the doll of the row that has to move up
   care:
     - id: nothing_falls_over
       use: peak
       signal: leaning
-      soft: 0.25
+      soft: 0.5
       hard: 0.9
-      doc: largest angle at which a doll leaned while no hand held it
+      doc: largest angle at which a doll or a bowl leaned while no hand held it
 
 success:
   all: [nested, sorted, arms_home, hands_empty, {lt: [leaning, 0.9]}]
 
 notes: >-
-  One measurement per axis. The order of the two dolls, the arm that moves each thing and the moment at
-  which a doll goes to its mat make no difference. Cavities were profiled on the meshes: the medium bowl
-  sits 1.94 cm above the underside of the big one, the small bowl 0.72 cm above the medium one; on the
-  hidden doll it sits 5.65 cm above it. base_score is the is_stacked check of stack_bowls.
+  One measurement per axis. The order of independent steps, the arm that moves each thing and the direction from
+  which it comes make no difference. A row that runs the other way round passes too, but it takes more pick-ups.
+  Cavities were profiled on the meshes: the medium bowl sits 1.94 cm above the underside of the big one, the small
+  bowl 0.72 cm above the medium one. base_score is the is_stacked check of stack_bowls.

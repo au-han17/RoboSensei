@@ -8,6 +8,8 @@ name like "small stand" or "spare" would tell what the design thinks of an objec
 
 import argparse
 
+import numpy as np
+
 from task.RoboDojo.next_gen.pilots import layouts, run
 
 NAMES = {
@@ -46,20 +48,30 @@ NAMES = {
     },
     "stack_bowls_with_blockers": {
         **{f"mat{i}": f"mat {i + 1} (thin round disc)" for i in range(5)},
-        "doll_13": "doll a",
-        "doll_11": "doll b",
-        "doll_7": "doll c",
-        "doll_9": "doll d",
-        "doll_5": "doll e",
+        "doll_row0": "doll a",
+        "doll_row1": "doll b",
+        "doll_row2": "doll c",
+        "doll_in_big": "doll d",
+        "doll_in_medium": "doll e",
         "bowl_big": "bowl p",
         "bowl_medium": "bowl q",
         "bowl_small": "bowl r",
     },
 }
+# Names that say nothing by themselves are dealt out anew for every scene: a fixed order could give an order away.
+ALIKE = [
+    ("big0", "small0", "big1", "small1"),
+    ("outline_small", "outline_big"),
+    ("t_big", "t_medium", "t_small"),
+    ("cube", "small_cube", "post"),
+    ("doll_row0", "doll_row1", "doll_row2", "doll_in_big", "doll_in_medium"),
+    ("bowl_big", "bowl_medium", "bowl_small"),
+]
 ROBOT = """\
 Two arms with six joints each stand at the near edge of the table, 30 cm left and right of its middle. Each has a
-hand with two parallel fingers that open up to 8.8 cm. An arm works well up to about 50 cm from its base; close to
-the robot the hand can point straight down, further away it has to come in at a slant. Three cameras: one between
+hand with two parallel fingers that open up to 8.8 cm. Near the table top an
+arm reaches 50 cm from its base with the hand pointing straight down, 56 cm with the hand tilted by 15 degrees, 62 cm
+by 30 degrees and 66 cm by 40 degrees. Three cameras: one between
 the arms that looks down and forward over the table, and one on each wrist. The robot can look before, during and
 after every movement. It can grasp, lift, carry, set down, slide, push, turn and tilt things, and use one arm to
 hold while the other moves. It has no scale: it learns a weight only by lifting. There is a time limit, but a
@@ -67,7 +79,11 @@ careful execution without mistakes uses about half of it."""
 
 
 def brief(pilot: str, seed: int) -> str:
-    scene, names = layouts.sample(pilot, seed), NAMES[pilot]
+    scene, names, rng = layouts.sample(pilot, seed), dict(NAMES[pilot]), np.random.default_rng(seed)
+    for group in ALIKE:
+        if group[0] in names:
+            dealt = rng.permutation([names[name] for name in group])
+            names.update(zip(group, map(str, dealt)))
     lines = ["# Instruction", "", " ".join(run.compile_pilot(pilot).spec.instruction.split()), ""]
     lines += ["# Objects at the start", ""]
     lines += [

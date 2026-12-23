@@ -38,6 +38,13 @@ def cases_of(pilot_id: str):
     return importlib.import_module(f"task.RoboDojo.next_gen.pilots.strategies.{pilot_id}").CASES
 
 
+def applies(pilot_id: str, case_name: str, seed: int) -> bool:
+    """Whether an execution makes sense in the scene of ``seed`` (see ``common.only_where``)."""
+    case = next((case for case in cases_of(pilot_id) if case.name == case_name), None)
+    there = getattr(case.build, "applies", None) if case else None
+    return there is None or there(seed)
+
+
 def _curve(values: np.ndarray, dt: float) -> dict:
     index = np.unique(np.linspace(0, len(values) - 1, min(CURVE_POINTS, len(values))).round().astype(int))
     return {"t": [round(float(i * dt), 2) for i in index], "score": [round(100.0 * float(values[i]), 1) for i in index]}

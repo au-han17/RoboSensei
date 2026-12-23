@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from task.RoboDojo.next_gen.pilots.layouts import BOX_FLOOR, FRAMES, GOODS
+from task.RoboDojo.next_gen.pilots.layouts import BOX_FLOOR, FRAMES, GOODS, TAPE_SCALE, rest_scale
 from task.RoboDojo.next_gen.pilots.measure_assets import mesh_points, rotate
 
 OUTPUT = Path(__file__).with_name("packing_sets.json")
@@ -25,9 +25,9 @@ CELL = 0.004
 SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]
 
 
-def outline(asset: str) -> tuple[np.ndarray, np.ndarray, float]:
+def outline(asset: str, scale=(1.0, 1.0, 1.0)) -> tuple[np.ndarray, np.ndarray, float]:
     """Lower and upper edge of the item along its length, turned to its narrowest, and its width."""
-    points = rotate(np.array(FRAMES[asset]["rotation"]), mesh_points(asset))[:, :2]
+    points = rotate(np.array(FRAMES[asset]["rotation"]), mesh_points(asset))[:, :2] * rest_scale(asset, scale)[:2]
     points = points - points.mean(axis=0)
     turns = np.radians(np.arange(-20, 21))
     best = min(turns, key=lambda t: np.ptp(-np.sin(t) * points[:, 0] + np.cos(t) * points[:, 1]))
@@ -46,7 +46,8 @@ def outline(asset: str) -> tuple[np.ndarray, np.ndarray, float]:
 
 
 def main() -> None:
-    items = {name: outline(asset) for name, (asset, _, _) in GOODS.items()}
+    scales = {"tape": TAPE_SCALE}
+    items = {name: outline(asset, scales.get(name, (1.0, 1.0, 1.0))) for name, (asset, _, _) in GOODS.items()}
     ways = {
         name: [(lo, hi), (lo[::-1], hi[::-1]), (-hi, -lo), (-hi[::-1], -lo[::-1])]
         for name, (lo, hi, _) in items.items()
@@ -85,7 +86,7 @@ def main() -> None:
                     "price": value,
                     "arrives": value - lost,
                     "side_by_side": round(sum(items[n][2] for n in names), 4),
-                    "nested_along": round(width(names, along), 4),  # rows across the box: 17.8 cm of floor
+                    "nested_along": round(width(names, along), 4),  # rows across the box: 17.6 cm of floor
                     "nested_across": round(width(names, across), 4),  # rows along it: 18.0 cm
                 }
             )
@@ -94,7 +95,7 @@ def main() -> None:
         "[\n" + ",\n".join(" " + json.dumps(row) for row in rows) + "\n]\n",
         encoding="utf-8",
     )
-    for row in rows[:14]:
+    for row in rows[:28]:
         print(row)
 
 

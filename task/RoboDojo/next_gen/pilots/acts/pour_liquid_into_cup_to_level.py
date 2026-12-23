@@ -2,7 +2,9 @@
 
 One hand holds the bottle by the neck, pointing level, and rolls to tip it. The lip stays just above the rim of
 the mug, short of its middle, because the water shoots forward. The script watches the level, as a robot would:
-it tips further while the water rises too slowly and less when it rises fast, and stops at the line.
+it tips further while the water rises too slowly and less when it rises fast, and stops at the line. The bottle
+hangs from two fingertips and swings a little between them, so the hand is placed by how the bottle really sits
+in it and not by how it was grasped.
 """
 
 from __future__ import annotations
@@ -12,8 +14,8 @@ import math
 
 import numpy as np
 
-from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.moves import SPARE, Grip, Hands, Unreachable, about_z, choose, yaw_of
+from task.RoboDojo.next_gen.pilots import arm, layouts, touch
+from task.RoboDojo.next_gen.pilots.moves import SPARE, Grip, Hands, Unreachable, about_z, choose, rotation_of, yaw_of
 
 NECK, MOUTH = 0.152, 0.218  # height of the fingers and of the mouth above the bottle's underside
 LIP = 0.0154  # radius of the mouth
@@ -21,6 +23,7 @@ RIM = 0.0762  # height of a mug
 LIP_ABOVE, LIP_SHORT = 0.016, 0.008  # of the lip: above the rim, and short of the middle of the mug
 READY, LAST = 72.0, 150.0  # degrees at which the bottle does not run yet, and at which it runs dry
 BESIDE = 96.0  # how far the bottle tips when it pours beside the mug
+ROOM = 0.012  # to leave between the bottle and the mug it does not pour into
 CARRIED = 0.10  # height of the bottle's underside on the way
 HOLD = 0.014  # how far the fingers overlap a solid
 GENTLE = 0.5
@@ -33,6 +36,15 @@ def upwards(axis: np.ndarray, degrees: float) -> np.ndarray:
     return np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k
 
 
+def turning(start: np.ndarray, end: np.ndarray) -> np.ndarray:
+    """The smallest rotation that turns one unit vector into the other."""
+    axis = np.cross(start, end)
+    sine = np.linalg.norm(axis)
+    if sine < 1e-9:
+        return np.eye(3)
+    return upwards(axis / sine, math.degrees(math.atan2(sine, start @ end)))
+
+
 class Bottle:
     """Which hand holds the bottle, how, and towards which side it tips."""
 
@@ -43,22 +55,76 @@ class Bottle:
         self.towards = sign * np.array([math.cos(ahead), math.sin(ahead), 0.0])  # to the hand's right or left
         self.about = np.cross([0.0, 0.0, 1.0], self.towards)
         self.before = 0.0  # how far the lip stays away from the mug
+        # The bottle in the hand: its underside from the fingertips, and the direction it points in.
+        self.sits = self.facing.T @ (0.0, 0.0, -NECK), self.facing.T @ (0.0, 0.0, 1.0)
 
-    def pose(self, mug: str, tilt: float) -> tuple[np.ndarray, np.ndarray]:
-        """The hand's pose with the bottle tipped by ``tilt`` degrees and its lip over the mug, or before it."""
+    def look(self, share: float = 1.0) -> None:
+        """See how the bottle sits in the hand now; ``share`` is the weight of this look against earlier ones."""
+        tip, facing = self.hands.tip(self.side)
+        position, quaternion = self.hands.pose("bottle")
+        now = facing.T @ (position - tip), facing.T @ rotation_of(quaternion)[:, 2]
+        offset, points = (share * new + (1 - share) * old for new, old in zip(now, self.sits, strict=True))
+        self.sits = offset, points / np.linalg.norm(points)
+
+    def middle(self, mug: str) -> np.ndarray:
+        position, quaternion = self.hands.pose(mug)
+        return position[:2] + about_z(yaw_of(quaternion))[:2, :2] @ layouts.MUG_AXIS
+
+    def bottle(self, mug: str, tilt: float) -> tuple[np.ndarray, np.ndarray]:
+        """Where the underside of the bottle is and where it points, tipped by ``tilt`` with its lip over the mug."""
         angle, up = math.radians(tilt), np.array([0.0, 0.0, 1.0])
         axis = math.sin(angle) * self.towards + math.cos(angle) * up
         lowest = math.cos(angle) * self.towards - math.sin(angle) * up
-        spot, _ = self.hands.pose(mug)
-        middle = spot[:2] + about_z(yaw_of(self.hands.pose(mug)[1]))[:2, :2] @ layouts.MUG_AXIS
-        lip = np.array([*middle, RIM + LIP_ABOVE]) - (LIP_SHORT + self.before) * self.towards
-        mouth = lip - LIP * lowest
-        return mouth - (MOUTH - NECK) * axis, upwards(self.about, tilt) @ self.facing
+        lip = np.array([*self.middle(mug), RIM + LIP_ABOVE]) - (LIP_SHORT + self.before) * self.towards
+        return lip - LIP * lowest - MOUTH * axis, axis
+
+    def hand_for(self, underside, axis, tilt: float) -> tuple[np.ndarray, np.ndarray]:
+        """The hand's pose that puts the bottle there, given how it sits in the hand."""
+        offset, points = self.sits
+        facing = upwards(self.about, tilt) @ self.facing
+        facing = turning(facing @ points, axis) @ facing
+        return underside - facing @ offset, facing
+
+    def pose(self, mug: str, tilt: float) -> tuple[np.ndarray, np.ndarray]:
+        return self.hand_for(*self.bottle(mug, tilt), tilt)
+
+    def room(self, mugs) -> float:
+        """Between the bottle and the mug it does not pour into, at the narrowest."""
+        least, width = math.inf, self.scene["bottle"].size[0] / 2
+        for mug in mugs:
+            for other in {"mug_a", "mug_b"} - {mug}:
+                for tilt in (READY, 80, 90, 100, 110):
+                    underside, axis = self.bottle(mug, tilt)
+                    for along in np.arange(0, MOUTH, 0.01):
+                        radius = width if along < 0.13 else LIP
+                        point = underside + along * axis
+                        if point[2] - radius * math.sin(math.radians(tilt)) < RIM + 0.005:
+                            apart = np.hypot(*(point[:2] - self.middle(other)))
+                            least = min(least, apart - radius - touch.MUG["outer"])
+        return least
 
     def above(self, mug: str) -> np.ndarray:
-        """The hand's place with the bottle upright beside the mug, high enough to pass over everything."""
+        """The hand's place before and after a pour, high enough to pass over everything."""
         point, _ = self.pose(mug, READY)
         return np.array([*point[:2], CARRIED + NECK])
+
+    def over(self, mug: str) -> None:
+        """Bring the bottle over the mug, tip it there as far as it can go without running, and lower it."""
+        hands, side = self.hands, self.side
+        hands.line(side, self.above(mug), self.hand_for(np.zeros(3), np.array([0.0, 0.0, 1.0]), 0.0)[1])
+        self.look()
+        hands.line(side, self.above(mug), self.pose(mug, READY)[1], speed=0.15)
+        hands.wait(0.3)
+        self.look()
+        hands.line(side, *self.pose(mug, READY), speed=0.15)
+        hands.wait(0.2)
+        self.look()
+
+    def away(self, mug: str) -> None:
+        """Up from the mug first and upright only then: the bottle's other end may be over the other mug."""
+        hands, side = self.hands, self.side
+        hands.line(side, self.above(mug), self.pose(mug, READY)[1], speed=0.2)
+        hands.line(side, self.above(mug), self.hand_for(np.zeros(3), np.array([0.0, 0.0, 1.0]), 0.0)[1], speed=0.2)
 
     def can(self, mugs) -> bool:
         joints = arm.inverse(self.side, self.hands.pose("bottle")[0] + (0, 0, NECK), self.facing)
@@ -86,6 +152,7 @@ class Bottle:
         hands.up(self.side, CARRIED + NECK)
 
     def tip(self, mug: str, tilt: float) -> None:
+        self.look(0.15)
         point, facing = self.pose(mug, tilt)
         goal = arm.inverse(self.side, point, facing, self.hands.joints[self.side])
         if goal is None:
@@ -95,9 +162,8 @@ class Bottle:
     def pour(self, mug: str, line: float = layouts.LINE, most: float = 1.0) -> bool:
         """Pour until the water stands at ``line``; False if the bottle ran dry before. ``most`` is the fastest
         rise that is allowed, in millimetres per command."""
-        hands, side = self.hands, self.side
-        hands.line(side, self.above(mug), self.facing)
-        hands.line(side, *self.pose(mug, READY), speed=0.15)
+        hands = self.hands
+        self.over(mug)
         tilt, rate, seen = READY, 0.0, 1000 * hands.level(mug)
         aim, idle = 1000 * line, 0
         while True:
@@ -126,32 +192,39 @@ class Bottle:
         while tilt > READY:
             tilt = max(READY, tilt - 4)
             self.tip(mug, tilt)
-        hands.line(side, self.above(mug), self.facing, speed=0.2)
+        self.away(mug)
         return not dry
 
     def beside(self, mug: str) -> None:
         """Start to pour too early, so that a gush lands on the table before the mug."""
         hands, self.before = self.hands, 0.07
-        hands.line(self.side, self.above(mug), self.facing)
-        hands.line(self.side, *self.pose(mug, READY), speed=0.15)
+        self.over(mug)
         for tilt in (*np.arange(READY, BESIDE, 1.0), *np.arange(BESIDE, READY - 1, -4.0)):
             self.tip(mug, tilt)
         hands.wait(0.4)
+        self.away(mug)
         self.before = 0.0
 
     def back(self) -> None:
-        item = self.scene["bottle"]
-        self.hands.put(self.side, item.pos, yaw_of(self.hands.pose("bottle")[1]), over=CARRIED + NECK)
-        self.hands.pace = 1.0
-        self.hands.home(self.side)
+        hands, side, spot = self.hands, self.side, np.array(self.scene["bottle"].pos, dtype=float)
+        up = np.array([0.0, 0.0, 1.0])
+        self.look()
+        hands.swing(side, *self.hand_for(spot + 0.05 * up, up, 0.0), over=CARRIED + NECK)
+        hands.wait(0.3)
+        self.look()
+        hands.line(side, *self.hand_for(spot + 0.002 * up, up, 0.0), speed=0.12)
+        hands.wait(0.12)
+        hands.release(side)
+        hands.pace = 1.0
+        hands.home(side)
 
 
 def ways(hands: Hands, scene, mugs):
     """Every way of holding the bottle with which the arm gets everywhere it has to."""
     x = hands.pose("bottle")[0][0]
     for side in ("right", "left") if x > 0 else ("left", "right"):
-        for pitch in (0, 12, 25):
-            for heading in (0, 20, -20, 40, -40, 60, -60, 80, -80):
+        for heading in (80, -80, 70, -70, 60, -60, 90, -90, 50, -50, 40, -40, 30, -30, 20, -20, 0):
+            for pitch in (0, 12, 25):
                 for sign in (1, -1):
                     for roll in (0, 180):
                         yield side, pitch, heading, roll, sign
@@ -170,8 +243,21 @@ def pours(hands: Hands, scene, plan, *, beside=False) -> None:
             bottle.pour(mug, line)
         bottle.back()
 
-    options = (partial(attempt, way=way) for way in ways(hands, scene, mugs) if Bottle(hands, scene, *way).can(mugs))
-    if not hands.first_clean(scene, options, tries=TRIES):
+    def options():
+        """Those that keep clear of the other mug first, the tight ones after that, widest first."""
+        tight = []
+        for way in ways(hands, scene, mugs):
+            bottle = Bottle(hands, scene, *way)
+            room = bottle.room(mugs)
+            if room < ROOM:
+                tight.append((-room, way))
+            elif bottle.can(mugs):
+                yield partial(attempt, way=way)
+        for _, way in sorted(tight):
+            if Bottle(hands, scene, *way).can(mugs):
+                yield partial(attempt, way=way)
+
+    if not hands.first_clean(scene, options(), tries=TRIES):
         raise Unreachable("no hand can hold the bottle and tip it over the mugs")
 
 

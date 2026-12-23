@@ -3,7 +3,8 @@
     python -m task.RoboDojo.next_gen.pilots.seeds align_blocks_tri_plane --seeds 100
 
 A reference or a lure that behaves as described on one drawing may not do so on another. This runs every
-execution of a pilot on every seed and prints the range of its score.
+execution of a pilot on every seed and prints the range of its score, and what each measurement adds to it (the
+mean over the seeds).
 """
 
 from __future__ import annotations
@@ -13,9 +14,13 @@ from concurrent.futures import ProcessPoolExecutor
 import os
 import sys
 
+import numpy as np
+
 from kata.scorecard import Scorecard
 from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import layouts, run
+
+AXES = ("staging", "care", "outcome", "plan", "economy")
 
 
 def problems_of(case: Case, card: Scorecard) -> list[str]:
@@ -30,13 +35,16 @@ def problems_of(case: Case, card: Scorecard) -> list[str]:
     return found
 
 
-def score(task: tuple[str, int]) -> list[tuple[str, int, float, list[str]]]:
+def score(task: tuple[str, int]) -> list[tuple[str, int, float, list[str], dict[str, float]]]:
     pilot, seed = task
     compiled = run.compile_pilot(pilot)
     rows = []
     for case in run.cases_of(pilot):
+        if not run.applies(pilot, case.name, seed):
+            continue
         card = compiled.run(case.build(compiled, seed=seed)).scorecard
-        rows.append((case.name, seed, card.total, problems_of(case, card)))
+        points = {axis: 100 * card.weights[axis] * card.axes[axis] for axis in AXES}
+        rows.append((case.name, seed, card.total, problems_of(case, card), points))
     return rows
 
 
@@ -55,8 +63,10 @@ def main() -> int:
             wrong = [row for row in mine if row[3]]
             failures += len(wrong)
             totals = [row[2] for row in mine]
-            print(f"  {'FAIL' if wrong else 'ok  '} {name:28s} {min(totals):6.1f} to {max(totals):6.1f}")
-            for _, seed, _, found in wrong[:3]:
+            parts = " ".join(f"{axis[0].upper()} {np.mean([row[4][axis] for row in mine]):4.1f}" for axis in AXES)
+            spread = f"{min(totals):6.1f} to {max(totals):6.1f}"
+            print(f"  {'FAIL' if wrong else 'ok  '} {name:30s} {spread}  = {parts}  ({len(mine)})")
+            for _, seed, _, found, _ in wrong[:3]:
                 print(f"         seed {seed}: {'; '.join(found)}")
     return int(failures > 0)
 

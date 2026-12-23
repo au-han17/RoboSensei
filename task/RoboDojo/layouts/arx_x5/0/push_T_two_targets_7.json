@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "t_big",
     "default_pos": [
-     0.28257,
-     -0.137825,
+     0.265784,
+     -0.146465,
      0.7725
     ],
     "default_ori": [
-     -0.48302498,
+     -0.4904137,
      0.0,
      0.0,
-     0.87560657
+     0.87148976
     ],
     "scale": [
      1.6,
@@ -50,15 +50,15 @@
     "need_check_stable": true,
     "label": "t_medium",
     "default_pos": [
-     0.118958,
-     -0.201243,
+     0.107127,
+     -0.221538,
      0.7725
     ],
     "default_ori": [
-     -0.04656497,
+     0.01902529,
      0.0,
      0.0,
-     0.99891526
+     0.999819
     ],
     "scale": [
      1.2,
@@ -88,15 +88,15 @@
     "need_check_stable": true,
     "label": "t_small",
     "default_pos": [
-     -0.344282,
-     -0.199713,
+     -0.338034,
+     -0.217435,
      0.7725
     ],
     "default_ori": [
-     -0.62604424,
+     -0.63569418,
      0.0,
      0.0,
-     0.77978754
+     0.771941
     ],
     "scale": [
      1.0,
@@ -296,5 +296,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }

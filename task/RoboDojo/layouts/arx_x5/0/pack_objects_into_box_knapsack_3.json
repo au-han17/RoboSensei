@@ -12,19 +12,19 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     -0.013414,
-     -0.087757,
+     -0.023154,
+     -0.075251,
      0.765
     ],
     "default_ori": [
-     0.58025178,
+     0.57875239,
      0.0,
      0.0,
-     0.81443715
+     0.81550332
     ],
     "scale": [
      1.085,
-     0.97,
+     0.959,
      0.36
     ],
     "physics": {
@@ -46,15 +46,49 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     -0.012801,
-     -0.088528,
+     -0.025669,
+     -0.072612,
      0.77836
     ],
     "default_ori": [
-     0.86148686,
+     -0.98298529,
      0.0,
      0.0,
-     0.50777986
+     0.1836843
+    ],
+    "scale": [
+     1.0,
+     1.25,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.12
+    },
+    "visual": {}
+   }
+  ],
+  "electric_toothbrush": [
+   {
+    "category": "electric_toothbrush",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "toothbrush",
+    "default_pos": [
+     -0.30109,
+     -0.057271,
+     0.77526
+    ],
+    "default_ori": [
+     -0.70390766,
+     0.70390766,
+     0.06718636,
+     -0.06718636
     ],
     "scale": [
      1.0,
@@ -63,9 +97,83 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.12
+     "mass": 0.08
     },
     "visual": {}
+   }
+  ],
+  "hammer": [
+   {
+    "category": "hammer",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "hammer",
+    "default_pos": [
+     -0.250325,
+     -0.236072,
+     0.77562
+    ],
+    "default_ori": [
+     0.19026048,
+     0.0,
+     0.0,
+     0.98173364
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.35
+    },
+    "visual": {}
+   }
+  ],
+  "shoe": [
+   {
+    "category": "shoe",
+    "category_idx": 6,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "shoe",
+    "default_pos": [
+     0.392731,
+     -0.07323,
+     0.80215
+    ],
+    "default_ori": [
+     0.42136217,
+     0.0,
+     0.0,
+     0.90689245
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.32
+    },
+    "visual": {
+     "color": [
+      0.045,
+      0.022,
+      0.008
+     ]
+    }
    }
   ],
   "power_bank": [
@@ -80,15 +188,15 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     -0.324885,
-     -0.155508,
+     0.296066,
+     -0.252463,
      0.77943
     ],
     "default_ori": [
-     -0.99258352,
+     -0.79937519,
      0.0,
      0.0,
-     -0.12156461
+     -0.60083217
     ],
     "scale": [
      1.0,
@@ -114,15 +222,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     0.280467,
-     -0.24731,
+     -0.027296,
+     -0.278481,
      0.79243
     ],
     "default_ori": [
-     -0.96464015,
+     0.97400326,
      0.0,
      0.0,
-     0.26357045
+     0.22653399
     ],
     "scale": [
      1.0,
@@ -134,114 +242,6 @@
      "mass": 0.45
     },
     "visual": {}
-   }
-  ],
-  "hammer": [
-   {
-    "category": "hammer",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "hammer",
-    "default_pos": [
-     0.360452,
-     -0.081841,
-     0.77562
-    ],
-    "default_ori": [
-     0.41923299,
-     0.0,
-     0.0,
-     0.90787868
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.35
-    },
-    "visual": {}
-   }
-  ],
-  "electric_toothbrush": [
-   {
-    "category": "electric_toothbrush",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "toothbrush",
-    "default_pos": [
-     0.08827,
-     -0.308382,
-     0.77526
-    ],
-    "default_ori": [
-     -0.52716989,
-     0.52716989,
-     -0.47126628,
-     0.47126628
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.08
-    },
-    "visual": {}
-   }
-  ],
-  "shoe": [
-   {
-    "category": "shoe",
-    "category_idx": 6,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "shoe",
-    "default_pos": [
-     -0.12568,
-     -0.279628,
-     0.80215
-    ],
-    "default_ori": [
-     -0.98544766,
-     0.0,
-     0.0,
-     0.16997914
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.32
-    },
-    "visual": {
-     "color": [
-      0.045,
-      0.022,
-      0.008
-     ]
-    }
    }
   ]
  },
@@ -346,5 +346,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }

@@ -50,15 +50,15 @@
     "need_check_stable": true,
     "label": "t_medium",
     "default_pos": [
-     -0.080736,
-     -0.215518,
+     -0.088307,
+     -0.203135,
      0.7725
     ],
     "default_ori": [
-     0.98742225,
+     0.27942468,
      0.0,
      0.0,
-     0.15810535
+     0.96016761
     ],
     "scale": [
      1.2,
@@ -296,5 +296,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }

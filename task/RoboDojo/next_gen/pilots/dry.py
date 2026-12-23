@@ -16,6 +16,7 @@ import numpy as np
 
 from task.RoboDojo.next_gen.pilots import layouts
 from task.RoboDojo.next_gen.pilots.moves import Hands, Paper, Unreachable
+from task.RoboDojo.next_gen.pilots.run import applies
 
 
 def acts_of(pilot: str) -> dict:
@@ -41,7 +42,7 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=12)
     args = parser.parse_args()
     names = args.acts.split(",") if args.acts else list(acts_of(args.pilot))
-    jobs = [(args.pilot, name, seed) for name in names for seed in range(args.seeds)]
+    jobs = [(args.pilot, name, seed) for name in names for seed in range(args.seeds) if applies(args.pilot, name, seed)]
     with ProcessPoolExecutor(args.jobs) as pool:
         results = list(pool.map(attempt, jobs, chunksize=2))
     for name in names:

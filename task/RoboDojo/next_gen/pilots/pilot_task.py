@@ -5,7 +5,7 @@ from pathlib import Path
 
 from env.environment.process_task import ProcessTask
 from kata.spec import load_yaml
-from task.RoboDojo.next_gen.pilots.layouts import rests
+from task.RoboDojo.next_gen.pilots.layouts import PROCESS, rests
 
 SPECS = Path(__file__).parent / "specs"
 
@@ -20,6 +20,9 @@ class PilotTask(ProcessTask):
         cls.process_spec = SPECS / f"{cls.__name__}.yml"
         params = load_yaml(cls.process_spec).get("params") or {}
         cls.process_params = {name: value["example"] for name, value in params.items()}
+
+    def episode_params(self, env_idx):
+        return self.scene_manager.layout_manager.saved_layouts[env_idx].get(PROCESS) or {}
 
     def object_rests(self, env_idx):
         return rests(self.scene_manager.layout_manager.saved_layouts[env_idx])

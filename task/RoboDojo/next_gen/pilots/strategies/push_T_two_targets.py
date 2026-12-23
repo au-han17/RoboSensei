@@ -194,8 +194,8 @@ CASES = [
         "shoves_the_big_one",
         shoves_the_big_one,
         "brings the small T while the big one still lies on the pad, and pushes it off with it",
-        success=True,
+        success=False,
         high=86,
-        axes={"plan": (1.0, 1.0), "staging": (0.0, 0.1)},
+        axes={"plan": (1.0, 1.0), "staging": (0.0, 0.0)},
     ),
 ]

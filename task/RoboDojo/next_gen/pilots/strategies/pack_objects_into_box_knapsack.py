@@ -13,7 +13,7 @@ from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, layouts
 
 PILOT = "pack_objects_into_box_knapsack"
-BEST = ("toothbrush", "power_bank", "car")
+BEST = ("toothbrush", "power_bank", "hammer")
 
 
 class Packing:
@@ -64,7 +64,7 @@ def packs(compiled, seed=0, *, names=BEST, crosswise=False, order=None):
 def leaves_the_tape(compiled, seed=0):
     """Pushes the tape to the side and fills what is left of the floor."""
     p = Packing(compiled, seed)
-    names = ("tape", "toothbrush", "car")
+    names = ("tape", "toothbrush", "hammer")
     goal = p.lanes(names)["tape"]
     common.slide(p.s, "left", "tape", goal[:2], yaw_from=p.scene["tape"].yaw, yaw_to=p.box.yaw, steps=8)
     p.pack(names, order=names[1:])
@@ -88,28 +88,27 @@ def clears_the_tape_late(compiled, seed=0):
     return common.finish(p.s)
 
 
-def swaps_the_hammer_late(compiled, seed=0):
-    """Packs by price, notices what the road will do, and changes the load."""
+def swaps_the_car_late(compiled, seed=0):
+    """Packs the car beside the hammer, notices what the road will do, and changes the load."""
     p = Packing(compiled, seed)
-    names = ("toothbrush", "hammer", "car")
+    names = ("toothbrush", "car", "hammer")
     p.tape_out()
     p.pack(names)
-    p.put("hammer", [0.05, 0.2, 0.0], 15.0)
+    p.put("car", [0.05, 0.2, 0.0], 15.0)
     p.put("power_bank", p.lanes(BEST)["power_bank"], p.box.yaw)
     return common.finish(p.s)
 
 
-def drops_the_car(compiled, seed=0):
+def drops_the_hammer(compiled, seed=0):
     p = Packing(compiled, seed)
     p.tape_out()
     p.pack(BEST[:2])
     spots = p.lanes(BEST)
-    arm = common.arm_for(float(p.s.pos["car"][0]))
-    high = [*spots["car"][:2], 0.13]
-    p.s.carry(arm, "car", high, lift=0.05, release=False)
-    common.turn(p.s, "car", p.box.yaw)
-    p.s.release("car", steps=1)
-    p.s.pos["car"][2] = layouts.BOX_BASE
+    arm = common.arm_for(float(p.s.pos["hammer"][0]))
+    p.s.carry(arm, "hammer", [*spots["hammer"][:2], 0.10], lift=0.05, release=False)
+    common.turn(p.s, "hammer", p.box.yaw)
+    p.s.release("hammer", steps=1)
+    p.s.pos["hammer"][2] = layouts.BOX_BASE
     p.s.step(4)
     return common.finish(p.s)
 
@@ -118,14 +117,17 @@ CASES = [
     Case(
         "best_set",
         packs,
-        "tape out, then toothbrush, power bank and toy car side by side: 120 arrives",
+        "tape out, then toothbrush, power bank and hammer side by side: 120 arrives",
         success=True,
         low=99,
     ),
     Case(
         "best_set_crosswise",
         partial(
-            packs, crosswise=True, names=("car", "toothbrush", "power_bank"), order=("power_bank", "car", "toothbrush")
+            packs,
+            crosswise=True,
+            names=("hammer", "toothbrush", "power_bank"),
+            order=("power_bank", "hammer", "toothbrush"),
         ),
         "the same set in another order, across the box instead of along it",
         success=True,
@@ -133,25 +135,51 @@ CASES = [
         equal=True,
     ),
     Case(
+        "swaps_the_car_late",
+        swaps_the_car_late,
+        "packs the car beside the hammer, then swaps it for the power bank",
+        success=True,
+        low=94,
+        high=96,
+        axes={"plan": (1.0, 1.0), "economy": (0.6, 0.7)},
+    ),
+    Case(
+        "clears_the_tape_late",
+        clears_the_tape_late,
+        "puts the first item on the tape, has to take both out again",
+        success=True,
+        low=88,
+        high=92,
+        axes={"staging": (0.6, 0.7), "plan": (1.0, 1.0), "economy": (0.6, 0.7)},
+    ),
+    Case(
+        "leaves_out_what_does_harm",
+        partial(packs, names=("toothbrush", "power_bank", "car")),
+        "neither mud nor steel: everything arrives, but it is worth 105",
+        success=False,
+        high=81,
+        axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0)},
+    ),
+    Case(
+        "keeps_the_dearest",
+        partial(packs, names=("shoe", "hammer")),
+        "the dearer one of each pair: 105 arrives, and the power bank does not fit beside them",
+        success=False,
+        high=67,
+        axes={"plan": (0.0, 0.01), "outcome": (0.6, 0.7)},
+    ),
+    Case(
         "most_expensive_set",
-        partial(packs, names=("shoe", "toothbrush", "car")),
+        partial(packs, names=("shoe", "toothbrush", "hammer")),
         "the three most expensive items: 155 goes in, but the mud spoils the toothbrush",
         success=False,
-        high=80,
-        axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0)},
+        high=67,
+        axes={"plan": (0.0, 0.01), "outcome": (0.6, 0.7)},
     ),
     Case(
-        "hammer_beside_the_car",
+        "car_beside_the_hammer",
         partial(packs, names=("toothbrush", "hammer", "car")),
-        "sees the mud but not the hammer: 125 goes in, and the car breaks",
-        success=False,
-        high=80,
-        axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0)},
-    ),
-    Case(
-        "shoe_and_car",
-        partial(packs, names=("shoe", "car")),
-        "keeps the most expensive item and what goes with it",
+        "sees the mud but not the steel: 125 goes in, and the car breaks",
         success=False,
         high=67,
         axes={"plan": (0.0, 0.01), "outcome": (0.6, 0.7)},
@@ -161,8 +189,16 @@ CASES = [
         leaves_the_tape,
         "pushes the tape aside instead of taking it out, so the power bank has no room",
         success=False,
-        high=80,
+        high=81,
         axes={"plan": (0.0, 0.01)},
+    ),
+    Case(
+        "drops_the_hammer",
+        drops_the_hammer,
+        "the best set, but the hammer falls into the box from above its rim",
+        success=False,
+        high=79,
+        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.6, 0.7)},
     ),
     Case(
         "packs_on_top_of_the_tape",
@@ -171,30 +207,5 @@ CASES = [
         success=False,
         high=45,
         axes={"staging": (0.0, 0.0), "outcome": (0.0, 0.0)},
-    ),
-    Case(
-        "clears_the_tape_late",
-        clears_the_tape_late,
-        "puts the first item on the tape, has to take both out again",
-        success=True,
-        high=83,
-        axes={"staging": (0.0, 0.0), "plan": (1.0, 1.0), "economy": (0.6, 0.7)},
-    ),
-    Case(
-        "swaps_the_hammer_late",
-        swaps_the_hammer_late,
-        "packs the hammer, then swaps it for the power bank",
-        success=True,
-        low=90,
-        high=96,
-        axes={"plan": (1.0, 1.0), "economy": (0.6, 0.7)},
-    ),
-    Case(
-        "drops_the_car",
-        drops_the_car,
-        "the best set, but the car falls into the box from the height of its rim",
-        success=False,
-        high=91,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0)},
     ),
 ]

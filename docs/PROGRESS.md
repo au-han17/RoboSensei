@@ -12,6 +12,14 @@ work continues around them.
 2. **Camera images on 5.1.** Isaac Sim 5.1 crashes as soon as it renders on this machine (driver
    595.112.07). Comparing images needs another driver, for example 580, which NVIDIA tested 5.1 with.
    Whether to change the driver is the user's decision. Everything else is compared without it.
+3. **Three changes that go beyond what you described for the pilots**, made because both reviewers found the choice
+   solved at a glance. Work goes on with them; say if you want any of them back.
+   - *Align:* the small raised surface is long enough for the row in half of the scenes, and then it is the best one.
+     Always gathering on the large surface needs no reasoning.
+   - *Bowls:* the dolls differ by 12% instead of up to 44% in height, and in four of five scenes a doll of the row
+     has to move by one mat before the dolls from the bowls find their places.
+   - *Pack:* hammer and toy car have swapped values (45 and 30). Before, leaving out the muddy shoe and the steel
+     hammer gave the best set without weighing any value against any width.
 
 ## Stage 0: repository — done
 
@@ -70,55 +78,57 @@ run as in the original RoboDojo.
 Scripts are in `contrib/isaacsim61/parity/`. `run.py` runs a task's normal evaluation entry point on both versions
 and records the scene after reset, `compare.py` compares, `summary.py` prints the table.
 
-- **Reset and observation:** all 54 configs were captured on both versions, three or more saved layouts each.
-  40 show no difference within tolerance. Repeated runs on one version are identical.
-- **What differs** in the others: objects that settle by rolling or tipping (coin, eggs, bread, balls, puppet,
-  mallet, pokeball), and the cloth of `fold_clothes`, which uses another model on 6.1. A test on 5.1 alone, with
-  every object started 0.1 mm higher, is running, to see whether 5.1 differs from itself as much.
+- **Reset and observation: done.** All 54 configs, three saved layouts each. 43 show no difference within tolerance.
+  In nine, objects that roll or tip while settling end up a little elsewhere; the two `fold_clothes` configs use
+  another cloth model on 6.1. The table with sizes and causes is `docs/compat/isaacsim61.md`.
 - **One bug found and fixed:** the bottle of the liquid tasks had 6047 particles on 6.1 instead of 6072, because of
-  rounding in a newer scipy. The fix is in `fluid.py`; it has not been measured on 6.1 yet.
+  rounding in a newer scipy (`1224f04`). Measured again: no difference.
+- **Replays of identical joint commands: running** for all base tasks (`replay.py`, `compare_replay.py`). The first two
+  agree: `stack_blocks` exactly, `imitate_sorting_sequence` with the same outcome and objects within 22 mm on the way.
 - 5.1 runs only with its viewport window disabled, because rendering crashes (question 2). Camera poses, lenses
   and observation layouts are recorded; images are not.
-
-Next: replay identical joint commands on both versions (`replay.py`, queued for its first run), look at the 6.1
-camera images, write `docs/compat/isaacsim61.md`.
+- No policy checkpoint is available under `XPolicyLab/policy/`, so step 5 is skipped.
 
 ## Stage 3: airtight pilots — in progress
 
 | Pilot | Scene and claims | Scoring on scripted traces | Reviews |
 | :-- | :-- | :-- | :-- |
-| align | redesigned, hold on 200 seeds | as designed on 20 seeds | none yet |
-| pour | draft with the known flaw | draft | none yet |
-| push T | redesigned, hold on 200 seeds | as designed on 20 seeds | none yet |
-| pack | redesigned, hold on 200 seeds | as designed on 20 seeds | none yet |
-| bowls | redesigned, hold on 200 seeds | as designed on 20 seeds | none yet |
+| align | candidate 2, hold on 200 seeds | as designed on 60 seeds | round 1 done, findings answered |
+| push T | candidate 2, hold on 200 seeds | as designed on 100 seeds | round 1 done, findings answered |
+| pack | candidate 2, hold on 200 seeds | as designed on 40 seeds | round 1 done, findings answered |
+| bowls | candidate 2, hold on 200 seeds | as designed on 40 seeds | round 1 done, findings answered |
+| pour | candidate 1, hold on 300 seeds | as designed on 8 seeds | none yet |
 
-- Redesigned pilots are described in `docs/pilots/<pilot>/design.md`. Before today's last changes the claims were
-  checked on 1000 seeds and the scores on 50 or 100; the larger run is repeated once the scenes are final.
-- The pour design depends on how the simulated liquid behaves, which has to be measured first (`liquid.py`): how
-  exactly a level can be read, and whether a block dropped into a cup raises it.
-- The blind review round needs start frames from the three real cameras, rendered on 6.1.
+- No review found a blocker. The major findings and what was done about each are in the table at the end of each
+  `design.md`; the reviews are saved unedited next to it. A second round with new reviewers is next.
+- Each pilot is described in `docs/pilots/<pilot>/design.md`.
+- Every object is at least 70% visible at the start. This is checked per seed against the outline of the arms in the
+  rendered images (`sight.py`), and was looked at in the images of three seeds per pilot (`look.py`).
+- The simulated water rises 7.1 mm per 1000 particles in a mug and none is lost, so levels can be computed like those of
+  water. How high it stands beside a block is being measured again with a corrected reading.
 
 ## Stage 4: KATA in the simulator — started
 
 - The evaluator is the top-level package `kata` and imports without Isaac Sim. `env.process_eval` remains as an
   alias for the draft tasks. 38 of 38 self-checks pass, and 320 scripted episodes of the 56 drafts.
-- `env/environment/process_task.py` lets KATA score a running episode. It has done so on 6.1 for four pilots, and
-  recorded positions agree with the designed scenes to about 1 mm.
-- Not done: a test on an existing RoboDojo task, the spread between repeated recordings, a comparison with video.
+- `env/environment/process_task.py` lets KATA score a running episode.
+- **Test on an existing task, passed.** `push_T` was recorded with a script that solves it, one that stops short and
+  one that lifts the block (`recorder_test.py`, spec in `specs_base/`). KATA and RoboDojo's own check gave the same
+  verdict in all 6 episodes; three recordings of one seed scored 100 with a spread of 0.000; recorded poses lie within
+  0.005 mm of the simulator's.
+- **Fixed: recording changed RoboDojo's own score.** To see what a hand holds, the recorder switches on RoboDojo's
+  placement monitor, which overwrites the poses that checks such as "was moved" compare with. The original check of
+  align therefore said no to every good run. The monitor no longer does that for a recorder.
+- Not done: a comparison of a recorded episode with its video.
 
 ## Stage 5: pilots and reference rollouts — in progress
 
-Tasks, configs and saved layouts of four pilots are in place; robot scripts exist for the reference and all lures
-except `knocks_a_doll_over` (bowls) and `other_order_with_gaps` (align). First episodes on 6.1, without cameras:
+Tasks, configs, saved layouts and robot scripts of all five pilots are in place. Episodes on 6.1, without cameras:
 
 | Pilot | Reference in the simulator |
 | :-- | :-- |
-| push T | passes with 100 points on seeds 0 and 1 |
-| align | 100 points on seed 1; on seed 0 one block did not turn flush. The scene and the push were changed since |
-| pack | does not pass yet: the fingers opened too little to let go. Corrected, to be rerun |
-| bowls | does not pass yet: the small bowl swung out of the fingers. Carried more slowly now, to be rerun |
-| pour | not built |
-
-RoboDojo's own check did not accept the align run that KATA passed. The reason is not known yet; the runner now
-records which conditions are open.
+| push T | candidate 1 passed with 100 points on seeds 0 and 1; candidate 2 not run yet |
+| align | candidate 2: 4 of 7 seeds pass with 100. In two runs the set square rolled in the fingers, in one the arm knocked a block over. Script corrected, being rerun |
+| pack | candidate 1 passed with 100 points on seeds 0 and 1; candidate 2 not run yet |
+| bowls | candidate 1: seed 0 passes with 100, on seed 1 the small bowl was released 3 cm off. Script corrected |
+| pour | passes with 100 points on seed 1; on seed 3 the arm could not follow the bottle |

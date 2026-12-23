@@ -7,7 +7,7 @@ an object's footprint at the height of its underside, exactly as in ``scenes.py`
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import math
 
 import numpy as np
@@ -23,7 +23,8 @@ def scenario(compiled: CompiledSpec, pilot_id: str, *, params: Mapping | None = 
     spec = compiled.spec
     known = set(spec.objects)
     if pilot_id in layouts.PILOTS:
-        items = layouts.sample(pilot_id, seed).values()
+        sampled = layouts.sample(pilot_id, seed)
+        params, items = {**layouts.episode_params(sampled), **(params or {})}, sampled.values()
         scene = {item.name: {"pos": list(item.pos), "yaw": item.yaw} for item in items if item.name in known}
     else:
         scene = {name: entry for name, entry in scenes.objects(pilot_id).items() if name in known}
@@ -34,6 +35,22 @@ def scenario(compiled: CompiledSpec, pilot_id: str, *, params: Mapping | None = 
     start = {name: entry["pos"] for name, entry in scene.items()}
     yaw = {name: math.radians(entry["yaw"]) for name, entry in scene.items() if entry["yaw"]}
     return Scenario(compiled, params=params, start=start, yaw=yaw)
+
+
+def only_where(there: Callable[[dict], bool], pilot_id: str, build: Callable) -> Callable:
+    """An execution that makes sense in some scenes only: ``build.applies(seed)`` tells in which.
+
+    Without a seed it is played in the first scene of that kind.
+    """
+
+    def applies(seed: int) -> bool:
+        return bool(there(layouts.sample(pilot_id, seed)))
+
+    def played(compiled, seed: int | None = None):
+        return build(compiled, seed=next(filter(applies, range(100))) if seed is None else seed)
+
+    played.applies = applies
+    return played
 
 
 def arm_for(x: float) -> str:

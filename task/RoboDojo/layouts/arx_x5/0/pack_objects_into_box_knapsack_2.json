@@ -12,19 +12,19 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     -0.020038,
-     -0.091754,
+     -0.024124,
+     -0.092415,
      0.765
     ],
     "default_ori": [
-     0.58039488,
+     -0.77829031,
      0.0,
      0.0,
-     0.81433518
+     -0.62790461
     ],
     "scale": [
      1.085,
-     0.97,
+     0.959,
      0.36
     ],
     "physics": {
@@ -46,126 +46,24 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     -0.021508,
-     -0.0924,
+     -0.024911,
+     -0.093298,
      0.77836
     ],
     "default_ori": [
-     0.85670308,
+     -0.87062088,
      0.0,
      0.0,
-     0.51580988
+     0.49195455
     ],
     "scale": [
      1.0,
-     1.0,
+     1.25,
      1.0
     ],
     "physics": {
      "type": "rigid",
      "mass": 0.12
-    },
-    "visual": {}
-   }
-  ],
-  "power_bank": [
-   {
-    "category": "power_bank",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "power_bank",
-    "default_pos": [
-     0.273933,
-     -0.246197,
-     0.77943
-    ],
-    "default_ori": [
-     -0.99993692,
-     0.0,
-     0.0,
-     -0.01123159
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.22
-    },
-    "visual": {}
-   }
-  ],
-  "electric_toothbrush": [
-   {
-    "category": "electric_toothbrush",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "toothbrush",
-    "default_pos": [
-     0.340795,
-     -0.050452,
-     0.77526
-    ],
-    "default_ori": [
-     0.23976781,
-     -0.23976781,
-     -0.6652153,
-     0.6652153
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.08
-    },
-    "visual": {}
-   }
-  ],
-  "hammer": [
-   {
-    "category": "hammer",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "hammer",
-    "default_pos": [
-     -0.306741,
-     -0.20336,
-     0.77562
-    ],
-    "default_ori": [
-     0.41614066,
-     0.0,
-     0.0,
-     0.90930025
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.35
     },
     "visual": {}
    }
@@ -182,15 +80,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     -0.391298,
-     -0.03562,
+     0.371322,
+     -0.124617,
      0.79243
     ],
     "default_ori": [
-     -0.99637095,
+     -0.59155429,
      0.0,
      0.0,
-     0.0851172
+     0.80626517
     ],
     "scale": [
      1.0,
@@ -216,15 +114,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     0.056342,
-     -0.273146,
+     -0.304328,
+     -0.047958,
      0.80215
     ],
     "default_ori": [
-     0.97800519,
+     -0.35109033,
      0.0,
      0.0,
-     0.20858055
+     0.93634159
     ],
     "scale": [
      1.0,
@@ -242,6 +140,108 @@
       0.008
      ]
     }
+   }
+  ],
+  "hammer": [
+   {
+    "category": "hammer",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "hammer",
+    "default_pos": [
+     -0.274368,
+     -0.236787,
+     0.77562
+    ],
+    "default_ori": [
+     -0.82478012,
+     0.0,
+     0.0,
+     0.56545358
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.35
+    },
+    "visual": {}
+   }
+  ],
+  "electric_toothbrush": [
+   {
+    "category": "electric_toothbrush",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "toothbrush",
+    "default_pos": [
+     0.276467,
+     -0.055384,
+     0.77526
+    ],
+    "default_ori": [
+     0.32414388,
+     -0.32414388,
+     -0.62843516,
+     0.62843516
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.08
+    },
+    "visual": {}
+   }
+  ],
+  "power_bank": [
+   {
+    "category": "power_bank",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "power_bank",
+    "default_pos": [
+     0.239328,
+     -0.267463,
+     0.77943
+    ],
+    "default_ori": [
+     -0.99020997,
+     0.0,
+     0.0,
+     -0.13958586
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.22
+    },
+    "visual": {}
    }
   ]
  },
@@ -346,5 +346,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }

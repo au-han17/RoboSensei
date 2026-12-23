@@ -12,19 +12,19 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     -0.015076,
-     -0.095262,
+     -0.001813,
+     -0.076794,
      0.765
     ],
     "default_ori": [
-     0.6523222,
+     -0.80808537,
      0.0,
      0.0,
-     0.75794178
+     -0.58906539
     ],
     "scale": [
      1.085,
-     0.97,
+     0.959,
      0.36
     ],
     "physics": {
@@ -46,19 +46,19 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     -0.014203,
-     -0.091415,
+     -0.003115,
+     -0.073949,
      0.77836
     ],
     "default_ori": [
-     -0.95958735,
+     0.96025828,
      0.0,
      0.0,
-     0.28141093
+     0.27911293
     ],
     "scale": [
      1.0,
-     1.0,
+     1.25,
      1.0
     ],
     "physics": {
@@ -80,15 +80,15 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     -0.356636,
-     -0.100695,
+     0.251107,
+     -0.224327,
      0.77943
     ],
     "default_ori": [
-     0.40370524,
+     -0.99135909,
      0.0,
      0.0,
-     0.91488911
+     -0.13117604
     ],
     "scale": [
      1.0,
@@ -98,74 +98,6 @@
     "physics": {
      "type": "rigid",
      "mass": 0.22
-    },
-    "visual": {}
-   }
-  ],
-  "hammer": [
-   {
-    "category": "hammer",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "hammer",
-    "default_pos": [
-     0.29923,
-     -0.040586,
-     0.77562
-    ],
-    "default_ori": [
-     0.51330105,
-     0.0,
-     0.0,
-     0.85820861
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.35
-    },
-    "visual": {}
-   }
-  ],
-  "car": [
-   {
-    "category": "car",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "car",
-    "default_pos": [
-     0.232428,
-     -0.246511,
-     0.79243
-    ],
-    "default_ori": [
-     -0.72852755,
-     0.0,
-     0.0,
-     0.6850165
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.45
     },
     "visual": {}
    }
@@ -182,15 +114,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     -0.228785,
-     -0.216103,
+     0.397356,
+     -0.144812,
      0.80215
     ],
     "default_ori": [
-     0.61849544,
+     -0.82982832,
      0.0,
      0.0,
-     0.78578839
+     0.55801878
     ],
     "scale": [
      1.0,
@@ -222,15 +154,15 @@
     "need_check_stable": true,
     "label": "toothbrush",
     "default_pos": [
-     0.04042,
-     -0.277893,
+     0.237921,
+     -0.064335,
      0.77526
     ],
     "default_ori": [
-     -0.62986432,
-     0.62986432,
-     0.32135797,
-     -0.32135797
+     0.28204087,
+     -0.28204087,
+     -0.64842343,
+     0.64842343
     ],
     "scale": [
      1.0,
@@ -240,6 +172,74 @@
     "physics": {
      "type": "rigid",
      "mass": 0.08
+    },
+    "visual": {}
+   }
+  ],
+  "hammer": [
+   {
+    "category": "hammer",
+    "category_idx": 2,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "hammer",
+    "default_pos": [
+     -0.284394,
+     -0.135842,
+     0.77562
+    ],
+    "default_ori": [
+     0.08666982,
+     0.0,
+     0.0,
+     0.99623709
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.35
+    },
+    "visual": {}
+   }
+  ],
+  "car": [
+   {
+    "category": "car",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "car",
+    "default_pos": [
+     -0.05032,
+     -0.288004,
+     0.79243
+    ],
+    "default_ori": [
+     0.99754309,
+     0.0,
+     0.0,
+     0.0700556
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.45
     },
     "visual": {}
    }
@@ -346,5 +346,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }

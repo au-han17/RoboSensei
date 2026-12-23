@@ -19,6 +19,7 @@ import sys
 import time
 
 from contrib.isaacsim61.parity.run import ROOT, launch
+from task.RoboDojo.next_gen.pilots.run import applies
 
 HERE = Path(__file__).resolve().parent
 
@@ -53,6 +54,9 @@ def main() -> int:
     episodes = []
     for act in acts:
         for seed in numbers(args.seeds):
+            if not applies(args.pilot, act, seed):
+                print(f"{act} does not fit the scene of seed {seed}")
+                continue
             folder = base / act / f"seed{seed}"
             if (folder / "result.json").exists() and not args.redo:
                 continue

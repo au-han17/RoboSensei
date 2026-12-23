@@ -87,12 +87,28 @@ def way(scene, small_from):
     return layouts.way_round(small_from, scene["outline_small"].pos, [scene["t_medium"], home], layouts.PASSING)[0]
 
 
-def big_home(hands: Hands, scene) -> None:
+def big_way(hands: Hands, scene) -> list:
     """The big block goes round the two others where it would brush against one of them."""
     pad, start = scene["outline_big"], hands.pose("t_big")[0]
     others = [replace(scene[n], pos=tuple(hands.pose(n)[0])) for n in ("t_medium", "t_small")]
-    goals = layouts.way_round(start, pad.pos, others, layouts.PASSING_BIG, 1.12)[0]
-    slide(hands, scene, "t_big", goals or [pad.pos], pad.yaw)
+    return list(layouts.way_round(start, pad.pos, others, layouts.PASSING_BIG, 1.12)[0] or [pad.pos])
+
+
+def big_home(hands: Hands, scene) -> None:
+    slide(hands, scene, "t_big", big_way(hands, scene), scene["outline_big"].yaw)
+
+
+def first_part(start, goals, share: float) -> list:
+    """The first ``share`` of the way from ``start`` along ``goals``."""
+    points = [np.asarray(p[:2], dtype=float) for p in (start, *goals)]
+    left, part = share * sum(float(np.linalg.norm(b - a)) for a, b in zip(points, points[1:])), []
+    for a, b in zip(points, points[1:]):
+        length = float(np.linalg.norm(b - a))
+        part.append(a + min(1.0, left / max(length, 1e-9)) * (b - a))
+        left -= length
+        if left <= 0:
+            break
+    return part
 
 
 def onto_small_pad(hands: Hands, scene, name: str, goals=None) -> None:
@@ -107,8 +123,8 @@ def right_blocks(hands: Hands, scene) -> None:
 
 def big_aside_first(hands: Hands, scene) -> None:
     """The big block goes most of the way, off the small pad; it comes home last."""
-    pad, start = scene["outline_big"], hands.pose("t_big")[0]
-    slide(hands, scene, "t_big", [start[:2] + 0.62 * (np.array(pad.pos[:2]) - start[:2])], pad.yaw)
+    part = first_part(hands.pose("t_big")[0], big_way(hands, scene), 0.62)
+    slide(hands, scene, "t_big", part, scene["outline_big"].yaw)
     onto_small_pad(hands, scene, "t_small", way(scene, hands.pose("t_small")[0]))
     big_home(hands, scene)
 

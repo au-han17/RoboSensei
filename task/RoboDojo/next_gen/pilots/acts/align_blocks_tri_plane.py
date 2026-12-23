@@ -11,8 +11,25 @@ import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm
 from task.RoboDojo.next_gen.pilots.layouts import clear, inset
-from task.RoboDojo.next_gen.pilots.moves import SLOW, Grip, Hands, Unreachable, around, choose, grips, yaw_of
-from task.RoboDojo.next_gen.pilots.strategies.align_blocks_tri_plane import ALL, EDGE, RULER_HALF, Surface
+from task.RoboDojo.next_gen.pilots.moves import (
+    FAST,
+    SLOW,
+    Grip,
+    Hands,
+    Unreachable,
+    around,
+    choose,
+    grips,
+    rotation_of,
+    yaw_of,
+)
+from task.RoboDojo.next_gen.pilots.strategies.align_blocks_tri_plane import (
+    ALL,
+    EDGE,
+    RULER_HALF,
+    Surface,
+    row_fits,
+)
 
 GAPS = (0.013, 0.022, 0.030)  # between neighbours in the row, the first that leaves room for the hand
 SQUARE = (0.0, 90.0, 180.0, 270.0)
@@ -84,8 +101,8 @@ def gather(hands: Hands, scene, surface, fixed, names, near, limit, gaps=GAPS, f
 def carry_out(hands: Hands, moves) -> None:
     for name, side, grip, (position, yaw) in moves:
         hands.make_way(side, hands.pose(name)[0], position)
-        hands.take(side, name, grip, over=LIFT)
-        hands.put(side, position, yaw, over=LIFT)
+        hands.take(side, name, grip, above=0.05, over=LIFT)
+        hands.put(side, position, yaw, over=LIFT, leave=0.05)
 
 
 def hold_ruler(hands: Hands, scene, surface, start: float, end: float, middle: float):
@@ -119,17 +136,60 @@ def raised(surface, x, y, clearance=0.003):
 def push(hands: Hands, scene, surface, first: float, last: float, middle: float):
     """Both hands carry the set square to the near side of the row and push its face from ``first`` to ``last``."""
     start, end = first - RULER_HALF, last - RULER_HALF
-    found, flip = hold_ruler(hands, scene, surface, start, end, middle)
+    for shift in (0.0, 0.03, -0.03, 0.06, -0.06, 0.09, -0.09):  # the set square is four rows long
+        try:
+            found, flip = hold_ruler(hands, scene, surface, start, end, middle + shift)
+        except Unreachable:
+            continue
+        middle += shift
+        break
+    else:
+        raise Unreachable("the two hands cannot push the set square")
     for side, grip in found.items():
         hands.take(side, "ruler", grip)
     position, quaternion = hands.pose("ruler")
-    yaw, high = surface.yaw + flip, np.array([0.0, 0.0, 0.08])
+    yaw = surface.yaw + flip
     hands.together("ruler", (*position[:2], surface.top + 0.08), yaw_of(quaternion))
-    hands.together("ruler", raised(surface, middle, start) + high, yaw)
-    hands.together("ruler", raised(surface, middle, start), yaw, SLOW)
-    hands.together("ruler", raised(surface, middle, end), yaw, SLOW / 2)
-    hands.wait(0.2)
+    edge = Edge(hands, surface, middle, yaw)
+    edge.to(first, height=0.08)
+    edge.to(first, speed=SLOW)
+    edge.to(last, speed=SLOW / 2)
     return raised(surface, middle, end - 0.02), yaw
+
+
+class Edge:
+    """The front edge of the set square, led by eye.
+
+    Its cross-section is a triangle, so between two fingers it rolls until one of its sides lies flat on a pad, by
+    up to 34 degrees and at any moment. After every movement the edge is looked at and put right.
+    """
+
+    CORNERS = np.array([(x, y, z) for x in (-0.275, 0.275) for y, z in ((-0.0135, 0), (0.0135, 0), (0, 0.020))])
+
+    def __init__(self, hands: Hands, surface, middle: float, yaw: float):
+        self.hands, self.surface, self.middle, self.yaw = hands, surface, middle, yaw
+        self.off = np.zeros(3)  # what has to be added to the command: forward, up, turned
+
+    def look(self) -> np.ndarray:
+        """How far forward the edge is, how high its lowest point, and by how many degrees it is not square."""
+        position, quaternion = self.hands.pose("ruler")
+        corners = position + self.CORNERS @ rotation_of(quaternion).T
+        along, across = np.array([self.surface.local(corner) for corner in corners]).T
+        ends = [(along[side].mean(), across[side].max()) for side in (along < self.middle, along >= self.middle)]
+        skew = math.degrees(math.atan2(ends[1][1] - ends[0][1], ends[1][0] - ends[0][0]))
+        return np.array([(ends[0][1] + ends[1][1]) / 2, corners[:, 2].min() - self.surface.top, skew])
+
+    def to(self, front: float, *, height: float = 0.003, speed: float = FAST) -> None:
+        goal = np.array([front, height, 0.0])
+        for _ in range(4):
+            forward, up, turned = goal + self.off
+            place = raised(self.surface, self.middle, forward - RULER_HALF, up)
+            self.hands.together("ruler", place, self.yaw + turned, speed)
+            self.hands.wait(0.2)
+            miss = goal - self.look()
+            if abs(miss[0]) < 0.001 and miss[1] < 0.002 and abs(miss[2]) < 0.5:
+                break
+            self.off += np.clip(miss, (-0.02, -0.02, -5.0), (0.02, 0.02, 5.0))
 
 
 def set_aside(hands: Hands, scene, pushed) -> None:
@@ -226,42 +286,67 @@ def gathers_on_table(hands: Hands, scene) -> None:
         hands.home(each)
 
 
-def hangs_over_small_stand(hands: Hands, scene) -> None:
-    """All four on the stand that needs the least lifting, shoulder to shoulder; both ends stick out."""
+def gathers_on_small_stand(hands: Hands, scene, pushing=True) -> None:
+    """Shoulder to shoulder on the small stand. If that is too short, both ends of the row stick out."""
     surface = surface_of(scene, "small_stand")
     waiting = sorted(("big0", "small0"), key=lambda n: surface.local(scene[n].pos)[0])
-    for order in (("big1", *waiting, "small1"), ("small1", *waiting, "big1")):
-        x, row = -sum(EDGE[n] + 0.002 for n in order) / 2, {}
-        for name in order:
-            row[name] = (x + EDGE[name] / 2, 0.0)
-            x += EDGE[name] + 0.002
-        moves, places = [], {name: hands.pose(name) for name in scene}
-        for name in (*waiting, "big1", "small1"):
-            move = held_front_and_back(scene, places, surface, name, row[name])
-            if move is None:
-                break
-            moves.append(move)
-            places[name] = move[-1]
-        if len(moves) == 4:
-            break
-    else:
+    ways = (
+        partial(row_on_small_stand, scene=scene, surface=surface, order=order, slides=slides, lifts=lifts)
+        for order in (("big1", *waiting, "small1"), ("small1", *waiting, "big1"))
+        for slides in permutations(waiting)
+        for lifts in permutations(("big1", "small1"))
+    )
+    if not hands.first_clean(scene, ways, fine=0.001):
         raise Unreachable("the row cannot be built on the small stand")
-    carry_out(hands, moves)
     for side in ("left", "right"):
         hands.home(side)
-    set_aside(hands, scene, push(hands, scene, surface, -0.032, -0.018, 0.0))
+    if pushing:
+        set_aside(hands, scene, push(hands, scene, surface, -0.034, -0.012, 0.0))
 
 
-def held_front_and_back(scene, places, surface, name: str, spot):
-    """Like ``plan_moves`` for one block, but no finger goes between neighbours in the row."""
+def row_on_small_stand(hands: Hands, scene, surface, order, slides, lifts, gap=0.003) -> None:
+    """The two blocks that are there are slid into line, the other two are set down at the ends."""
+    x, row = -sum(EDGE[n] + gap for n in order) / 2, {}
+    for name in order:
+        row[name] = (x + (EDGE[name] + gap) / 2, 0.0)
+        x += EDGE[name] + gap
+    for name in (*slides, *lifts):
+        places = {n: hands.pose(n) for n in scene}
+        if (move := held_front_and_back(scene, places, surface, name, row[name], name in slides)) is None:
+            raise Unreachable(f"{name} cannot be put in its place in the row")
+        if name in lifts:
+            carry_out(hands, [move])
+            continue
+        _, side, grip, (position, yaw) = move
+        hands.make_way(side, hands.pose(name)[0], position)
+        hands.take(side, name, grip, above=0.05, over=LIFT)
+        hands.line(side, *hands.hand_for(side, np.array(position) + (0, 0, 0.001), yaw), SLOW)
+        hands.release(side)
+
+
+def held_front_and_back(scene, places, surface, name: str, spot, sliding=False):
+    """Like ``plan_moves`` for one block, but no finger goes between neighbours in the row.
+
+    A block that is slid is turned as little as possible, and the hand has to be able to follow all the way.
+    """
     position, quaternion = places[name]
-    start = (position, yaw_of(quaternion))
-    for quarter in SQUARE:
-        goal = (surface.world(*spot), surface.yaw + quarter)
-        closing = (90.0 - quarter, 270.0 - quarter)
-        options = grips(scene[name], EDGE[name] * 0.45, closing, pitches=(90, 80, 70, 60, 50))
-        among = around(scene, places, name)
-        if picked := choose(("left", "right"), (start, goal), options, high=0.05, above=0.05, among=among):
+    yaw = yaw_of(quaternion)
+    end = np.array(surface.world(*spot))
+    turns = sorted(((surface.yaw + quarter - yaw + 180) % 360 - 180 for quarter in SQUARE), key=abs)
+    among = around(scene, places, name)
+    for turn in turns:
+        goal = (end, yaw + turn)
+        closing = [surface.yaw + side - goal[1] for side in (90.0, 270.0)]
+        options = [
+            grip
+            for share in (0.45, 0.65)  # of its height: the higher grasp clears what stands next to it
+            for grip in grips(
+                scene[name], EDGE[name] * share, closing, pitches=(90, 80, 70, 60, 50, 85, 75, 65, 55, 45, 40, 35)
+            )
+        ]
+        shares = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0) if sliding else (0.0, 1.0)
+        poses = [(position + share * (end - position), yaw + share * turn) for share in shares]
+        if picked := choose(("left", "right"), poses, options, high=0.05, above=0.05, among=among):
             return (name, *picked, goal)
     return None
 
@@ -294,12 +379,27 @@ def pushes_blocks_off(hands: Hands, scene) -> None:
         hands.grip(side, arm.OPENING)
 
 
+def lines_up_by_hand(hands: Hands, scene) -> None:
+    """The row on the cheapest surface; the set square stays where it is."""
+    if row_fits(scene):
+        gathers_on_small_stand(hands, scene, pushing=False)
+        return
+    surface = surface_of(scene, "large_stand")
+    gather(hands, scene, surface, "big1", OTHERS, near_corner(scene, surface) + 0.002, 0.145)
+
+
+def gathers_where_least_is_carried(hands: Hands, scene) -> None:
+    (gathers_on_small_stand if row_fits(scene) else gathers_on_large_stand)(hands, scene)
+
+
 ACTS = {
-    "gathers_on_large_stand": gathers_on_large_stand,
+    "gathers_where_least_is_carried": gathers_where_least_is_carried,
+    "ignores_the_small_stand": gathers_on_large_stand,
     "other_order_with_gaps": partial(gathers_on_large_stand, gaps=(0.022, 0.030), first=4),
     "gathers_on_table": gathers_on_table,
     "tries_small_stand_first": tries_small_stand_first,
     "pushes_before_gathering": pushes_before_gathering,
-    "hangs_over_small_stand": hangs_over_small_stand,
+    "hangs_over_small_stand": gathers_on_small_stand,
+    "lines_up_by_hand": lines_up_by_hand,
     "pushes_blocks_off": pushes_blocks_off,
 }

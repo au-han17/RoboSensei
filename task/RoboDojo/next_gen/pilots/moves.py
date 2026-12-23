@@ -23,6 +23,7 @@ STEP = 0.04  # seconds per command
 SIDES = ("left", "right")
 JOINT_STEP = 0.09  # largest joint change per command, 2.25 rad/s
 FAST, SLOW = 0.35, 0.10  # fingertip speed in free space and near objects, m/s
+SAG = 0.005  # by which the hand may dip below both ends of a movement of the joints
 TURN = 0.08  # largest rotation of the hand per command, rad
 SPARE = 0.02  # how much wider than an object the fingers open for it
 
@@ -151,8 +152,22 @@ class Hands:
                 break
         else:
             raise Unreachable(f"{side} hand at {np.round(target, 3).tolist()}")
-        self._to(side, goal)
+        self._stay_up(side, goal)
         self.line(side, target, rotation)
+
+    def _stay_up(self, side: str, goal: np.ndarray, depth: int = 3) -> None:
+        """All joints together, by way of points in between where the hand would sag on the way."""
+        start = self.joints[side]
+        (here, facing, _), (there, turned, _) = arm.forward(side, start), arm.forward(side, goal)
+        way = [arm.forward(side, start + share * (goal - start))[0][2] for share in (0.2, 0.35, 0.5, 0.65, 0.8)]
+        if depth and min(way) < min(here[2], there[2]) - SAG:
+            axis, angle = _between(facing, turned)
+            middle = arm.inverse(side, (here + there) / 2, _about(axis, angle / 2) @ facing, (start + goal) / 2)
+            if middle is not None:
+                self._stay_up(side, middle, depth - 1)
+                self._stay_up(side, goal, depth - 1)
+                return
+        self._to(side, goal)
 
     def home(self, side: str) -> None:
         """Back to the start pose: up first, then all joints together."""
@@ -247,10 +262,25 @@ class Hands:
         point, facing = self.hand_for(side, position, yaw)
         high = above > 0.05  # let go from here: nothing to approach
         self.swing(side, point + (0, 0, above if high else above + 0.05), facing, over=over)
+        self.wait(0.12)
+        point, facing = self._as_it_sits(side, position, yaw, above)
         if not high:
             self.line(side, point + (0, 0, 0.03 + above), facing)
         self.line(side, point + (0, 0, above), facing, SLOW)
         self.wait(0.12)
+
+    def _as_it_sits(self, side: str, position, yaw: float, above: float) -> tuple[np.ndarray, np.ndarray]:
+        """``hand_for`` with the object as it has come to sit in the hand, if the arm can make up for that."""
+        planned, (name, grip) = self.hand_for(side, position, yaw), self.holding[side]
+        (tip, facing), (at, quaternion) = self.tip(side), self.pose(name)
+        turned = rotation_of(quaternion)
+        self.holding[side] = name, Grip(turned.T @ (tip - at), turned.T @ facing, grip.width)
+        point, hand = self.hand_for(side, position, yaw)
+        heights = (above, above + 0.03) if above <= 0.05 else (above,)
+        if all(arm.inverse(side, point + (0, 0, z), hand, self.joints[side]) is not None for z in heights):
+            return point, hand
+        self.holding[side] = name, grip
+        return planned
 
     def hand_for(self, side: str, position, yaw: float) -> tuple[np.ndarray, np.ndarray]:
         """Where the hand has to be for the object it holds to stand at ``position`` with heading ``yaw``."""

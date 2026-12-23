@@ -12,8 +12,8 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     0.014524,
-     -0.095819,
+     0.014577,
+     -0.095805,
      0.765
     ],
     "default_ori": [
@@ -24,7 +24,7 @@
     ],
     "scale": [
      1.085,
-     0.97,
+     0.959,
      0.36
     ],
     "physics": {
@@ -46,8 +46,8 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     0.014583,
-     -0.093932,
+     0.014597,
+     -0.093938,
      0.77836
     ],
     "default_ori": [
@@ -58,7 +58,7 @@
     ],
     "scale": [
      1.0,
-     1.0,
+     1.25,
      1.0
     ],
     "physics": {
@@ -102,27 +102,27 @@
     "visual": {}
    }
   ],
-  "car": [
+  "hammer": [
    {
-    "category": "car",
-    "category_idx": 0,
+    "category": "hammer",
+    "category_idx": 2,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "car",
+    "label": "hammer",
     "default_pos": [
      0.252457,
      -0.253302,
-     0.79243
+     0.77562
     ],
     "default_ori": [
-     -0.98482822,
+     -0.8190844,
      0.0,
      0.0,
-     0.17353205
+     -0.57367302
     ],
     "scale": [
      1.0,
@@ -131,7 +131,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.45
+     "mass": 0.35
     },
     "visual": {}
    }
@@ -210,27 +210,27 @@
     }
    }
   ],
-  "hammer": [
+  "car": [
    {
-    "category": "hammer",
-    "category_idx": 2,
+    "category": "car",
+    "category_idx": 0,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "hammer",
+    "label": "car",
     "default_pos": [
      0.316015,
      -0.156418,
-     0.77562
+     0.79243
     ],
     "default_ori": [
-     -0.88229601,
+     -0.95670909,
      0.0,
      0.0,
-     -0.47069496
+     0.29104589
     ],
     "scale": [
      1.0,
@@ -239,7 +239,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.35
+     "mass": 0.45
     },
     "visual": {}
    }
@@ -346,5 +346,6 @@
  "Background": {
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
- }
+ },
+ "Process": {}
 }
