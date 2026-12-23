@@ -1,6 +1,6 @@
 """Lay what KATA recorded over the head camera's video, to see whether the scorecard tells what happened.
 
-    python -m task.RoboDojo.next_gen.pilots.film align_blocks_tri_plane gathers_where_least_is_carried 0
+    python -m task.RoboDojo.next_gen.pilots.film align_blocks_tri_plane gathers_where_least_is_moved 0
 
 Picks the frames at which a hand grasped or let go, at which KATA counted a part of the job as done, and the last one.
 Every object is drawn as a cloud of points at the pose in the trace, green while the trace says a hand holds it.

@@ -49,7 +49,7 @@ One simulator at a time; each of these waits for the one before it.
 ```bash
 export OMNI_KIT_ACCEPT_EULA=YES   # accepts NVIDIA's licence
 $P -m task.RoboDojo.next_gen.pilots.rollout align_blocks_tri_plane --seeds 0-2
-$P -m task.RoboDojo.next_gen.pilots.film align_blocks_tri_plane gathers_where_least_is_carried 0
+$P -m task.RoboDojo.next_gen.pilots.film align_blocks_tri_plane gathers_where_least_is_moved 0
 $P -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane
 ```
 
