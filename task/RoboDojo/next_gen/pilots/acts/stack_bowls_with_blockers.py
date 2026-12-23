@@ -10,6 +10,7 @@ import numpy as np
 from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, choose, yaw_of
 
+CAREFUL = 0.35
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 SEAT = {"bowl_medium": 0.0194, "bowl_small": 0.0194 + 0.0072}  # underside in the nest, from the big bowl's
 MAT = 0.005
@@ -37,24 +38,32 @@ def rim_grips(item):
                 yield Grip(offset, about_z(-item.yaw) @ rotation, 0.035)
 
 
-def bring(hands: Hands, scene, name: str, goal, options, *, drop: float) -> None:
+def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: float = 0.0) -> None:
     """One pick and one place with whichever arm reaches both; the heading of round things does not matter."""
     position, quaternion = hands.pose(name)
     yaw = yaw_of(quaternion)
     sides = ("left", "right") if position[0] + goal[0] < 0 else ("right", "left")
     options = list(options)
-    for turn in (0, 30, -30, 60, -60, 90, -90, 120, -120, 180):
-        if picked := choose(sides, ((position, yaw), (goal, yaw + turn)), options):
-            break
-    else:
+
+    def attempts():
+        for turn in (0, 30, -30, 60, -60, 90, -90, 120, -120, 180):
+            for grip in options:
+                for side in sides:
+                    if choose((side,), ((position, yaw), (goal, yaw + turn)), (grip,)):
+                        yield partial(
+                            pick_and_place, name=name, side=side, grip=grip, goal=goal, yaw=yaw + turn, drop=drop
+                        )
+
+    if not hands.first_clean(scene, attempts(), fine):
         raise Unreachable(f"{name} cannot be taken to {np.round(goal, 2).tolist()} in one go")
-    side, grip = picked
-    other = "left" if side == "right" else "right"
-    if np.abs(hands.joints[other]).max() > 0.01:
-        hands.home(other)
+
+
+def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop) -> None:
+    hands.make_way(side, hands.pose(name)[0], goal)
+    hands.pace = CAREFUL if name.startswith("bowl") else 1.0  # held by its rim, a bowl swings out of a fast hand
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
-    hands.put(side, goal, yaw + turn, over=OVER, drop=drop)
+    hands.put(side, goal, yaw, over=OVER, drop=drop)
     hands.up(side, OVER)
 
 
@@ -65,7 +74,8 @@ def doll_to(hands: Hands, scene, name: str, mat: str) -> None:
 
 def nest(hands: Hands, scene, name: str) -> None:
     base = hands.pose("bowl_big")[0]
-    bring(hands, scene, name, base + (0, 0, SEAT[name]), rim_grips(scene[name]), drop=0.004)
+    # A nested bowl touches the one below, and so does the finger on the outside of its rim.
+    bring(hands, scene, name, base + (0, 0, SEAT[name]), rim_grips(scene[name]), drop=0.004, fine=0.008)
 
 
 def finish(hands: Hands) -> None:
@@ -94,7 +104,7 @@ def on_doll(hands: Hands, scene) -> None:
     top = hands.pose("doll_5")[0][2] + doll.size[2] - layouts.BOWL_FLOOR["bowl_small"]
     base = hands.pose("bowl_big")[0]
     goal = np.array([*base[:2], max(top, base[2] + SEAT["bowl_small"])])
-    bring(hands, scene, "bowl_small", goal, rim_grips(scene["bowl_small"]), drop=0.004)
+    bring(hands, scene, "bowl_small", goal, rim_grips(scene["bowl_small"]), drop=0.004, fine=0.008)
 
 
 def finds_it_late(hands: Hands, scene) -> None:
@@ -102,7 +112,7 @@ def finds_it_late(hands: Hands, scene) -> None:
     doll_to(hands, scene, "doll_9", OWN["doll_9"])
     nest(hands, scene, "bowl_medium")
     on_doll(hands, scene)
-    bring(hands, scene, "bowl_small", begin, rim_grips(scene["bowl_small"]), drop=0.002)
+    bring(hands, scene, "bowl_small", begin, rim_grips(scene["bowl_small"]), drop=0.002, fine=0.008)
     doll_to(hands, scene, "doll_5", OWN["doll_5"])
     nest(hands, scene, "bowl_small")
     finish(hands)

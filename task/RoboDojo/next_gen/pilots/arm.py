@@ -6,7 +6,7 @@ waypoints of a scripted execution into joint commands. The link lengths are thos
 
     python -m task.RoboDojo.next_gen.pilots.arm
 
-Positions are in the table frame of the pilots (origin at the centre of the table top). A grasp is given by
+Positions are in the frame of the pilots, see ``layouts.py``. A grasp is given by
 the point between the fingertips, the direction the hand points in, and the line along which it closes.
 """
 
@@ -28,11 +28,29 @@ CHAIN = (
 )
 TIP = 0.1576  # from link6 to the very end of the fingers, along its x axis
 GRASP = 0.145  # to the middle of the finger pads (gripper_bias of the robot config)
-OPENING = 0.088  # largest distance between the pads
+SCALE = (-0.010, 0.044)  # joint position of a finger at gripper command 0 and 1 (gripper_scale)
+OPENING = 2 * SCALE[1]  # largest distance between the pads
 # The URDF allows several turns. These keep the arm in the postures it can take without folding into itself.
 LOW = np.array([-2.0, 0.0, 0.0, -1.7, -1.6, -3.1])
 HIGH = np.array([2.0, 3.6, 3.2, 1.7, 1.6, 3.1])
 HOME = np.zeros(6)
+ASIDE = {side: np.array([turn, 0.0, 0.0, 0.0, 0.0, 0.0]) for side, turn in (("left", 1.2), ("right", -1.2))}
+
+
+def slide(command: float) -> float:
+    """How far each finger is from the middle, in metres, for a gripper command from 0 to 1.
+
+    The command runs from -10 to 44 mm (``gripper_scale``), so the fingers have met at 0.185 already; what is
+    below that is the squeeze on an object.
+    """
+    return max(0.0, SCALE[0] + (SCALE[1] - SCALE[0]) * command)
+
+
+def command_for(width: float) -> float:
+    """The gripper command that leaves ``width`` metres between the pads; 0, a firm squeeze, for no width."""
+    if width <= 0:
+        return 0.0
+    return min(1.0, (width / 2 - SCALE[0]) / (SCALE[1] - SCALE[0]))
 
 
 def _turn(axis, angle) -> np.ndarray:
@@ -62,6 +80,16 @@ def forward(side: str, joints, reach: float = GRASP):
     tip = position + reach * rotation[:, 0]
     axes, origins = np.array(axes), np.array(origins)
     return tip, rotation, np.concatenate([np.cross(axes, tip - origins), axes], axis=1).T
+
+
+def bones(side: str, joints) -> np.ndarray:
+    """The elbow, the joints of the wrist and the end of the fingers, as points along the arm."""
+    position, rotation, points = np.array(BASE[side], dtype=float), FACING, []
+    for (offset, flip, axis), angle in zip(CHAIN, joints, strict=True):
+        position = position + rotation @ np.array(offset)
+        points.append(position)
+        rotation = rotation @ (FLIP if flip < 0 else np.eye(3)) @ _turn(axis, angle)
+    return np.array([*points[2:], position + TIP * rotation[:, 0]])
 
 
 def hand(point_down: float, heading: float, closing: float = 0.0) -> np.ndarray:

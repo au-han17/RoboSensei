@@ -1,7 +1,7 @@
 # align_blocks_tri_plane: design
 
-Status: candidate 1. Scene claims hold on 1000 seeds and the scripted executions score as below on 100 seeds.
-Not reviewed, and not run in the simulator.
+Status: candidate 1, being tried in the simulator. Scene claims hold on 200 seeds and the scripted executions
+score as below on 20 seeds. Not reviewed.
 
 ## Instruction
 
@@ -29,25 +29,35 @@ Why each part is there:
 Two more, found while redesigning: the table and the large stand tied on the number of grasps, and the
 draft weighed mass times distance, a cost the instruction never mentioned.
 
-## Layout (table frame, metres; yaw in degrees)
+## Layout (metres; yaw in degrees)
+
+x to the right, y away from the robot, from the origin of RoboDojo's saved scenes: the arms stand at
+(±0.30, -0.45), the centre of the table is at (0, -0.05).
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
 | large stand (`Geometry/laptop_stand/1`) | 30.7 x 12.3 cm top, 7.8 cm high | (0.12, -0.10) | +-0.02, +-0.015; yaw 8 to 18 either way | Holds the row with 16 cm to spare. Close enough for a hand that comes down steeply. |
 | small stand (same asset, scaled 0.39 x 0.65) | 12.0 x 8.0 cm top, 7.8 cm high | (-0.21, -0.12) | +-0.02, +-0.02; yaw 10 to 25 either way | 2.0 cm too short for the row, 14% of its length. |
 | big0, small0 | 4 cm, 0.30 kg; 3 cm, 0.15 kg | on the small stand | anywhere, 0.8 cm from its edges, 1.5 cm apart | Makes the small stand the surface that needs the fewest lifts. |
-| big1 | 4 cm, 0.30 kg | on the large stand | anywhere, 1.5 cm from its edges | The weight that would have to come down for the table. |
-| small1 | 3 cm, 0.15 kg | on the table behind the stands | clear of stands and set square by 2.5 cm | Has to be lifted for either stand. |
+| big1 | 4 cm, 0.30 kg | on the large stand | anywhere, 1.5 cm from its edges; 12 to 22 degrees off them | The weight that would have to come down for the table. It is the one block the set square has to turn, see below. |
+| small1 | 3 cm, 0.15 kg | on the table between the stands, (-0.105, 0.04) | +-0.035, +-0.04; clear of stands and set square by 2.5 cm | Has to be lifted for either stand. |
 | set square (`Rigid/triangular_prism/0`) | 55 x 2.7 x 2.0 cm | (0.0, -0.275) | +-0.01; yaw within 6 | The only straight tool. |
 
 The first version had the stands 10 cm further away. At that distance neither hand can come down from above
 on them, and much of the large stand is out of reach. The set square lies in front because a hand that closes
-across it can only be tilted sideways; the loose block lies behind because a block can be taken from any side.
+across it can only be tilted sideways. The loose block lies between the stands: behind the large one a hand
+cannot come down to it without touching the stand.
 
-Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`): the whole reference execution,
-every waypoint of it, is within reach on 400 of 400 seeds and takes at most 615 of the 1200 steps
-(`python -m task.RoboDojo.next_gen.pilots.dry align_blocks_tri_plane --seeds 400`). That says nothing yet
-about collisions, grasps that hold, or pushes that work.
+The angle of big1 comes from the simulator. The set square meets its corner and turns it flush only while it
+pushes, and the corner rubs along the edge. Starting at 16.8 degrees the block was 2.8 degrees off after 12 mm,
+starting at 29.5 degrees it was still 22.9 off after 14 mm; much beyond 30 it would slide on without turning.
+From 22 degrees some 14 mm are needed, and the stand leaves room for 24.
+
+Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`), and hands, arms and carried objects are
+checked for collisions with the convex hulls the simulator uses (`pilots/touch.py`): the reference execution finds
+its way on 23 of 24 seeds, in at most 738 of the 1200 steps (`python -m task.RoboDojo.next_gen.pilots.dry
+align_blocks_tri_plane --seeds 24`). On one seed the left hand does not reach its end of the set square; the
+script has no other way of pushing.
 
 ## The choice of surface
 

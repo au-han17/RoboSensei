@@ -1,13 +1,13 @@
 # pack_objects_into_box_knapsack: design
 
-Status: candidate 1. Scene claims hold on 1000 seeds and the scripted executions score as below on 50 seeds.
-Not reviewed, and not run in the simulator.
+Status: candidate 1, being tried in the simulator. Scene claims hold on 200 seeds and the scripted executions
+score as below on 20 seeds. Not reviewed.
 
 ## Instruction
 
 > Pack this box for a move so that what arrives is worth as much as possible. Anything that gets dirty or
 > broken on the way is worth nothing. Values: shoe 60, toothbrush 50, toy car 45, hammer 30, power bank 25,
-> correction tape 5 (already in the box). The box will be closed and driven over rough roads, so whatever is
+> correction tape 5 (already in the box). The box goes by van and over rough roads, so whatever is
 > in it slides about and knocks together. The shoe is caked in wet mud, the toothbrush has no cap over its
 > bristles, the hammer is solid steel and the toy car is a fragile collector's model. Lay everything flat on
 > the floor of the box, side by side and all pointing the same way, with nothing on top of anything else. Do
@@ -29,21 +29,27 @@ Why each part is there:
 | :-- | :-- |
 | **The four most valuable items might have fitted.** Their boxes add up to 20.7 cm, but with the toothbrush along the handle of the hammer the real outlines could need as little as 15.4 cm of a 17 cm floor. | Other variants of shoe, car and hammer, and a box of 18.0 x 17.8 cm. The four now need at least 19.1 cm however they are nested. |
 | Staging rewarded squaring the box first, which the instruction never asked for. | The tape starts across the floor of the box. Nothing else lies flat beside it, so it has to come out before the first item goes in. |
+| The box was 10 cm deep. A finger is 2 cm thick 2.5 cm above its tip, so no hand could set the last item down between its neighbour and the wall. In the simulator it pushed the box 27 cm away. | A tray-like box, 3.5 cm deep (6.5 cm with its flaps). It "goes by van" instead of being closed. |
 | "Lengthwise" is unclear in a floor that is nearly square. | Along or across is both fine, as long as all items point the same way. |
 | The plan score gave 0.88 to the plan that ignores the road. | It starts at what that plan is worth on arrival (105) and ends at the best (120). |
 | Care repeated the plan: it counted spoiled pairs. | Care measures whether anything was dropped. |
 
-## Layout (table frame, metres; yaw in degrees)
+## Layout (metres; yaw in degrees)
+
+x to the right, y away from the robot, from the origin of RoboDojo's saved scenes: the arms stand at
+(±0.30, -0.45), the centre of the table is at (0, -0.05).
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| box (`Rigid/box/0`, 8.5% wider, 3% shorter) | floor 18.0 x 17.8 cm, walls 10 cm, 28 cm with its flaps | (0.0, -0.085) | +-0.02, +-0.015; yaw 8 to 20 either way | In reach of both arms. |
+| box (`Rigid/box/0`, 8.5% wider, 3% shorter, 36% as high) | floor 18.0 x 17.8 cm, walls 3.5 cm, 28 cm wide with its flaps | (0.0, -0.085) | +-0.02, +-0.015; yaw 8 to 20 either way | In reach of both arms. |
 | tape (14.4 x 6.0 cm) | | on the floor of the box | yaw 38 to 52 to the box | At most 2.2 cm of floor is left beside it. |
 | shoe (17.5 x 7.0), toothbrush (16.8 x 2.0), car (15.6 x 6.9), hammer (16.0 x 6.6), power bank (15.0 x 6.8) | cm | left, right or in front of the box, up to 0.40 to the side | anywhere clear of the others by 2.5 cm | No two are within 5 degrees of parallel. Which arm is nearer to what changes with the seed. |
 
 The box stood 7 cm further away in the first version, too far to lift the tape over its walls. In this layout a
-script packs the best set on 60 of 60 seeds, in at most 771 of the 1500 steps (`pilots/dry.py`; arm geometry only,
-no physics). Items point away from the robot in the box, like the hand that brings them.
+script packs the best set on 23 of 24 seeds without touching anything, in at most 709 of the 1500 steps
+(`pilots/dry.py`: arm geometry and collisions, no physics). Items lie from left to right in the box: the hand is
+widest in the direction in which it closes, and passes over the low walls that way. They go in from the lowest to
+the highest, so that the fingers pass above what lies there already.
 
 ## Which set
 

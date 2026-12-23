@@ -28,7 +28,10 @@ Why each part is there:
 | One fixed drawing, small pad always on the right. | Every position and heading is drawn per seed, and half of the seeds are mirrored. |
 | Passing the spare block had no stated cost. | The instruction says so. Moving it by 5 cm or more fails the episode. |
 
-## Layout (table frame, metres, before mirroring)
+## Layout (metres, before mirroring)
+
+x to the right, y away from the robot, from the origin of RoboDojo's saved scenes: the arms stand at
+(±0.30, -0.45), the centre of the table is at (0, -0.05).
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |

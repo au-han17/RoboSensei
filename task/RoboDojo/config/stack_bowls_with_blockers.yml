@@ -1,0 +1,121 @@
+# Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts.py samples them and
+# checks every clearance, and task/RoboDojo/layouts/arx_x5/<seed>/stack_bowls_with_blockers_<n>.json holds the result.
+Geometry:
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "cube_cushion"
+        index: [1]
+
+    select_mode:
+      nums: 5
+      mode: "allow_duplicate"
+      label: ["mat0", "mat1", "mat2", "mat3", "mat4"]
+Rigid:
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "matryoshka_dolls"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["doll_13"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "matryoshka_dolls"
+        index: [1]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["doll_11"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "matryoshka_dolls"
+        index: [3]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["doll_7"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "bowl"
+        index: [11]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["bowl_big"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "bowl"
+        index: [2]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["bowl_medium"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "bowl"
+        index: [1]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["bowl_small"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "matryoshka_dolls"
+        index: [2]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["doll_9"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "matryoshka_dolls"
+        index: [4]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["doll_5"]

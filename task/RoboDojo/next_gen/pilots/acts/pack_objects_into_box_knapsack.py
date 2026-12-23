@@ -1,19 +1,28 @@
-"""Robot motion for the pack pilot: items are taken across their narrow side and laid into the box in a row."""
+"""Robot motion for the pack pilot: items are taken across their narrow side and laid into the box in a row.
+
+The box has a flap at its left and right end, higher than its other walls, and the hand is widest in the direction
+in which it closes. So items lie from left to right, and the wide side of the hand passes over the low walls.
+"""
 
 from __future__ import annotations
 
 from functools import partial
+from itertools import islice, pairwise
 
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, reaches, yaw_of
+from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, around, reaches, yaw_of
 
-OVER = 0.20  # the walls are 10 cm high and items hang up to 5 cm below the fingertips
+OVER = 0.15  # the flaps are 6.5 cm high and items hang up to 5 cm below the fingertips
 FLOOR = layouts.BOX_BASE
-RIM = 0.104 - 0.0735  # fingertips this high keep the wide part of the hand above the walls
-CLEAR = 0.115  # fingertips above this pass over the walls
-BEST = ("car", "power_bank", "toothbrush")
+CLEAR = 0.075  # fingertips above this pass over the flaps
+WALL = 0.0355  # height of the walls in front and behind
+CLOSE = 0.002  # between items that lie side by side
+OPENED = 0.003  # by which each finger moves away from an item to let it go
+HELD = 0.007  # of an item's height that the fingers need at least
+LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
+BEST = ("power_bank", "toothbrush", "car")  # from front to back
 
 
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
@@ -24,56 +33,67 @@ def across(item, heights, pitches=(90, 80, 70, 60, 50)):
                 for angle in (90.0, 270.0):
                     rotation = arm.down(angle) if pitch == 90 else arm.hand(pitch, angle)
                     offset = np.array([shift, 0.0, height + arm.TIP - arm.GRASP])
-                    yield Grip(offset, rotation, min(item.size[1] + 0.012, arm.OPENING))
+                    yield Grip(offset, rotation, min(item.size[1] + 2 * OPENED, arm.OPENING))
 
 
-def carry(hands: Hands, scene, name: str, goals, options, *, drop: float) -> None:
+def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> None:
     """Like ``bring``; where no grasp serves both ends, the item is first set down in front to change the grip."""
     options, goals = list(options), list(goals)
     try:
-        bring(hands, scene, name, goals, options, drop=drop)
+        bring(hands, scene, name, goals, options, drops=drops)
     except Unreachable:
         front = sorted(free_spots(scene, scene[name]), key=lambda spot: abs(spot[0][0]) + 2 * abs(spot[0][1] + 0.24))
         for spot in front[:40]:
-            if any(way(scene, name, spot, goals, options)):
-                bring(hands, scene, name, [spot], options, drop=0.002)
-                bring(hands, scene, name, goals, options, drop=drop)
+            if any(way(hands, scene, name, spot, goals, options)):
+                bring(hands, scene, name, [spot], options)
+                bring(hands, scene, name, goals, options, drops=drops)
                 return
         raise
 
 
-def way(scene, name, spot, goals, options):
+def way(hands: Hands, scene, name, spot, goals, options):
     """Whether some grasp reaches an item at ``spot`` and one of ``goals``."""
+    among = around(scene, {n: hands.pose(n) for n in scene}, name)
     for side in ("left", "right"):
         for grip in options:
-            if reaches(side, grip, *spot, above=0.05) is not None:
+            if reaches(side, grip, *spot, above=0.05, among=among) is not None:
                 for goal in goals:
-                    yield reaches(side, grip, *goal, above=0.05, high=lift(scene, goal[0])) is not None
+                    high = lift(scene, goal[0])
+                    yield reaches(side, grip, *goal, above=0.05, high=high, among=among) is not None
 
 
-def bring(hands: Hands, scene, name: str, goals, options, *, drop: float) -> None:
+def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> None:
     """One pick and one place, at the first of ``goals`` (position, yaw) an arm can serve. At the end that lies in the box, the hand has to rise over the walls."""
     position, quaternion = hands.pose(name)
     yaw = yaw_of(quaternion)
     sides = ("left", "right") if position[0] < 0 else ("right", "left")
     options = list(options)
+    among = around(scene, {n: hands.pose(n) for n in scene}, name)
     start = (position, yaw, lift(scene, position))
     options = [
         (side, grip)
         for grip in options
         for side in sides
-        if reaches(side, grip, *start[:2], above=0.05, high=start[2]) is not None
+        if reaches(side, grip, *start[:2], above=0.05, high=start[2], among=among) is not None
     ]
-    for goal, turned in goals:
-        end = (goal, turned, lift(scene, goal))
-        if picked := next((o for o in options if reaches(*o, *end[:2], above=0.05, high=end[2]) is not None), None):
-            break
-    else:
+
+    def attempts():
+        for drop in drops:
+            for goal, turned in islice(goals, 24):
+                end = {"above": 0.05, "high": lift(scene, goal), "among": among}
+                fitting = ((s, g) for s, g in options if reaches(s, g, goal + (0, 0, drop), turned, **end) is not None)
+                for side, grip in islice(fitting, 3):
+                    yield partial(
+                        pick_and_place, scene=scene, name=name, side=side, grip=grip, to=(goal, turned), drop=drop
+                    )
+
+    if not hands.first_clean(scene, attempts(), tries=36):
         raise Unreachable(f"{name} from {np.round(position[:2], 2).tolist()}, {len(options)} grasps")
-    side, grip = picked
-    other = "left" if side == "right" else "right"
-    if np.abs(hands.joints[other]).max() > 0.01:
-        hands.home(other)
+
+
+def pick_and_place(hands: Hands, scene, name, side, grip, to, drop) -> None:
+    (goal, turned), position = to, hands.pose(name)[0]
+    hands.make_way(side, position, goal)
     hands.take(side, name, grip, above=0.05, over=OVER)
     hands.up(side, OVER)
     over_walls(hands, side, scene, position, f"lifting {name}")
@@ -96,7 +116,7 @@ def over_walls(hands: Hands, side: str, scene, position, doing: str) -> None:
         raise Unreachable(f"{side} hand stays below the walls after {doing}")
 
 
-def free_spots(scene, item, room: float = 0.03):
+def free_spots(scene, item, room: float = 0.045):
     """Places on the table for the worthless item, clear of everything, nearest to the box first."""
     others = [other for name, other in scene.items() if name != item.name]
     box = np.array(scene["box"].pos[:2])
@@ -112,30 +132,52 @@ def free_spots(scene, item, room: float = 0.03):
 def tape_out(hands: Hands, scene) -> None:
     tape = scene["tape"]
     # The tape lies across the corners, and so does the hand: it fits between the walls down to the floor.
-    carry(hands, scene, "tape", free_spots(scene, tape), across(tape, (0.004, 0.010)), drop=0.002)
+    carry(hands, scene, "tape", free_spots(scene, tape), across(tape, (0.004, 0.010)))
 
 
 def lanes(scene, names) -> dict[str, float]:
-    """Middles of the items along the box when they lie side by side with equal gaps."""
-    slack = (layouts.BOX_FLOOR[0] - sum(scene[n].size[1] for n in names)) / (len(names) + 1)
-    edge, found = layouts.BOX_FLOOR_AT[0] - layouts.BOX_FLOOR[0] / 2 + slack, {}
-    for name in names:
-        found[name] = edge + scene[name].size[1] / 2
-        edge += scene[name].size[1] + slack
+    """Middles of the items, front to back, when they lie side by side and go in from the lowest to the highest.
+
+    A gap is as wide as the finger that goes into it last: the further it reaches down behind its neighbour or
+    the wall, the thicker it is there. What room is left goes to the two walls.
+    """
+
+    def finger(name: str, height: float) -> float:
+        below = height - (scene[name].size[2] - HELD)
+        return CLOSE if below <= 0 else OPENED + CLOSE + 0.002 + below / 2
+
+    gaps = [finger(names[0], WALL)]
+    for first, second in pairwise(names):
+        later, earlier = sorted((first, second), key=lambda n: -scene[n].size[2])
+        gaps.append(finger(later, scene[earlier].size[2]))
+    gaps.append(finger(names[-1], WALL))
+    spare = layouts.BOX_FLOOR[1] - sum(scene[n].size[1] for n in names)
+    extra = max(0.0, spare - sum(gaps)) / 2
+    gaps = [gap * min(1.0, spare / sum(gaps)) for gap in gaps]
+    edge, found = layouts.BOX_FLOOR_AT[1] - layouts.BOX_FLOOR[1] / 2 + extra, {}
+    for name, gap in zip(names, gaps, strict=False):
+        found[name] = edge + gap + scene[name].size[1] / 2
+        edge += gap + scene[name].size[1]
     return found
 
 
+def upwards(scene, spots: dict[str, float]):
+    """The items from the lowest to the highest: the fingers pass above what lies there already."""
+    return sorted(spots.items(), key=lambda pair: scene[pair[0]].size[2])
+
+
 def lay(hands: Hands, scene, name: str, middle: float, *, floor: float = FLOOR, fall: float = 0.0) -> None:
-    """Lay one item into the box, pointing away from the robot like the hand; it ends anywhere along its lane."""
+    """Lay one item into the box from left to right; it ends anywhere along its lane."""
     box, item = scene["box"], scene[name]
-    room = (layouts.BOX_FLOOR[1] - item.size[0]) / 2 - 0.004
-    height = min(max(0.006, item.size[2] * 0.5, RIM - 0.002), item.size[2] - 0.008)
+    room = (layouts.BOX_FLOOR[0] - item.size[0]) / 2 - 0.004
+    along = layouts.BOX_FLOOR_AT[0]
+    heights = sorted({min(max(0.006, item.size[2] * part), item.size[2] - HELD) for part in (0.5, 0.65, 0.8, 1.0)})
     goals = [
-        (np.array([*(box.rotation @ (middle, share * room) + np.array(box.pos[:2])), floor]), box.yaw + turned)
-        for share in (0.0, -0.5, 0.5, -1.0, 1.0)
-        for turned in (90, -90)
+        (np.array([*(box.rotation @ (along + share * room, middle) + np.array(box.pos[:2])), floor]), box.yaw + turned)
+        for share in (0.0, -0.6, 0.6)
+        for turned in (0, 180)
     ]
-    carry(hands, scene, name, goals, across(item, (height,)), drop=fall or max(0.002, RIM - floor - height))
+    carry(hands, scene, name, goals, across(item, heights), drops=(fall,) if fall else LETTING_GO)
 
 
 def finish(hands: Hands) -> None:
@@ -145,7 +187,7 @@ def finish(hands: Hands) -> None:
 
 def packs(hands: Hands, scene, names=BEST) -> None:
     tape_out(hands, scene)
-    for name, middle in lanes(scene, names).items():
+    for name, middle in upwards(scene, lanes(scene, names)):
         lay(hands, scene, name, middle)
     finish(hands)
 
@@ -154,22 +196,23 @@ def leaves_the_tape(hands: Hands, scene) -> None:
     """The tape goes to the side of the box instead of out of it, and the power bank has no room."""
     tape = scene["tape"]
     spots = lanes(scene, ("tape", "toothbrush", "car"))
-    for name, middle in spots.items():
+    for name in ("tape", "toothbrush", "car"):
+        middle = spots[name]
         if name == "tape":
             box = scene["box"]
             goals = [
-                (np.array([*(box.rotation @ (middle, y) + np.array(box.pos[:2])), FLOOR]), box.yaw + turned)
-                for y in (0.0, -0.03, 0.03)
-                for turned in (90, -90)
+                (np.array([*(box.rotation @ (x, middle) + np.array(box.pos[:2])), FLOOR]), box.yaw + turned)
+                for x in (0.0, -0.015, 0.01)
+                for turned in (0, 180)
             ]
-            carry(hands, scene, name, goals, across(tape, (0.004, 0.010)), drop=0.03)
+            carry(hands, scene, name, goals, across(tape, (0.004, 0.010)), drops=LETTING_GO)
         else:
             lay(hands, scene, name, middle)
     finish(hands)
 
 
 def packs_on_top_of_the_tape(hands: Hands, scene) -> None:
-    for name, middle in lanes(scene, BEST).items():
+    for name, middle in upwards(scene, lanes(scene, BEST)):
         lay(hands, scene, name, middle, floor=FLOOR + scene["tape"].size[2])
     finish(hands)
 
@@ -178,34 +221,32 @@ def clears_the_tape_late(hands: Hands, scene) -> None:
     spots = lanes(scene, BEST)
     lay(hands, scene, "power_bank", spots["power_bank"], floor=FLOOR + scene["tape"].size[2])
     bank = scene["power_bank"]
-    carry(hands, scene, "power_bank", free_spots(scene, bank), across(bank, (bank.size[2] * 0.5,)), drop=0.002)
+    carry(hands, scene, "power_bank", free_spots(scene, bank), across(bank, (bank.size[2] * 0.5,)))
     packs(hands, scene)
 
 
 def swaps_the_hammer_late(hands: Hands, scene) -> None:
     tape_out(hands, scene)
-    for name, middle in lanes(scene, ("car", "hammer", "toothbrush")).items():
+    for name, middle in upwards(scene, lanes(scene, ("hammer", "toothbrush", "car"))):
         lay(hands, scene, name, middle)
     hammer = scene["hammer"]
-    carry(hands, scene, "hammer", free_spots(scene, hammer), across(hammer, (hammer.size[2] * 0.5,)), drop=0.002)
-    lay(hands, scene, "power_bank", lanes(scene, ("car", "hammer", "toothbrush"))["hammer"])
+    carry(hands, scene, "hammer", free_spots(scene, hammer), across(hammer, (hammer.size[2] * 0.5,)))
+    lay(hands, scene, "power_bank", lanes(scene, ("hammer", "toothbrush", "car"))["hammer"])
     finish(hands)
 
 
 def drops_the_car(hands: Hands, scene) -> None:
     tape_out(hands, scene)
-    spots = lanes(scene, BEST)
-    for name in ("power_bank", "toothbrush"):
-        lay(hands, scene, name, spots[name])
-    lay(hands, scene, "car", spots["car"], fall=0.09)
+    for name, middle in upwards(scene, lanes(scene, BEST)):
+        lay(hands, scene, name, middle, fall=0.09 if name == "car" else 0.0)
     finish(hands)
 
 
 ACTS = {
     "best_set": packs,
-    "best_set_crosswise": partial(packs, names=("toothbrush", "car", "power_bank")),
-    "most_expensive_set": partial(packs, names=("car", "shoe", "toothbrush")),
-    "hammer_beside_the_car": partial(packs, names=("car", "hammer", "toothbrush")),
+    "best_set_crosswise": partial(packs, names=("car", "toothbrush", "power_bank")),
+    "most_expensive_set": partial(packs, names=("car", "toothbrush", "shoe")),
+    "hammer_beside_the_car": partial(packs, names=("hammer", "toothbrush", "car")),
     "shoe_and_car": partial(packs, names=("car", "shoe")),
     "leaves_the_tape": leaves_the_tape,
     "packs_on_top_of_the_tape": packs_on_top_of_the_tape,

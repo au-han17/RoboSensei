@@ -1,0 +1,48 @@
+"""What the task classes of the pilots share: the spec, the asset frames and a few pose helpers."""
+
+import math
+from pathlib import Path
+
+from env.environment.process_task import ProcessTask
+from kata.spec import load_yaml
+from task.RoboDojo.next_gen.pilots.layouts import rests
+
+SPECS = Path(__file__).parent / "specs"
+
+
+class PilotTask(ProcessTask):
+    process_origin = (0.0, 0.0)  # pilots are laid out like the saved RoboDojo scenes, see layouts.py
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if hasattr(cls, "process_spec"):  # the evaluation client subclasses the pilot under another name
+            return
+        cls.process_spec = SPECS / f"{cls.__name__}.yml"
+        params = load_yaml(cls.process_spec).get("params") or {}
+        cls.process_params = {name: value["example"] for name, value in params.items()}
+
+    def object_rests(self, env_idx):
+        return rests(self.scene_manager.layout_manager.saved_layouts[env_idx])
+
+    def gen_instruction(self, env_idx):
+        return [" ".join(self.compiled.spec.instruction.split())]
+
+    def gen_detailed_instruction(self, env_idx):
+        return self.gen_instruction(env_idx)[0]
+
+    # Final-state checks read the same reference points as KATA: footprint centre at the underside.
+
+    def spot(self, env_idx, name):
+        """Position in the frame of the pilots and heading in radians."""
+        recorder = self.recorders[env_idx]
+        if not recorder.rests:
+            self.locate(env_idx)
+        position, quaternion = recorder.pose(name)
+        w, x, y, z = quaternion
+        return position, math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+
+    def fits(self, env_idx, block, pad, distance=0.007, degrees=7.0):
+        """``block`` lies on ``pad``, as push_T asks."""
+        (p, a), (q, b) = self.spot(env_idx, block), self.spot(env_idx, pad)
+        turn = abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+        return math.dist(p[:2], q[:2]) < distance and turn < math.radians(degrees)

@@ -106,6 +106,22 @@ tasks:
     data_source: "teleop"
     eval_nums: 25
 
+  # Pilots of RoboSensei, see docs/pilots.
+  align_blocks_tri_plane:
+    eval_nums: 25
+
+  push_T_two_targets:
+    data_source: "teleop"
+    eval_nums: 25
+
+  pack_objects_into_box_knapsack:
+    data_source: "teleop"
+    eval_nums: 25
+
+  stack_bowls_with_blockers:
+    data_source: "teleop"
+    eval_nums: 25
+
   push_T_random:
     data_source: "teleop"
     eval_nums: 25

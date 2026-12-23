@@ -1,0 +1,94 @@
+# Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts.py samples them and
+# checks every clearance, and task/RoboDojo/layouts/arx_x5/<seed>/pack_objects_into_box_knapsack_<n>.json holds the result.
+Rigid:
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "box"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["box"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "correction_tape"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["tape"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "hammer"
+        index: [2]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["hammer"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "power_bank"
+        index: [2]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["power_bank"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "car"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["car"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "shoe"
+        index: [6]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["shoe"]
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "electric_toothbrush"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["toothbrush"]

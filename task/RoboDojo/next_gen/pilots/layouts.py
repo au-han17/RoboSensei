@@ -6,7 +6,8 @@
 from the ranges in ``docs/pilots/<pilot>/design.md`` and rejected until every clearance holds, so whatever is
 claimed about a scene can be checked over all seeds instead of on one drawing (``claims.py``).
 
-Lengths are metres in the table frame: x to the right, y away from the robot, z up from the table top.
+Lengths are metres in the frame of RoboDojo's saved scenes: x to the right, y away from the robot, z up from the
+table top. The arms stand at y = -0.45; the centre of the table is at y = -0.05, not at the origin.
 """
 
 from __future__ import annotations
@@ -176,6 +177,9 @@ SMALL_STAND_SIZE = (0.120, 0.080, 0.078)
 BIG = {"asset": "Rigid/block/7", "size": (0.04, 0.04, 0.04), "mass": 0.30}
 SMALL = {"asset": "Rigid/block/20", "size": (0.03, 0.03, 0.03), "mass": 0.15}
 STAND_GAP = 0.10
+# Largest heading of the block that stays on the large stand. The set square meets its corner and turns it flush only
+# while it pushes; the corner rubs along the edge, and beyond some 30 degrees the block slides on without turning.
+STANDING_TURN = 22
 
 
 def align(rng: np.random.Generator) -> list[Item]:
@@ -210,9 +214,9 @@ def align(rng: np.random.Generator) -> list[Item]:
 
     ruler = draw(set_square)
 
-    def on(surface: Item, name: str, kind: dict, margin: float) -> Item:
+    def on(surface: Item, name: str, kind: dict, margin: float, most: float = 45) -> Item:
         """A block anywhere on a stand, turned against its edges. Its heading decides how much room is left."""
-        yaw = surface.yaw + either_way(rng, 12, 45)
+        yaw = surface.yaw + either_way(rng, 12, most)
         half = (
             kind["size"][0]
             / 2
@@ -234,14 +238,23 @@ def align(rng: np.random.Generator) -> list[Item]:
         return big0, small0
 
     def on_table() -> Item:
-        spot = (rng.uniform(-0.16, 0.05), rng.uniform(0.02, 0.08), 0.0)
+        # Between the stands: behind the large one a hand cannot come down without touching it.
+        spot = (rng.uniform(-0.14, -0.07), rng.uniform(0.0, 0.08), 0.0)
         block = Item("small1", pos=spot, yaw=float(rng.uniform(0, 90)), **SMALL)
         need(min(turn(block.yaw, other.yaw) for other in (large, small, ruler)) >= 12)
         need(min(gap(block.corners, other.corners) for other in (large, small, ruler)) >= 0.025)
         return block
 
     big0, small0 = draw(pair, 4000)
-    return [large, small, big0, small0, draw(lambda: on(large, "big1", BIG, 0.015)), draw(on_table), ruler]
+    return [
+        large,
+        small,
+        big0,
+        small0,
+        draw(lambda: on(large, "big1", BIG, 0.015, STANDING_TURN)),
+        draw(on_table),
+        ruler,
+    ]
 
 
 # push_T_two_targets ---------------------------------------------------------------------------------------
@@ -404,10 +417,12 @@ def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
 
 # pack_objects_into_box_knapsack ---------------------------------------------------------------------------
 
-BOX_SCALE = (1.085, 0.97, 1.0)  # wider, so that the best set goes in with 2 cm to spare, and a little shorter
+# Wider, so that the best set goes in with 2 cm to spare, a little shorter, and shallow: the gripper's fingers get
+# down between an item and a wall only where the wall is low.
+BOX_SCALE = (1.085, 0.97, 0.36)
 BOX_FLOOR = (0.180, 0.178)  # inner floor along and across the box, after scaling
 BOX_FLOOR_AT = (-0.005, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
-BOX_BASE = 0.0034  # thickness of the bottom
+BOX_BASE = 0.0012  # thickness of the bottom
 GOODS = {  # name: (asset, mass, value)
     "shoe": ("Rigid/shoe/6", 0.32, 60),
     "toothbrush": ("Rigid/electric_toothbrush/0", 0.08, 50),

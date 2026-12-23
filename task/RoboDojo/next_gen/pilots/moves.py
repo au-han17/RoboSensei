@@ -9,20 +9,22 @@ every execution is checked for reach on many seeds before the simulator is start
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from itertools import islice
 import math
 
 import numpy as np
 
 from kata.geometry import quat_multiply, quat_rotate
-from task.RoboDojo.next_gen.pilots import arm, layouts
+from task.RoboDojo.next_gen.pilots import arm, layouts, touch
 
 STEP = 0.04  # seconds per command
 SIDES = ("left", "right")
 JOINT_STEP = 0.09  # largest joint change per command, 2.25 rad/s
 FAST, SLOW = 0.35, 0.10  # fingertip speed in free space and near objects, m/s
 TURN = 0.08  # largest rotation of the hand per command, rad
+SPARE = 0.02  # how much wider than an object the fingers open for it
 
 
 class Unreachable(Exception):
@@ -61,6 +63,14 @@ def _about(axis: np.ndarray, angle: float) -> np.ndarray:
     return np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k
 
 
+def _course(count: int, careful: bool) -> np.ndarray:
+    """Share of a movement that is done after each command: even, or with a gentle start and end."""
+    if not careful or count < 3:
+        return np.arange(1, count + 1) / count
+    count = math.ceil(1.5 * count)
+    return (1 - np.cos(np.pi * np.arange(1, count + 1) / count)) / 2
+
+
 @dataclass
 class Grip:
     """How a hand holds an object: hand pose in the object's frame, and how far the fingers open for it."""
@@ -76,6 +86,7 @@ class Hands:
         self.joints = {side: arm.HOME.copy() for side in SIDES}
         self.opening = dict.fromkeys(SIDES, 1.0)
         self.holding: dict[str, tuple[str, Grip]] = {}
+        self.pace = 1.0  # share of the usual speed while a hand holds something; below 1 it also starts smoothly
         self.steps = 0
 
     # One command per call ---------------------------------------------------------------------------------
@@ -90,7 +101,7 @@ class Hands:
 
     def grip(self, side: str, width: float, seconds: float = 0.24) -> None:
         """Open or close to ``width`` metres between the pads; 0 squeezes whatever is in between."""
-        start, end = self.opening[side], float(np.clip(width / arm.OPENING, 0.0, 1.0))
+        start, end = self.opening[side], arm.command_for(width)
         count = max(1, round(seconds / STEP))
         for i in range(1, count + 1):
             self.opening[side] = start + (end - start) * i / count
@@ -107,9 +118,11 @@ class Hands:
         start, facing = self.tip(side)
         target = np.asarray(target, dtype=float)
         axis, angle = _between(facing, facing if rotation is None else rotation)
+        careful = self._careful()
+        if careful and speed > SLOW:
+            speed = max(SLOW, self.pace * speed)
         count = max(1, math.ceil(max(np.linalg.norm(target - start) / (speed * STEP), angle / TURN)))
-        for i in range(1, count + 1):
-            ease = i / count
+        for ease in _course(count, careful):
             goal = arm.inverse(
                 side, start + ease * (target - start), _about(axis, ease * angle) @ facing, self.joints[side]
             )
@@ -117,12 +130,11 @@ class Hands:
                 raise Unreachable(f"{side} hand at {np.round(start + ease * (target - start), 3).tolist()} on a line")
             self._to(side, goal)
 
+    def _careful(self) -> bool:
+        return bool(self.holding) and self.pace < 1.0
+
     def _to(self, side: str, goal: np.ndarray) -> None:
-        start = self.joints[side].copy()
-        count = max(1, math.ceil(np.abs(goal - start).max() / JOINT_STEP))
-        for i in range(1, count + 1):
-            self.joints[side] = start + (goal - start) * i / count
-            self.send()
+        self._all_to({side: goal})
 
     def swing(self, side: str, target, rotation, over: float = 0.0) -> None:
         """To a pose far away: up to height ``over`` if the hand is lower, across, and down.
@@ -147,6 +159,59 @@ class Hands:
         self.up(side, 0.18)
         self._to(side, arm.HOME.copy())
 
+    def aside(self, side: str) -> None:
+        """Turn an idle arm outward, off the half of the table where the other one is about to work."""
+        self.up(side, 0.18)
+        self._to(side, arm.ASIDE[side].copy())
+
+    def make_way(self, side: str, *places) -> None:
+        """Take the other arm home, or aside where ``side`` is about to work at ``places`` on the other's half."""
+        other = "left" if side == "right" else "right"
+        sign = 1 if other == "right" else -1
+        if max(sign * place[0] for place in places) > 0.05:
+            self.aside(other)
+        elif np.abs(self.joints[other]).max() > 0.01:
+            self.home(other)
+
+    # Rehearsing -------------------------------------------------------------------------------------------
+
+    def rehearse(self, scene: dict[str, layouts.Item], action: Callable[[Hands], None]) -> float:
+        """Run ``action`` on paper from here: how deep something runs into something else, infinite if stuck."""
+        paper = Paper(scene)
+        paper.at = {name: self.pose(name) for name in scene}
+        twin = Hands(paper)
+        twin.joints = {side: joints.copy() for side, joints in self.joints.items()}
+        twin.opening = dict(self.opening)
+        twin.pace = self.pace
+        paper.last = {side: (twin.joints[side], twin.opening[side]) for side in SIDES}
+        for side, (name, grip) in self.holding.items():
+            twin.holding[side] = (name, grip)
+            paper.closing(side, name, grip.width - SPARE)
+            paper.grasped(side, name)
+        try:
+            action(twin)
+        except Unreachable:
+            return math.inf
+        return max((depth for depth, _ in paper.hits.values()), default=0.0)
+
+    def first_clean(
+        self, scene, actions: Iterable[Callable[[Hands], None]], fine: float = 0.0, tries: int = 24
+    ) -> bool:
+        """Carry out the first action that touches nothing in rehearsal, or the one that touches least.
+
+        ``fine`` is a depth that does not matter, for things that are meant to end up against each other.
+        """
+        best, least = None, math.inf
+        for action in islice(actions, tries):
+            if (depth := self.rehearse(scene, action)) < least:
+                best, least = action, depth
+            if depth <= fine:
+                break
+        if best is None:
+            return False
+        best(self)
+        return True
+
     # Objects ----------------------------------------------------------------------------------------------
 
     def pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
@@ -160,9 +225,10 @@ class Hands:
         turned = rotation_of(quaternion)
         point, facing = position + turned @ grip.offset, turned @ grip.rotation
         hover = point - above * facing[:, 0]
-        self.opening[side] = min(1.0, grip.width / arm.OPENING)
+        self.opening[side] = arm.command_for(grip.width)
         self.swing(side, hover, facing, over=over or hover[2])
         self.line(side, point, facing, SLOW)
+        self.world.closing(side, name, grip.width - SPARE)
         self.grip(side, squeeze)
         self.wait(0.12)
         self.holding[side] = (name, grip)
@@ -210,6 +276,36 @@ class Hands:
         if gone > 0:
             self.line(side, position + (0, 0, gone))
 
+    def together(self, name: str, position, yaw: float, speed: float = FAST) -> None:
+        """Move an object that several hands hold in a straight line to a pose; every hand keeps its grasp."""
+        grips = {side: grip for side, (held, grip) in self.holding.items() if held == name}
+        side, grip = next(iter(grips.items()))
+        tip, facing = self.tip(side)
+        turned = facing @ grip.rotation.T
+        start = tip - turned @ grip.offset
+        axis, angle = _between(turned, about_z(yaw))
+        target = np.asarray(position, dtype=float)
+        ends = [np.linalg.norm(target + about_z(yaw) @ g.offset - self.tip(s)[0]) for s, g in grips.items()]
+        count = max(1, math.ceil(max(max(ends) / (speed * STEP), angle / TURN)))
+        for i in range(1, count + 1):
+            whole = _about(axis, i / count * angle) @ turned
+            centre, goals = start + i / count * (target - start), {}
+            for side, grip in grips.items():
+                goals[side] = arm.inverse(side, centre + whole @ grip.offset, whole @ grip.rotation, self.joints[side])
+                if goals[side] is None:
+                    raise Unreachable(f"{side} hand carrying {name} with the other at {np.round(centre, 3).tolist()}")
+            self._all_to(goals)
+
+    def _all_to(self, goals: dict[str, np.ndarray]) -> None:
+        starts = {side: self.joints[side].copy() for side in goals}
+        far = max(np.abs(goal - starts[side]).max() for side, goal in goals.items())
+        careful = self._careful()
+        count = max(1, math.ceil(far / (JOINT_STEP * (self.pace if careful else 1.0))))
+        for ease in _course(count, careful):
+            for side, goal in goals.items():
+                self.joints[side] = starts[side] + (goal - starts[side]) * ease
+            self.send()
+
     def _free_way(self, side: str, direction: np.ndarray, distance: float) -> float:
         """How much of ``distance`` the fingertips can go in a straight line with the hand turned as it is."""
         position, facing = self.tip(side)
@@ -231,13 +327,25 @@ def grips(item: layouts.Item, height: float, closing: Iterable[float], *, pitche
             across = (
                 abs(math.cos(math.radians(angle))) * item.size[0] + abs(math.sin(math.radians(angle))) * item.size[1]
             )
-            yield Grip(np.array([0.0, 0.0, height]), rotation, (width or across) + 0.02)
+            yield Grip(np.array([0.0, 0.0, height]), rotation, (width or across) + SPARE)
 
 
-def reaches(side: str, grip: Grip, position, yaw: float, *, above: float = 0.06, high: float = 0.06):
+def around(scene: dict[str, layouts.Item], places: dict, *left_out: str) -> list[tuple]:
+    """The objects a hand must keep clear of: every one in ``places`` (name: position and quaternion or yaw)."""
+    return [
+        (name, scene[name], position, about_z(facing) if np.ndim(facing) == 0 else rotation_of(facing))
+        for name, (position, facing) in places.items()
+        if name not in left_out
+    ]
+
+
+def reaches(
+    side: str, grip: Grip, position, yaw: float, *, above: float = 0.06, high: float = 0.06, among: Iterable = ()
+):
     """Joints with which ``side`` holds the object at this pose, else None.
 
     The hand must also reach the point ``above`` back along its own direction and the one ``high`` straight up.
+    Closed on the object and opened for it, it must not run into any of the objects ``among``, see ``around``.
     """
     turned = about_z(yaw)
     point, facing = np.asarray(position, dtype=float) + turned @ grip.offset, turned @ grip.rotation
@@ -247,20 +355,27 @@ def reaches(side: str, grip: Grip, position, yaw: float, *, above: float = 0.06,
     for leg in (np.array([0.0, 0.0, high]), -above * facing[:, 0]):
         if any(arm.inverse(side, point + share * leg, facing, joints) is None for share in (0.25, 0.5, 0.75, 1.0)):
             return None
+    if among:
+        for back in (0.0, 0.02, 0.04):
+            near = arm.inverse(side, point - back * facing[:, 0], facing, joints)
+            openings = [arm.command_for(width) for width in (grip.width, grip.width - SPARE)]
+            if near is None or any(touch.hits(side, near, opening, among) for opening in openings):
+                return None
     return joints
 
 
-def choose(sides: Iterable[str], poses, options, *, above: float = 0.06, high: float = 0.06):
+def choose(sides: Iterable[str], poses, options, *, above: float = 0.06, high: float = 0.06, among: Iterable = ()):
     """The first arm and grasp that reach the object in every one of ``poses``, as ``(side, grip)``, or None.
 
     A pose is ``(position, yaw in degrees)``, or ``(position, yaw, high)`` where the hand has to get higher than
-    elsewhere; ``options`` are grasps, best first.
+    elsewhere; ``options`` are grasps, best first. ``among`` are the objects to keep clear of, see ``around``.
     """
     options = list(options)
     for grip in options:
         for side in sides:
             if all(
-                reaches(side, grip, *pose[:2], above=above, high=pose[2] if len(pose) > 2 else high) is not None
+                reaches(side, grip, *pose[:2], above=above, high=pose[2] if len(pose) > 2 else high, among=among)
+                is not None
                 for pose in poses
             ):
                 return side, grip
@@ -275,6 +390,8 @@ class Paper:
         self.at = {n: (np.array(i.pos, dtype=float), _upright(i.yaw)) for n, i in scene.items()}
         self.carried: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
         self.log: list[dict] = []
+        self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
+        self.hits: dict[tuple[str, str], tuple[float, int]] = {}  # (hand or load, object): greatest depth, when
 
     def command(self, action) -> None:
         for side, (name, offset, turn) in self.carried.items():
@@ -283,9 +400,34 @@ class Paper:
             self.at[name] = (tip + rotation @ offset, _quaternion(whole))
         self.log.append({side: arm.forward(side, joints)[0] for side, (joints, _) in action.items()})
         self.last = action
+        self.feel(action)
+
+    def feel(self, action) -> None:
+        """Note what the hands run into."""
+        everything = [(n, item, self.at[n][0], rotation_of(self.at[n][1])) for n, item in self.scene.items()]
+        for side, (joints, opening) in action.items():
+            held, width = self.between.get(side, ("", 0.0))
+            opening = max(opening, arm.command_for(width))
+            others = [entry for entry in everything if entry[0] != held]
+            for name, depth in touch.hits(side, joints, opening, others).items():
+                self._note(f"the {side} hand", name, depth)
+        if (depth := touch.crossing({s: a[0] for s, a in action.items()}, {s: a[1] for s, a in action.items()})) > 0:
+            self._note("one arm", "the other", depth)
+        for carried in {name for name, _, _ in self.carried.values()}:
+            others = [entry for entry in everything if entry[0] != carried]
+            position, rotation = self.at[carried][0], rotation_of(self.at[carried][1])
+            for name, depth in touch.bumps(self.scene[carried], position, rotation, others).items():
+                self._note(carried, name, depth)
+
+    def _note(self, what: str, name: str, depth: float) -> None:
+        if depth > self.hits.get((what, name), (0.0, 0))[0]:
+            self.hits[what, name] = (depth, len(self.log))
 
     def pose(self, name):
         return self.at[name]
+
+    def closing(self, side, name, width) -> None:
+        self.between[side] = (name, width)
 
     def grasped(self, side, name) -> None:
         tip, rotation, _ = arm.forward(side, self.last[side][0])
@@ -294,6 +436,7 @@ class Paper:
 
     def released(self, side, name) -> None:
         self.carried.pop(side)
+        self.between.pop(side, None)
 
 
 def _upright(yaw: float) -> np.ndarray:

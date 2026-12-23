@@ -22,15 +22,15 @@ def acts_of(pilot: str) -> dict:
     return import_module(f"task.RoboDojo.next_gen.pilots.acts.{pilot}").ACTS
 
 
-def attempt(job) -> tuple[str, int, int, str]:
+def attempt(job) -> tuple[str, int, int, str, dict]:
     pilot, name, seed = job
     scene = layouts.sample(pilot, seed)
-    hands = Hands(Paper(scene))
+    hands, problem = Hands(Paper(scene)), ""
     try:
         acts_of(pilot)[name](hands, scene)
-    except Unreachable as problem:
-        return name, seed, hands.steps, str(problem)
-    return name, seed, hands.steps, ""
+    except Unreachable as error:
+        problem = str(error)
+    return name, seed, hands.steps, problem, hands.world.hits
 
 
 def main() -> None:
@@ -49,6 +49,16 @@ def main() -> None:
         steps, failed = [r[2] for r in mine if not r[3]], [r for r in mine if r[3]]
         print(f"{name}: {len(steps)} of {len(mine)} seeds reachable", end="")
         print(f", {np.median(steps):.0f} steps (at most {max(steps)})" if steps else "")
+        touched = {}
+        for _, seed, _, _, hits in mine:
+            for (side, thing), (depth, when) in hits.items():
+                touched.setdefault((side, thing), []).append((depth, seed, when))
+        for (side, thing), cases in sorted(touched.items(), key=lambda pair: -len(pair[1])):
+            depth, seed, when = max(cases)
+            print(
+                f"  {len(cases):3d} x {side} runs into {thing}, "
+                f"at most {1000 * depth:.0f} mm (seed {seed}, command {when})"
+            )
         for reason, count in Counter(r[3][:60] for r in failed).most_common(5):
             print(f"  {count:3d} x {reason}   e.g. seed {next(r[1] for r in failed if r[3][:60] == reason)}")
 

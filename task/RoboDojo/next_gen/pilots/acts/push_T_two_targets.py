@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts
@@ -69,9 +71,7 @@ def slide(hands: Hands, scene, name: str, goals, yaw: float) -> None:
         covered, side, grip = max(options, key=lambda option: option[0])
         if not covered:
             raise Unreachable(f"no hand slides {name} on from {np.round(poses[0][0], 2).tolist()}")
-        other = "left" if side == "right" else "right"
-        if np.abs(hands.joints[other]).max() > 0.01:
-            hands.home(other)
+        hands.make_way(side, *(spot for spot, _ in poses[: covered + 1]))
         hands.take(side, name, grip, above=UP, over=0.06)
         for pose in poses[1 : covered + 1]:
             hands.line(side, *hand_at(grip, *pose), SLIDE)
@@ -88,8 +88,11 @@ def way(scene, small_from):
 
 
 def big_home(hands: Hands, scene) -> None:
-    pad = scene["outline_big"]
-    slide(hands, scene, "t_big", [pad.pos], pad.yaw)
+    """The big block goes round the two others where it would brush against one of them."""
+    pad, start = scene["outline_big"], hands.pose("t_big")[0]
+    others = [replace(scene[n], pos=tuple(hands.pose(n)[0])) for n in ("t_medium", "t_small")]
+    goals = layouts.way_round(start, pad.pos, others, layouts.PASSING_BIG, 1.12)[0]
+    slide(hands, scene, "t_big", goals or [pad.pos], pad.yaw)
 
 
 def onto_small_pad(hands: Hands, scene, name: str, goals=None) -> None:

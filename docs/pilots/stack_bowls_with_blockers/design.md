@@ -28,7 +28,10 @@ Why each part is there:
 | Care repeated staging: both looked at a doll left under a bowl. | Care measures whether a doll fell over. |
 | Economy counted "any grasp", so two arms working at once were one. | Every pickup of every object counts. |
 
-## Layout (table frame, metres, before mirroring)
+## Layout (metres, before mirroring)
+
+x to the right, y away from the robot, from the origin of RoboDojo's saved scenes: the arms stand at
+(±0.30, -0.45), the centre of the table is at (0, -0.05).
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
