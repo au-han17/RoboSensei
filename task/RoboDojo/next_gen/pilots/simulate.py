@@ -16,51 +16,10 @@ from task.RoboDojo.next_gen.pilots import kit, layouts, run
 from task.RoboDojo.next_gen.pilots.dry import acts_of
 from task.RoboDojo.next_gen.pilots.moves import Hands, Unreachable
 from task.RoboDojo.next_gen.pilots.seeds import problems_of
+from task.RoboDojo.next_gen.pilots.world import Over, Simulator, conditions
 
 PILOT, OUT = kit.args.task, Path(kit.args.out)
 EPISODES = [(act, int(seed)) for act, seed in (episode.split(":") for episode in kit.EPISODES)]
-
-
-class Over(Exception):
-    """The episode ended: the task succeeded or the step limit was reached."""
-
-
-class Simulator:
-    """The world of :class:`Hands` that is not made of paper."""
-
-    def __init__(self, env):
-        self.env, self.recorder = env, env.recorders[0]
-        self.actions, self.log = 0, []
-
-    def command(self, action) -> None:
-        if self.env.end_flag[0] or self.env.take_action_cnt[0] >= self.env.step_lim:
-            raise Over
-        message = {}
-        for side, (joints, opening) in action.items():
-            message[f"{side}_arm_joint_state"] = [float(x) for x in joints]
-            message[f"{side}_ee_joint_state"] = [float(opening)]
-        self.env.take_action(message)
-        self.actions += 1
-
-    def pose(self, name):
-        return self.recorder.pose(name)
-
-    def closing(self, side, name, width) -> None:
-        pass
-
-    def grasped(self, side, name) -> None:
-        self.note("grasped", side, name)
-
-    def released(self, side, name) -> None:
-        self.note("released", side, name)
-
-    def note(self, what, side, name) -> None:
-        holders = self.env.placement_monitor.holders(0, name)
-        position, _ = self.pose(name)
-        self.log.append(
-            {"action": self.actions, "what": what, "arm": side, "object": name, "in_fingers_of": list(holders)}
-            | {"position": np.round(position, 4).tolist()}
-        )
 
 
 def commit() -> str:
@@ -75,12 +34,6 @@ def commit() -> str:
 
 
 COMMIT = commit()
-
-
-def conditions(env) -> list[str]:
-    """What RoboDojo's own check still waits for: it strikes a condition off its list once it has been met."""
-    left = [env.reward_manager.check_list[0], env.reward_manager.final_check_list[0]]
-    return [str(entry)[:300] for entries in left for entry in entries]
 
 
 def play(env, act: str, seed: int) -> dict:
