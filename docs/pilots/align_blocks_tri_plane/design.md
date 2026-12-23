@@ -64,7 +64,15 @@ One block on the large stand is turned by 12 to 22 degrees only. It stays where 
 limit comes from the simulator: the ruler meets a corner and turns the block flush only while it pushes, and the corner
 rubs along the edge. Starting at 16.8 degrees the block was 2.8 degrees off after 12 mm, starting at 29.5 degrees it was
 still 22.9 off after 14 mm; much beyond 30 it would slide on without turning. From 22 degrees some 14 mm are needed, and
-the stand leaves room for 24. Turning a block by hand is free as well.
+the stand leaves room for 24. Turning a block by hand is free as well. (These numbers were measured on the uneven
+stand described next. Seeds 0 to 9 were run again on the level one.)
+
+**The stands are level now.** The asset looks flat but collides as convex pieces cut from voxels, which lie 1.1 mm below
+to 2.0 mm above the visible top. Blocks stood at a slant of up to 5 degrees, and in one run a block caught on such a ridge
+and was tipped off the stand by the ruler. The pilot puts one invisible box under the visible top and keeps the pieces
+below it (`flat_top` in `env/scene_manager/objects/physics_utils.py`). The triangles of the mesh itself were tried first;
+two of three runs failed, one of them because a small block stayed on the stand while the fingers slid off. RoboDojo's own
+tasks with this stand are unchanged.
 
 Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`), and hands, arms and carried objects are
 checked for collisions with the convex hulls the simulator uses (`pilots/touch.py`): the reference execution finds its

@@ -4,9 +4,19 @@ from env.environment.task_env import TaskEnv
 from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 BLOCKS = ("big0", "small0", "small1", "big1")
+STANDS = ("large_stand", "small_stand")
 
 
 class align_blocks_tri_plane(PilotTask, TaskEnv):
+    def __init__(self, config, app, **kwargs):
+        super().__init__(config, app, **kwargs)
+        # The tops look flat, but the convex pieces the asset collides with lie 1.1 mm below to 2.0 mm above them: blocks
+        # stood at a slant and got stuck on ridges nobody can see.
+        overrides = self.scene_manager.physics_overrides
+        self.scene_manager.set_physics_overrides(
+            overrides | {stand: overrides.get(stand, {}) | {"flat_top": True} for stand in STANDS}
+        )
+
     def run_reward(self):
         """The check of align_blocks: a straight row, every block pushed by the set square, arms back."""
         rm = self.reward_manager

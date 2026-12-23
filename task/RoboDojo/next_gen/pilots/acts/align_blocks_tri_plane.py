@@ -112,6 +112,7 @@ def gather(hands: Hands, scene, surface, fixed, names, near, limit, gaps=GAPS, f
 
 
 def carry_out(hands: Hands, moves) -> None:
+    hands.high_first = True  # the way leads over the blocks on the large stand
     for name, side, grip, (position, yaw) in moves:
         hands.make_way(side, hands.pose(name)[0], position)
         hands.take(side, name, grip, above=0.05, over=LIFT)

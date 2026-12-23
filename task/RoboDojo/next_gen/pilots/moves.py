@@ -90,6 +90,7 @@ class Hands:
         self.holding: dict[str, tuple[str, Grip]] = {}
         self.pace = 1.0  # share of the usual speed while a hand holds something; below 1 it also starts smoothly
         self.sway = 0.0
+        self.high_first = False  # a stretched arm draws back until it can lift, rather than rise on its way across
         self.steps = 0
 
     def careful(self, pace: float = 1.0, sway: float = 0.0) -> None:
@@ -153,6 +154,8 @@ class Hands:
         target = np.asarray(target, dtype=float)
         if start[2] < over - 0.01:
             self.up(side, over)
+            if self.high_first and self.tip(side)[0][2] < over - 0.01:
+                self._draw_back(side, over)
         for height in (*np.arange(over, target[2], -0.01), target[2]):
             goal = arm.inverse(side, [*target[:2], height], rotation, self.joints[side])
             if goal is not None:
@@ -161,6 +164,15 @@ class Hands:
             raise Unreachable(f"{side} hand at {np.round(target, 3).tolist()}")
         self._stay_up(side, goal)
         self.line(side, target, rotation)
+
+    def _draw_back(self, side: str, height: float) -> None:
+        """Up to ``height`` on a way towards the arm's own base, no further than it takes."""
+        position, facing = self.tip(side)
+        way = np.array(arm.BASE[side][:2]) - position[:2]
+        for distance in np.arange(0.02, 0.21, 0.02):
+            goal = np.array([*(position[:2] + distance * way / np.linalg.norm(way)), height])
+            if self._can_go(side, goal, facing):
+                return self.line(side, goal, facing)
 
     def _stay_up(self, side: str, goal: np.ndarray, depth: int = 3) -> None:
         """All joints together, by way of points in between where the hand would sag on the way."""
@@ -214,6 +226,7 @@ class Hands:
         twin.joints = {side: joints.copy() for side, joints in self.joints.items()}
         twin.opening = dict(self.opening)
         twin.careful(self.pace, self.sway)
+        twin.high_first = self.high_first
         paper.last = {side: (twin.joints[side], twin.opening[side]) for side in SIDES}
         for side, (name, grip) in self.holding.items():
             twin.holding[side] = (name, grip)

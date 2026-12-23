@@ -12,9 +12,14 @@ Supported ``physics`` keys:
                     stays fixed under contacts but participates in PhysX
                     contact queries (needed for GPU ``RigidContactView``).
 ``contact_report``  Apply ``PhysxContactReportAPI`` with a zero threshold.
+``flat_top``        Collide with one box under the flat top of the mesh and with
+                    the convex pieces the asset asks for only below it.  The
+                    pieces are cut from voxels, so where they form the top it
+                    is up to two millimetres uneven although it looks flat.
 """
 
-from pxr import PhysxSchema, Usd, UsdPhysics
+import numpy as np
+from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdPhysics
 
 
 def get_or_apply_api(prim, api_cls):
@@ -34,6 +39,32 @@ def enable_collision_tree(root_prim):
     get_or_apply_api(root_prim, UsdPhysics.CollisionAPI).CreateCollisionEnabledAttr().Set(True)
     for prim in iter_collider_prims(root_prim):
         UsdPhysics.CollisionAPI(prim).CreateCollisionEnabledAttr().Set(True)
+
+
+def flatten_top(root_prim, sunk=0.006, thickness=0.010):
+    """Give every mesh collider below ``root_prim`` a level top where the mesh itself has one.
+
+    An invisible box, ``thickness`` metres high, fills the outline of the highest points.  The mesh collider is cut off
+    ``sunk`` metres below them, so that its uneven pieces end inside the box.
+    """
+    for prim in list(iter_collider_prims(root_prim)):
+        plate_path = prim.GetPath().GetParentPath().AppendChild("flat_top")
+        if not prim.IsA(UsdGeom.Mesh) or prim.GetStage().GetPrimAtPath(plate_path).IsValid():
+            continue
+        attribute = UsdGeom.Mesh(prim).GetPointsAttr()
+        points = np.array(attribute.Get(), dtype=np.float32)
+        top = points[:, 2].max()
+        level = points[points[:, 2] > top - 0.0005]
+        low, high = level[:, :2].min(0), level[:, :2].max(0)
+        points[:, 2] = np.minimum(points[:, 2], top - sunk)
+        attribute.Set(points)
+        plate = UsdGeom.Cube.Define(prim.GetStage(), plate_path)
+        plate.CreateSizeAttr(1.0)
+        place = UsdGeom.XformCommonAPI(plate)
+        place.SetTranslate(Gf.Vec3d(*((low + high) / 2).tolist(), float(top - thickness / 2)))
+        place.SetScale(Gf.Vec3f(*(high - low).tolist(), thickness))
+        plate.MakeInvisible()
+        UsdPhysics.CollisionAPI.Apply(plate.GetPrim()).CreateCollisionEnabledAttr().Set(True)
 
 
 def disable_nested_rigid_bodies(root_prim):
