@@ -171,13 +171,14 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 | :-- | :-- |
 | push T | passes with 100 on 4 of 4 seeds, and so do its equals: big T aside first, on 4 of 4, and pushing with a hand that leans by 25 degrees, on 4 of 4 |
 | bowls | passes with 100 on 10 of 10 seeds |
-| align | candidate 5: passes with 100 on 9 of 10 seeds. On seed 4 the left hand closed on nothing and the ruler hung from one hand; the script now grasps again. Rerun queued |
-| pack | candidate 5: passes with 100 on 2 of 5 seeds. In the other three the hammer dragged the box along or the shoe slid out of a fast hand; both are corrected in the script. Rerun queued |
-| pour | candidate 5: passes with 100 on 2 of 2 seeds. Stopped there, because the scenes changed once more: the cube that is too wide for a mug was not, see its design document. Rerun queued |
+| align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers |
+| pack | passes with 100 on 10 of 10 seeds. Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand |
+| pour | candidate 5: passes with 100 on 2 of 2 seeds. Stopped there, because the scenes changed once more: the cube that is too wide for a mug was not, see its design document. Ten seeds are running |
 
 After these come the last replays of stage 2, then three filmed rollouts of every script of every pilot.
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
 be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went
-unnoticed. A shoe slides out of a hand that swings at 0.8 m/s.
+unnoticed. A shoe slides out of a hand that swings at 0.8 m/s. A hand turned the other way round closes more slowly, so
+it has to look whether its fingers stand still before it lifts.
