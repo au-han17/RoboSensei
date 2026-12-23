@@ -16,7 +16,19 @@ import sys
 
 import numpy as np
 
-from task.RoboDojo.next_gen.pilots.layouts import gap, inset, sample, turn
+from task.RoboDojo.next_gen.pilots.layouts import (
+    PASSING,
+    PASSING_BIG,
+    clear,
+    covered,
+    gap,
+    heading,
+    inset,
+    sample,
+    tee,
+    turn,
+    way_round,
+)
 
 # align_blocks_tri_plane -----------------------------------------------------------------------------------
 
@@ -74,6 +86,46 @@ def align_facts(scene: dict) -> dict:
     }
 
 
+# push_T_two_targets ---------------------------------------------------------------------------------------
+
+
+def push_t_facts(scene: dict) -> dict:
+    small, medium, big = scene["t_small"], scene["t_medium"], scene["t_big"]
+    small_pad, big_pad = scene["outline_small"], scene["outline_big"]
+    home = tee("big", "home", *big_pad.pos[:2], big_pad.yaw)
+
+    def distance(a, b) -> float:
+        return float(np.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1]))
+
+    straight = distance(small, small_pad)
+    way = way_round(small.pos, small_pad.pos, [medium, home], PASSING)[1]
+    big_way = way_round(big.pos, big_pad.pos, [medium, small], PASSING_BIG)[1]
+    blocks = [small, medium, big]
+    apart = [(a, b) for i, a in enumerate(blocks) for b in blocks[i + 1 :]]
+    apart += [(small, small_pad), (medium, small_pad), *((b, big_pad) for b in blocks), (small_pad, home)]
+    return {
+        "small_rim_mm": 500 * min(small_pad.size[i] - small.size[i] for i in (0, 1)),
+        "big_rim_mm": 500 * min(big_pad.size[i] - big.size[i] for i in (0, 1)),
+        "medium_too_large_mm": 1000 * min(medium.size[i] - small_pad.size[i] for i in (0, 1)),
+        "medium_over_small": medium.size[0] / small.size[0] - 1,
+        "medium_under_big": 1 - medium.size[0] / big.size[0],
+        "lure_share_of_push": distance(medium, small_pad) / straight,
+        "way_over_straight": way / straight,
+        "big_way_over_straight": big_way / distance(big, big_pad),
+        "pad_covered": covered(big, small_pad),
+        "turn_needed_deg": min(
+            heading(a.yaw, b.yaw) for a, b in ((small, small_pad), (big, big_pad), (medium, small_pad))
+        ),
+        "off_right_angle_deg": min(
+            turn(a.yaw, b.yaw) for a, b in ((small, small_pad), (big, big_pad), (medium, small_pad))
+        ),
+        "clearance_cm": 100 * min(clear(a, b) for a, b in apart),
+        "x_reach_cm": 100 * max(abs(item.pos[0]) for item in scene.values()),
+        "y_near_cm": 100 * min(item.pos[1] for item in scene.values()),
+        "y_far_cm": 100 * max(item.pos[1] for item in scene.values()),
+    }
+
+
 # name: (fact, comparison, limit, what it means)
 CLAIMS = {
     "align_blocks_tri_plane": [
@@ -92,7 +144,25 @@ CLAIMS = {
         ("clearance_on_table_cm", ">=", 2.49, "a gripper fits between the things on the table"),
     ],
 }
-FACTS = {"align_blocks_tri_plane": align_facts}
+CLAIMS["push_T_two_targets"] = [
+    ("small_rim_mm", ">=", 1.99, "the small T fits its pad with a rim all round"),
+    ("big_rim_mm", ">=", 1.99, "and so does the big one"),
+    ("medium_too_large_mm", ">=", 7.9, "the medium T sticks out over the small pad both ways"),
+    ("medium_over_small", "<=", 0.25, "but is close enough to the small T to be mistaken for it"),
+    ("medium_under_big", ">=", 0.24, "and is clearly not the big one"),
+    ("lure_share_of_push", "<=", 0.40, "the wrong block needs less than half the pushing"),
+    ("way_over_straight", "<=", 1.121, "a way round the spare block exists and is hardly longer"),
+    ("big_way_over_straight", "<=", 1.15, "the big T can go home without touching the others"),
+    ("pad_covered", ">=", 0.10, "the big T really is in the way on the small pad"),
+    ("pad_covered", "<=", 0.30, "and leaves enough of the pad visible to judge its size"),
+    ("turn_needed_deg", ">=", 34.99, "every block has to be turned"),
+    ("off_right_angle_deg", ">=", 9.99, "and never by a multiple of 90 degrees"),
+    ("clearance_cm", ">=", 2.49, "a closed gripper fits between any two things"),
+    ("x_reach_cm", "<=", 45.0, "everything lies in the range of push_T, left to right"),
+    ("y_near_cm", ">=", -25.0, "and front"),
+    ("y_far_cm", "<=", 7.0, "and back (the range of stack_bowls)"),
+]
+FACTS = {"align_blocks_tri_plane": align_facts, "push_T_two_targets": push_t_facts}
 
 
 def measure(task: tuple[str, int]) -> dict:

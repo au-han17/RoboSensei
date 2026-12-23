@@ -118,7 +118,7 @@ def gathers_on_table(compiled, seed=0):
     spot = table.local(scene["small1"].pos)
     slots["small1"] = (slots["small1"][0], 0.018)
     _put(s, table, slots, ("big0", "small0", "big1"))
-    if abs(spot[0] - slots["small1"][0]) > 0.002:  # it is on the table already: slide it into the gap
+    if np.hypot(*(spot - np.array(slots["small1"]))) > 0.002:  # it is on the table already: slide it into the gap
         common.slide(s, "left", "small1", table.world(*slots["small1"])[:2])
     common.turn(s, "small1", 0.0)
     s.step(4)

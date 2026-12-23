@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 import json
 import math
 from pathlib import Path
+import zlib
 
 import numpy as np
 
@@ -39,6 +40,7 @@ class Item:
     origin: float | None = None  # height of the asset's origin above its underside; half the height if unset
     on: str = "table"
     visual: dict = field(default_factory=dict)
+    outline: str = "box"  # "box", or "t" for a T whose bar is at the -x end
 
     @property
     def rotation(self) -> np.ndarray:
@@ -49,6 +51,19 @@ class Item:
     def corners(self) -> np.ndarray:
         half = np.array(self.size[:2]) / 2
         return np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * half @ self.rotation.T + np.array(self.pos[:2])
+
+    @property
+    def parts(self) -> list[np.ndarray]:
+        """Convex polygons that make up the footprint."""
+        if self.outline == "box":
+            return [self.corners]
+        length, width = self.size[:2]
+        bar, stem = length / 4, width / 3  # proportions of Rigid/t/0
+        pieces = [(-length / 2, -length / 2 + bar, width / 2), (-length / 2 + bar, length / 2, stem / 2)]
+        return [
+            np.array([[x0, -y], [x1, -y], [x1, y], [x0, y]]) @ self.rotation.T + np.array(self.pos[:2])
+            for x0, x1, y in pieces
+        ]
 
     @property
     def top(self) -> float:
@@ -86,10 +101,20 @@ def gap(first: np.ndarray, second: np.ndarray) -> float:
     )
 
 
+def clear(first: Item, second: Item) -> float:
+    """Free distance between two footprints of any outline."""
+    return min(gap(a, b) for a in first.parts for b in second.parts)
+
+
 def inset(item: Item, surface: Item) -> float:
     """How far the footprint of ``item`` stays inside the edges of ``surface`` (negative if it sticks out)."""
     local = (item.corners - np.array(surface.pos[:2])) @ surface.rotation
     return float((np.array(surface.size[:2]) / 2 - np.abs(local)).min())
+
+
+def heading(first: float, second: float = 0.0) -> float:
+    """Angle in degrees between two headings, 0 to 180."""
+    return abs((first - second + 180.0) % 360.0 - 180.0)
 
 
 def turn(first: float, second: float = 0.0) -> float:
@@ -196,12 +221,169 @@ def align(rng: np.random.Generator) -> list[Item]:
     return [large, small, big0, small0, draw(lambda: on(large, "big1", BIG, 0.015)), draw(on_table), ruler]
 
 
-PILOTS: dict[str, Callable[[np.random.Generator], list[Item]]] = {"align_blocks_tri_plane": align}
+# push_T_two_targets ---------------------------------------------------------------------------------------
+
+T_SCALE = {"small": 1.0, "medium": 1.2, "big": 1.6}
+RED, SLATE = [0.75, 0.05, 0.05], [0.10, 0.17, 0.33]
+PAD_NARROWER = 6.4 / 6.8  # the pad's bar is 8 mm wider than the T's but its length only 4 mm: even out the rim
+
+
+def tee(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
+    s = T_SCALE[kind]
+    return Item(
+        name,
+        "Rigid/t/0",
+        (0.08 * s, 0.06 * s, 0.015),
+        (x, y, 0.0),
+        yaw % 360,
+        mass=round(0.35 * s * s, 3),
+        scale=(s, s, 1.0),
+        visual={"color": SLATE},
+        outline="t",
+    )
+
+
+def pad(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
+    s = T_SCALE[kind]
+    return Item(
+        name,
+        "Geometry/t_cushion/0",
+        (0.084 * s, 0.064 * s, 0.0001),
+        (x, y, 0.0),
+        yaw % 360,
+        scale=(s, s * PAD_NARROWER, 1.0),
+        origin=0.0,
+        visual={"color": RED},
+        outline="t",
+    )
+
+
+PASSING = 0.055  # corner of the small T to its centre plus 5 mm: turned any way, it goes past
+PASSING_BIG = 0.085  # the same for the big T
+
+
+def _free(points: np.ndarray, obstacles: list[np.ndarray]) -> np.ndarray:
+    """Distance from each point to the nearest rectangle."""
+    best = np.full(len(points), np.inf)
+    for part in obstacles:
+        centre, ux, uy = part.mean(axis=0), part[1] - part[0], part[3] - part[0]
+        lx, ly = np.linalg.norm(ux), np.linalg.norm(uy)
+        rel = points - centre
+        dx = np.maximum(np.abs(rel @ (ux / lx)) - lx / 2, 0.0)
+        dy = np.maximum(np.abs(rel @ (uy / ly)) - ly / 2, 0.0)
+        best = np.minimum(best, np.hypot(dx, dy))
+    return best
+
+
+def way_round(start, goal, blocks: list[Item], radius: float) -> tuple[list[np.ndarray], float]:
+    """Shortest way for a disc from start to goal past ``blocks``, straight or with one bend, and its length."""
+    s, g = np.asarray(start[:2], dtype=float), np.asarray(goal[:2], dtype=float)
+    obstacles = [part for block in blocks for part in block.parts]
+    share = np.linspace(0.0, 1.0, 61)[:, None]
+    if _free(s + share * (g - s), obstacles).min() >= radius:
+        return [g], float(np.linalg.norm(g - s))
+    x, y = np.meshgrid(np.arange(-0.38, 0.381, 0.02), np.arange(-0.27, 0.101, 0.01))
+    bends = np.stack([x.ravel(), y.ravel()], axis=1)
+    bends = bends[_free(bends, obstacles) >= radius]
+    lengths = np.linalg.norm(bends - s, axis=1) + np.linalg.norm(bends - g, axis=1)
+    for index in np.argsort(lengths):
+        bend = bends[index]
+        way = np.concatenate([s + share * (bend - s), bend + share * (g - bend)])
+        if _free(way, obstacles).min() >= radius:
+            return [bend, g], float(lengths[index])
+    return [], math.inf
+
+
+def push_t(rng: np.random.Generator) -> list[Item]:
+    def around(x: float, y: float, dx: float, dy: float) -> tuple[float, float]:
+        return x + rng.uniform(-dx, dx), y + rng.uniform(-dy, dy)
+
+    def turned(from_yaw: float) -> float:
+        """A heading clearly different from ``from_yaw`` that is not a multiple of 90 degrees off it."""
+        yaw = from_yaw + either_way(rng, 35, 145)
+        need(turn(yaw, from_yaw) >= 10)
+        return yaw
+
+    def pads() -> tuple[Item, Item]:
+        small = pad("small", "outline_small", *around(0.25, -0.155, 0.03, 0.025), rng.uniform(0, 360))
+        big = pad("big", "outline_big", *around(-0.02, 0.01, 0.03, 0.02), rng.uniform(0, 360))
+        need(turn(small.yaw) >= 10 and turn(big.yaw) >= 10 and turn(big.yaw, small.yaw) >= 10)
+        need(math.dist(small.pos, big.pos) >= 0.24)
+        return small, big
+
+    small_pad, big_pad = draw(pads)
+
+    def big_t() -> Item:
+        """The big T starts across the far side of the small outline, so it has to leave first."""
+        angle = math.radians(rng.uniform(55, 125))
+        away = rng.uniform(0.075, 0.105)
+        x, y = small_pad.pos[0] + away * math.cos(angle), small_pad.pos[1] + away * math.sin(angle)
+        block = tee("big", "t_big", x, y, turned(big_pad.yaw))
+        need(0.11 <= covered(block, small_pad) <= 0.29)
+        need(clear(block, big_pad) >= 0.03)
+        return block
+
+    big = draw(big_t, 2000)
+
+    def small_t() -> Item:
+        block = tee("small", "t_small", *around(-0.32, -0.17, 0.03, 0.04), turned(small_pad.yaw))
+        need(clear(block, big_pad) >= 0.03)
+        return block
+
+    small = draw(small_t)
+
+    def medium_t() -> Item:
+        away, angle = rng.uniform(0.145, 0.175), math.radians(rng.uniform(160, 200))
+        x, y = small_pad.pos[0] + away * math.cos(angle), small_pad.pos[1] + away * math.sin(angle)
+        need(y >= -0.22)
+        block = tee("medium", "t_medium", x, y, turned(small_pad.yaw))
+        need(min(clear(block, other) for other in (small_pad, big_pad, big, small)) >= 0.025)
+        start, goal, spare = (np.array(item.pos[:2]) for item in (small, small_pad, block))
+        need(_segment_distance(spare, start, goal) <= 0.035)  # it stands in the way
+        home = tee("big", "t_big", *big_pad.pos[:2], big_pad.yaw)
+        length = way_round(small.pos, small_pad.pos, [block, home], PASSING)[1]
+        need(length <= 1.12 * math.dist(small.pos, small_pad.pos))
+        length = way_round(big.pos, big_pad.pos, [block, small], PASSING_BIG)[1]
+        need(length <= 1.12 * math.dist(big.pos, big_pad.pos))
+        return block
+
+    items = [small_pad, big_pad, big, draw(medium_t, 2000), small]
+    if rng.random() < 0.5:  # the far block may be on either side, so neither arm is favoured
+        for item in items:
+            item.pos = (-item.pos[0], *item.pos[1:])
+            item.yaw = (180.0 - item.yaw) % 360
+    return items
+
+
+def covered(block: Item, surface: Item) -> float:
+    """Share of the footprint of ``surface`` that lies under ``block`` (on a 2 mm grid)."""
+    inside = total = 0
+    for part in surface.parts:
+        low, high = part.min(axis=0), part.max(axis=0)
+        x, y = np.meshgrid(np.arange(low[0], high[0], 0.002), np.arange(low[1], high[1], 0.002))
+        points = np.stack([x.ravel(), y.ravel()], axis=1)
+        points = points[_within(points, part)]
+        total += len(points)
+        inside += int(np.any([_within(points, piece) for piece in block.parts], axis=0).sum())
+    return inside / max(total, 1)
+
+
+def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
+    """Which points lie inside a convex polygon given counter-clockwise."""
+    edges = np.roll(polygon, -1, axis=0) - polygon
+    rel = points[:, None, :] - polygon[None, :, :]
+    return np.all(edges[None, :, 0] * rel[:, :, 1] - edges[None, :, 1] * rel[:, :, 0] >= 0, axis=1)
+
+
+PILOTS: dict[str, Callable[[np.random.Generator], list[Item]]] = {
+    "align_blocks_tri_plane": align,
+    "push_T_two_targets": push_t,
+}
 
 
 def sample(pilot: str, seed: int, *, attempts: int = 200) -> dict[str, Item]:
     """The start scene of ``pilot`` for ``seed``: always the same objects for the same seed."""
-    rng = np.random.default_rng([sorted(PILOTS).index(pilot), seed])
+    rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed])
     for _ in range(attempts):
         try:
             return {item.name: item for item in PILOTS[pilot](rng)}
