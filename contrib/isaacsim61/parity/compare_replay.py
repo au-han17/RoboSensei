@@ -17,6 +17,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 JOINT_RAD, LINK_MM, GRIPPER, OBJECT_MM = 0.01, 2.0, 0.002, 5.0
+PARTS, ARMS = ("start", "demo", "free", "left", "right"), ("left", "right")
 CHANGE_STEPS = 3  # a reward or contact may change this many actions earlier or later
 
 
@@ -85,6 +86,15 @@ def outcome(a, b):
     return found
 
 
+def lifts(run):
+    """How far each arm raised something, in millimetres."""
+    parts, height = np.array(run["parts"]), run["arrays"]["objects"][:, :, 2]
+    if height.shape[1] == 0:
+        return {}
+    start = height[parts == "free"][-1] if (parts == "free").any() else height[0]
+    return {arm: round(1000 * float((height[parts == arm] - start).max())) for arm in ARMS if (parts == arm).any()}
+
+
 def merge(into, more):
     for part, values in more.items():
         if values is True:
@@ -102,7 +112,7 @@ def compare_task(old, new):
         merge(row["between"], gaps(a, b))
         if found := outcome(a, b):
             row["outcome"].append({"layout": a["layout"]} | found)
-        row["picks"].append([note.get("raised_mm") for note in a["notes"]])
+        row["picks"].append([lifts(a), lifts(b)])
         row.setdefault("steps", []).append([len(a["parts"]), len(b["parts"])])
     for version, runs in (("5.1", old), ("6.1", new)):
         first = {}
@@ -123,12 +133,38 @@ def compare_task(old, new):
     return row
 
 
+def largest(row, parts, key):
+    return max((v[key] for part, v in row["between"].items() if part in parts and v is not True), default=0.0)
+
+
+def markdown(result, alone):
+    """One line per task; ``alone`` is the same comparison between two runs on 5.1."""
+    lines = [
+        "| Task | Commands | Arm links, moving freely | Arm links, handling objects | Objects, largest gap | The same "
+        "on 5.1 alone | Raised by left, right arm on 5.1 and 6.1 | Contacts, reward and score |",
+        "| :-- | --: | --: | --: | --: | --: | :-- | :-- |",
+    ]
+    for name, row in result.items():
+        old, new = row["picks"][0]
+        raised = ", ".join(f"{old[arm]} and {new.get(arm, 0)} mm" if arm in old else "-" for arm in ARMS)
+        chance = f"{largest(alone[name], PARTS, 'objects_mm'):.1f} mm" if name in alone else ""
+        gap = " | ".join(
+            f"{largest(row, *what):.2f} mm" for what in ((("free",), "links_mm"), (("demo", *ARMS), "links_mm"))
+        )
+        same = "the same" if not row["outcome"] else "; ".join(k for o in row["outcome"] for k in o if k != "layout")
+        cells = [f"`{name}`", str(row["steps"][0][0] - 1), gap, f"{largest(row, PARTS, 'objects_mm'):.1f} mm"]
+        lines.append("| " + " | ".join([*cells, chance, raised, same]) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--captures", default=str(ROOT / ".cache/parity/replay"))
     parser.add_argument("--versions", default="5.1,6.1", help="two folders in it; 5.1,5.1-nudged shows sensitivity")
     parser.add_argument("--tasks", default="")
     parser.add_argument("--json", default="")
+    parser.add_argument("--markdown", default="", help="write a table")
+    parser.add_argument("--alone", default="", help="for the table: json of --versions 5.1,5.1-nudged")
     args = parser.parse_args()
     base = Path(args.captures)
     first, second = args.versions.split(",")
@@ -149,6 +185,9 @@ def main():
         print(f"{name}: {parts}; outcome {'same' if not row['outcome'] else [list(o)[1:] for o in row['outcome']]}")
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=1))
+    if args.markdown:
+        alone = json.loads(Path(args.alone).read_text()) if args.alone else {}
+        Path(args.markdown).write_text(markdown(result, alone))
 
 
 if __name__ == "__main__":
