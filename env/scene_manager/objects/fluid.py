@@ -348,8 +348,9 @@ def generate_particles_in_convex_mesh(vertices: np.ndarray, sphere_diameter: flo
     Returns:
         List of particle positions and velocities (zero-initialized)
     """
-    if not isinstance(vertices, np.ndarray):
-        vertices = np.array(vertices)
+    # Grid points lie exactly on the hull. In single precision newer scipy versions (Isaac Sim 6.1) leave some of
+    # them out, which gives 6047 particles instead of 6072 for the same bottle.
+    vertices = np.asarray(vertices, dtype=np.float64)
 
     if vertices.shape[0] < 4:
         print("Warning: Need at least 4 vertices for Delaunay triangulation. Returning empty.")
