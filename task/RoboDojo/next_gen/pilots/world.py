@@ -38,6 +38,11 @@ class Simulator:
     def closing(self, side, name, width) -> None:
         pass
 
+    def missed(self, side, name) -> bool:
+        """Whether the closed fingers hold nothing, as a robot can tell from how far they closed."""
+        monitor = self.env.placement_monitor
+        return name in monitor.item_supports and f"{side}_arm" not in monitor.holders(0, name)
+
     def grasped(self, side, name) -> None:
         self.note("grasped", side, name)
 

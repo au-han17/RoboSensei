@@ -255,7 +255,18 @@ class Hands:
     def take(
         self, side: str, name: str, grip: Grip, *, above: float = 0.06, over: float = 0.0, squeeze: float = 0.0
     ) -> None:
-        """Grasp an object: hover, open just wide enough, go down, close."""
+        """Grasp an object: hover, open just wide enough, go down, close. If the fingers close on nothing, once more."""
+        self._reach_and_close(side, name, grip, above, over, squeeze)
+        if self.world.missed(side, name):
+            self.world.note("missed", side, name)
+            self.grip(side, grip.width)
+            position, facing = self.tip(side)
+            self.line(side, position - above * facing[:, 0], facing, SLOW)
+            self._reach_and_close(side, name, grip, above, 0.0, squeeze)
+        self.holding[side] = (name, grip)
+        self.world.grasped(side, name)
+
+    def _reach_and_close(self, side: str, name: str, grip: Grip, above: float, over: float, squeeze: float) -> None:
         position, quaternion = self.pose(name)
         turned = rotation_of(quaternion)
         point, facing = position + turned @ grip.offset, turned @ grip.rotation
@@ -266,8 +277,6 @@ class Hands:
         self.world.closing(side, name, grip.width - SPARE)
         self.grip(side, squeeze)
         self.wait(0.12)
-        self.holding[side] = (name, grip)
-        self.world.grasped(side, name)
 
     def put(self, side: str, position, yaw: float, *, over: float, drop: float = 0.002, leave: float = 0.06) -> None:
         """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``."""
@@ -538,6 +547,9 @@ class Paper:
 
     def closing(self, side, name, width) -> None:
         self.between[side] = (name, width)
+
+    def missed(self, side, name) -> bool:
+        return False
 
     def grasped(self, side, name) -> None:
         tip, rotation, _ = arm.forward(side, self.last[side][0])
