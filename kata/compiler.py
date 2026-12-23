@@ -2,7 +2,7 @@
 
 ``compile_spec`` type-checks every reference in a spec (assets against the asset library,
 labels, regions, signals, events, stages, decisions, metrics) and returns a
-:class:`CompiledSpec` that maps a :class:`~env.process_eval.trace.Trace` to a SCOPE
+:class:`CompiledSpec` that maps a :class:`~kata.trace.Trace` to a SCOPE
 scorecard and a dense reward stream.
 """
 
@@ -15,11 +15,11 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval.errors import SpecError, TraceError
-from env.process_eval.inventory import DEFAULT_INVENTORY_PATH, AssetInventory
-from env.process_eval.metrics import METRICS, MetricNode, RuleNode, compile_metrics, compile_rules
-from env.process_eval.oracles import DecisionNode, compile_decision
-from env.process_eval.scorecard import (
+from kata.errors import SpecError, TraceError
+from kata.inventory import DEFAULT_INVENTORY_PATH, AssetInventory
+from kata.metrics import METRICS, MetricNode, RuleNode, compile_metrics, compile_rules
+from kata.oracles import DecisionNode, compile_decision
+from kata.scorecard import (
     DenseReward,
     Evaluation,
     MetricScore,
@@ -28,9 +28,9 @@ from env.process_eval.scorecard import (
     StageScore,
     dense_reward,
 )
-from env.process_eval.signals import Program, Requirements, RunContext, SignalFn
-from env.process_eval.spec import AXES, ProcessSpec, load_spec
-from env.process_eval.trace import Trace, pair_key
+from kata.signals import Program, Requirements, RunContext, SignalFn
+from kata.spec import AXES, ProcessSpec, load_spec
+from kata.trace import Trace, pair_key
 
 _PLACE_TARGETS = ("table", "ground")
 

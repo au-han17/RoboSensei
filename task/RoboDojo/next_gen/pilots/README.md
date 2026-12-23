@@ -21,7 +21,7 @@ Nothing here launches Isaac Sim and nothing here is part of the runnable task in
 
 ```bash
 python task/RoboDojo/next_gen/pilots/scenes.py
-python -m env.process_eval check task/RoboDojo/next_gen/pilots/specs
+python -m kata check task/RoboDojo/next_gen/pilots/specs
 python -m task.RoboDojo.next_gen.pilots.run --json task/RoboDojo/next_gen/pilots/results.json
 python -m task.RoboDojo.next_gen.pilots.proofs --against task/RoboDojo/next_gen/pilots/results.json
 blender -b --factory-startup -P task/RoboDojo/next_gen/pilots/render_scenes.py

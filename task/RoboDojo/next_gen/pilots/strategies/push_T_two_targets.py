@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from env.process_eval.strategies import Case
+from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, scenes
 
 PILOT = "push_T_two_targets"

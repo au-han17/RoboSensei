@@ -12,7 +12,7 @@ squared row with both arms home -- so a terminal-state check cannot tell them ap
                   by picking blocks up again;
 * ``idle``        does nothing.
 
-Run ``python -m env.process_eval demo`` to print their scorecards.
+Run ``python -m kata demo`` to print their scorecards.
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ from pathlib import Path
 
 import numpy as np
 
-from env.process_eval.compiler import CompiledSpec, compile_spec
-from env.process_eval.inventory import REPO_ROOT
-from env.process_eval.scorecard import Scorecard
-from env.process_eval.synthetic import Script
-from env.process_eval.trace import WILDCARD, Trace
+from kata.compiler import CompiledSpec, compile_spec
+from kata.inventory import REPO_ROOT
+from kata.scorecard import Scorecard
+from kata.synthetic import Script
+from kata.trace import WILDCARD, Trace
 
 SPEC_PATH = REPO_ROOT / "task" / "RoboDojo" / "next_gen" / "specs" / "upgrade" / "align_blocks_tri_plane.yml"
 DT = 0.05

@@ -9,10 +9,10 @@ Tools that need no simulator:
 * :func:`random_trace` fabricates a random but structurally complete episode; scoring it
   proves that a spec not only type-checks but *executes* end to end.
 * :class:`Script` writes a trace by hand, one scripted motion at a time.  The worked example
-  (:mod:`env.process_eval.demo`) uses it to compare strategies.
+  (:mod:`kata.demo`) uses it to compare strategies.
 * :class:`Scenario` does the same against a compiled spec: it starts from the spec's own
   layout and supplies every input the spec reads, so a strategy for any task is a few lines
-  (see :mod:`env.process_eval.selfcheck`).
+  (see :mod:`kata.selfcheck`).
 
 None of these replaces a rollout in Isaac Sim: they exercise the evaluator, not the physics.
 """
@@ -26,12 +26,12 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval.compiler import CompiledSpec
-from env.process_eval.errors import SpecError
-from env.process_eval.geometry import quat_rotate, yaw_to_quat
-from env.process_eval.scorecard import Scorecard
-from env.process_eval.spec import MOVABLE_ROLES, ProcessSpec
-from env.process_eval.trace import ARM_CODES, EE_ENTITIES, IDENTITY_QUAT, WILDCARD, Trace, TraceBuilder, pair_key
+from kata.compiler import CompiledSpec
+from kata.errors import SpecError
+from kata.geometry import quat_rotate, yaw_to_quat
+from kata.scorecard import Scorecard
+from kata.spec import MOVABLE_ROLES, ProcessSpec
+from kata.trace import ARM_CODES, EE_ENTITIES, IDENTITY_QUAT, WILDCARD, Trace, TraceBuilder, pair_key
 
 EE_HOME = {"left_ee": (-0.30, -0.35, 0.25), "right_ee": (0.30, -0.35, 0.25), "support_ee": (0.0, 0.45, 0.30)}
 WORKSPACE_X = (-0.38, 0.38)

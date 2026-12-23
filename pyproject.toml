@@ -45,11 +45,12 @@ ignore = [
 "src/eval_client/eval_env.py" = ["E501"]
 "src/vlm_rubric/rubrics.py" = ["E501"]  # multi-line rubric templates
 "env/**/*.py" = ["E501"]  # oversized modules; split in dedicated refactors
+"kata/**/*.py" = ["E501"]  # as before the move out of env/
 "task/**/*.py" = ["E501"]  # dense reward expressions; refactor with task helpers later
 "utils/save_file.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["env", "task", "utils", "src"]
+known-first-party = ["env", "kata", "task", "utils", "src"]
 combine-as-imports = true
 force-sort-within-sections = true
 

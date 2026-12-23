@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval.spec import AXES
+from kata.spec import AXES
 
 AXIS_LETTER = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
 SCOPE_ORDER = ("staging", "care", "outcome", "plan", "economy")

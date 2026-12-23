@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from env.process_eval.strategies import Case
+from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, scenes
 
 PILOT = "pour_liquid_into_cup_to_level"

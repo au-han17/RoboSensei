@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval.errors import TraceError
+from kata.errors import TraceError
 
 # One bit per arm, so an object held by both hands (a handover) reads 3.
 ARM_CODES = {"left": 1, "right": 2, "support": 4}

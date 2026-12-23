@@ -2,8 +2,8 @@
 
 Run them either way::
 
-    python -m env.process_eval selfcheck
-    python -m pytest env/process_eval/selfcheck.py
+    python -m kata selfcheck
+    python -m pytest kata/selfcheck.py
 
 Nothing here starts Isaac Sim: specs are compiled and scored on synthetic and scripted episodes.
 The checks cover the exact solvers behind the decision oracles, the properties every spec must
@@ -23,16 +23,16 @@ import traceback
 
 import numpy as np
 
-from env.process_eval import demo, geometry as geo, solvers, strategies
-from env.process_eval.catalog import render_catalog, render_vocabulary
-from env.process_eval.cli import SPEC_ROOT, compile_all, coverage, spec_paths
-from env.process_eval.compiler import CompiledSpec, compile_spec
-from env.process_eval.errors import SpecError, TraceError
-from env.process_eval.recorder import ARM_OF_ROBOT, TraceRecorder
-from env.process_eval.scorecard import dense_reward
-from env.process_eval.spec import AXES, BASE_TASKS, load_yaml
-from env.process_eval.synthetic import IDLE_TOLERANCE, Scenario, dry_run, idle_trace, random_trace
-from env.process_eval.trace import ARM_CODES, Trace
+from kata import demo, geometry as geo, solvers, strategies
+from kata.catalog import render_catalog, render_vocabulary
+from kata.cli import SPEC_ROOT, compile_all, coverage, spec_paths
+from kata.compiler import CompiledSpec, compile_spec
+from kata.errors import SpecError, TraceError
+from kata.recorder import ARM_OF_ROBOT, TraceRecorder
+from kata.scorecard import dense_reward
+from kata.spec import AXES, BASE_TASKS, load_yaml
+from kata.synthetic import IDLE_TOLERANCE, Scenario, dry_run, idle_trace, random_trace
+from kata.trace import ARM_CODES, Trace
 
 EXPECTED_UPGRADES = 42
 MIN_COMPOSITES = 12

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from env.process_eval.strategies import Case
+from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, scenes
 
 PILOT = "stack_bowls_with_blockers"

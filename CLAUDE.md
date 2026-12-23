@@ -39,7 +39,7 @@ Everything below was written without launching Isaac Sim. It is a draft, not a r
 
 | Path | What it is | Status |
 | :-- | :-- | :-- |
-| `env/process_eval/` | KATA draft: compiler, operators, decision oracles, scorecard, CLI | Runs on scripted traces only. The recorder that fills a trace from the simulator is untested. |
+| `kata/` | KATA draft: compiler, operators, decision oracles, scorecard, CLI | Runs on scripted traces only. The recorder that fills a trace from the simulator is untested. |
 | `task/RoboDojo/next_gen/pilots/` | Five pilot scenes (`scenes.py`), specs, scripted executions, proofs | Scene layouts have known design flaws (below). Treat as a starting point. |
 | `task/RoboDojo/next_gen/specs/` and `docs/next_gen/0*.md` | 56 draft tasks and the framework write-up | Out of scope. Leave untouched. |
 | `docs/next_gen/pilots/pilots.drawio`, `RoboSensei.pdf` | The deck shown to the CTO | Hand-edited after generation. Do not rerun `pilots/draw.py`; it would overwrite the edits. Its numbers go stale as soon as a pilot changes. |
@@ -308,7 +308,7 @@ the full randomisation range.
 
 Goal: KATA scores a real Isaac Sim episode.
 
-1. Move `env/process_eval/` to a top-level package `kata/` that imports without Isaac Sim. Keep
+1. (Done; `env/process_eval` is an alias.) Move `env/process_eval/` to a top-level package `kata/` that imports without Isaac Sim. Keep
    its self-checks passing (`python -m kata check`, `selfcheck`, `strategies --require-all`).
 2. Write the recorder that fills a KATA trace from a running `TaskEnv`: object poses, held state
    per arm, contacts and impulses from the existing contact monitors, joint and gripper states,

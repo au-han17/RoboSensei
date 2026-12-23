@@ -2,15 +2,15 @@
 
 Run from the repository root::
 
-    python -m env.process_eval check      # compile every spec, check coverage of the 42 base tasks
-    python -m env.process_eval dry-run    # execute every spec on synthetic episodes (idle audit)
-    python -m env.process_eval strategies # scripted expert and flawed episodes, with expectations
-    python -m env.process_eval demo       # worked example: four strategies on one task
-    python -m env.process_eval describe align_blocks_tri_plane
-    python -m env.process_eval score align_blocks_tri_plane trace.npz
-    python -m env.process_eval catalog    # regenerate docs/next_gen/03_task_catalog.md
-    python -m env.process_eval vocab      # list operators, oracles and metric primitives
-    python -m env.process_eval selfcheck  # run the built-in tests
+    python -m kata check      # compile every spec, check coverage of the 42 base tasks
+    python -m kata dry-run    # execute every spec on synthetic episodes (idle audit)
+    python -m kata strategies # scripted expert and flawed episodes, with expectations
+    python -m kata demo       # worked example: four strategies on one task
+    python -m kata describe align_blocks_tri_plane
+    python -m kata score align_blocks_tri_plane trace.npz
+    python -m kata catalog    # regenerate docs/next_gen/03_task_catalog.md
+    python -m kata vocab      # list operators, oracles and metric primitives
+    python -m kata selfcheck  # run the built-in tests
 
 Nothing here starts Isaac Sim.
 """
@@ -23,10 +23,10 @@ import json
 from pathlib import Path
 import sys
 
-from env.process_eval.compiler import CompiledSpec, compile_spec, load_inventory
-from env.process_eval.errors import SpecError, TraceError
-from env.process_eval.inventory import DEFAULT_INVENTORY_PATH, REPO_ROOT, write_inventory
-from env.process_eval.spec import BASE_TASKS, DIMENSIONS, OPERATORS
+from kata.compiler import CompiledSpec, compile_spec, load_inventory
+from kata.errors import SpecError, TraceError
+from kata.inventory import DEFAULT_INVENTORY_PATH, REPO_ROOT, write_inventory
+from kata.spec import BASE_TASKS, DIMENSIONS, OPERATORS
 
 SPEC_ROOT = REPO_ROOT / "task" / "RoboDojo" / "next_gen" / "specs"
 CATALOG_PATH = REPO_ROOT / "docs" / "next_gen" / "03_task_catalog.md"
@@ -103,7 +103,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_dry_run(args: argparse.Namespace) -> int:
-    from env.process_eval.synthetic import dry_run
+    from kata.synthetic import dry_run
 
     compiled, errors = compile_all(spec_paths(args.specs))
     failures = len(errors)
@@ -135,7 +135,7 @@ def cmd_describe(args: argparse.Namespace) -> int:
 
 
 def cmd_score(args: argparse.Namespace) -> int:
-    from env.process_eval.trace import Trace
+    from kata.trace import Trace
 
     (path,) = spec_paths([args.spec])
     compiled = compile_spec(path)
@@ -145,7 +145,7 @@ def cmd_score(args: argparse.Namespace) -> int:
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
-    from env.process_eval import demo
+    from kata import demo
 
     results = demo.run()
     _emit(demo.format_table(results))
@@ -157,7 +157,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
 
 def cmd_catalog(args: argparse.Namespace) -> int:
-    from env.process_eval.catalog import render_catalog
+    from kata.catalog import render_catalog
 
     compiled, errors = compile_all(spec_paths(None))
     if errors:
@@ -172,7 +172,7 @@ def cmd_catalog(args: argparse.Namespace) -> int:
 
 
 def cmd_vocab(args: argparse.Namespace) -> int:
-    from env.process_eval.catalog import render_vocabulary
+    from kata.catalog import render_vocabulary
 
     _emit(render_vocabulary())
     return 0
@@ -188,7 +188,7 @@ def cmd_inventory(args: argparse.Namespace) -> int:
 
 
 def cmd_strategies(args: argparse.Namespace) -> int:
-    from env.process_eval import strategies
+    from kata import strategies
 
     compiled, errors = compile_all(spec_paths(args.specs))
     for error in errors:
@@ -218,13 +218,13 @@ def cmd_strategies(args: argparse.Namespace) -> int:
 
 
 def cmd_selfcheck(args: argparse.Namespace) -> int:
-    from env.process_eval import selfcheck
+    from kata import selfcheck
 
     return selfcheck.main()
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m env.process_eval", description=__doc__.split("\n", 1)[0])
+    parser = argparse.ArgumentParser(prog="python -m kata", description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="command", required=True)
 
     check = sub.add_parser("check", help="compile specs and report coverage")

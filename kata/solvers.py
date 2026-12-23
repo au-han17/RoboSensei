@@ -1,6 +1,6 @@
 """Exact solvers behind the plan oracles.
 
-Every oracle in :mod:`env.process_eval.oracles` scores a decision the robot had to *find*
+Every oracle in :mod:`kata.oracles` scores a decision the robot had to *find*
 against an optimum the evaluator can *verify* by exhaustive or dynamic-programming search.
 The instances are table-top sized (a handful of objects), so exactness is cheap.  These
 functions are pure: no trace, no spec.
@@ -18,7 +18,7 @@ import re
 
 import numpy as np
 
-from env.process_eval.errors import SpecError
+from kata.errors import SpecError
 
 MAX_TOUR = 10
 MAX_SLOTS = 12

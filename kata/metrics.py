@@ -26,9 +26,9 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval.errors import SpecError, TraceError
-from env.process_eval.geometry import EPS, cumulative_path
-from env.process_eval.signals import EventFn, Program, RunContext
+from kata.errors import SpecError, TraceError
+from kata.geometry import EPS, cumulative_path
+from kata.signals import EventFn, Program, RunContext
 
 Series = Callable[[RunContext], np.ndarray]
 COMMON_KEYS = {"id", "use", "weight", "gate", "baseline", "doc", "each"}

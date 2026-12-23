@@ -3,7 +3,7 @@
 A spec is a YAML file.  This module loads it, checks its structure and expands the scene
 vocabulary (assets, groups, frames, regions) that signals, events, stages, decisions and
 metrics refer to.  Semantic checks (does every reference resolve, is every metric
-well-typed) happen in :mod:`env.process_eval.compiler`.
+well-typed) happen in :mod:`kata.compiler`.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ from typing import Any
 
 import yaml
 
-from env.process_eval.errors import SpecError
-from env.process_eval.trace import EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD
+from kata.errors import SpecError
+from kata.trace import EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD
 
 AXES = ("outcome", "plan", "staging", "economy", "care")
 DEFAULT_AXIS_WEIGHTS = {"outcome": 0.40, "plan": 0.20, "staging": 0.15, "economy": 0.15, "care": 0.10}

@@ -12,9 +12,9 @@ import math
 
 import numpy as np
 
-from env.process_eval.compiler import CompiledSpec
-from env.process_eval.geometry import yaw_to_quat
-from env.process_eval.synthetic import Scenario
+from kata.compiler import CompiledSpec
+from kata.geometry import yaw_to_quat
+from kata.synthetic import Scenario
 from task.RoboDojo.next_gen.pilots import scenes
 
 

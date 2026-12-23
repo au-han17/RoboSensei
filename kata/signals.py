@@ -3,7 +3,7 @@
 A *signal* is a scalar time series derived from privileged state (one value per control
 step).  An *event* is a single step index (or "never").  Specs build both from a small set
 of operators; this module type-checks those expressions at compile time and evaluates them
-on a :class:`~env.process_eval.trace.Trace`.
+on a :class:`~kata.trace.Trace`.
 
 Expression forms
 ----------------
@@ -25,10 +25,10 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval import geometry as geo, solvers
-from env.process_eval.errors import SpecError, TraceError
-from env.process_eval.spec import ProcessSpec, Region
-from env.process_eval.trace import ARM_CODES, EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD, Trace, pair_key
+from kata import geometry as geo, solvers
+from kata.errors import SpecError, TraceError
+from kata.spec import ProcessSpec, Region
+from kata.trace import ARM_CODES, EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD, Trace, pair_key
 
 # Argument kinds
 SIG = "signal"

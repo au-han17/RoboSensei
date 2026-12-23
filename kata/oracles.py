@@ -26,11 +26,11 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval import solvers
-from env.process_eval.errors import SpecError, TraceError
-from env.process_eval.geometry import common_prefix, levenshtein, lis_length
-from env.process_eval.signals import EventFn, Program, RunContext
-from env.process_eval.trace import ARM_CODES
+from kata import solvers
+from kata.errors import SpecError, TraceError
+from kata.geometry import common_prefix, levenshtein, lis_length
+from kata.signals import EventFn, Program, RunContext
+from kata.trace import ARM_CODES
 
 CHECK_PERIOD = 0.0  # seconds between two evaluations of a decision that unfolds over time (0: every step)
 

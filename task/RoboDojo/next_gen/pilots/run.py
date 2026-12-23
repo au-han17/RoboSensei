@@ -17,11 +17,11 @@ import sys
 
 import numpy as np
 
-from env.process_eval.compiler import compile_spec, load_inventory
-from env.process_eval.scorecard import AXIS_LETTER, SCOPE_ORDER
-from env.process_eval.spec import load_spec
-from env.process_eval.strategies import run_cases
-from env.process_eval.synthetic import idle_trace
+from kata.compiler import compile_spec, load_inventory
+from kata.scorecard import AXIS_LETTER, SCOPE_ORDER
+from kata.spec import load_spec
+from kata.strategies import run_cases
+from kata.synthetic import idle_trace
 from task.RoboDojo.next_gen.pilots import scenes
 
 HERE = Path(__file__).resolve().parent

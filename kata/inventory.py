@@ -6,7 +6,7 @@ the check also works where the (git-ignored) asset tree is absent.
 
 Regenerate with::
 
-    python -m env.process_eval inventory --assets-root Assets/Object/RoboDojo
+    python -m kata inventory --assets-root Assets/Object/RoboDojo
 """
 
 from __future__ import annotations
@@ -15,9 +15,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from env.process_eval.errors import SpecError
+from kata.errors import SpecError
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INVENTORY_PATH = REPO_ROOT / "task" / "RoboDojo" / "next_gen" / "asset_inventory.json"
 ASSET_KINDS = ("Rigid", "Geometry", "Articulation", "Garment", "Fluid", "Dynamic", "Clutter")
 

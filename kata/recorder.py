@@ -1,4 +1,4 @@
-"""Record a :class:`~env.process_eval.trace.Trace` from a running RoboDojo ``TaskEnv``.
+"""Record a :class:`~kata.trace.Trace` from a running RoboDojo ``TaskEnv``.
 
 STATUS: draft, compile-checked only. This module has not been run in Isaac Sim. It is written
 against the public methods of the current ``TaskEnv`` (``scene_manager.layout_manager``,
@@ -88,10 +88,10 @@ from typing import Any
 
 import numpy as np
 
-from env.process_eval.compiler import CompiledSpec
-from env.process_eval.errors import TraceError
-from env.process_eval.scorecard import DenseReward, Scorecard
-from env.process_eval.trace import EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD, Trace, TraceBuilder, pair_key
+from kata.compiler import CompiledSpec
+from kata.errors import TraceError
+from kata.scorecard import DenseReward, Scorecard
+from kata.trace import EE_ENTITIES, GRIPPER_BODIES, STATIC_BODIES, WILDCARD, Trace, TraceBuilder, pair_key
 
 ARM_OF_ROBOT = {"left_arm": "left", "right_arm": "right", "support_arm0": "support"}
 FRAME_PERIOD = 0.05  # seconds between two recorded frames; the frame the specs' impulse limits were written for
