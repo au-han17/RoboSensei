@@ -15,14 +15,18 @@ import numpy as np
 from kata.compiler import CompiledSpec
 from kata.geometry import yaw_to_quat
 from kata.synthetic import Scenario
-from task.RoboDojo.next_gen.pilots import scenes
+from task.RoboDojo.next_gen.pilots import layouts, scenes
 
 
-def scenario(compiled: CompiledSpec, pilot_id: str, *, params: Mapping | None = None) -> Scenario:
-    """A scripted episode that starts from the pilot's nominal scene."""
+def scenario(compiled: CompiledSpec, pilot_id: str, *, params: Mapping | None = None, seed: int = 0) -> Scenario:
+    """A scripted episode that starts from the pilot's scene (for ``seed``, once its layout is sampled)."""
     spec = compiled.spec
     known = set(spec.objects)
-    scene = {name: entry for name, entry in scenes.objects(pilot_id).items() if name in known}
+    if pilot_id in layouts.PILOTS:
+        items = layouts.sample(pilot_id, seed).values()
+        scene = {item.name: {"pos": list(item.pos), "yaw": item.yaw} for item in items if item.name in known}
+    else:
+        scene = {name: entry for name, entry in scenes.objects(pilot_id).items() if name in known}
     fluids = {m for entry in spec.assets.values() if entry.ref.startswith("Fluid/") for m in entry.members}
     missing = sorted(known - set(scene) - fluids)  # a fluid has no pose of its own: it is read through channels
     if missing:

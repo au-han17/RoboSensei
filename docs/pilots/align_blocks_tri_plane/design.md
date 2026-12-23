@@ -1,6 +1,7 @@
 # align_blocks_tri_plane: design
 
-Status: candidate 1, not reviewed, not run in the simulator.
+Status: candidate 1. Scene claims hold on 1000 seeds and the scripted executions score as below on 100 seeds.
+Not reviewed, and not run in the simulator.
 
 ## Instruction
 
@@ -54,6 +55,31 @@ is visible, so the weights need not be stated.
 
 Any order of the three lifts, either arm for each, any place and direction of the row on the large stand,
 gaps between the blocks or none, blocks flush on one face or centred on the line.
+
+## Scoring
+
+| | Measurement | Full marks | None |
+| :-- | :-- | :-- | :-- |
+| S | blocks on the common surface when the set square first pushes a block | all four | no more than at the start |
+| C | height a block lost without a hand holding it | 1.5 cm | 5 cm, which also fails the episode |
+| O | the four blocks sit fully on one surface, distance from one line | 8 mm | 5 cm, or a block sticks out |
+| P | weight that the chosen surface makes the robot lift | large stand | table, or a surface the row does not fit on |
+| E | weight the best surface needs, divided by the weight lifted; every new grasp counts | 0.60 kg | falls in proportion |
+
+Pass: the row is straight within 8 mm and 8 degrees and fully on one surface, the set square moved every block
+at least 5 mm (as in `align_blocks`), nothing fell 5 cm, both arms are home and empty.
+
+| Execution | Pass | Score | Original check |
+| :-- | :-- | --: | --: |
+| gathers on the large stand, any order, with or without gaps | yes | 100 | 100 |
+| tries the small stand first, then uses the large one | yes | 97 | 100 |
+| pushes before all blocks are gathered | yes | 85 | 100 |
+| gathers on the table | yes | 77 | 100 |
+| pushes the blocks over the edges onto the table | no | 70 | 100 |
+| hangs the row over the small stand | no | 27.5 | 100 |
+
+These are scripted traces without physics. Rerun: `python -m task.RoboDojo.next_gen.pilots.claims` for the scene,
+`python -m task.RoboDojo.next_gen.pilots.seeds` for the scores.
 
 ## Open points
 

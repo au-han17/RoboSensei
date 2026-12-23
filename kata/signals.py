@@ -619,7 +619,10 @@ class Program:
         elif op_name in ("n_in", "weighted_in"):
             if not static.get("carried"):
                 self.req.held.update(member for member in static["of"] if member in self.spec.objects)
-        elif op_name in ("held", "held_by", "n_held", "reads_true", "n_allowed"):
+        elif op_name == "pushed":
+            self.req.contacts.update(pair_key(static["of"], body) for body in static["by"] if body != static["of"])
+            self.req.held.add(static["of"])
+        elif op_name in ("held", "held_by", "n_held", "reads_true", "n_allowed", "fallen"):
             members = static["of"] if isinstance(static["of"], list) else [static["of"]]
             for member in members:
                 if member not in self.spec.objects:
@@ -1004,6 +1007,20 @@ def _speed(ctx, of):
     return step / ctx.dt
 
 
+@op("fallen", (("of", ENT),))
+def _fallen(ctx, of):
+    """Height lost so far while no hand held the entity (m): dropped, knocked off or pushed over an edge."""
+    down = np.maximum(-np.diff(ctx.pos(of)[:, 2], prepend=ctx.pos(of)[0, 2]), 0.0)
+    return np.cumsum(np.where(ctx.held_code(of) > 0, 0.0, down))
+
+
+@op("pushed", (("of", ENT), ("by", BODY)))
+def _pushed(ctx, of, by):
+    """Horizontal distance the entity has moved while touching ``by`` and in no hand (m)."""
+    step = np.linalg.norm(np.diff(ctx.pos(of)[:, :2], axis=0, prepend=ctx.pos(of)[:1, :2]), axis=1)
+    return np.cumsum(np.where(ctx.touching([of], by) & (ctx.held_code(of) == 0), step, 0.0))
+
+
 @op("lifted", (("of", ENT), ("h", NUM)))
 def _lifted(ctx, of, h):
     """Entity is more than ``h`` above its starting height."""
@@ -1095,6 +1112,19 @@ def _n_moved(ctx, of, eps):
 def _on(ctx, a, region):
     """Entity rests on a support region (the highest support beneath it, and not held)."""
     return _f(ctx.resting_on(a, region))
+
+
+@op("overhang", (("a", ENT), ("region", REGION), ("side", NUM)))
+def _overhang(ctx, a, region, side):
+    """How far a square footprint of the given side sticks out over the region's edges (m), 0 if it does not."""
+    spec = ctx.spec.regions[region]
+    if spec.shape == "disc":
+        raise TraceError(f"overhang needs a rectangular region, {region!r} is a disc")
+    local, _ = ctx.region_local(a, region)
+    _, frame = ctx.region_pose(region)
+    turn = geo.quat_yaw(ctx.quat(a)) - frame
+    half = float(side) / 2.0 * (np.abs(np.cos(turn)) + np.abs(np.sin(turn)))
+    return np.maximum(np.abs(local) + half[:, None] - np.asarray(spec.half), 0.0).max(axis=1)
 
 
 @op("in", (("a", ENT), ("region", REGION)))

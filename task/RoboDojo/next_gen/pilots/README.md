@@ -17,6 +17,15 @@ Nothing here launches Isaac Sim and nothing here is part of the runnable task in
 | `render_scenes.py` | Renders the scenes in Blender from the USD assets. |
 | `brief.py` | Writes the brief from the same numbers. |
 
+The pilots are being redesigned one by one. A redesigned pilot is described in `docs/pilots/<pilot>/design.md` and
+no longer uses `scenes.py`, `proofs.py` or `results.json`, which keep the numbers of the deck. So far: align.
+
+| File | What it is |
+| :-- | :-- |
+| `layouts.py` | Draws the start scene for any seed and writes the layout file the simulator loads. |
+| `claims.py` | Checks every claim about a redesigned scene over thousands of seeds, without the evaluator. |
+| `seeds.py` | Scores every scripted execution of a redesigned pilot on many seeds. |
+
 ## Rebuild everything
 
 ```bash

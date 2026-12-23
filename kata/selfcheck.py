@@ -404,6 +404,40 @@ def test_a_flickering_contact_is_counted_once_when_a_gap_is_asked_for():
     assert (plain[-1], spaced[-1], far[-1]) == (5.0, 2.0, 1.0)
 
 
+def test_falling_pushing_and_sticking_out():
+    """What a hand lowers has not fallen; only motion in contact counts as pushed; corners count when turned."""
+    compiled = _spec("align_blocks_tri_plane")
+    trace = idle_trace(compiled, steps=40)
+    region = compiled.spec.regions["stand_top"]
+    centre = trace.pos["stand"][0] + np.array([0.0, 0.0, region.top])
+    path = np.repeat(centre[None], 40, axis=0)
+    path[:, 0] += region.half[0] - 0.02  # a 4 cm block, flush with the short edge
+    path[5:, 2] -= 0.03  # lowered by a hand
+    path[20:, 2] -= 0.05  # dropped
+    path[30:, 0] += np.linspace(0.001, 0.010, 10)  # pushed for the first half of the way only
+    trace.pos["cube0"] = path
+    held = np.zeros(40, dtype=np.int8)
+    held[:10] = ARM_CODES["left"]
+    trace.held["cube0"] = held
+    touching = np.zeros(40, dtype=bool)
+    touching[30:35] = True
+    trace.contacts[("cube0", "ruler")] = touching
+    fallen, pushed, flush, turned = compiled.series(
+        trace,
+        {"fallen": "cube0"},
+        {"pushed": ["cube0", "ruler"]},
+        {"overhang": ["cube0", "stand_top", 0.04]},
+        {"overhang": ["cube0", "stand_top", 0.05]},
+    ).values()
+    assert abs(fallen[-1] - 0.05) < 1e-9 and fallen[10] == 0.0
+    assert abs(pushed[-1] - 0.005) < 1e-9
+    assert flush[0] < 1e-9 and abs(turned[0] - 0.005) < 1e-9
+    quarter = np.array([np.cos(np.pi / 8), 0.0, 0.0, np.sin(np.pi / 8)])
+    trace.quat["cube0"] = np.broadcast_to(quarter, trace.quat["cube0"].shape).copy()
+    (corner,) = compiled.series(trace, {"overhang": ["cube0", "stand_top", 0.04]}).values()
+    assert abs(corner[0] - 0.02 * (2**0.5 - 1)) < 1e-9
+
+
 def test_a_region_tips_with_the_object_it_rides_on():
     """What lies in a tilted cup is in the cup; what is above its rim along the cup's axis is not."""
     compiled = _spec("pour_balls_into_vase_gather_first")

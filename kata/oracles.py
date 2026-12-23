@@ -223,8 +223,9 @@ def _labels(values: Any, expected: int | None, what: str) -> list:
 @oracle(
     "support_choice",
     required=("objects", "candidates"),
-    optional=("need", "feasible", "lift_cost", "reference", "hold", "weights", "clearance"),
-    summary="Which surface should all the objects be gathered on? Cost = total travel to reach it; "
+    optional=("need", "feasible", "cost", "lift_cost", "reference", "hold", "weights", "clearance"),
+    summary="Which surface should all the objects be gathered on? Cost = total travel to reach it, or with "
+    "'cost: lifted' the weight of what has to be lifted to get there, however far; "
     "a surface is feasible only if it can hold them. 'weights' (one per object, e.g. its mass) "
     "turns travel into transport work; 'clearance' (one per object, half its size) is how far past "
     "an edge its centre has to go to stand on a surface or to come clear of one.",
@@ -240,6 +241,9 @@ def _support_choice(program: Program, name: str, cfg: dict[str, Any], where: str
         raise SpecError("need accepts span and depth (metres)", where=where)
     feasible_list = program.values(cfg["feasible"], f"{where}.feasible") if "feasible" in cfg else None
     lift_cost = float(cfg.get("lift_cost", 1.0))
+    cost_kind = cfg.get("cost", "travel")
+    if cost_kind not in ("travel", "lifted"):
+        raise SpecError(f"cost is travel or lifted, got {cost_kind!r}", where=where)
     reference = _reference(cfg, where, "worst")
     hold = int(cfg.get("hold", 5))
     weights_get = program.values(cfg["weights"], f"{where}.weights") if "weights" in cfg else None
@@ -282,6 +286,9 @@ def _support_choice(program: Program, name: str, cfg: dict[str, Any], where: str
             total = 0.0
             for obj, weight, clearance in zip(objects, weights, clearances, strict=True):
                 if ctx.resting_on(obj, candidate)[0]:
+                    continue
+                if cost_kind == "lifted":
+                    total += weight
                     continue
                 current = int(ctx.support_index(obj)[0])
                 current_top = (
