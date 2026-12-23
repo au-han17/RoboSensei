@@ -46,6 +46,7 @@ class PlacementContactMonitor:
     ):
         self.num_envs = int(num_envs)
         self.item_supports = {str(item): str(support) for item, support in item_supports.items()}
+        self.remembered = tuple(self.item_supports)  # items whose pose is stored after every action
         self.min_contact_impulse = float(min_contact_impulse)
 
         self.scene_manager = None
@@ -174,7 +175,7 @@ class PlacementContactMonitor:
         layout = self.scene_manager.layout_manager
         for env_idx in env_idx_list:
             previous = func_parser.pre_state[env_idx]
-            for label in self.item_supports:
+            for label in self.remembered:
                 name = layout.get_instance_name(env_idx=env_idx, label=label)
                 if name is None:
                     continue

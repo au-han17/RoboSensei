@@ -54,11 +54,23 @@ class ProcessTask:
             {label: {"contact_report": True} for label in wiring["contact_report"]}
         )
         if wiring["contact_pairs"]:
-            self.enable_contact_monitor(labels=wiring["contact_labels"], contact_pairs=wiring["contact_pairs"])
-        self.enable_placement_monitor(item_supports=dict.fromkeys(wiring["held_items"], "table"))
+            own = self.contact_monitor  # a task may watch contacts for its own checks
+            self.enable_contact_monitor(
+                labels=(*wiring["contact_labels"], *(own.labels if own else ())),
+                velocity_labels=own.velocity_labels if own else (),
+                contact_pairs=dict.fromkeys((*wiring["contact_pairs"], *(own.contact_pairs if own else ()))),
+            )
+        own = self.placement_monitor.item_supports if self.placement_monitor is not None else {}
+        monitor = self.enable_placement_monitor(item_supports=dict.fromkeys(wiring["held_items"], "table") | own)
+        # The monitor stores poses over those that the checks of a task take for the start of the episode.
+        monitor.remembered = tuple(own)
 
     def process_channels(self) -> dict:
         """Readers for what the spec takes from the task itself, like a liquid level: name -> f(env, env_idx)."""
+        return {}
+
+    def episode_params(self, env_idx) -> dict:
+        """Parameters of the spec that differ from scene to scene; they win over ``process_params``."""
         return {}
 
     def object_rests(self, env_idx) -> dict:
@@ -88,6 +100,7 @@ class ProcessTask:
         """The recorder of an environment, ready to give object poses in the table frame of the current scene."""
         recorder = self.recorders[env_idx]
         recorder.rests = self.object_rests(env_idx)
+        recorder.params = {**self.process_params, **self.episode_params(env_idx)}
         recorder.locate_table()
         return recorder
 

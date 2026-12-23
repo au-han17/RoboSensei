@@ -20,7 +20,7 @@ Booleans are signals with values 0.0 / 1.0.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
@@ -212,11 +212,24 @@ class RunContext:
         raise TraceError(f"trace has no orientation for {name!r}")
 
     # -- regions ------------------------------------------------------------------------
+    def region(self, name: str) -> Region:
+        """The region as it is in this episode: its size may come from an episode parameter."""
+        region = self.spec.regions[name]
+        if region.size_param is None:
+            return region
+        key = ("region size", name)
+        if key not in self._cache:
+            size = np.asarray(self.param(region.size_param), dtype=float)
+            if size.shape != (2,) or not (size > 0).all():
+                raise TraceError(f"${region.size_param} has to be [sx, sy] in metres, got {size.tolist()}")
+            self._cache[key] = replace(region, half=(float(size[0]) / 2, float(size[1]) / 2))
+        return self._cache[key]
+
     def region_pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         """Centre of the region surface ``[T, 3]`` and its heading ``[T]``."""
         key = ("region", name)
         if key not in self._cache:
-            region: Region = self.spec.regions[name]
+            region = self.region(name)
             local = (region.offset[0], region.offset[1], region.top)
             if region.attach is None:
                 centre = np.broadcast_to(np.asarray(local, dtype=float), (self.steps, 3)).copy()
@@ -236,7 +249,7 @@ class RunContext:
         """
         centre, yaw = self.region_pose(region_name)
         rel = self.pos(entity) - centre
-        region = self.spec.regions[region_name]
+        region = self.region(region_name)
         if region.attach is not None:
             rel = geo.quat_unrotate(self.quat(region.attach), rel)
             yaw = np.full(self.steps, region.yaw)
@@ -246,7 +259,7 @@ class RunContext:
 
     def footprint_distance(self, entity: str, region_name: str) -> np.ndarray:
         """Horizontal distance from the entity to the region footprint (0 when above it)."""
-        region = self.spec.regions[region_name]
+        region = self.region(region_name)
         local, _ = self.region_local(entity, region_name)
         if region.shape == "disc":
             return np.maximum(np.hypot(local[:, 0], local[:, 1]) - region.half[0], 0.0)
@@ -254,7 +267,7 @@ class RunContext:
 
     def exit_distance(self, entity: str, region_name: str) -> np.ndarray:
         """Horizontal distance an entity inside a footprint must travel to leave it (0 outside)."""
-        region = self.spec.regions[region_name]
+        region = self.region(region_name)
         local, _ = self.region_local(entity, region_name)
         if region.shape == "disc":
             return np.maximum(region.half[0] - np.hypot(local[:, 0], local[:, 1]), 0.0)
@@ -264,7 +277,7 @@ class RunContext:
     def inside(self, entity: str, region_name: str) -> np.ndarray:
         key = ("inside", entity, region_name)
         if key not in self._cache:
-            region = self.spec.regions[region_name]
+            region = self.region(region_name)
             _, height = self.region_local(entity, region_name)
             footprint = self.footprint_distance(entity, region_name) <= 0.0
             self._cache[key] = footprint & (height >= region.band[0]) & (height <= region.band[1])
@@ -423,6 +436,7 @@ class Program:
     def __init__(self, spec: ProcessSpec):
         self.spec = spec
         self.req = Requirements()
+        self.req.params.update(region.size_param for region in spec.regions.values() if region.size_param)
         self.stage_nodes: list[StageNode] = []
         self._signals: dict[str, SignalFn] = {}
         self._events: dict[str, EventFn] = {}
@@ -1117,7 +1131,7 @@ def _on(ctx, a, region):
 @op("overhang", (("a", ENT), ("region", REGION), ("side", NUM)))
 def _overhang(ctx, a, region, side):
     """How far a square footprint of the given side sticks out over the region's edges (m), 0 if it does not."""
-    spec = ctx.spec.regions[region]
+    spec = ctx.region(region)
     if spec.shape == "disc":
         raise TraceError(f"overhang needs a rectangular region, {region!r} is a disc")
     local, _ = ctx.region_local(a, region)

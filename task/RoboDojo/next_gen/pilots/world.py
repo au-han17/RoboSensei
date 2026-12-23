@@ -60,5 +60,13 @@ def conditions(env) -> dict[str, float]:
     with manager._contact_eval_context([0], reuse_if_unchanged=True):
         for name, args in (condition for entry in waiting for condition in entry if isinstance(condition, tuple)):
             about = [value for key, value in args.items() if key.startswith("label")]
-            found[f"{name} {about}"] = round(float(getattr(manager.func_parser, name)(args)), 3)
+            found[f"{name} {about}"] = round(float(getattr(manager.func_parser, name)({**args, "env_idx": 0})), 3)
+            if name == "is_A_contacted_B_and_moved":  # which half is missing
+                monitor, block = env.contact_monitor, args["label_A"]
+                found[f"  {block} ready"] = float(monitor.is_env_ready(0))
+                found[f"  {block} touched"] = float(monitor.has_contacted(0, block, args["label_B"]))
+                instance = env.scene_manager.layout_manager.get_instance_name(env_idx=0, label=block)
+                found[f"  {block} has a start pose"] = float(
+                    "pose" in manager.func_parser.pre_state[0].get(instance, {})
+                )
     return found

@@ -274,7 +274,7 @@ def _support_choice(program: Program, name: str, cfg: dict[str, Any], where: str
         costs: dict[str, float] = {}
         feasible: dict[str, bool] = {}
         for candidate in candidates:
-            region = ctx.spec.regions[candidate]
+            region = ctx.region(candidate)
             fits = True
             if need is not None:
                 fits = max(region.size) >= float(need.get("span", 0.0)) and min(region.size) >= float(

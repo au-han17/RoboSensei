@@ -440,6 +440,30 @@ def test_falling_pushing_and_sticking_out():
     assert abs(corner[0] - 0.02 * (2**0.5 - 1)) < 1e-9
 
 
+def test_region_size_from_the_episode():
+    """A surface may differ in size from episode to episode; the trace then has to say how large it is."""
+    raw = load_yaml(_spec("align_blocks_tri_plane").spec.path)
+    size = raw["regions"]["stand_top"]["size"]
+    raw["params"] = {**raw.get("params", {}), "stand_size": {"example": size, "doc": "top of the stand"}}
+    raw["regions"]["stand_top"]["size"] = "$stand_size"
+    compiled = compile_spec(raw)
+    trace = idle_trace(compiled, steps=4)
+    centre = trace.pos["stand"][0] + np.array([0.0, 0.0, compiled.spec.regions["stand_top"].top])
+    trace.pos["cube0"] = np.repeat(centre[None], 4, axis=0)
+    trace.pos["cube0"][:, 0] += size[0] / 2 - 0.02
+    query = {"overhang": ["cube0", "stand_top", 0.04]}
+    assert compiled.series(trace, query)[repr(query)][0] < 1e-9
+    trace.params["stand_size"] = [size[0] - 0.02, size[1]]
+    assert abs(compiled.series(trace, query)[repr(query)][0] - 0.01) < 1e-9
+    del trace.params["stand_size"]
+    try:
+        compiled.evaluate(trace)
+    except TraceError as error:
+        assert "stand_size" in str(error)
+    else:
+        raise AssertionError("a trace without the size of the stand was scored")
+
+
 def test_a_region_tips_with_the_object_it_rides_on():
     """What lies in a tilted cup is in the cup; what is above its rim along the cup's axis is not."""
     compiled = _spec("pour_balls_into_vase_gather_first")

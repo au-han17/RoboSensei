@@ -216,6 +216,7 @@ class Region:
     band: tuple[float, float]
     tag: str | None
     doc: str
+    size_param: str | None = None  # the episode parameter that gives [sx, sy]; ``half`` is then its example
 
     @property
     def size(self) -> tuple[float, float]:
@@ -578,8 +579,16 @@ def _load_regions(spec: ProcessSpec, where: str) -> None:
             parents = list(entry.members)
         if ("size" in value) == ("radius" in value):
             raise SpecError("a region needs exactly one of size: [sx, sy] or radius: r", where=here)
+        size_param = None
         if "size" in value:
-            size = _pair(value["size"], here, "size")
+            size = value["size"]
+            if isinstance(size, str) and size.startswith("$"):
+                size_param = size[1:]
+                declared = _mapping(spec.raw, "params", where).get(size_param)
+                if not isinstance(declared, dict) or "example" not in declared:
+                    raise SpecError(f"episode parameter {size} is not declared under params", where=here)
+                size = declared["example"]
+            size = _pair(size, here, "size")
             shape, half = "box", (0.5 * size[0], 0.5 * size[1])
         else:
             radius = float(value["radius"])
@@ -643,6 +652,7 @@ def _load_regions(spec: ProcessSpec, where: str) -> None:
                 band=band,
                 tag=None if value.get("tag") is None else str(value["tag"]),
                 doc=str(value.get("doc", "")),
+                size_param=size_param,
             )
 
 

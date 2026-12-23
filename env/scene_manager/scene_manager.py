@@ -759,7 +759,8 @@ class SceneManager:
         exclude_types = exclude_types or []
         # Create new objects for this environment
         for physics_type in objects_cfg:
-            if physics_type in ["Light", "Room", "Ground", "Background", "Table"]:
+            # "Process" holds what a KATA spec has to know about the scene, see env/environment/process_task.py.
+            if physics_type in ["Light", "Room", "Ground", "Background", "Table", "Process"]:
                 continue
             for cat_name in objects_cfg[physics_type]:
                 if self.is_global_config_key(cat_name):
