@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import partial
+from itertools import islice
 import math
 
 import numpy as np
@@ -12,7 +13,7 @@ from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, choose, yaw_of
 
 CAREFUL = 0.5
-SWAY = 0.025  # height to keep over things while a bowl travels: its far side hangs up to 1.5 cm lower than planned
+SWAY = 0.035  # height to keep over things while a bowl travels: it hangs up to 15 degrees askew from the hand
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 SEAT = {"bowl_medium": 0.0194, "bowl_small": 0.0194 + 0.0072}  # underside in the nest, from the big bowl's
 MAT = 0.005
@@ -40,23 +41,37 @@ def rim_grips(item):
                 yield Grip(offset, about_z(-item.yaw) @ rotation, 0.035)
 
 
-def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: float = 0.0) -> None:
-    """One pick and one place with whichever arm reaches both; the heading of round things does not matter."""
+def arrives(hands: Hands, side: str, grip: Grip, goal, yaw: float) -> float:
+    """How high above ``goal`` the arm can hold the hand before it comes down there, up to ``OVER``."""
+    point, facing = goal + about_z(yaw) @ grip.offset, about_z(yaw) @ grip.rotation
+    for height in np.arange(OVER, point[2], -0.01):
+        if arm.inverse(side, [*point[:2], height], facing, hands.joints[side]) is not None:
+            return float(height)
+    return float(point[2])
+
+
+def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: float = 0.0, high: int = 0) -> None:
+    """One pick and one place with whichever arm reaches both; the heading of round things does not matter.
+
+    ``high``: of this many ways, those that come in highest are tried first.
+    """
     position, quaternion = hands.pose(name)
     yaw = yaw_of(quaternion)
     sides = ("left", "right") if position[0] + goal[0] < 0 else ("right", "left")
     options = list(options)
 
-    def attempts():
+    def ways():
         for turn in (0, 30, -30, 60, -60, 90, -90, 120, -120, 180):
             for grip in options:
                 for side in sides:
                     if choose((side,), ((position, yaw), (goal, yaw + turn)), (grip,)):
-                        yield partial(
-                            pick_and_place, name=name, side=side, grip=grip, goal=goal, yaw=yaw + turn, drop=drop
-                        )
+                        yield {"side": side, "grip": grip, "yaw": yaw + turn}
 
-    if not hands.first_clean(scene, attempts(), fine):
+    found = ways()
+    if high:
+        found = sorted(islice(found, high), key=lambda way: -round(arrives(hands, goal=goal, **way), 2))
+    attempts = (partial(pick_and_place, name=name, goal=goal, drop=drop, **way) for way in found)
+    if not hands.first_clean(scene, attempts, fine):
         raise Unreachable(f"{name} cannot be taken to {np.round(goal, 2).tolist()} in one go")
 
 
@@ -87,7 +102,7 @@ def sort_dolls(hands: Hands, scene, order=BLOCKERS) -> None:
 def nest(hands: Hands, scene, name: str) -> None:
     base = hands.pose("bowl_big")[0]
     # A nested bowl touches the one below, and so does the finger on the outside of its rim.
-    bring(hands, scene, name, base + (0, 0, SEAT[name]), rim_grips(scene[name]), drop=0.004, fine=0.008)
+    bring(hands, scene, name, base + (0, 0, SEAT[name]), rim_grips(scene[name]), drop=0.004, fine=0.008, high=150)
 
 
 def nest_all(hands: Hands, scene) -> None:
