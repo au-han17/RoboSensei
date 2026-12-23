@@ -150,7 +150,7 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 
 | Pilot | Reference in the simulator, current candidate | Before |
 | :-- | :-- | :-- |
-| pour | passes with 100 on seed 0; seeds 1 to 5 are running | seeds 2 and 3 passed with 100 with the previous script; seed 0 failed (the arm knocked a mug over), seed 1 too (the bottle was let go too high and fell) |
+| pour | passes with 100 on all of seeds 0 to 5, and with RoboDojo's own check (1408 to 1592 commands) | the previous script failed on seed 0 (the arm knocked a mug over) and seed 1 (the bottle was let go too high and fell) |
 | push T | not run yet | candidate 3 passed with 100 on seeds 1 and 3 |
 | align | not run yet | candidate 2: 4 of 7 seeds passed with 100 |
 | pack | not run yet | candidate 1 passed with 100 on seeds 0 and 1 |
