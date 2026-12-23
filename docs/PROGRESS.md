@@ -176,11 +176,23 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 | :-- | :-- |
 | push T | passes with 100 on 4 of 4 seeds, and so do its equals: big T aside first, on 4 of 4, and pushing with a hand that leans by 25 degrees, on 4 of 4 |
 | bowls | passes with 100 on 10 of 10 seeds |
-| align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers |
+| align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers. Repeated on 24 December after the stands were made level: 10 of 10 again |
 | pack | passes with 100 on 10 of 10 seeds. Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand |
 | pour | passes with 100 on 10 of 10 seeds, at most 2.1 mm from the line where 3.3 are allowed. Before that, two faults of the scene had to go: the cube that is too wide for a mug was not, and up to 10% of the water started outside the bottle, so that it held up to 6 mm less than designed (candidate 6) |
 
-After these come the last replays of stage 2, then three filmed rollouts of every script of every pilot.
+Three filmed rollouts of every script of every pilot are being recorded since 24 December. For most lures it is the first
+time in the simulator, and they showed two faults of the pilots, not of the lures:
+
+- **The stands of align were uneven.** They look flat, but their collision shape lay up to 2 mm off the visible top, and a
+  block that caught on it was tipped off. Both have a level top now (align `design.md`).
+- **Episodes ended too early.** RoboDojo stops as soon as its own final-state check passes, which in the pilots is weaker
+  on purpose. A robot that had pushed the wrong T onto the pad could not correct that. The pilots go on until KATA passes
+  the episode, too, or until the step limit. RoboDojo's verdict is still taken as before.
+
+| Pilot | Filmed | Result |
+| :-- | :-- | :-- |
+| push T | 34 rollouts, 24 December | 32 as on paper. Two of the paper versions had to be corrected first; `shoves_the_big_one` costs more than designed on two of four seeds (`docs/pilots/push_T_two_targets/rollouts.md`) |
+| bowls, pack, pour, align | queued | |
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to

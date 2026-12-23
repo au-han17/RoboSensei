@@ -4,7 +4,7 @@ import numpy as np
 
 
 class Over(Exception):
-    """The episode ended: the task succeeded or the step limit was reached."""
+    """The episode ended: the task succeeded, one of its own rules was broken or the step limit was reached."""
 
 
 class Simulator:

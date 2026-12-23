@@ -50,7 +50,10 @@ def play(env, act: str, seed: int) -> dict:
         acts_of(PILOT)[act](hands, scene)
         hands.wait(0.4)
     except Over:
-        note = "" if env.end_flag[0] else "step limit"
+        if env.take_action_cnt[0] >= env.step_lim:
+            note = "step limit"
+        elif not env.success[0]:
+            note = "ended by a rule of the original check"
     except Unreachable as error:
         note = f"stopped: {error}"
     if not world.actions:

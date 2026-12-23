@@ -3,7 +3,7 @@
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.rollout align_blocks_tri_plane --seeds 0-2
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.rollout push_T_two_targets --blind
 
-One simulator plays all chosen scripts on all seeds. ``rollouts/<pilot>/<script>/seed<k>/`` gets the three camera
+One simulator after another plays up to 20 of them. ``rollouts/<pilot>/<script>/seed<k>/`` gets the three camera
 videos and start images, the KATA trace, the scorecard and ``result.json`` with the original final-state result,
 the seed and the commit. ``--blind`` skips the cameras, which is much faster and enough to work on the motion.
 A rollout that exists is skipped unless ``--redo`` is given. Kit can exit normally after an exception, so what
@@ -22,6 +22,7 @@ from contrib.isaacsim61.parity.run import ROOT, launch
 from task.RoboDojo.next_gen.pilots.run import applies
 
 HERE = Path(__file__).resolve().parent
+AT_ONCE = 20  # the evaluation client ends after 25 episodes
 
 
 def numbers(text: str) -> list[int]:
@@ -39,7 +40,7 @@ def main() -> int:
     parser.add_argument("--seeds", default="0-2")
     parser.add_argument("--count", type=int, help="only the first so many of the seeds whose scene the script fits")
     parser.add_argument("--out", default=str(ROOT / "rollouts"))
-    parser.add_argument("--timeout", type=int, default=3600)
+    parser.add_argument("--timeout", type=int, default=3600, help="seconds for each start of the simulator")
     parser.add_argument("--blind", action="store_true", help="no cameras; goes to <out>/blind")
     parser.add_argument("--redo", action="store_true")
     args = parser.parse_args()
@@ -68,17 +69,17 @@ def main() -> int:
         print("nothing to do")
         return 0
     base.mkdir(parents=True, exist_ok=True)
-    arguments = ["--task", args.pilot, "--episodes", ",".join(episodes), "--out", str(base)]
     begin = time.time()
-    launch(
-        "6.1",
-        HERE / "simulate.py",
-        arguments,
-        base / "log.txt",
-        args.timeout,
-        cameras=not args.blind,
-        run_id=f"rollout-{args.pilot}",
-    )
+    for first in range(0, len(episodes), AT_ONCE):
+        launch(
+            "6.1",
+            HERE / "simulate.py",
+            ["--task", args.pilot, "--episodes", ",".join(episodes[first : first + AT_ONCE]), "--out", str(base)],
+            base / f"log{first // AT_ONCE or ''}.txt",
+            args.timeout,
+            cameras=not args.blind,
+            run_id=f"rollout-{args.pilot}",
+        )
     missing = 0
     for episode in episodes:
         act, seed = episode.split(":")

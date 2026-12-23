@@ -12,7 +12,9 @@ the spec needs, and records a trace from the first action on::
     env.scorecards()[0]  # the five SCOPE scores of the episode in environment 0
     env.recorders[0].finish().save(path)  # its trace
 
-The verdict and score of ``run_reward`` and ``get_score`` are computed as before and are not affected.
+The verdict and score of ``run_reward`` and ``get_score`` are computed as before. Only the end of the episode differs:
+other tasks end when ``run_reward`` is satisfied, these go on until KATA passes the episode as well, or to the step
+limit. ``run_reward`` may accept a scene that is not finished yet, and nobody should be stopped before finishing it.
 """
 
 from pathlib import Path
@@ -43,6 +45,33 @@ def unscaled_rotation(env, env_idx, label):
     return [rotation.GetReal(), *rotation.GetImaginary()]
 
 
+class PatientRewardManager(RewardManager):
+    """Holds the reward back while the task's own check is satisfied but the KATA spec is not."""
+
+    EVERY = 5  # actions between two looks: each scores the whole episode so far
+
+    def __init__(self, num_envs):
+        super().__init__(num_envs)
+        self._looked = {}
+
+    def reset(self, *args, **kwargs):
+        self._looked = {}
+        return super().reset(*args, **kwargs)
+
+    def get_reward(self, final_check=True, env_idx_list=None):
+        rewards = super().get_reward(final_check, env_idx_list)
+        if not final_check:
+            rewards = [reward if reward <= 0 or self._passed(idx) else 0.0 for idx, reward in enumerate(rewards)]
+        return rewards
+
+    def _passed(self, env_idx) -> bool:
+        now = self.env.take_action_cnt[env_idx]
+        if now - self._looked.get(env_idx, -self.EVERY) < self.EVERY:
+            return False
+        self._looked[env_idx] = now
+        return bool(self.env.recorders[env_idx].scorecard().success)
+
+
 class ProcessTask:
     process_spec: str | Path
     process_params: dict = {}
@@ -50,7 +79,7 @@ class ProcessTask:
 
     def __init__(self, config, app, **kwargs):
         super().__init__(config, app, **kwargs)
-        self.reward_manager = RewardManager(self.num_envs)
+        self.reward_manager = PatientRewardManager(self.num_envs)
         self.compiled = compile_spec(self.process_spec, inventory=load_inventory())
         self.step_lim = self.compiled.spec.step_lim
         self.recorders = [
