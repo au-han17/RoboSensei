@@ -2,10 +2,10 @@
 
     python -m task.RoboDojo.next_gen.pilots.touch     # measure the shapes again, needs trimesh, pxr and Assets/
 
-A grasp is planned for the point between the fingertips, but a finger is 2 cm thick further up and a camera sits
-on the wrist. ``Paper`` (``moves.py``) calls :func:`depths` at every command and notes what the hands run into, so
+A grasp is planned for the point between the fingertips, but a finger is 2 cm thick further up, a camera sits
+on the wrist, and behind a hand that points level the forearm sweeps the table too. ``Paper`` (``moves.py``) calls :func:`depths` at every command and notes what the hands run into, so
 a script that would knock over a neighbour is found on paper. The shapes are the convex hulls the simulator uses
-for the hand; objects are boxes, or for round ones the measured radius at each height.
+for the hand and the forearm; objects are boxes, or for round ones the measured radius at each height.
 """
 
 from __future__ import annotations
@@ -41,7 +41,8 @@ SLIDING = {"link7": 1.0, "link8": -1.0}  # the fingers and the direction in whic
 @lru_cache(maxsize=1)
 def shapes() -> dict:
     found = json.loads(SHAPES.read_text(encoding="utf-8"))
-    return {kind: {name: np.array(values) for name, values in found[kind].items()} for kind in ("hand", "round")}
+    kinds = ("hand", "forearm", "round")
+    return {kind: {name: np.array(values) for name, values in found[kind].items()} for kind in kinds}
 
 
 def body(side: str, joints, opening: float) -> dict[str, np.ndarray]:
@@ -52,6 +53,12 @@ def body(side: str, joints, opening: float) -> dict[str, np.ndarray]:
         slide = SLIDING.get(name, 0.0) * arm.slide(opening)
         parts[name] = origin + (points + (0.0, slide, 0.0)) @ rotation.T
     return parts
+
+
+def forearm(side: str, joints) -> np.ndarray:
+    """Points on the surface of the links between the elbow and the hand."""
+    frames, links = arm.forearm(side, joints), shapes()["forearm"].values()
+    return np.concatenate([origin + points @ turned.T for (origin, turned), points in zip(frames, links, strict=True)])
 
 
 def _in_box(points, low, high) -> np.ndarray:
@@ -133,20 +140,21 @@ def bumps(item: layouts.Item, position, rotation: np.ndarray, objects, tolerance
 
 
 def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002) -> dict[str, float]:
-    """What the hand runs into and how deep: names of ``objects`` (name, item, position, rotation) or ``table``."""
-    points = np.concatenate(list(body(side, joints, opening).values()))
-    found = {}
-    if (below := -float(points[:, 2].min())) > tolerance + 0.001:
-        found["table"] = below
-    low, high = points.min(axis=0), points.max(axis=0)
-    for name, item, position, rotation in objects:
-        if item.size[2] < 0.006:  # mats and printed outlines
-            continue
-        reach = math.hypot(*item.size)
-        if np.any(np.asarray(position) - reach > high) or np.any(np.asarray(position) + reach < low):
-            continue
-        if (deepest := float(depths(item, position, rotation, points).max())) > tolerance:
-            found[name] = deepest
+    """What the hand or the forearm runs into and how deep: names of ``objects`` (name, item, position, rotation) or
+    ``table``."""
+    found: dict[str, float] = {}
+    for points in (np.concatenate(list(body(side, joints, opening).values())), forearm(side, joints)):
+        if (below := -float(points[:, 2].min())) > tolerance + 0.001:
+            found["table"] = max(below, found.get("table", 0.0))
+        low, high = points.min(axis=0), points.max(axis=0)
+        for name, item, position, rotation in objects:
+            if item.size[2] < 0.006:  # mats and printed outlines
+                continue
+            reach = math.hypot(*item.size)
+            if np.any(np.asarray(position) - reach > high) or np.any(np.asarray(position) + reach < low):
+                continue
+            if (deepest := float(depths(item, position, rotation, points).max())) > tolerance:
+                found[name] = max(deepest, found.get(name, 0.0))
     return found
 
 
@@ -207,6 +215,17 @@ def _hand() -> dict[str, list]:
     return found
 
 
+def _forearm() -> dict[str, list]:
+    import trimesh
+
+    folder = layouts.ROOT / "Assets/Robots/x5/meshes"
+    links = {"link3": 200, "link4": 90, "link5": 90}
+    return {
+        name: np.round(_spread(trimesh.load(folder / f"{name}.STL", force="mesh"), count), 4).tolist()
+        for name, count in links.items()
+    }
+
+
 def _round(asset: str, scale: float = 1.0) -> list:
     """Height, inner and outer radius of an upright round object; the inner radius is 0 where it is solid."""
     from pxr import Usd, UsdGeom
@@ -243,11 +262,11 @@ def _round(asset: str, scale: float = 1.0) -> list:
 
 def main() -> None:
     rounds = [n for n in layouts.FRAMES if any(kind in n for kind in ("/bowl/", "/matryoshka_dolls/", "/wuliangye/"))]
-    found = {"hand": _hand(), "round": {name: _round(name) for name in rounds}}
+    found = {"hand": _hand(), "forearm": _forearm(), "round": {name: _round(name) for name in rounds}}
     SHAPES.write_text(json.dumps(found, separators=(",", ":")) + "\n", encoding="utf-8")
     for name, rows in found["round"].items():
         print(name, rows)
-    for name, points in found["hand"].items():
+    for name, points in (found["hand"] | found["forearm"]).items():
         print(name, len(points), np.min(points, axis=0), np.max(points, axis=0))
 
 

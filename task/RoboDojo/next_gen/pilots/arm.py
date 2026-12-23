@@ -92,6 +92,16 @@ def bones(side: str, joints) -> np.ndarray:
     return np.array([*points[2:], position + TIP * rotation[:, 0]])
 
 
+def forearm(side: str, joints) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Origin and rotation of the three links between the elbow and the hand (link3 to link5)."""
+    position, rotation, frames = np.array(BASE[side], dtype=float), FACING, []
+    for (offset, flip, axis), angle in zip(CHAIN, joints, strict=True):
+        position = position + rotation @ np.array(offset)
+        rotation = rotation @ (FLIP if flip < 0 else np.eye(3)) @ _turn(axis, angle)
+        frames.append((position, rotation))
+    return frames[2:5]
+
+
 def hand(point_down: float, heading: float, closing: float = 0.0) -> np.ndarray:
     """Rotation of a hand that points ``point_down`` degrees below the horizontal towards ``heading`` (degrees,
     0 = away from the robot, positive = to its left) and is rolled by ``closing`` degrees about that direction.

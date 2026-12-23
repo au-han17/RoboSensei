@@ -88,6 +88,8 @@ def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="p
     if cameras:
         command.append("--cameras")
     cache.mkdir(exist_ok=True)
+    # Being stopped must also end the simulator, which runs in its own process group.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     with open(cache / "simulator.lock", "w") as turn, open(log, "w") as out:
         fcntl.flock(turn, fcntl.LOCK_EX)  # one simulator at a time on this machine; others wait here
         process = subprocess.Popen(
@@ -124,8 +126,6 @@ def problems_of(out: Path) -> str:
 
 
 def main():
-    # Being stopped must also end the simulator, which runs in its own process group.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tasks", default="all")
     parser.add_argument("--versions", default="5.1,6.1")
