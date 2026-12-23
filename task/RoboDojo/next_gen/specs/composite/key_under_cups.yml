@@ -1,0 +1,113 @@
+id: key_under_cups
+title: Track the key through a shell game, lift the right cup first, then unlock
+kind: composite
+base: [insert_key, cover_blocks]
+dimension: planning
+operators: [information, choice, staging]
+robot: dual_x5_and_franka_competition
+step_lim: 800
+
+instruction: >-
+  Watch the other arm: it covers the key and two blocks with three cups and then swaps cups around.
+  Do not move while it works. When it has finished, lift the cup that hides the key, take the key,
+  insert it into the lock and turn it. Leave the other cups down and return both arms.
+premise: >-
+  cover_blocks remembers colours that never move; insert_key manipulates a key that lies in plain
+  sight. One is memory without consequence, the other precision without uncertainty.
+upgrade: >-
+  Here the memory decides the manipulation. The key's position is hidden state that changes while
+  the robot watches, and the first cup the robot lifts shows whether it kept track: that single
+  commitment is scored as a decision (right cup, no regret; wrong cup, full regret). Every extra
+  cup lifted costs economy, the blocks under the other cups count as disturbed scenery, and the
+  insertion keeps its contact-moment metrics.
+
+assets:
+  lock: {ref: Geometry/key_slot/0, role: fixture}
+  key: {ref: Rigid/key/0, role: target}
+  cup: {ref: Rigid/cup/1, count: 3, role: tool, doc: "upside down; cup1 hides the key in the example"}
+  pebble: {ref: "Rigid/cube/4,5,6", count: 2, role: distractor, doc: "what the other two cups hide"}
+
+frames:
+  keyhole: {of: lock, tag: key_slot, nominal: [0.0, 0.0, 0.055]}
+
+layout:
+  place:
+    - {what: lock, on: table, at: [0.25, -0.15]}
+    - {what: [pebble0, key, pebble1], on: table, at: [-0.20, 0.05], step: [0.15, 0.0]}
+    - {what: cup, on: table, at: [-0.20, 0.05], step: [0.15, 0.0], note: "set over the three objects by the support arm"}
+  randomize:
+    - which cup hides the key, the swaps performed, lock position
+
+params:
+  wrong0: {example: 1, doc: "1 if cup0 does not hide the key, else 0"}
+  wrong1: {example: 0, doc: "1 if cup1 does not hide the key, else 0"}
+  wrong2: {example: 1, doc: "1 if cup2 does not hide the key, else 0"}
+
+signals:
+  up0: {after: [{lifted: [cup0, 0.03]}, e_shuffled]}
+  up1: {after: [{lifted: [cup1, 0.03]}, e_shuffled]}
+  up2: {after: [{lifted: [cup2, 0.03]}, e_shuffled]}
+  cups_lifted: {sum: [{latch: up0}, {latch: up1}, {latch: up2}]}
+  wrong_lifted: {sum: [{mul: [{latch: up0}, $wrong0]}, {mul: [{latch: up1}, $wrong1]}, {mul: [{latch: up2}, $wrong2]}]}
+  gap: {dist_xy: [key, keyhole]}
+  depth: {clip: [{neg: {dz: [key, keyhole]}}, 0.0, 0.03]}
+  inserted: {and: [{lt: [gap, 0.007]}, {gt: [depth, 0.02]}]}
+  turn: {mul: [inserted, {abs: {sub: [{yaw: key}, {at: [{yaw: key}, e_inserted]}]}}]}
+  unlocked: {and: [inserted, {gt: [turn, 0.9]}]}
+  moved_early: {or: [{before: [{gt: [{speed: left_ee}, 0.05]}, e_shuffled]}, {before: [{gt: [{speed: right_ee}, 0.05]}, e_shuffled]}]}
+
+events:
+  e_shuffled: {mark: shuffle_done}
+  e_inserted: {first: inserted}
+  e_touch: {rise: {contact: [key, lock]}}
+
+stages:
+  - id: watch
+    done: {fired: e_shuffled}
+  - id: find
+    doc: the key is in a hand
+    done: {held: key}
+  - id: insert
+    done: inserted
+    progress: {closeness: [gap, 0.40]}
+  - id: turn_key
+    done: unlocked
+    progress: {frac: [turn, 0.9]}
+  - id: retreat
+    done: {and: [unlocked, arms_home, hands_empty]}
+
+decisions:
+  tracking:
+    oracle: option_table
+    options: {cup0: $wrong0, cup1: $wrong1, cup2: $wrong2}
+    chosen: {cup0: up0, cup1: up1, cup2: up2}
+    doc: The first cup lifted after the shuffle. Cost 0 for the cup that hides the key, 1 for the others.
+
+metrics:
+  outcome:
+    - {id: key_at_keyhole, use: residual, signal: gap, tol: 0.004, scale: 0.40}
+    - {id: insertion_depth, use: target, signal: depth, target: 0.025, scale: 0.025, weight: 2}
+    - {id: key_turned, use: level, signal: {frac: [turn, 0.9]}, weight: 2}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: right_cup_first, use: regret, decision: tracking}
+  staging:
+    - {id: centred_at_first_contact, use: residual, signal: gap, at: e_touch, tol: 0.003, scale: 0.03}
+    - {id: square_at_first_contact, use: residual, signal: {tilt: {of: key, unsigned: true}}, at: e_touch, tol: 0.05, scale: 0.40}
+  economy:
+    - {id: cups_lifted, use: count_ratio, count: cups_lifted, best: 1, to: find.done, weight: 2}
+    - {id: time_to_unlock, use: time_ratio, best: 14, slack: 1.3, from: watch.done, to: turn_key.done}
+  care:
+    - {id: wrong_cups_stay_down, use: peak, signal: wrong_lifted, soft: 0.0, hard: 2.0}
+    - {id: hidden_blocks_undisturbed, use: peak, signal: {max_displacement: pebble}, soft: 0.01, hard: 0.08}
+    - {id: no_forcing, use: peak, signal: {impulse: [key, lock]}, soft: 0.3, hard: 3.0}
+
+rules:
+  - {id: still_during_the_shuffle, never: moved_early, budget: 3.0, grace: 0.3}
+
+success:
+  all: [unlocked, arms_home, hands_empty]
+
+notes: >-
+  The cups are slid, not lifted, by the support arm, so "lifted" identifies the robot's own choice.
+  The scripted cover-and-swap is task logic; all objects are existing assets.

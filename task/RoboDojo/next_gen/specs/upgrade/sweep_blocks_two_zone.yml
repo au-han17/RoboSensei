@@ -1,0 +1,114 @@
+id: sweep_blocks_two_zone
+title: Choose where the dustpan goes, gather the crumbs, sweep them in with few strokes
+kind: upgrade
+base: [sweep_blocks]
+dimension: generalization
+operators: [choice, staging, coupling]
+step_lim: 1200
+
+instruction: >-
+  Small cubes are scattered in two patches. Put the dustpan on one of the three marked spots, sweep
+  all cubes into it with the brush, and keep the dustpan from sliding. Do not pick cubes up by hand.
+  Return both arms when done.
+premise: >-
+  sweep_blocks checks at the end that every cube is in the dustpan. Where the dustpan stood, how many
+  strokes it took and whether the pan was held do not matter.
+upgrade: >-
+  The dustpan site is a facility-location decision: the best of the three spots minimises the total
+  distance the cubes have to be swept. A good sweeper first gathers the cubes into a pile and then
+  needs one stroke; the score samples how compact the pile is when the first cube enters the pan,
+  counts strokes, and checks that the other hand braces the pan while the brush pushes.
+
+assets:
+  pan: {ref: Rigid/broom_shovel/0, role: tool}
+  brush: {ref: Rigid/broom/0, role: tool}
+  crumb: {ref: "Rigid/small_cube/*", count: 8, role: target}
+  mark: {ref: Geometry/cube_cushion/1, count: 3, role: fixture, doc: "pads that mark the candidate dustpan sites"}
+
+regions:
+  spot: {on: mark, kind: zone, size: [0.20, 0.30], top: 0.0, band: [-0.02, 0.10]}
+  pan_in: {on: pan, kind: container, size: [0.16, 0.20], top: 0.0, band: [-0.01, 0.06], tag: broom_shovel/0}
+
+layout:
+  place:
+    - {what: mark, on: table, note: "left, centre and right of the workspace"}
+    - {what: [pan, brush], on: table, note: "outside every marked spot"}
+    - {what: crumb, on: table, note: "two patches of unequal size"}
+  randomize:
+    - patch positions and sizes, so the best site changes
+    - tool positions
+
+signals:
+  n_in_pan: {n_in: [crumb, pan_in]}
+  all_in: {and: [{ge: [n_in_pan, 8]}, {not: {latch: loaded_off_spot}}]}
+  pile: {rms_radius: crumb}
+  sweeping: {contact: [brush, crumb]}
+  bracing: {or: [{contact: [grippers, pan]}, {held: pan}]}
+  hand_on_crumb: {or: [{contact: [grippers, crumb]}, {gt: [{n_held: crumb}, 0]}]}
+  on_a_spot: {or: [{in: [pan, spot0]}, {in: [pan, spot1]}, {in: [pan, spot2]}]}
+  pan_set: {and: [on_a_spot, {not: {lifted: [pan, 0.02]}}, {lt: [{speed: pan}, 0.02]}, {gt: [{displacement: pan}, 0.03]}]}
+  loaded_off_spot: {and: [{gt: [n_in_pan, 0]}, {not: on_a_spot}]}
+  pan_slip: {after: [{sub: [{path: pan}, {at: [{path: pan}, place_pan.done]}]}, place_pan.done]}
+
+stages:
+  - id: place_pan
+    doc: the pan rests on a marked spot; the hand that put it there may keep hold of it
+    done: pan_set
+  - id: sweep_in
+    doc: every cube is in the pan, and none was ever in it while the pan was off the marked spots
+    done: all_in
+    progress: {frac: [n_in_pan, 8]}
+  - id: retreat
+    done: {and: [all_in, arms_home]}
+
+decisions:
+  site:
+    oracle: site_choice
+    mover: pan
+    candidates: spot
+    items: crumb
+    doc: Which marked spot receives the dustpan; cost is the summed distance from the cubes.
+
+metrics:
+  outcome:
+    - {id: cubes_in_pan, use: level, signal: {frac: [n_in_pan, 8]}, weight: 3}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: dustpan_site, use: regret, decision: site}
+  staging:
+    - id: pile_before_the_final_stroke
+      use: residual
+      signal: pile
+      at: {first: {gt: [n_in_pan, 0]}}
+      tol: 0.05
+      scale: 0.20
+      weight: 2
+      doc: how compact the cubes are when the first one enters the pan
+    - {id: pile_near_the_pan, use: residual, signal: {centroid_dist: [crumb, pan]}, at: {first: {gt: [n_in_pan, 0]}}, tol: 0.12, scale: 0.40}
+  economy:
+    - {id: stroke_count, use: count_ratio, signal: sweeping, best: 3, to: sweep_in.done, weight: 2}
+    - id: brush_travel
+      use: path_ratio
+      of: brush
+      best: {signal: {sum: [{centroid_dist: [crumb, pan]}, {spread: crumb}]}, at: place_pan.done}
+      slack: 2.0
+      from: place_pan.done
+      to: sweep_in.done
+    - id: pan_braced_while_sweeping
+      use: overlap
+      a: sweeping
+      b: {and: [sweeping, bracing]}
+      target: 0.6
+      from: place_pan.done
+      to: sweep_in.done
+      doc: share of the brush-on-cube time with a hand on the pan; holding the pan between strokes costs nothing
+  care:
+    - {id: pan_does_not_slide, use: peak, signal: pan_slip, soft: 0.01, hard: 0.10, weight: 2}
+    - {id: no_cube_lost, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+    - {id: brush_not_banged, use: peak, signal: {impulse: [brush, table]}, soft: 0.2, hard: 2.0}
+
+rules:
+  - {id: sweep_not_pick, never: hand_on_crumb, budget: 1.5, grace: 0.1, doc: "cubes are moved with the brush only"}
+
+success:
+  all: [all_in, arms_home]

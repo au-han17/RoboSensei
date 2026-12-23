@@ -1,0 +1,109 @@
+id: ruler_rake_and_sort
+title: Rake out-of-reach pieces closer with the ruler, then sort them into two baskets
+kind: composite
+base: [align_blocks, classify_objects]
+dimension: planning
+operators: [lift, staging, choice]
+step_lim: 1300
+
+instruction: >-
+  Three cubes and three bricks lie at the far edge of the table, where your grippers do not reach.
+  Use the long ruler to pull them closer, then sort them: cubes into one basket, bricks into the
+  other. Choose the baskets so that the pieces travel least. Bring in as many pieces per stroke as
+  you can, put the ruler down and return both arms.
+premise: >-
+  align_blocks uses the ruler for one fixed purpose, a straightening push; classify_objects sorts
+  objects that are all within reach. In both the tool and the workspace are given.
+upgrade: >-
+  When the objects are out of reach the ruler becomes a means to an end, and the far zone a rule:
+  nothing in it may be gripped. The quality of a rake stroke is measurable as soon as it ends (how
+  many pieces it brought into reach) and the number of strokes is counted. The sorting keeps its
+  assignment optimum, computed from where the pieces start, so a rake that drags each kind towards
+  its basket is rewarded twice.
+
+assets:
+  ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm set square of align_blocks"}
+  cube: {ref: "Rigid/cube/*", count: 3, role: target}
+  brick: {ref: "Rigid/brick/1,2", count: 3, role: target}
+  basket: {ref: "Geometry/basket/2,3", count: 2, role: container}
+
+groups:
+  pieces: [cube, brick]
+
+regions:
+  far: {kind: zone, size: [0.90, 0.12], offset: [0.0, 0.30], top: 0.0, band: [-0.02, 0.10], doc: "beyond the grippers' reach"}
+  bin: {on: basket, kind: container, size: [0.23, 0.15], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: basket, on: table, at: [-0.28, -0.18], step: [0.56, 0.0]}
+    - {what: ruler, on: table, at: [0.0, -0.05]}
+    - {what: cube, on: table, at: [0.10, 0.30], step: [0.08, 0.0], note: "in the far zone, right half"}
+    - {what: brick, on: table, at: [-0.26, 0.30], step: [0.08, 0.0], note: "in the far zone, left half"}
+  randomize:
+    - positions in the far zone (kinds loosely clustered), basket positions
+
+signals:
+  n_far: {n_in: [pieces, far]}
+  n_reach: {sub: [6, n_far]}
+  raking: {contact: [ruler, pieces]}
+  gripped_far: {each: {of: pieces, as: p, do: {and: [{in: [p, far]}, {held: p}]}, reduce: any}}
+  cubes_together: {each: {of: bin, as: b, do: {ge: [{n_in: [cube, b]}, 3]}, reduce: any}}
+  bricks_together: {each: {of: bin, as: b, do: {ge: [{n_in: [brick, b]}, 3]}, reduce: any}}
+  n_binned: {each: {of: pieces, as: p, do: {and: [{each: {of: bin, as: b, do: {in: [p, b]}, reduce: any}}, {not: {held: p}}]}, reduce: count}}
+  mixed: {each: {of: bin, as: b, do: {and: [{gt: [{n_in: [cube, b]}, 0]}, {gt: [{n_in: [brick, b]}, 0]}]}, reduce: any}}
+  sorted_ok: {and: [cubes_together, bricks_together, {not: mixed}, {not: {held: ruler}}, hands_empty]}
+  off_table: {each: {of: pieces, as: p, do: {lt: [{z: p}, -0.05]}, reduce: count}}
+  grasps: {each: {of: pieces, as: p, do: {rises: {held: p}}, reduce: sum}}
+
+stages:
+  - id: rake
+    doc: no piece is left in the far zone
+    done: {lt: [n_far, 1]}
+    progress: {frac: [n_reach, 6]}
+  - id: sort
+    done: sorted_ok
+    progress: {frac: [n_binned, 6]}
+  - id: retreat
+    done: {and: [sorted_ok, arms_home]}
+
+decisions:
+  bins:
+    oracle: group_assignment
+    groups: {cubes: cube, bricks: brick}
+    slots: bin
+    doc: Which basket takes which kind; cost is the total distance from the pieces' starting places.
+
+metrics:
+  outcome:
+    - {id: pieces_in_reach, use: level, signal: {frac: [n_reach, 6]}}
+    - {id: pieces_sorted, use: level, signal: {mul: [{frac: [n_binned, 6]}, {not: mixed}]}, weight: 3}
+    - {id: none_pushed_off_the_table, use: residual, signal: off_table, scale: 2.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: basket_per_kind, use: regret, decision: bins}
+  staging:
+    - id: pieces_brought_in_by_first_stroke
+      use: level
+      signal: {frac: [n_reach, 6]}
+      at: {fall: raking}
+      doc: share of the pieces within reach when the ruler first leaves them
+    - id: kinds_still_apart_after_raking
+      use: level
+      signal: {ramp: [{abs: {sub: [{each: {of: cube, as: p, do: {x: p}, reduce: mean}}, {each: {of: brick, as: p, do: {x: p}, reduce: mean}}]}}, 0.05, 0.25]}
+      at: rake.done
+      doc: a rake that keeps cubes and bricks on their own sides saves sorting travel
+  economy:
+    - {id: stroke_count, use: count_ratio, signal: raking, best: 2, to: rake.done, weight: 2}
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 6, from: rake.done, to: sort.done}
+    - {id: total_time, use: time_ratio, best: 40, slack: 1.2, to: sort.done}
+  care:
+    - {id: pieces_not_shot_across_the_table, use: peak, signal: {impulse: [ruler, pieces]}, soft: 0.2, hard: 2.0}
+    - {id: baskets_stay_put, use: peak, signal: {max_displacement: basket}, soft: 0.01, hard: 0.08}
+    - {id: ruler_set_down_gently, use: peak, signal: {impulse: [ruler, table]}, soft: 0.5, hard: 4.0}
+
+rules:
+  - {id: no_gripping_in_the_far_zone, never: gripped_far, budget: 1.0, grace: 0.1}
+
+success:
+  all: [sorted_ok, {lt: [off_table, 1]}, arms_home]

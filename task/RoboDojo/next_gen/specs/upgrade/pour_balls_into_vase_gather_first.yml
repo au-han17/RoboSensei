@@ -1,0 +1,97 @@
+id: pour_balls_into_vase_gather_first
+title: Collect the balls that rolled out, then get all seven into the vase with one pour
+kind: upgrade
+base: [pour_balls_into_vase]
+dimension: precision
+operators: [staging, choice, budget]
+step_lim: 800
+
+instruction: >-
+  Four balls are in the cup and three have rolled onto the table. Get all seven into the vase. Each
+  loose ball may go into the cup or straight into the vase, whichever is closer. Pour once, lose no
+  ball, stand the cup back on the table and return both arms.
+premise: >-
+  pour_balls_into_vase starts with all seven balls in the cup and passes when all are in the vase
+  and the cup is upright on the table. One pour, no partial credit, nothing to prepare.
+upgrade: >-
+  The loose balls give the episode a preparation phase and a routing choice per ball. The shortest
+  admissible travel of the loose balls is known from the starting scene, so the detours are
+  measurable. Two snapshots are taken when the cup starts to tilt: is its lip over the opening, and
+  is every ball already in the cup or the vase, so that one pour finishes the job.
+
+assets:
+  cup: {ref: Rigid/cup/6, role: tool}
+  ball: {ref: Rigid/sphere/0, count: 7, role: target}
+  vase: {ref: "Geometry/vase/0,2,4", role: container}
+
+groups:
+  loose: [ball4, ball5, ball6]
+
+regions:
+  cup_in: {on: cup, kind: container, radius: 0.032, top: 0.0, band: [-0.04, 0.05]}
+  vase_in: {on: vase, kind: container, radius: 0.05, top: 0.0, band: [-0.02, 0.14]}
+
+layout:
+  place:
+    - {what: [cup, vase], on: table}
+    - {what: [ball0, ball1, ball2, ball3], on: cup_in}
+    - {what: loose, on: table, note: "scattered"}
+  randomize:
+    - positions of cup, vase and loose balls; vase instance (opening size)
+
+signals:
+  n_cup: {n_in: [ball, cup_in]}
+  # A ball still in the cup is not in the vase yet, even while the tipped cup holds it inside the mouth.
+  n_vase: {each: {of: ball, as: b, do: {and: [{in: [b, vase_in]}, {not: {in: [b, cup_in]}}]}, reduce: count}}
+  all_in_vase: {ge: [n_vase, 7]}
+  pouring: {gt: [{tilt: cup}, 0.9]}
+  lip_gap: {dist_xy: [cup, vase]}
+  accounted: {sum: [n_cup, n_vase]}
+  # A stray lies at table level: a ball falling from the lip into the mouth, or riding in the raised cup, is not one.
+  strays: {each: {of: ball, as: b, do: {and: [{not: {in: [b, cup_in]}}, {not: {in: [b, vase_in]}}, {not: {held: b}}, {gt: [{displacement: b}, 0.02]}, {not: {lifted: [b, 0.03]}}]}, reduce: count}}
+  cup_down: {and: [{lt: [{tilt: cup}, 0.25]}, {not: {held: cup}}, {on: [cup, table]}]}
+  direct_route: {each: {of: loose, as: b, do: {min: [{dist: [b, cup]}, {dist: [b, vase]}]}, reduce: sum}}
+
+stages:
+  - id: gather
+    doc: no ball lies on the table any more
+    done: {ge: [accounted, 7]}
+    progress: {frac: [accounted, 7]}
+  - id: pour
+    done: all_in_vase
+    progress: {frac: [n_vase, 7]}
+  - id: retreat
+    done: {and: [all_in_vase, cup_down, arms_home]}
+
+metrics:
+  outcome:
+    - {id: balls_in_vase, use: level, signal: {frac: [n_vase, 7]}, weight: 3}
+    - {id: cup_back_on_table, use: level, signal: cup_down}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - id: shortest_route_per_ball
+      use: path_ratio
+      of: loose
+      best: {signal: direct_route, at: start}
+      horizontal: true
+      slack: 1.1
+      to: gather.done
+      gate: gather
+      doc: each loose ball goes to the nearer of cup and vase; travel in the table plane, as the direct route leaves out the lift over a rim and the fall inside
+  staging:
+    - {id: lip_over_opening_when_tilting, use: residual, signal: lip_gap, at: {rise: pouring}, tol: 0.03, scale: 0.15, weight: 2}
+    - {id: nothing_left_behind_when_tilting, use: level, signal: {frac: [accounted, 7]}, at: {rise: pouring}, gate: gather}
+  economy:
+    - {id: single_pour, use: count_ratio, signal: pouring, best: 1, to: pour.done, weight: 2}
+    - {id: total_time, use: time_ratio, best: 20, slack: 1.2, to: pour.done}
+  care:
+    - {id: no_stray_balls, use: peak, signal: strays, soft: 0.0, hard: 3.0, weight: 2}
+    - {id: vase_not_struck, use: peak, signal: {impulse: [cup, vase]}, soft: 0.2, hard: 2.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [all_in_vase, cup_down, arms_home]
+  events: [{rise: pouring}]
+
+notes: >-
+  The plan needs no oracle: the optimum is a sum of minima read off the starting scene.

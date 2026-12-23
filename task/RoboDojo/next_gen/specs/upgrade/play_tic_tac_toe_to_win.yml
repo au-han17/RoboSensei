@@ -1,0 +1,127 @@
+id: play_tic_tac_toe_to_win
+title: Play tic-tac-toe to win or draw against an opponent that sometimes slips
+kind: upgrade
+base: [play_tic_tac_toe]
+dimension: long_horizon
+operators: [choice, information, coupling]
+robot: dual_x5_and_franka_competition
+step_lim: 1200
+
+instruction: >-
+  Play tic-tac-toe against the other arm. You move first. Place one piece per turn, centred in a
+  free cell, and only when it is your turn. Take a win when there is one, block when you must, and
+  never lose. Return both arms when the game is over.
+premise: >-
+  play_tic_tac_toe asks the robot to fill the board together with the opponent. The check is that
+  every piece ends centred in a different cell: any legal sequence of moves passes, so the game
+  itself is not evaluated.
+upgrade: >-
+  Tic-tac-toe is small enough to solve exactly, so every robot move can be compared with the best
+  one: the charge for a move is the game value it gives away (a win turned into a draw, a draw into
+  a loss). The opponent plays a scripted policy that leaves a win open in some episodes, so "never
+  lose" and "win when you can" are both tested. Turn discipline is a graded rule, and the score
+  also reads placing accuracy, the time the robot lets pass on its own turn and whether the next
+  piece is already in hand when the opponent lets go.
+
+assets:
+  board: {ref: Geometry/checkerboard/0, role: fixture}
+  mine: {ref: Rigid/chessman/0, count: 5, role: target, doc: "the robot's pieces"}
+  theirs: {ref: Rigid/chessman/1, count: 4, role: obstacle, doc: "the opponent's pieces, placed by the support arm"}
+
+regions:
+  cell: {on: board, kind: slot, size: [0.07, 0.07], grid: {rows: 3, cols: 3, pitch: [0.0745, 0.0745]}, top: 0.008, band: [-0.01, 0.04], tag: cell/0, doc: "cell/0 .. cell/8, row-major"}
+
+layout:
+  place:
+    - {what: board, on: table, at: [0.0, -0.075]}
+    - {what: mine, on: table, at: [-0.20, -0.25], step: [0.10, 0.0]}
+    - {what: theirs, on: table, at: [-0.15, 0.20], step: [0.10, 0.0]}
+  randomize:
+    - the opponent's policy (perfect, or one deliberate slip), board position
+
+channels:
+  result:
+    doc: outcome of the finished game, reported by the task that drives the opponent (1 robot won, 0 draw, -1 robot lost)
+    example: [0, 0, 0, 1]
+
+signals:
+  n_mine: {each: {of: mine, as: p, do: {and: [{each: {of: cell, as: c, do: {in: [p, c]}, reduce: any}}, {not: {held: p}}]}, reduce: count}}
+  n_theirs: {each: {of: theirs, as: p, do: {and: [{each: {of: cell, as: c, do: {in: [p, c]}, reduce: any}}, {not: {held: p}}]}, reduce: count}}
+  out_of_turn: {gt: [n_mine, {sum: [n_theirs, 1]}]}
+  their_move: {gt: [{n_held: theirs}, 0]}
+  over: {fired: e_over}
+  dawdling: {and: [{le: [n_mine, n_theirs]}, {not: their_move}, {lt: [{n_held: mine}, 1]}, {not: over}]}
+  place_offset:
+    each:
+      of: mine
+      as: p
+      do: {mul: [{each: {of: cell, as: c, do: {in: [p, c]}, reduce: any}}, {each: {of: cell, as: c, do: {dist_xy: [p, c]}, reduce: min}}]}
+      reduce: max
+  not_lost: {and: [over, {ge: [{ext: result}, 0]}]}
+
+events:
+  e_over: {mark: game_over}
+
+stages:
+  - id: opening
+    done: {ge: [n_mine, 1]}
+  - id: game
+    doc: the game has been played to its end
+    done: over
+    progress: {frac: [{sum: [n_mine, n_theirs]}, 9]}
+  - id: retreat
+    done: {and: [over, arms_home, hands_empty]}
+
+decisions:
+  moves:
+    oracle: minimax
+    cells: cell
+    mine: mine
+    theirs: theirs
+    first: me
+    doc: Every robot move against the minimax-optimal move from the same position.
+
+metrics:
+  outcome:
+    - {id: game_not_lost, use: level, signal: not_lost, weight: 3}
+    - {id: game_finished, use: level, signal: over}
+    - {id: pieces_centred, use: residual, signal: place_offset, tol: 0.008, scale: 0.035}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: move_quality, use: regret, decision: moves}
+  staging:
+    - id: next_piece_in_hand_when_opponent_lets_go
+      use: level
+      signal: {ge: [{n_held: mine}, 1]}
+      at: {fall: [their_move, 1]}
+      doc: the reply was prepared during the opponent's move
+    - id: first_piece_centred_at_release
+      use: residual
+      signal: place_offset
+      at: opening.done
+      tol: 0.008
+      scale: 0.035
+  economy:
+    - id: no_dawdling_on_own_turn
+      use: exposure
+      signal: dawdling
+      budget: 20.0
+      free: 1.0
+      doc: >-
+        the opening move starts with an empty hand, so one reach is free (a draft value); after that
+        the next piece can be fetched while the opponent plays
+  care:
+    - {id: opponent_pieces_untouched, use: exposure, signal: {contact: [[left_gripper, right_gripper], theirs]}, budget: 1.0, doc: "the robot's own grippers only: the support arm has to hold these pieces to play them"}
+    - {id: board_stays_put, use: peak, signal: {displacement: board}, soft: 0.005, hard: 0.04}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: wait_for_your_turn, never: out_of_turn, budget: 1.0, grace: 0.1}
+
+success:
+  all: [not_lost, arms_home, hands_empty]
+  decisions: {moves: 0.99}
+
+notes: >-
+  Success requires a finished game in which the robot never gave away game value, which implies
+  that it did not lose and that it took every win the opponent offered.

@@ -1,0 +1,113 @@
+id: insert_tubes_balanced
+title: Insert three tubes so that the rack is balanced around its centre
+kind: upgrade
+base: [insert_tubes]
+dimension: precision
+operators: [choice, staging]
+step_lim: 700
+
+instruction: >-
+  Three tubes already stand in the ten-hole rack. Insert the three loose tubes so that the six tubes
+  together are balanced: their common centre must lie on the centre of the rack, as in a
+  centrifuge. Enter each hole straight and return both arms.
+premise: >-
+  insert_tubes puts three tubes into any three holes (20, 40 and 100 points for one, two and three
+  tubes) and checks depth and uprightness at the end. Every hole is as good as any other.
+upgrade: >-
+  With tubes already in the rack only a few hole patterns balance the load. Finding one takes a
+  little arithmetic; checking one takes a single centroid. The score samples the imbalance when the
+  third tube goes in, so a pattern that has to be repaired afterwards is visible, and it samples the
+  tilt of every tube at the moment its tip enters a hole.
+
+assets:
+  rack: {ref: Geometry/test_tube_slot/0, role: fixture}
+  tube: {ref: Rigid/test_tube/2, count: 3, role: target}
+  preset: {ref: Rigid/test_tube/2, count: 3, role: fixture, doc: "tubes that already stand in the rack"}
+
+groups:
+  load: [tube, preset]
+
+frames:
+  top: {of: tube, offset: [0.0, 0.0702, 0.0], doc: "one end of the tube (its long axis is local y)"}
+  foot: {of: tube, offset: [0.0, -0.0702, 0.0], doc: "the other end"}
+
+regions:
+  hole: {on: rack, kind: slot, radius: 0.012, grid: {rows: 2, cols: 5, pitch: [0.038, 0.040]}, top: 0.03, band: [-0.06, 0.10], tag: test_tube_slot/0, doc: "test_tube_slot/0 .. 9, row-major"}
+
+layout:
+  place:
+    - {what: rack, on: table}
+    - {what: preset0, on: hole0}
+    - {what: preset1, on: hole1}
+    - {what: preset2, on: hole7}
+    - {what: tube, on: table, note: "lying flat"}
+  randomize:
+    - which holes are pre-filled (always leaving at least one balanced completion), rack pose
+
+params:
+  best_imbalance: {example: 0.001, doc: "centroid offset (m) of the best completion, 0 up to simulation noise"}
+
+signals:
+  n_in:
+    each:
+      of: tube
+      as: t
+      do: {and: [{each: {of: hole, as: h, do: {in: [t, h]}, reduce: any}}, {not: {held: t}}, {lt: [{tilt: {of: t, axis: y, unsigned: true}}, 0.5]}]}
+      reduce: count
+  inserted: {ge: [n_in, 3]}
+  imbalance: {centroid_dist: [load, rack]}
+  balanced: {lt: [imbalance, 0.004]}
+  grasps: {each: {of: tube, as: t, do: {rises: {held: t}}, reduce: sum}}
+  removals: {neg: n_in}
+
+stages:
+  - id: first_tube
+    done: {ge: [n_in, 1]}
+  - id: insert
+    doc: all three loose tubes stand in holes
+    done: inserted
+    progress: {frac: [n_in, 3]}
+  - id: balance
+    done: {and: [inserted, balanced]}
+    progress: {closeness: [imbalance, 0.03]}
+  - id: retreat
+    done: {and: [inserted, balanced, arms_home, hands_empty]}
+
+metrics:
+  outcome:
+    - {id: tubes_in_rack, use: level, signal: {frac: [n_in, 3]}, weight: 2}
+    - {id: load_centred, use: residual, signal: imbalance, tol: 0.002, scale: 0.08, weight: 2}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - id: balanced_pattern_at_first_try
+      use: residual
+      signal: imbalance
+      at: insert.done
+      tol: $best_imbalance
+      scale: 0.03
+      doc: imbalance at the moment the third tube is in, before any correction
+  staging:
+    - id: tube_upright_when_entering
+      use: residual
+      each: {zip: [tube, top, foot], as: [t, a, b]}
+      signal: {tilt: {of: t, axis: y, unsigned: true}}
+      at: {first: {each: {of: hole, as: h, do: {or: [{and: [{lt: [{dist_xy: [a, h]}, 0.012]}, {lt: [{dz: [a, h]}, -0.01]}]}, {and: [{lt: [{dist_xy: [b, h]}, 0.012]}, {lt: [{dz: [b, h]}, -0.01]}]}]}, reduce: any}}}
+      tol: 0.08
+      scale: 0.50
+      gate: first_tube
+      doc: sampled when either end of the tube is 1 cm inside a hole; the centre of a leaning tube is not over the hole yet
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 3, to: balance.done}
+    - {id: no_reinsertion, use: excess, count: removals, allow: 2}
+    - {id: insertion_time, use: time_ratio, best: 24, slack: 1.2, to: balance.done}
+  care:
+    - {id: glass_handled_gently, use: peak, signal: {impulse: [tube, any]}, soft: 0.1, hard: 1.0}
+    - {id: standing_tubes_untouched, use: peak, signal: {max_displacement: preset}, soft: 0.003, hard: 0.02}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [inserted, balanced, arms_home, hands_empty]
+
+notes: >-
+  The plan is scored without an oracle: the imbalance of the pattern is itself the certificate. The
+  tube's long axis is its local y axis, as in insert_tubes.

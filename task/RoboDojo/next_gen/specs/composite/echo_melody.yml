@@ -1,0 +1,172 @@
+id: echo_melody
+title: Listen to a melody played by the other arm and play it back from memory with two mallets
+kind: composite
+base: [play_Xylophone, imitate_sorting_sequence]
+dimension: planning
+operators: [information, choice, coupling]
+robot: dual_x5_and_franka_competition
+step_lim: 900
+
+instruction: >-
+  The other arm plays a short melody on the xylophone. Do not move while it plays. Then pick up one
+  mallet with each hand and play the same melody back in an even tempo, using whichever hand is
+  better placed for each note. Put the mallets back on their rests and return both arms.
+premise: >-
+  play_Xylophone strikes the eight bars from left to right; imitate_sorting_sequence repeats the
+  order in which five objects were put into a basket. One has a fixed order, the other a
+  demonstrated one, and both are played out with one arm at a time.
+upgrade: >-
+  A melody is a demonstrated sequence with repeats and jumps, heard once and gone. Playing it back
+  needs the sequence in memory and, with two mallets, a decision for every note about which hand
+  strikes it. The evaluator scores the notes by edit distance against the demonstration, the
+  sticking against the hand assignment with the least travel (dynamic programming), and the rhythm
+  by the evenness of the strike times.
+
+assets:
+  xylophone: {ref: Geometry/xylophone/0, role: fixture}
+  mallet: {ref: Rigid/mallet/0, count: 2, role: tool}
+  rest: {ref: Rigid/mallet_stand/0, count: 2, role: fixture}
+  demo_mallet: {ref: Rigid/mallet/0, role: cue, doc: "held by the support arm for the demonstration"}
+
+frames:
+  head: {of: mallet, tag: beat, nominal: [0.0, 0.10, 0.0]}
+  bar0: {of: xylophone, tag: hit_0, nominal: [-0.184, 0.0, 0.02]}
+  bar1: {of: xylophone, tag: hit_1, nominal: [-0.131, 0.0, 0.02]}
+  bar2: {of: xylophone, tag: hit_2, nominal: [-0.079, 0.0, 0.02]}
+  bar3: {of: xylophone, tag: hit_3, nominal: [-0.026, 0.0, 0.02]}
+  bar4: {of: xylophone, tag: hit_4, nominal: [0.026, 0.0, 0.02]}
+  bar5: {of: xylophone, tag: hit_5, nominal: [0.079, 0.0, 0.02]}
+  bar6: {of: xylophone, tag: hit_6, nominal: [0.131, 0.0, 0.02]}
+  bar7: {of: xylophone, tag: hit_7, nominal: [0.184, 0.0, 0.02]}
+
+groups:
+  bars: [bar0, bar1, bar2, bar3, bar4, bar5, bar6, bar7]
+
+regions:
+  cradle: {on: rest, kind: slot, size: [0.07, 0.05], top: 0.01, band: [-0.02, 0.06], tag: mallet_stand/0}
+
+layout:
+  place:
+    - {what: xylophone, on: table, at: [0.0, 0.05]}
+    - {what: rest, on: table, at: [-0.28, -0.18], step: [0.56, 0.0]}
+    - {what: mallet0, on: cradle0}
+    - {what: mallet1, on: cradle1}
+    - {what: demo_mallet, on: table, at: [0.0, 0.34], note: "in the support arm's gripper"}
+  randomize:
+    - the melody (5 to 7 notes, with at least one repeat and one jump), xylophone pose
+
+params:
+  melody: {example: [2, 2, 5, 3, 0, 7], doc: "bar index of every demonstrated note, in order"}
+  n_notes: {example: 6, doc: "length of the melody"}
+
+signals:
+  # A note is a contact of a mallet with the instrument while its head is over that bar. Contacts are
+  # accumulated between recorded frames, so a strike shorter than one frame is not missed.
+  s0: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar0]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s1: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar1]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s2: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar2]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s3: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar3]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s4: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar4]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s5: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar5]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s6: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar6]}, 0.02]}]}, reduce: any}}, e_demo]}
+  s7: {after: [{each: {zip: [mallet, head], as: [m, h], do: {and: [{contact: [m, xylophone]}, {lt: [{dist_xy: [h, bar7]}, 0.02]}]}, reduce: any}}, e_demo]}
+  any_strike: {or: [s0, s1, s2, s3, s4, s5, s6, s7]}
+  notes: {sum: [{rises: s0}, {rises: s1}, {rises: s2}, {rises: s3}, {rises: s4}, {rises: s5}, {rises: s6}, {rises: s7}]}
+  left_strike:
+    each:
+      zip: [mallet, head]
+      as: [m, h]
+      do: {and: [{held_by: [m, left]}, {contact: [m, xylophone]}, {each: {of: bars, as: b, do: {lt: [{dist_xy: [h, b]}, 0.02]}, reduce: any}}]}
+      reduce: any
+  right_strike:
+    each:
+      zip: [mallet, head]
+      as: [m, h]
+      do: {and: [{held_by: [m, right]}, {contact: [m, xylophone]}, {each: {of: bars, as: b, do: {lt: [{dist_xy: [h, b]}, 0.02]}, reduce: any}}]}
+      reduce: any
+  holding_both: {ge: [{n_held: mallet}, 2]}
+  played: {ge: [notes, $n_notes]}
+  n_rested: {each: {of: mallet, as: m, do: {and: [{or: [{in: [m, cradle0]}, {in: [m, cradle1]}]}, {not: {held: m}}]}, reduce: count}}
+  rested: {ge: [n_rested, 2]}
+  tempo_cv: {interval_cv: any_strike}
+  moved_early: {or: [{before: [{gt: [{speed: left_ee}, 0.05]}, e_demo]}, {before: [{gt: [{speed: right_ee}, 0.05]}, e_demo]}]}
+  extra_notes: {max: [{sub: [notes, $n_notes]}, 0]}
+
+events:
+  e_demo: {mark: demo_done}
+
+stages:
+  - id: listen
+    doc: the demonstration has ended
+    done: {fired: e_demo}
+  - id: pick_up
+    done: {and: [{fired: e_demo}, holding_both]}
+    progress: {frac: [{n_held: mallet}, 2]}
+  - id: play
+    done: played
+    progress: {frac: [notes, $n_notes]}
+  - id: put_back
+    done: {and: [played, rested]}
+    progress: {frac: [n_rested, 2]}
+  - id: retreat
+    done: {and: [played, rested, arms_home]}
+
+decisions:
+  tune:
+    oracle: sequence
+    target: $melody
+    stream: {"0": s0, "1": s1, "2": s2, "3": s3, "4": s4, "5": s5, "6": s6, "7": s7}
+    doc: The bars struck, in order, against the demonstrated melody (edit distance).
+  sticking:
+    oracle: two_hand_path
+    sequence: $melody
+    targets: bars
+    strikes: [left_strike, right_strike]
+    doc: Which hand played each note; cost is total hand travel, reference is one-handed playing.
+
+metrics:
+  outcome:
+    - {id: tune_reproduced, use: regret, decision: tune, weight: 2, doc: the notes struck against the tune asked for (edit distance); a wrong note is not a note played}
+    - {id: no_extra_notes, use: residual, signal: extra_notes, scale: 3.0}
+    - {id: even_tempo, use: residual, signal: tempo_cv, tol: 0.10, scale: 0.80}
+    - {id: mallets_back_on_rests, use: level, signal: {frac: [n_rested, 2]}}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: melody_recalled, use: regret, decision: tune, weight: 3}
+    - {id: hand_assignment, use: regret, decision: sticking}
+  staging:
+    - {id: both_mallets_in_hand_at_first_note, use: level, signal: holding_both, at: {rise: any_strike}}
+    - id: free_mallet_waiting_over_its_next_bar
+      use: residual
+      signal: {each: {of: head, as: h, do: {each: {of: bars, as: b, do: {dist_xy: [h, b]}, reduce: min}}, reduce: max}}
+      at: {rise: [any_strike, 2]}
+      tol: 0.03
+      scale: 0.15
+      doc: at the second note the mallet that is not striking already hovers over a bar
+  economy:
+    - id: hand_travel
+      use: path_ratio
+      of: [left_ee, right_ee]
+      best: {decision: sticking}
+      horizontal: true
+      slack: 1.3
+      from: {rise: any_strike}
+      to: play.done
+      doc: horizontal hand travel from the first note on, against the travel of the best sticking
+    - {id: time_to_first_note, use: time_ratio, best: 5, slack: 1.5, from: listen.done, to: {rise: any_strike}}
+    - {id: playing_time, use: time_ratio, best: 6, slack: 1.5, from: pick_up.done, to: play.done}
+  care:
+    - {id: strike_strength, use: peak, signal: {impulse: [mallet, xylophone]}, soft: 0.3, hard: 2.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: still_while_listening, never: moved_early, budget: 3.0, grace: 0.3}
+
+success:
+  all: [played, rested, arms_home]
+  decisions: {tune: 0.99}
+
+notes: >-
+  The demonstration uses the support arm's own mallet, so the robot's strike signals (computed from
+  its two mallet heads) cannot be triggered by it. A learned policy needs audio or vision of the
+  demonstration; the evaluator needs neither.

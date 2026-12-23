@@ -1,0 +1,128 @@
+id: hang_mugs_assigned_hooks
+title: Hang three mugs on the hooks they fit, approaching handle first
+kind: upgrade
+base: [hang_mugs]
+dimension: generalization
+operators: [choice, staging]
+step_lim: 1000
+
+instruction: >-
+  Hang the three mugs on the mug tree. Large mugs only fit the lower hooks. Use the hooks that need
+  the least carrying, and bring each mug in with its handle towards the hook. Return both arms when
+  done.
+premise: >-
+  hang_mugs counts hung mugs (15, 40, 100 points). Any mug may go on any hook, and a mug that is
+  rammed against the tree until the handle happens to catch counts as much as a clean hang.
+upgrade: >-
+  Mugs differ in size and the tree has four hooks at two heights, so mug-to-hook assignment becomes
+  a small matching problem with an exact optimum. The score also samples, when a mug gets close to a
+  hook, whether its handle is leading: that single moment decides whether the hang is one smooth
+  motion or a series of bumps.
+
+assets:
+  mug: {ref: "Rigid/mug/0,1,2,3,4,5,6,7,8,9", count: 3, role: target}
+  tree: {ref: Geometry/cup_holder/0, role: fixture}
+
+frames:
+  handle: {of: mug, tag: handle, nominal: [0.045, 0.0, 0.0], doc: "at the side of the mug, handle_reach from its centre"}
+  hook0: {of: tree, offset: [0.07, 0.0, 0.12]}
+  hook1: {of: tree, offset: [-0.07, 0.0, 0.12]}
+  hook2: {of: tree, offset: [0.0, 0.07, 0.24]}
+  hook3: {of: tree, offset: [0.0, -0.07, 0.24]}
+
+groups:
+  hooks: [hook0, hook1, hook2, hook3]
+
+layout:
+  place:
+    - {what: tree, on: table}
+    - {what: mug, on: table}
+  randomize:
+    - mug instances (sizes), positions and handle directions (15 to 165 deg, as in hang_mugs)
+    - tree position and heading
+
+params:
+  allowed:
+    example: {mug0: [hook0, hook1], mug1: [hook0, hook1, hook2, hook3], mug2: [hook2, hook3]}
+    doc: hooks each mug fits (from mug size and hook height)
+  handle_reach: {example: 0.045, doc: "distance from a mug's centre to its handle (m)"}
+
+signals:
+  n_hung:
+    each:
+      zip: [mug, handle]
+      as: [m, h]
+      do: {and: [{lt: [{each: {of: hooks, as: k, do: {dist: [h, k]}, reduce: min}}, 0.02]}, {not: {held: m}}, {gt: [{z: m}, 0.06]}]}
+      reduce: count
+  all_hung: {ge: [n_hung, 3]}
+  tree_lean: {tilt: {of: tree, unsigned: true}}
+  grasps: {each: {of: mug, as: it, do: {rises: {held: it}}, reduce: sum}}
+
+stages:
+  - id: first_mug
+    done: {ge: [n_hung, 1]}
+  - id: all_mugs
+    done: all_hung
+    progress: {frac: [n_hung, 3]}
+  - id: retreat
+    done: {and: [all_hung, arms_home, hands_empty]}
+
+decisions:
+  hooks_used:
+    oracle: assignment
+    items: mug
+    slots: hooks
+    allowed: $allowed
+    metric: dist_xy
+    radius: 0.08
+    doc: Which mug on which hook; cost is the total carrying distance.
+
+metrics:
+  outcome:
+    - {id: mugs_hung, use: level, signal: {frac: [n_hung, 3]}, weight: 3}
+    - {id: tree_upright, use: residual, signal: tree_lean, tol: 0.03, scale: 0.3}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: hook_assignment, use: regret, decision: hooks_used}
+  staging:
+    - id: handle_leads_on_approach
+      use: target
+      each: {zip: [mug, handle], as: [m, h]}
+      signal:
+        sub:
+          - {each: {of: hooks, as: k, do: {dist: [m, k]}, reduce: min}}
+          - {each: {of: hooks, as: k, do: {dist: [h, k]}, reduce: min}}
+      target: $handle_reach
+      scale: 0.09
+      tol: 0.01
+      at: {first: {lt: [{each: {of: hooks, as: k, do: {dist: [h, k]}, reduce: min}}, 0.08]}}
+      doc: >-
+        how much closer the handle is to the hook than the mug body, when the handle first comes
+        within 8 cm: equal to the handle reach if the handle leads, negative if it trails
+  economy:
+    - id: carrying_distance
+      use: path_ratio
+      of: mug
+      best: {decision: hooks_used}
+      horizontal: true
+      slack: 1.5
+      to: all_mugs.done
+      weight: 2
+      doc: >-
+        horizontal mug travel against the planar optimum of the matching; the 12 and 24 cm lift to
+        the hooks is not waste and is not part of that bound
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 3, to: all_mugs.done}
+  care:
+    - {id: tree_not_rocked, use: peak, signal: tree_lean, soft: 0.03, hard: 0.25, weight: 2}
+    - {id: tree_not_shoved, use: peak, signal: {displacement: tree}, soft: 0.01, hard: 0.06}
+    - {id: soft_contact, use: peak, signal: {impulse: [mug, tree]}, soft: 0.1, hard: 1.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [all_hung, {lt: [tree_lean, 0.1]}, arms_home, hands_empty]
+  decisions: {hooks_used: {progress: 1.0}}
+
+notes: >-
+  Hook offsets are placeholders; the asset's handle_support_point tag holds the real hook positions.
+  n_hung cannot see which hook a mug fits, so success also asks the decision for every mug on an
+  admissible hook (progress 1.0).

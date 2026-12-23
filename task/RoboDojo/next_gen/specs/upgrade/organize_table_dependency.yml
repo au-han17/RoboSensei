@@ -1,0 +1,132 @@
+id: organize_table_dependency
+title: Tidy a desk whose three target spots are occupied by each other's objects
+kind: upgrade
+base: [organize_table]
+dimension: long_horizon
+operators: [lift, choice, budget]
+step_lim: 1100
+
+instruction: >-
+  Tidy the desk: alarm clock on the drawer unit, figurine on the stand, mouse on the mouse pad, and
+  slide the keyboard into its frame. Each of the three spots is taken by the wrong object. A spot
+  holds one object at a time; use the table as a buffer, with as few placements as you can. Slide
+  the keyboard, do not lift it. Return both arms.
+premise: >-
+  organize_table has four independent placements onto four free spots (25 points each), then arms
+  home. Any order works and no placement affects another.
+upgrade: >-
+  When the alarm sits on the mouse pad, the mouse on the stand and the figurine on the drawer, the
+  three placements form a cycle: nothing can go to its spot before something else has left it. The
+  shortest solution (four placements, or three if one object waits in a hand) is found by search and
+  the score counts placements made plus placements still needed. It also samples where each object
+  is when it is first let go, at its goal or parked far from it, and how square the keyboard is
+  when it reaches the frame.
+
+assets:
+  drawer: {ref: Geometry/drawer/0, role: support}
+  stand: {ref: Geometry/cube_cushion/2, role: support}
+  mat: {ref: Geometry/mousemat/0, role: support}
+  frame: {ref: Geometry/frame/0, role: fixture}
+  alarm: {ref: Rigid/alarm/0, role: target}
+  figurine: {ref: "Rigid/garage/5,6,7,8,11", role: target}
+  mouse: {ref: "Rigid/mouse/4,6,7", role: target}
+  keyboard: {ref: "Rigid/keyboard/0,1,2", role: target}
+
+groups:
+  small: [alarm, figurine, mouse]
+
+regions:
+  drawer_top: {on: drawer, kind: support, size: [0.26, 0.34], top: 0.19}
+  pedestal: {on: stand, kind: support, size: [0.07, 0.07], top: 0.005}
+  pad: {on: mat, kind: support, size: [0.24, 0.19], top: 0.004}
+
+layout:
+  place:
+    - {what: drawer, on: table, at: [-0.35, 0.15]}
+    - {what: stand, on: table, at: [-0.15, 0.10]}
+    - {what: mat, on: table, at: [0.33, -0.05]}
+    - {what: frame, on: table, at: [0.10, 0.02]}
+    - {what: figurine, on: drawer_top}
+    - {what: mouse, on: pedestal}
+    - {what: alarm, on: pad}
+    - {what: keyboard, on: table, at: [0.0, -0.20]}
+  randomize:
+    - which wrong object sits on which spot (a three-cycle, or a swap plus one free spot), fixture positions
+
+signals:
+  alarm_ok: {and: [{on: [alarm, drawer_top]}, {not: {held: alarm}}]}
+  figurine_ok: {and: [{on: [figurine, pedestal]}, {not: {held: figurine}}, {lt: [{tilt: {of: figurine, unsigned: true}}, 0.3]}]}
+  mouse_ok: {and: [{on: [mouse, pad]}, {not: {held: mouse}}]}
+  n_ok: {sum: [alarm_ok, figurine_ok, mouse_ok]}
+  placed: {ge: [n_ok, 3]}
+  kb_gap: {dist_xy: [keyboard, frame]}
+  kb_skew: {yaw_err: {of: keyboard, to: frame, symmetry: 2}}
+  kb_in: {and: [{lt: [kb_gap, 0.02]}, {lt: [kb_skew, 0.10]}, {not: {held: keyboard}}]}
+  placements: {each: {of: small, as: o, do: {falls: {held: o}}, reduce: sum}}
+  left_busy: {each: {of: small, as: o, do: {held_by: [o, left]}, reduce: any}}
+  right_busy: {each: {of: small, as: o, do: {held_by: [o, right]}, reduce: any}}
+  crowded: {each: {of: [drawer_top, pedestal, pad], as: s, do: {gt: [{n_on: [small, s]}, 1]}, reduce: any}}
+
+stages:
+  - id: rearrange
+    doc: alarm, figurine and mouse are on their spots
+    done: placed
+    progress: {frac: [n_ok, 3]}
+  - id: slide_keyboard
+    after: []
+    done: kb_in
+    progress: {closeness: [kb_gap, 0.25]}
+  - id: retreat
+    after: [rearrange, slide_keyboard]
+    done: {and: [placed, kb_in, arms_home, hands_empty]}
+
+decisions:
+  cycle:
+    oracle: stack_plan
+    items: small
+    pegs: [drawer_top, pedestal, pad]
+    goal: {sets: {drawer_top: [alarm], pedestal: [figurine], pad: [mouse]}}
+    capacity: 1
+    buffer: true
+    doc: Fewest placements that resolve the cycle (spots hold one object, the table is the buffer).
+
+metrics:
+  outcome:
+    - {id: objects_on_their_spots, use: level, signal: {frac: [n_ok, 3]}, weight: 3}
+    - {id: keyboard_in_frame, use: residual, signal: kb_gap, tol: 0.01, scale: 0.25}
+    - {id: keyboard_square, use: residual, signal: kb_skew, tol: 0.05, scale: 0.60}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: fewest_placements, use: regret, decision: cycle}
+  staging:
+    - id: released_at_or_near_its_spot
+      use: residual
+      each: {zip: [[alarm, figurine, mouse], [drawer, stand, mat]], as: [o, g]}
+      signal: {dist_xy: [o, g]}
+      at: {fall: {held: o}}
+      tol: 0.20
+      scale: 0.50
+      doc: >-
+        a parked object should wait next to where it is going. The distance is to the middle of the
+        drawer unit, stand or mat, so the tolerance has to cover half their size
+    - id: keyboard_square_on_arrival
+      use: residual
+      signal: kb_skew
+      at: {first: {lt: [kb_gap, 0.06]}}
+      tol: 0.05
+      scale: 0.50
+  economy:
+    - {id: placement_count, use: count_ratio, count: placements, best: {decision: cycle}, to: rearrange.done, weight: 2}
+    - {id: both_arms_at_work, use: overlap, a: left_busy, b: right_busy, target: 0.3, to: rearrange.done}
+    - {id: tidy_time, use: time_ratio, best: 30, slack: 1.2, to: retreat.done}
+  care:
+    - {id: figurine_not_toppled, use: peak, signal: {tilt: {of: figurine, unsigned: true}}, soft: 0.2, hard: 1.0}
+    - {id: fixtures_stay_put, use: peak, signal: {max_displacement: [stand, mat, frame]}, soft: 0.01, hard: 0.06}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: keyboard_is_slid_not_lifted, never: {lifted: [keyboard, 0.02]}, budget: 1.0, grace: 0.1}
+  - {id: one_object_per_spot, never: crowded, budget: 1.0, grace: 0.1, doc: "without it the alarm joins the figurine on the drawer and the cycle needs no buffer"}
+
+success:
+  all: [placed, kb_in, arms_home, hands_empty]

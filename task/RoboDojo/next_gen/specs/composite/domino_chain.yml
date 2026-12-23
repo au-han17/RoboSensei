@@ -1,0 +1,139 @@
+id: domino_chain
+title: Stand seven tiles in a row so that a single push topples them all onto the pad
+kind: composite
+base: [make_kong, align_blocks]
+dimension: planning
+operators: [staging, budget, coupling]
+step_lim: 1500
+
+instruction: >-
+  Stand the seven tiles upright in a row from the small pad to the large pad, so that one push on
+  the first tile topples the whole row and the last tile lands on the large pad. You have one push:
+  once the first tile falls, do not touch a standing tile again. Return both arms.
+premise: >-
+  make_kong lays tiles flat and stands one tile up, each checked on its own; align_blocks checks
+  that three blocks end up within 8 mm of a line. The quality of a row is judged against a
+  tolerance, never against what the row is for.
+upgrade: >-
+  Here the row is a mechanism. Spacing, straightness and aim are intermediate quantities that
+  decide whether the cascade runs through, and the cascade itself is the verification: it either
+  reaches the pad or stops. Seven fallen tiles in a row can also be produced by laying them down
+  one by one, so the terminal state proves nothing. The evaluator takes the row as it last stood
+  complete before the push (spacing evenness, pitch, straightness, aim at the pad), counts only
+  tiles that fell after the push, and treats every later touch of a standing tile as a violation.
+
+assets:
+  tile: {ref: "Rigid/mahjong/*", count: 7, role: target, doc: "4.5 x 6.5 x 3.3 cm, lying flat at the start"}
+  first_pad: {ref: Geometry/cube_cushion/0, role: fixture, doc: "5 cm pad: the row starts here"}
+  last_pad: {ref: Geometry/cube_cushion/1, role: fixture, doc: "8 cm pad: the last tile must fall onto it"}
+
+groups:
+  aim: [tile, last_pad]
+
+regions:
+  landing: {on: last_pad, kind: zone, size: [0.10, 0.10], top: 0.0, band: [-0.02, 0.06]}
+
+layout:
+  place:
+    - {what: first_pad, on: table, at: [-0.20, -0.02]}
+    - {what: last_pad, on: table, at: [0.20, -0.02]}
+    - {what: tile, on: table, at: [-0.21, -0.20], step: [0.07, 0.0], note: "lying flat in front of the robot"}
+  randomize:
+    - pad positions (distance 0.36 to 0.42 m, any direction), where the tiles start
+
+signals:
+  n_up: {each: {of: tile, as: t, do: {and: [{lt: [{tilt: {of: t, axis: y, unsigned: true}}, 0.3]}, {not: {held: t}}]}, reduce: count}}
+  all_up: {ge: [n_up, 7]}
+  n_down:
+    each:
+      of: tile
+      as: t
+      do:
+        and:
+          - {latch: {and: [{lt: [{tilt: {of: t, axis: y, unsigned: true}}, 0.3]}, {not: {held: t}}]}}
+          - {gt: [{tilt: {of: t, axis: y, unsigned: true}}, 0.9]}
+          - {not: {held: t}}
+      reduce: count
+  n_cascade: {after: [n_down, build.done]}
+  pad_hit:
+    after:
+      - each: {of: tile, as: t, do: {and: [{in: [t, landing]}, {gt: [{tilt: {of: t, axis: y, unsigned: true}}, 0.9]}]}, reduce: any}
+      - e_go
+  ran_through: {and: [{ge: [n_cascade, 7]}, pad_hit]}
+  touching_standing: {each: {of: tile, as: t, do: {and: [{contact: [grippers, t]}, {lt: [{tilt: {of: t, axis: y, unsigned: true}}, 0.3]}]}, reduce: any}}
+  meddling: {after: [touching_standing, e_go]}
+  early_falls: {before: [n_down, build.done]}
+  row_gap_cv: {hold: [{gap_cv: tile}, all_up]}
+  row_pitch: {hold: [{div: [{spread: tile}, 6]}, all_up]}
+  row_bend: {hold: [{line_residual: tile}, all_up]}
+  row_aim: {hold: [{line_residual: aim}, all_up]}
+  cascade_time: {duration: {and: [{fired: e_go}, {not: ran_through}]}}
+  grasps: {each: {of: tile, as: t, do: {rises: {held: t}}, reduce: sum}}
+
+events:
+  e_go: {first: {gt: [n_down, 0]}, after: build.done}
+
+stages:
+  - id: build
+    doc: all seven tiles stand
+    done: all_up
+    progress: {frac: [n_up, 7]}
+  - id: cascade
+    doc: one push, seven tiles down, the last one on the pad
+    done: ran_through
+    progress: {frac: [n_cascade, 7]}
+  - id: retreat
+    done: {and: [ran_through, arms_home]}
+
+metrics:
+  outcome:
+    - {id: tiles_toppled_by_the_cascade, use: level, signal: {frac: [n_cascade, 7]}, weight: 3}
+    - {id: last_tile_on_the_pad, use: level, signal: pad_hit, weight: 2}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - id: one_push
+      use: count_ratio
+      signal: touching_standing
+      best: 1
+      from: build.done
+      to: cascade.done
+      gate: cascade
+      weight: 2
+    - id: cascade_runs_without_a_pause
+      use: level
+      signal: {lt: [cascade_time, 3.0]}
+      at: cascade.done
+  staging:
+    - {id: even_spacing_at_the_push, use: residual, signal: row_gap_cv, at: e_go, tol: 0.08, scale: 0.50, weight: 2}
+    - id: pitch_in_the_toppling_range
+      use: target
+      signal: row_pitch
+      target: 0.055
+      tol: 0.008
+      scale: 0.035
+      at: e_go
+      doc: centre-to-centre distance; a 6.5 cm tile reaches its neighbour reliably up to about 6.5 cm
+    - {id: row_straight_at_the_push, use: residual, signal: row_bend, at: e_go, tol: 0.004, scale: 0.025}
+    - {id: row_aimed_at_the_pad, use: residual, signal: row_aim, at: e_go, tol: 0.008, scale: 0.05}
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 7, to: build.done}
+    - {id: build_time, use: time_ratio, best: 45, slack: 1.2, to: build.done, weight: 2}
+  care:
+    - {id: no_tile_knocked_over_while_building, use: peak, signal: early_falls, soft: 0.0, hard: 3.0, weight: 2}
+    - {id: pads_stay_put, use: peak, signal: {max_displacement: [first_pad, last_pad]}, soft: 0.005, hard: 0.04}
+    - {id: tiles_stay_on_the_table, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - id: one_push_only
+    never: meddling
+    budget: 1.0
+    grace: 0.15
+    doc: a gripper touching a tile that still stands after the first tile has fallen
+
+success:
+  all: [ran_through, arms_home]
+
+notes: >-
+  Tiles count as standing when their long axis is within 0.3 rad of vertical, and as fallen when
+  they stood before and are past 0.9 rad. Whether a mahjong tile topples its neighbour at a given
+  pitch has to be measured in simulation before the target pitch is fixed.

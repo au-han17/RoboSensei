@@ -1,0 +1,138 @@
+id: fold_and_pack
+title: Pack shoes and a top into a tight box - nothing crushed, nothing above the rim
+kind: composite
+base: [fold_clothes, pack_objects_into_box]
+dimension: planning
+operators: [staging, coupling, budget]
+step_lim: 1500
+
+instruction: >-
+  Pack both shoes and the top into the box. Nothing may stand above the rim, and nothing hard may
+  end up on the top. Return both arms.
+premise: >-
+  fold_clothes folds a garment where it lies; pack_objects_into_box drops rigid objects into a box
+  and counts them. Folding is never done for a purpose, and packing never depends on what the
+  objects are made of.
+upgrade: >-
+  The instruction names only the result. The order follows from the physics: an unfolded top does
+  not fit the box, and a top that goes in first ends up under the shoes. So the robot has to fold
+  first, pack the shoes first, turn the folded bundle to the long side of the box and lay it on
+  top. Each of these is an event the simulator can time-stamp: the fold must be complete when the
+  first sleeve enters the box, both shoes must be in by then, and the size of the bundle at that
+  moment decides whether it fits. A terminal check sees only whether things are inside.
+
+assets:
+  top: {ref: "Garment/Top_Long/1,4,9", role: target}
+  shoe: {ref: "Rigid/shoe/0,1,2,3,4,5,6,7", count: 2, role: target}
+  box: {ref: Rigid/box/0, role: container}
+
+frames:
+  ls: {of: top, keypoint: left_sleeve, nominal: [-0.27, 0.02, 0.0]}
+  rs: {of: top, keypoint: right_sleeve, nominal: [0.27, 0.02, 0.0]}
+  lsh: {of: top, keypoint: left_shoulder, nominal: [-0.11, 0.13, 0.0]}
+  rsh: {of: top, keypoint: right_shoulder, nominal: [0.11, 0.13, 0.0]}
+  lh: {of: top, keypoint: left_hem, nominal: [-0.12, -0.15, 0.0]}
+  rh: {of: top, keypoint: right_hem, nominal: [0.12, -0.15, 0.0]}
+  lc: {of: top, keypoint: left_chest, nominal: [-0.07, 0.05, 0.0]}
+  rc: {of: top, keypoint: right_chest, nominal: [0.07, 0.05, 0.0]}
+
+groups:
+  keypoints: [ls, rs, lsh, rsh, lh, rh, lc, rc]
+
+regions:
+  box_in: {on: box, kind: container, size: [0.15, 0.27], top: -0.085, band: [-0.01, 0.17], tag: box_bottom}
+
+layout:
+  place:
+    - {what: top, on: table, at: [-0.08, -0.08], note: "spread flat"}
+    - {what: box, on: table, at: [0.30, 0.02]}
+    - {what: shoe, on: table, at: [-0.22, 0.20], step: [0.14, 0.0]}
+  randomize:
+    - garment instance and pose, shoe instances, box position
+
+signals:
+  left_gap: {dist_xy: [ls, rc]}
+  right_gap: {dist_xy: [rs, lc]}
+  sleeves_in: {and: [{lt: [left_gap, 0.06]}, {lt: [right_gap, 0.06]}]}
+  hem_gap: {max: [{dist_xy: [lh, lsh]}, {dist_xy: [rh, rsh]}]}
+  folded: {and: [sleeves_in, {lt: [hem_gap, 0.07]}]}
+  footprint: {spread: keypoints}
+  n_kp_in: {n_in: [keypoints, box_in]}
+  top_in: {ge: [n_kp_in, 8]}
+  n_shoes_in: {each: {of: shoe, as: s, do: {and: [{in: [s, box_in]}, {not: {held: s}}]}, reduce: count}}
+  shoes_in: {ge: [n_shoes_in, 2]}
+  top_level: {each: {of: keypoints, as: k, do: {z: k}, reduce: mean}}
+  shoe_level: {each: {of: shoe, as: s, do: {z: s}, reduce: max}}
+  highest: {max: [{each: {of: keypoints, as: k, do: {dz: [k, box]}, reduce: max}}, {each: {of: shoe, as: s, do: {dz: [s, box]}, reduce: max}}]}
+  below_rim: {lt: [highest, 0.075]}
+  crushed: {and: [{gt: [n_kp_in, 3]}, {gt: [n_shoes_in, 0]}, {gt: [shoe_level, {sum: [top_level, 0.02]}]}]}
+  packed: {and: [top_in, shoes_in, below_rim, {not: crushed}, hands_empty]}
+  hands_on_top: {contact: [grippers, top]}
+  off_edge: {each: {of: [ls, rs, lh, rh], as: k, do: {lt: [{z: k}, -0.02]}, reduce: any}}
+  grasps: {sum: [{rises: {contact: [left_gripper, top]}}, {rises: {contact: [right_gripper, top]}}, {each: {of: shoe, as: s, do: {rises: {held: s}}, reduce: sum}}]}
+
+events:
+  e_folded: {first: folded}
+  e_shoes: {first: shoes_in}
+  e_enter: {first: {gt: [n_kp_in, 0]}}
+  e_top_in: {first: top_in}
+
+stages:
+  - id: fold
+    done: folded
+    progress: {mean: [{closeness: [left_gap, 0.34]}, {closeness: [right_gap, 0.34]}, {closeness: [hem_gap, 0.28]}]}
+  - id: shoes
+    after: []
+    done: shoes_in
+    progress: {frac: [n_shoes_in, 2]}
+  - id: pack
+    after: [fold, shoes]
+    done: packed
+    progress: {frac: [n_kp_in, 8]}
+  - id: retreat
+    done: {and: [packed, arms_home]}
+
+metrics:
+  outcome:
+    - {id: shoes_in_box, use: level, signal: {frac: [n_shoes_in, 2]}, weight: 2}
+    - {id: top_in_box, use: level, signal: {frac: [n_kp_in, 8]}, weight: 2}
+    - {id: top_still_folded, use: level, signal: {and: [top_in, sleeves_in]}}
+    - {id: nothing_above_the_rim, use: level, signal: {and: [below_rim, {gt: [n_kp_in, 0]}]}}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - id: order_that_fits
+      use: precedence
+      pairs: [[e_folded, e_enter], [e_shoes, e_enter]]
+      doc: fold before the top enters the box, and both shoes before the top
+  staging:
+    - id: bundle_fits_the_box_when_it_enters
+      use: residual
+      signal: footprint
+      at: e_enter
+      tol: 0.27
+      scale: 0.30
+      doc: largest extent of the garment against the 27 cm long side of the box
+    - {id: fold_complete_when_it_enters, use: level, signal: folded, at: e_enter}
+    - {id: shoes_side_by_side_when_the_top_arrives, use: residual, signal: {abs: {dz: [shoe0, shoe1]}}, at: e_enter, tol: 0.01, scale: 0.06}
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 8, to: pack.done}
+    - {id: both_hands_carry_the_bundle, use: overlap, a: {contact: [left_gripper, top]}, b: {contact: [right_gripper, top]}, target: 0.6, from: fold.done, to: pack.done}
+    - {id: packing_time, use: time_ratio, best: 45, slack: 1.2, to: pack.done, weight: 2}
+  care:
+    - {id: top_stays_on_the_table, use: exposure, signal: off_edge, budget: 1.0}
+    - {id: box_not_shoved, use: peak, signal: {displacement: box}, soft: 0.01, hard: 0.08}
+    - {id: shoes_lowered_not_dropped, use: peak, signal: {impulse: [shoe, box]}, soft: 0.3, hard: 3.0}
+
+rules:
+  - id: nothing_hard_on_the_top
+    never: crushed
+    budget: 2.0
+    grace: 0.3
+    doc: a shoe resting above the garment inside the box
+
+success:
+  all: [packed, arms_home]
+
+notes: >-
+  Keypoints are the cloth-particle keypoints fold_clothes already reads. No oracle: the plan is the
+  partial order that the physics forces, checked as precedence between time-stamped events.

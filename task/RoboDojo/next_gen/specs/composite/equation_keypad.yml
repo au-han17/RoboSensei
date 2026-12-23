@@ -1,0 +1,118 @@
+id: equation_keypad
+title: Work out the missing result of an equation and key it in with the fewest presses
+kind: composite
+base: [solve_equation, press_by_number]
+dimension: planning
+operators: [information, choice, budget]
+step_lim: 800
+
+instruction: >-
+  The tiles on the pads show an equation whose result is missing. Work it out, then enter it on the
+  keypad: each red button adds the number on the card behind it, and the blue button confirms.
+  Reach the result exactly with as few presses as possible, press blue once and return both arms.
+  Do not move any tile.
+premise: >-
+  solve_equation answers by placing the one tile that fits; press_by_number presses counts that are
+  printed on cards. One tests reading and matching, the other counting and pressing, and in both the
+  number to act on is on the table.
+upgrade: >-
+  Chained, the target of the counting task exists only as the result of the arithmetic: nothing on
+  the table shows it. Entering it is a change-making problem (button values 1, 3 and 4, result 6:
+  two presses of 3 beat 4 + 1 + 1), solved exactly by the evaluator, and the running total has to
+  be kept in mind because going over cannot be undone.
+
+assets:
+  mat: {ref: Geometry/cube_cushion/1, count: 5, role: fixture}
+  operand_a: {ref: "Rigid/number/*", role: cue}
+  op_tile: {ref: Rigid/multiplication/0, role: cue, doc: "or plus / minus"}
+  operand_b: {ref: "Rigid/number/*", role: cue}
+  equals: {ref: Rigid/equal/0, role: cue}
+  red: {ref: Articulation/SpringButton/2, count: 3, role: fixture}
+  blue: {ref: Articulation/SpringButton/3, role: fixture}
+  card: {ref: "Geometry/number_card/1,2,3,4,5,6,7,8,9", count: 3, role: cue, doc: "value added by the red button in front of it"}
+
+groups:
+  tiles: [operand_a, op_tile, operand_b, equals]
+
+regions:
+  pad: {on: mat, kind: slot, size: [0.075, 0.075], top: 0.005, band: [-0.02, 0.06]}
+
+layout:
+  place:
+    - {what: mat, on: table, at: [-0.17, 0.10], step: [0.085, 0.0]}
+    - {what: operand_a, on: pad0}
+    - {what: op_tile, on: pad1}
+    - {what: operand_b, on: pad2}
+    - {what: equals, on: pad3}
+    - {what: red, on: table, at: [-0.18, -0.18], step: [0.12, 0.0]}
+    - {what: card, on: table, at: [-0.18, -0.07], step: [0.12, 0.0]}
+    - {what: blue, on: table, at: [0.24, -0.18]}
+  randomize:
+    - the equation, the three button values (greedy is not always optimal)
+
+params:
+  answer: {example: 6, doc: "the missing result (2 x 3 in the example), computed by the task"}
+  v0: {example: 1, doc: "value of red0"}
+  v1: {example: 3, doc: "value of red1"}
+  v2: {example: 4, doc: "value of red2"}
+
+signals:
+  # *_press: 0 released .. 1 pressed. The base tasks read a pressed button as a share of the joint range
+  # below 0.5, so the recorder maps these joints with mode "inverse".
+  down0: {gt: [{joint: red0_press}, 0.5]}
+  down1: {gt: [{joint: red1_press}, 0.5]}
+  down2: {gt: [{joint: red2_press}, 0.5]}
+  n0: {rises: down0}
+  n1: {rises: down1}
+  n2: {rises: down2}
+  presses: {sum: [n0, n1, n2]}
+  total: {sum: [{mul: [n0, $v0]}, {mul: [n1, $v1]}, {mul: [n2, $v2]}]}
+  exact: {lt: [{abs: {sub: [total, $answer]}}, 0.5]}
+  over: {gt: [total, {sum: [$answer, 0.5]}]}
+  blue_down: {gt: [{joint: blue_press}, 0.5]}
+  confirmed: {latch: {and: [blue_down, exact]}}
+  early_confirm: {and: [blue_down, {not: exact}]}
+  red_depth: {max: [{joint: red0_press}, {joint: red1_press}, {joint: red2_press}]}
+  tiles_moved: {n_moved: tiles}
+
+stages:
+  - id: enter
+    doc: the running total equals the result of the equation
+    done: exact
+    progress: {frac: [total, $answer]}
+  - id: confirm
+    done: confirmed
+  - id: retreat
+    done: {and: [confirmed, arms_home]}
+
+decisions:
+  change:
+    oracle: coin_change
+    values: [$v0, $v1, $v2]
+    counts: [n0, n1, n2]
+    target: $answer
+    doc: Fewest presses that add up to the result.
+
+metrics:
+  outcome:
+    - {id: result_entered, use: target, signal: total, target: $answer, scale: $answer, weight: 3}
+    - {id: confirmed_on_the_result, use: level, signal: confirmed, weight: 2}
+    - {id: equation_untouched, use: residual, signal: tiles_moved, scale: 2.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: fewest_presses, use: regret, decision: change}
+  staging:
+    - {id: reds_released_when_confirming, use: residual, signal: red_depth, at: {rise: blue_down}, tol: 0.05, scale: 0.50}
+  economy:
+    - {id: press_count, use: count_ratio, count: presses, best: {decision: change}, to: enter.done, weight: 2}
+    - {id: entry_time, use: time_ratio, best: 8, slack: 1.5, to: confirm.done}
+  care:
+    - {id: press_force, use: peak, signal: {impulse: [grippers, [red, blue]]}, soft: 0.5, hard: 4.0}
+    - {id: tiles_not_brushed, use: peak, signal: {max_displacement: tiles}, soft: 0.003, hard: 0.03}
+
+rules:
+  - {id: never_over_the_result, never: over, budget: 0.5, grace: 0.05}
+  - {id: confirm_only_when_exact, never: early_confirm, budget: 0.5, grace: 0.05}
+
+success:
+  all: [confirmed, arms_home]

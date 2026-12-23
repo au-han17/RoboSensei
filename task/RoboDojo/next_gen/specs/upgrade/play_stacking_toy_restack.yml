@@ -1,0 +1,99 @@
+id: play_stacking_toy_restack
+title: Re-sort pieces that are stacked on the wrong poles, using the free pole as the only buffer
+kind: upgrade
+base: [play_stacking_toy]
+dimension: long_horizon
+operators: [lift, choice, budget]
+step_lim: 1300
+
+instruction: >-
+  The six pieces are stacked on the wrong poles. Move them so that each pole holds the two pieces of
+  its own shape. Only the top piece of a pole can be taken, and pieces may rest only on poles: the
+  fourth pole is free, but it is short and holds a single piece. Use as few moves as possible and
+  return both arms.
+premise: >-
+  play_stacking_toy starts with ten loose pieces that go onto four poles in groups of four, three,
+  two and one, and scores completed poles (10, 30, 60 and 100 points). Each piece is carried once
+  and the order is free.
+upgrade: >-
+  Pieces that already sit on poles block one another, which turns the toy into a sorting puzzle of
+  the Tower-of-Hanoi family: what to move first, and where to park it, decides how long the solution
+  is. The shortest sequence is found by breadth-first search over pole states, and the score counts
+  moves made plus moves still needed. Whether every piece is pushed fully down and level is sampled
+  when the last piece lands.
+
+assets:
+  toy_base: {ref: Geometry/stack_base/0, role: fixture}
+  ring: {ref: Rigid/stackingblocks/0, count: 2, role: target, doc: "pieces that fit pole 0"}
+  disc: {ref: Rigid/stackingblocks/1, count: 2, role: target, doc: "pieces that fit pole 1"}
+  star: {ref: Rigid/stackingblocks/2, count: 2, role: target, doc: "pieces that fit pole 2"}
+
+groups:
+  pieces: [ring, disc, star]
+
+regions:
+  pole: {on: toy_base, kind: slot, radius: 0.03, array: {count: 4, step: [0.065, 0.0]}, top: 0.015, band: [-0.02, 0.09], tag: pole/0, doc: "pole/0 .. pole/3"}
+
+layout:
+  place:
+    - {what: toy_base, on: table, at: [0.0, -0.10]}
+    - {what: [disc0, ring0], on: pole0, stack: true, note: "bottom piece first"}
+    - {what: [star0, disc1], on: pole1, stack: true}
+    - {what: [ring1, star1], on: pole2, stack: true}
+  randomize:
+    - the starting stacks (always at least one piece buried under a wrong one), base heading
+
+signals:
+  n_home: {sum: [{n_in: [ring, pole0]}, {n_in: [disc, pole1]}, {n_in: [star, pole2]}]}
+  sorted_ok: {and: [{ge: [n_home, 6]}, hands_empty]}
+  off_pole: {each: {of: pieces, as: p, do: {and: [{not: {held: p}}, {not: {each: {of: pole, as: q, do: {in: [p, q]}, reduce: any}}}]}, reduce: count}}
+  seat_offset: {each: {of: pieces, as: p, do: {each: {of: pole, as: q, do: {dist_xy: [p, q]}, reduce: min}}, reduce: max}}
+  lean: {each: {of: pieces, as: p, do: {tilt: {of: p, unsigned: true}}, reduce: max}}
+  releases: {each: {of: pieces, as: p, do: {falls: {held: p}}, reduce: sum}}
+
+stages:
+  - id: first_home
+    doc: one pole holds both of its pieces
+    done: {or: [{ge: [{n_in: [ring, pole0]}, 2]}, {ge: [{n_in: [disc, pole1]}, 2]}, {ge: [{n_in: [star, pole2]}, 2]}]}
+  - id: restack
+    doc: every pole holds the two pieces of its shape
+    done: sorted_ok
+    progress: {frac: [n_home, 6]}
+  - id: retreat
+    done: {and: [sorted_ok, arms_home]}
+
+decisions:
+  moves:
+    oracle: stack_plan
+    items: pieces
+    pegs: pole
+    goal: {sets: {pole0: [ring0, ring1], pole1: [disc0, disc1], pole2: [star0, star1]}}
+    capacity: [4, 3, 2, 1]
+    buffer: false
+    doc: >-
+      Fewest single-piece moves between poles that sort the toy. The poles hold four, three, two
+      and one piece, as in the base task.
+
+metrics:
+  outcome:
+    - {id: pieces_on_their_pole, use: level, signal: {frac: [n_home, 6]}, weight: 3}
+    - {id: nothing_left_off_the_poles, use: residual, signal: off_pole, scale: 3.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: fewest_moves, use: regret, decision: moves}
+  staging:
+    - {id: threaded_when_last_piece_lands, use: residual, signal: seat_offset, at: restack.done, tol: 0.004, scale: 0.02}
+    - {id: level_when_last_piece_lands, use: residual, signal: lean, at: restack.done, tol: 0.05, scale: 0.40}
+  economy:
+    - {id: move_count, use: count_ratio, count: releases, best: {decision: moves}, to: restack.done, weight: 2}
+    - {id: restacking_time, use: time_ratio, best: 40, slack: 1.2, to: restack.done}
+  care:
+    - {id: base_stays_put, use: peak, signal: {displacement: toy_base}, soft: 0.005, hard: 0.05}
+    - {id: poles_not_struck, use: peak, signal: {impulse: [pieces, toy_base]}, soft: 0.2, hard: 2.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: pieces_rest_only_on_poles, never: {gt: [off_pole, 0]}, budget: 3.0, grace: 0.3}
+
+success:
+  all: [sorted_ok, arms_home]

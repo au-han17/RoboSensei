@@ -1,0 +1,104 @@
+id: deposit_coin_flat_start
+title: Stand a flat coin on its edge with the holder, regrasp it by the rim and deposit it
+kind: upgrade
+base: [deposit_coin]
+dimension: precision
+operators: [lift, staging]
+step_lim: 500
+
+instruction: >-
+  The coin lies flat on the pad. It can only enter the slot of the coin bank on edge, held by its
+  rim. Use the coin holder to stand it up, take it by the rim, turn it parallel to the slot and
+  insert it. Return both arms.
+premise: >-
+  deposit_coin starts with the coin already standing in the holder, ready to be taken by the rim,
+  and checks that it ends inside the bank. The one difficult step, getting a thin coin into an
+  insertable grasp, is done for the robot.
+upgrade: >-
+  A flat coin cannot be gripped by the rim, so the holder becomes a tool for changing the grasp:
+  lay the coin in, let go, take it again. The score follows the coin's attitude through that
+  sequence (on edge in the holder, parallel to the slot on arrival), counts grasps against the two
+  that are needed, and times the insertion from arrival at the slot to the drop.
+
+assets:
+  bank: {ref: Geometry/piggy_bank/0, role: container}
+  coin: {ref: Rigid/coin/0, role: target}
+  holder: {ref: Geometry/vertical_coin_stand/0, role: fixture}
+  pad: {ref: Geometry/cube_cushion/1, role: fixture}
+
+frames:
+  slot: {of: bank, tag: slot_opening, nominal: [0.0, 0.0, 0.115]}
+
+regions:
+  pad_top: {on: pad, kind: support, size: [0.08, 0.08], top: 0.005}
+  holder_slot: {on: holder, kind: slot, size: [0.04, 0.02], top: 0.01, band: [-0.02, 0.05], tag: vertical_coin_stand/0}
+  bank_in: {on: bank, kind: container, size: [0.12, 0.18], top: 0.0, band: [0.0, 0.10], tag: bottom}
+
+layout:
+  place:
+    - {what: [bank, holder, pad], on: table}
+    - {what: coin, on: pad_top, note: "lying flat"}
+  randomize:
+    - positions of pad, holder and bank; heading of the bank
+
+signals:
+  attitude: {tilt: {of: coin, unsigned: true}}
+  on_edge: {gt: [attitude, 1.2]}
+  in_holder: {and: [{in: [coin, holder_slot]}, on_edge, {not: {held: coin}}]}
+  rim_grasp: {and: [{held: coin}, on_edge]}
+  deposited: {and: [{in: [coin, bank_in]}, {not: {held: coin}}]}
+  slot_gap: {dist_xy: [coin, slot]}
+  slot_skew: {yaw_err: {of: coin, to: bank, symmetry: 2}}
+  at_slot: {and: [{lt: [slot_gap, 0.02]}, {lt: [{abs: {dz: [coin, slot]}}, 0.03]}]}
+  grasps: {rises: {held: coin}}
+  loose_on_table: {and: [{not: {held: coin}}, {on: [coin, table]}, {gt: [{displacement: coin}, 0.03]}, {not: {in: [coin, holder_slot]}}, {not: {in: [coin, bank_in]}}]}
+  route: {sum: [{dist: [coin, holder]}, {dist: [holder, slot]}]}
+
+events:
+  e_stood: {first: in_holder}
+  e_slot: {first: at_slot}
+
+stages:
+  - id: rim_grasp
+    doc: the coin is held on edge
+    done: rim_grasp
+    progress: {frac: [attitude, 1.2]}
+  - id: insert
+    done: deposited
+    progress: {closeness: [slot_gap, 0.40]}
+  - id: retreat
+    done: {and: [deposited, arms_home, hands_empty]}
+
+metrics:
+  outcome:
+    - {id: coin_deposited, use: level, signal: deposited, weight: 3}
+    - {id: coin_at_slot, use: residual, signal: {mul: [slot_gap, {not: deposited}]}, tol: 0.01, scale: 0.40, doc: "approach to the slot; a deposited coin has arrived wherever it comes to rest inside the bank"}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - id: holder_used_to_change_grasp
+      use: precedence
+      pairs: [[e_stood, e_slot]]
+      doc: the coin stood in the holder before it went to the slot
+  staging:
+    - id: on_edge_in_the_holder
+      use: target
+      signal: attitude
+      target: 1.5708
+      at: e_stood
+      tol: 0.05
+      scale: 0.40
+    - {id: parallel_to_slot_on_arrival, use: residual, signal: slot_skew, at: e_slot, tol: 0.08, scale: 0.60, weight: 2}
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 2, to: insert.done}
+    - {id: insertion_time, use: time_ratio, best: 2.0, slack: 1.5, from: e_slot, to: insert.done}
+    - {id: coin_travel, use: path_ratio, of: coin, best: {signal: route, at: start}, slack: 1.4, to: insert.done}
+  care:
+    - {id: bank_not_struck, use: peak, signal: {impulse: [coin, bank]}, soft: 0.05, hard: 0.5, to: insert.done, doc: "up to the drop; the released coin landing inside the bank is not a strike"}
+    - {id: coin_not_dropped, use: exposure, signal: loose_on_table, budget: 2.0, doc: "a coin standing in the holder or lying in the bank is not loose"}
+    - {id: holder_stays_put, use: peak, signal: {displacement: holder}, soft: 0.005, hard: 0.04}
+
+success:
+  all: [deposited, arms_home, hands_empty]
+  # The slot only admits a coin on edge. A coin found in the bank that was never held on edge did not go
+  # through the slot (a thin body can tunnel through a wall in simulation), and that is not a deposit.
+  events: [rim_grasp.done]

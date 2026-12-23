@@ -1,0 +1,133 @@
+id: copy_board_pattern
+title: Rebuild from memory a pattern shown on a second board, with the least piece travel
+kind: composite
+base: [play_tic_tac_toe, imitate_sorting_sequence]
+dimension: planning
+operators: [information, choice, coupling]
+robot: dual_x5_and_franka_competition
+step_lim: 1100
+
+instruction: >-
+  Watch the other arm lay out five pieces on its board and take them away again. Then rebuild the
+  same pattern on your board with your own pieces: black where it put black, white where it put
+  white. Do not move while it works. Use the nearest piece for each cell and return both arms.
+premise: >-
+  play_tic_tac_toe places pieces in reply to an opponent, one at a time; imitate_sorting_sequence
+  repeats a demonstrated order of placements into a basket. Where a piece goes is given move by
+  move, and which piece is used never matters.
+upgrade: >-
+  Here the whole target arrangement is shown once and then removed, so it has to be held in memory
+  as a pattern, not as a sequence. Which of the three black pieces fills which black cell is the
+  robot's choice, and the choices interact: the evaluator solves the assignment exactly and scores
+  the total travel against it. The order of placing is free, which lets the two arms work at once,
+  and the score checks that they do.
+
+assets:
+  board: {ref: Geometry/checkerboard/0, role: fixture}
+  model: {ref: Geometry/checkerboard/0, role: cue, doc: "the demonstrator's board"}
+  black: {ref: Rigid/chessman/0, count: 3, role: target}
+  white: {ref: Rigid/chessman/1, count: 2, role: target}
+  shown_black: {ref: Rigid/chessman/0, count: 3, role: cue, doc: "laid out and removed by the support arm"}
+  shown_white: {ref: Rigid/chessman/1, count: 2, role: cue}
+
+groups:
+  pieces: [black, white]
+  shown: [shown_black, shown_white]
+
+regions:
+  cell: {on: board, kind: slot, size: [0.07, 0.07], grid: {rows: 3, cols: 3, pitch: [0.0745, 0.0745]}, top: 0.008, band: [-0.01, 0.04], tag: cell/0, doc: "cell/0 .. cell/8, row-major"}
+  tray: {kind: zone, size: [0.30, 0.08], offset: [0.0, 0.36], top: 0.0, band: [-0.02, 0.06], doc: "where the support arm keeps its pieces"}
+
+layout:
+  place:
+    - {what: board, on: table, at: [0.0, -0.06]}
+    - {what: model, on: table, at: [0.0, 0.22]}
+    - {what: black0, on: table, at: [-0.30, -0.24]}
+    - {what: black1, on: table, at: [-0.30, 0.02]}
+    - {what: black2, on: table, at: [0.30, -0.14]}
+    - {what: white0, on: table, at: [0.30, 0.04]}
+    - {what: white1, on: table, at: [-0.12, -0.26]}
+    - {what: shown, on: tray, note: "back in the tray once the demonstration is over"}
+  randomize:
+    - the pattern (three black cells, two white cells), where the robot's pieces lie around the board
+
+params:
+  allowed:
+    example:
+      black0: [cell0, cell4, cell8]
+      black1: [cell0, cell4, cell8]
+      black2: [cell0, cell4, cell8]
+      white0: [cell2, cell6]
+      white1: [cell2, cell6]
+    doc: the cells of the pattern that each of the robot's pieces may fill (its colour's cells)
+
+signals:
+  n_right: {n_allowed: {of: pieces, slots: cell, allowed: $allowed}}
+  n_on_board: {each: {of: pieces, as: p, do: {and: [{each: {of: cell, as: c, do: {in: [p, c]}, reduce: any}}, {not: {held: p}}]}, reduce: count}}
+  n_wrong: {sub: [n_on_board, n_right]}
+  copied: {and: [{ge: [n_right, 5]}, {lt: [n_wrong, 1]}, hands_empty]}
+  seat_offset:
+    each:
+      of: pieces
+      as: p
+      do: {mul: [{each: {of: cell, as: c, do: {in: [p, c]}, reduce: any}}, {each: {of: cell, as: c, do: {dist_xy: [p, c]}, reduce: min}}]}
+      reduce: max
+  moved_early: {or: [{before: [{gt: [{speed: left_ee}, 0.05]}, e_demo]}, {before: [{gt: [{speed: right_ee}, 0.05]}, e_demo]}]}
+  left_busy: {each: {of: pieces, as: p, do: {held_by: [p, left]}, reduce: any}}
+  right_busy: {each: {of: pieces, as: p, do: {held_by: [p, right]}, reduce: any}}
+  grasps: {each: {of: pieces, as: p, do: {rises: {held: p}}, reduce: sum}}
+
+events:
+  e_demo: {mark: demo_done}
+
+stages:
+  - id: watch
+    doc: the demonstration has ended and the model board is empty again
+    done: {fired: e_demo}
+  - id: first_piece
+    done: {ge: [n_right, 1]}
+  - id: rebuild
+    done: copied
+    progress: {frac: [n_right, 5]}
+  - id: retreat
+    done: {and: [copied, arms_home]}
+
+decisions:
+  placement:
+    oracle: assignment
+    items: pieces
+    slots: cell
+    allowed: $allowed
+    doc: Which piece fills which cell of its colour; cost is the total travel from where the pieces lie.
+
+metrics:
+  outcome:
+    - {id: pattern_cells_filled, use: level, signal: {frac: [n_right, 5]}, weight: 3}
+    - {id: no_piece_on_a_wrong_cell, use: residual, signal: n_wrong, scale: 2.0}
+    - {id: pieces_centred, use: residual, signal: seat_offset, tol: 0.006, scale: 0.035}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: nearest_piece_per_cell, use: regret, decision: placement}
+  staging:
+    - id: next_piece_in_hand_when_the_first_lands
+      use: level
+      signal: {ge: [{n_held: pieces}, 1]}
+      at: first_piece.done
+      doc: the free arm is already carrying the next piece
+    - {id: first_piece_centred_when_released, use: residual, signal: seat_offset, at: first_piece.done, tol: 0.006, scale: 0.035}
+  economy:
+    - {id: piece_travel, use: path_ratio, of: pieces, best: {decision: placement}, slack: 1.35, to: rebuild.done, weight: 2}
+    - {id: both_arms_carrying, use: overlap, a: left_busy, b: right_busy, target: 0.35, from: watch.done, to: rebuild.done}
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 5, to: rebuild.done}
+    - {id: rebuild_time, use: time_ratio, best: 18, slack: 1.25, from: watch.done, to: rebuild.done}
+  care:
+    - {id: board_not_shoved, use: peak, signal: {displacement: board}, soft: 0.005, hard: 0.05}
+    - {id: pieces_set_down_gently, use: peak, signal: {impulse: [pieces, board]}, soft: 0.2, hard: 2.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: still_during_the_demonstration, never: moved_early, budget: 3.0, grace: 0.3}
+
+success:
+  all: [copied, arms_home]
+  decisions: {placement: {progress: 1.0}}

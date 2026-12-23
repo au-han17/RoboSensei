@@ -1,0 +1,119 @@
+id: sweep_minority_sort
+title: Separate two colours of cubes - pick the few by hand, sweep the many
+kind: composite
+base: [sweep_blocks, classify_objects]
+dimension: planning
+operators: [choice, coupling, staging]
+step_lim: 1200
+
+instruction: >-
+  Cubes of two colours are mixed on the table. Separate them: one colour goes into the tray by
+  hand, the other is swept into the dustpan with the brush. Which colour you pick by hand is up to
+  you; do what is least work. Finish the picking before you sweep, and return both arms.
+premise: >-
+  sweep_blocks sweeps everything into the pan; classify_objects sorts everything by hand. Each
+  prescribes its method.
+upgrade: >-
+  Two methods with different costs (one grasp per cube, or one stroke for many) make the first
+  question which colour to pick by hand: the colour with fewer cubes. The first cube that lands in
+  the tray commits the choice and is scored against the cheaper option. The order matters as well:
+  if sweeping starts while hand-picked cubes are still on the table they are swept in with the
+  rest, so the state at the first brush contact is sampled.
+
+assets:
+  pan: {ref: Rigid/broom_shovel/0, role: tool}
+  brush: {ref: Rigid/broom/0, role: tool}
+  few: {ref: "Rigid/small_cube/*", count: 2, role: target, doc: "the colour with fewer cubes"}
+  many: {ref: "Rigid/small_cube/*", count: 6, role: target, doc: "the colour with more cubes"}
+  tray: {ref: Geometry/basket/2, role: container}
+
+groups:
+  cubes: [few, many]
+
+regions:
+  pan_in: {on: pan, kind: container, size: [0.16, 0.20], top: 0.0, band: [-0.01, 0.06], tag: broom_shovel/0}
+  tray_in: {on: tray, kind: container, size: [0.23, 0.15], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: tray, on: table, at: [-0.30, 0.10]}
+    - {what: pan, on: table, at: [0.30, -0.18]}
+    - {what: brush, on: table, at: [0.30, 0.05]}
+    - {what: [many0, few0, many1, many2, few1, many3, many4, many5], on: table, at: [-0.21, -0.10], step: [0.06, 0.01], note: "mixed"}
+  randomize:
+    - the two counts (never equal), cube positions
+
+params:
+  n_few: {example: 2, doc: "number of cubes of the rarer colour"}
+  n_many: {example: 6, doc: "number of cubes of the commoner colour"}
+
+signals:
+  few_tray: {each: {of: few, as: c, do: {and: [{in: [c, tray_in]}, {not: {held: c}}]}, reduce: count}}
+  many_tray: {each: {of: many, as: c, do: {and: [{in: [c, tray_in]}, {not: {held: c}}]}, reduce: count}}
+  few_pan: {n_in: [few, pan_in]}
+  many_pan: {n_in: [many, pan_in]}
+  way_a: {sum: [few_tray, many_pan]}
+  way_b: {sum: [many_tray, few_pan]}
+  best_way: {max: [way_a, way_b]}
+  separated: {and: [{ge: [best_way, 8]}, hands_empty]}
+  picked_done: {or: [{ge: [few_tray, $n_few]}, {ge: [many_tray, $n_many]}]}
+  sweeping: {contact: [brush, cubes]}
+  hand_picks: {each: {of: cubes, as: c, do: {rises: {held: c}}, reduce: sum}}
+  pan_lean: {tilt: {of: pan, unsigned: true}}
+  off_table: {each: {of: cubes, as: c, do: {lt: [{z: c}, -0.05]}, reduce: count}}
+
+events:
+  e_picked: {first: picked_done}
+  e_sweep: {rise: sweeping}
+
+stages:
+  - id: pick
+    doc: one colour is complete in the tray
+    done: picked_done
+    progress: {max: [{frac: [few_tray, $n_few]}, {frac: [many_tray, $n_many]}]}
+  - id: sweep
+    doc: the other colour is in the dustpan
+    done: separated
+    progress: {frac: [best_way, 8]}
+  - id: retreat
+    done: {and: [separated, arms_home]}
+
+decisions:
+  method:
+    oracle: option_table
+    options: {pick_the_few: $n_few, pick_the_many: $n_many}
+    chosen:
+      pick_the_few: {gt: [few_tray, 0]}
+      pick_the_many: {gt: [many_tray, 0]}
+    doc: Which colour is picked by hand; the cost of an option is its number of grasps.
+
+metrics:
+  outcome:
+    - {id: colours_separated, use: level, signal: {frac: [best_way, 8]}, weight: 3}
+    - {id: none_off_the_table, use: residual, signal: off_table, scale: 2.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: pick_the_rarer_colour, use: regret, decision: method, weight: 2}
+    - {id: pick_before_sweeping, use: precedence, pairs: [[e_picked, e_sweep]]}
+  staging:
+    - id: hand_picked_colour_gone_when_sweeping_starts
+      use: level
+      signal: {max: [{frac: [few_tray, $n_few]}, {frac: [many_tray, $n_many]}]}
+      at: e_sweep
+    - id: pan_in_the_path_when_sweeping_starts
+      use: residual
+      signal: {centroid_dist: [cubes, pan]}
+      at: e_sweep
+      tol: 0.20
+      scale: 0.40
+  economy:
+    - {id: hand_picks, use: count_ratio, count: hand_picks, best: $n_few, to: pick.done, weight: 2}
+    - {id: brush_strokes, use: count_ratio, signal: sweeping, best: 2, from: pick.done, to: sweep.done}
+    - {id: total_time, use: time_ratio, best: 30, slack: 1.2, to: sweep.done}
+  care:
+    - {id: pan_kept_level, use: peak, signal: pan_lean, soft: 0.15, hard: 0.70}
+    - {id: tray_stays_put, use: peak, signal: {displacement: tray}, soft: 0.01, hard: 0.08}
+    - {id: cubes_stay_on_the_table, use: peak, signal: off_table, soft: 0.0, hard: 2.0}
+
+success:
+  all: [separated, {lt: [off_table, 1]}, arms_home]

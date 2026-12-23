@@ -1,0 +1,148 @@
+id: store_tools_in_toolbox_untangle
+title: Take four tools from two crossed piles and seat each in its slot, both arms in parallel
+kind: upgrade
+base: [store_tools_in_toolbox]
+dimension: open
+operators: [lift, coupling, staging]
+step_lim: 1000
+
+instruction: >-
+  Put the four tools into their slots in the toolbox. They lie in two crossed pairs: the hammer on
+  the wrench, the tape measure on the pliers. Take the upper tool of a pair first and never pull a
+  tool from under another. Work on both pairs at the same time, arrive at each slot already aligned
+  and return both arms.
+premise: >-
+  store_tools_in_toolbox has four tools lying apart and checks four final poses (each tool's centre
+  point on its slot point, aligned) and arms home. The four placements are independent and their
+  order is free.
+upgrade: >-
+  Crossed tools carry an order: an upper tool has to leave before the lower one can be taken
+  cleanly. The two pairs are independent, so two arms can halve the time; the evaluator schedules
+  the four jobs with their precedence on two arms and uses that makespan as the time bound. Each
+  tool's heading is sampled when it arrives over its slot, so a tool that is turned inside the box
+  is distinguishable from one that came in aligned, and dragging a lower tool while something still
+  lies on it voids outcome credit while it lasts.
+
+assets:
+  toolbox: {ref: Geometry/toolbox/0, role: container}
+  hammer: {ref: Rigid/hammer/5, role: target}
+  wrench: {ref: Rigid/wrench/0, role: target}
+  tape: {ref: Rigid/tape_measure/0, role: target}
+  pliers: {ref: Rigid/pliers/0, role: target}
+
+groups:
+  tools: [hammer, wrench, tape, pliers]
+
+frames:
+  hammer_c: {of: hammer, tag: center}
+  wrench_c: {of: wrench, tag: center}
+  tape_c: {of: tape, tag: center}
+  pliers_c: {of: pliers, tag: center}
+  pliers_f: {of: pliers, tag: center_flip, doc: "the pliers fit either way round"}
+  hammer_slot: {of: toolbox, tag: hammer_slot, nominal: [-0.09, 0.0, 0.02]}
+  wrench_slot: {of: toolbox, tag: wrench_slot, nominal: [-0.03, 0.0, 0.02]}
+  tape_slot: {of: toolbox, tag: tape_measure_slot, nominal: [0.03, 0.0, 0.02]}
+  pliers_slot: {of: toolbox, tag: pliers_slot, nominal: [0.09, 0.0, 0.02]}
+
+layout:
+  place:
+    - {what: toolbox, on: table, at: [0.0, -0.06]}
+    - {what: wrench, on: table, at: [-0.30, -0.10]}
+    - {what: hammer, on: wrench, note: "lying across it"}
+    - {what: pliers, on: table, at: [0.30, -0.10]}
+    - {what: tape, on: pliers, note: "resting on its handles"}
+  randomize:
+    - which tool lies on which, the sides of the two pairs, headings
+
+signals:
+  d_hammer: {dist: [hammer_c, hammer_slot]}
+  d_wrench: {dist: [wrench_c, wrench_slot]}
+  d_tape: {dist: [tape_c, tape_slot]}
+  d_pliers: {min: [{dist: [pliers_c, pliers_slot]}, {dist: [pliers_f, pliers_slot]}]}
+  hammer_in: {and: [{lt: [d_hammer, 0.015]}, {not: {held: hammer}}]}
+  wrench_in: {and: [{lt: [d_wrench, 0.015]}, {not: {held: wrench}}]}
+  tape_in: {and: [{lt: [d_tape, 0.015]}, {not: {held: tape}}]}
+  pliers_in: {and: [{lt: [d_pliers, 0.015]}, {not: {held: pliers}}]}
+  n_stored: {sum: [hammer_in, wrench_in, tape_in, pliers_in]}
+  stored: {ge: [n_stored, 4]}
+  skew: {max: [{yaw_err: [hammer_c, hammer_slot]}, {yaw_err: [wrench_c, wrench_slot]}, {yaw_err: [tape_c, tape_slot]}, {yaw_err: {of: pliers_c, to: pliers_slot, symmetry: 2}}]}
+  # an upper tool counts as lying on the lower one until it is first picked up: stored side by side in the box, the
+  # two are as close as they are in the pile
+  hammer_on_wrench: {and: [{lt: [{dist_xy: [hammer, wrench]}, 0.06]}, {gt: [{dz: [hammer, wrench]}, 0.005]}, {not: {fired: e_hammer_up}}]}
+  tape_on_pliers: {and: [{lt: [{dist_xy: [tape, pliers]}, 0.06]}, {gt: [{dz: [tape, pliers]}, 0.005]}, {not: {fired: e_tape_up}}]}
+  wrench_pulled: {and: [{held: wrench}, {not: {fired: e_hammer_up}}, {gt: [{sub: [{path: wrench}, {hold: [{path: wrench}, {not: {held: wrench}}]}]}, 0.02]}]}
+  pliers_pulled: {and: [{held: pliers}, {not: {fired: e_tape_up}}, {gt: [{sub: [{path: pliers}, {hold: [{path: pliers}, {not: {held: pliers}}]}]}, 0.02]}]}
+  dragging: {or: [{and: [hammer_on_wrench, {or: [{gt: [{speed: wrench}, 0.02]}, wrench_pulled]}]}, {and: [tape_on_pliers, {or: [{gt: [{speed: pliers}, 0.02]}, pliers_pulled]}]}]}
+  left_busy: {each: {of: tools, as: o, do: {held_by: [o, left]}, reduce: any}}
+  right_busy: {each: {of: tools, as: o, do: {held_by: [o, right]}, reduce: any}}
+  grasps: {each: {of: tools, as: o, do: {rises: {held: o}}, reduce: sum}}
+
+events:
+  e_hammer_up: {rise: {held: hammer}}
+  e_wrench_up: {rise: {held: wrench}}
+  e_tape_up: {rise: {held: tape}}
+  e_pliers_up: {rise: {held: pliers}}
+  e_hammer: {first: hammer_in}
+  e_wrench: {first: wrench_in}
+  e_tape: {first: tape_in}
+  e_pliers: {first: pliers_in}
+
+stages:
+  - id: first_tool
+    done: {ge: [n_stored, 1]}
+  - id: store
+    doc: four tools sit in their slots
+    done: stored
+    progress: {frac: [n_stored, 4]}
+  - id: retreat
+    done: {and: [stored, arms_home, hands_empty]}
+
+decisions:
+  packing:
+    oracle: schedule
+    jobs:
+      hammer: {done: e_hammer, duration: 6}
+      wrench: {done: e_wrench, duration: 6, after: [hammer]}
+      tape: {done: e_tape, duration: 5}
+      pliers: {done: e_pliers, duration: 6, after: [tape]}
+    doc: >-
+      Four jobs in two chains (upper tool before lower tool). With two arms the chains run side by
+      side: 12 s instead of 23 s one after the other.
+
+metrics:
+  outcome:
+    - {id: tools_in_slots, use: level, signal: {frac: [n_stored, 4]}, weight: 3}
+    - {id: tools_aligned, use: residual, signal: skew, tol: 0.08, scale: 0.80}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: upper_tool_first, use: precedence, pairs: [[e_hammer_up, e_wrench_up], [e_tape_up, e_pliers_up]], weight: 2}
+    - {id: job_order, use: regret, decision: packing}
+  staging:
+    - id: aligned_on_arrival
+      use: residual
+      each: {zip: [[hammer_c, wrench_c, tape_c], [hammer_slot, wrench_slot, tape_slot]], as: [c, s]}
+      signal: {yaw_err: [c, s]}
+      at: {first: {lt: [{dist_xy: [c, s]}, 0.03]}}
+      tol: 0.08
+      scale: 0.80
+      weight: 3
+    - id: pliers_aligned_on_arrival
+      use: residual
+      signal: {yaw_err: {of: pliers_c, to: pliers_slot, symmetry: 2}}
+      at: {first: {lt: [{dist_xy: [pliers_c, pliers_slot]}, 0.03]}}
+      tol: 0.08
+      scale: 0.80
+  economy:
+    - {id: packing_time, use: time_ratio, best: {decision: packing}, slack: 1.4, to: store.done, weight: 2}
+    - {id: both_arms_at_work, use: overlap, a: left_busy, b: right_busy, target: 0.5, to: store.done}
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 4, to: store.done}
+  care:
+    - {id: toolbox_stays_put, use: peak, signal: {displacement: toolbox}, soft: 0.005, hard: 0.05}
+    - {id: tools_set_in_gently, use: peak, signal: {impulse: [tools, toolbox]}, soft: 0.3, hard: 3.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: never_pull_from_under, never: dragging, budget: 1.0, grace: 0.1}
+
+success:
+  all: [stored, {lt: [skew, 0.26]}, arms_home, hands_empty]

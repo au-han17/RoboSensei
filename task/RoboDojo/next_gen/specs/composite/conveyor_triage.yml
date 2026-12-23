@@ -1,0 +1,134 @@
+id: conveyor_triage
+title: Sort a passing stream into two trays with both arms, catching the most valuable set
+kind: composite
+base: [match_and_pick_from_conveyor, classify_objects]
+dimension: planning
+operators: [choice, coupling, budget]
+scene_config: conveyor
+step_lim: 1000
+
+instruction: >-
+  Objects pass on the conveyor faster than you can take them all. Toy cars go into the left tray
+  and are worth 2 points each, watches go into the right tray and are worth 1 point, pens stay on
+  the belt. Use both arms and collect as many points as you can. Return both arms at the end.
+premise: >-
+  The conveyor tasks pick a single known object; classify_objects sorts objects that lie still for
+  as long as the robot likes. Neither puts a price on the robot's time.
+upgrade: >-
+  A stream that outruns the arms forces a selection: each pick keeps an arm busy for several
+  seconds, so taking a watch can cost the car behind it. Arrival times, reachable windows and the
+  handling time define a small scheduling problem that the evaluator solves exhaustively for two
+  arms. The score is the value sorted against the best catchable value, plus the things a schedule
+  cannot show: how early in their reachable stretch the objects were caught, how much both arms
+  worked at once, and whether anything went into the wrong tray.
+
+assets:
+  belt: {ref: Dynamic/conveyor/0, role: fixture}
+  car: {ref: "Rigid/toy_car/*", count: 3, role: target}
+  watch: {ref: "Rigid/watch/0,1,2", count: 2, role: target}
+  pen: {ref: "Rigid/pen/0,1,4", count: 2, role: distractor}
+  tray: {ref: "Geometry/basket/2,3", count: 2, role: container, doc: "tray0 left for cars, tray1 right for watches"}
+
+groups:
+  wanted: [car, watch]
+  stream: [car, watch, pen]
+
+regions:
+  reach: {on: belt, kind: zone, size: [0.40, 0.20], top: 0.02, band: [-0.03, 0.12], tag: conveyor/0}
+  bin: {on: tray, kind: container, size: [0.23, 0.15], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: belt, on: table, at: [0.0, 0.14]}
+    - {what: tray, on: table, at: [-0.30, -0.20], step: [0.60, 0.0]}
+    - {what: stream, on: belt, note: "fed one at a time at the upstream end"}
+  randomize:
+    - arrival order and spacing, belt speed, which side takes which category
+
+params:
+  arrivals: {example: [3.0, 6.5, 7.0, 4.0, 7.5, 5.0, 10.0], doc: "second at which car0..2, watch0..1, pen0..1 become reachable"}
+  values: {example: [2, 2, 2, 1, 1, 0, 0], doc: "points per object, same order"}
+  window: {example: 3.5, doc: "seconds an object stays reachable"}
+  best_value: {example: 7, doc: "points of the best catchable set, computed by the task from the arrival times"}
+
+signals:
+  points:
+    sum:
+      - {weighted_in: {of: car, region: bin0, weights: [2, 2, 2]}}
+      - {weighted_in: {of: watch, region: bin1, weights: [1, 1]}}
+  done_sorting: {and: [{ge: [points, $best_value]}, hands_empty]}
+  misplaced: {sum: [{n_in: [car, bin1]}, {n_in: [watch, bin0]}, {n_in: [pen, bin0]}, {n_in: [pen, bin1]}]}
+  pen_lifted: {each: {of: pen, as: p, do: {lifted: [p, 0.05]}, reduce: any}}
+  left_busy: {each: {of: wanted, as: o, do: {held_by: [o, left]}, reduce: any}}
+  right_busy: {each: {of: wanted, as: o, do: {held_by: [o, right]}, reduce: any}}
+  grasps: {each: {of: stream, as: o, do: {rises: {held: o}}, reduce: sum}}
+  n_caught: {each: {of: wanted, as: o, do: {latch: {lifted: [o, 0.05]}}, reduce: count}}
+  earliness:
+    div:
+      - each:
+          of: wanted
+          as: o
+          do:
+            mul:
+              - {latch: {lifted: [o, 0.05]}}
+              - {ramp: [{at: [{sub: [{x: o}, {x: belt}]}, {first: {lifted: [o, 0.05]}}]}, 0.19, -0.10]}
+          reduce: sum
+      - {max: [n_caught, 1]}
+
+stages:
+  - id: first_catch
+    done: {gt: [points, 0]}
+  - id: triage
+    doc: the trays hold the best catchable value
+    done: done_sorting
+    progress: {frac: [points, $best_value]}
+  - id: retreat
+    done: {and: [done_sorting, arms_home]}
+
+decisions:
+  picks:
+    oracle: interval_pick
+    arrivals: $arrivals
+    values: $values
+    window: $window
+    service: 5.0
+    arms: 2
+    picked: {of: stream, as: it, do: {lifted: [it, 0.05]}}
+    doc: Which objects to take with two arms; a pick keeps an arm busy for 5 s.
+
+metrics:
+  outcome:
+    - {id: value_sorted, use: level, signal: {frac: [points, $best_value]}, weight: 3}
+    - {id: nothing_in_the_wrong_tray, use: residual, signal: misplaced, scale: 2.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: most_valuable_catchable_set, use: regret, decision: picks}
+  staging:
+    - id: caught_early_in_the_window
+      use: level
+      signal: earliness
+      at: end
+      doc: >-
+        how far upstream the caught objects were taken, averaged over the catches (1 = within the
+        first 9 cm of the reachable stretch, 0 = at its downstream edge): a hand that is already
+        waiting catches early
+    - id: hand_at_the_belt_for_the_first_arrival
+      use: residual
+      signal: {min: [{dist_xy: [left_ee, belt]}, {dist_xy: [right_ee, belt]}]}
+      at: {first: {each: {of: wanted, as: o, do: {in: [o, reach]}, reduce: any}}}
+      tol: 0.22
+      scale: 0.45
+      gate: first_catch
+  economy:
+    - {id: both_arms_carrying, use: overlap, a: left_busy, b: right_busy, target: 0.4, to: triage.done, weight: 2}
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 4, to: triage.done}
+  care:
+    - {id: belt_not_hit, use: peak, signal: {impulse: [grippers, belt]}, soft: 0.3, hard: 3.0}
+    - {id: trays_stay_put, use: peak, signal: {max_displacement: tray}, soft: 0.01, hard: 0.08}
+    - {id: gentle_grasp, use: peak, signal: {impulse: [grippers, wanted]}, soft: 0.2, hard: 2.0}
+
+rules:
+  - {id: pens_stay_on_the_belt, never: pen_lifted, budget: 2.0, grace: 0.2}
+
+success:
+  all: [done_sorting, {lt: [misplaced, 1]}, arms_home]

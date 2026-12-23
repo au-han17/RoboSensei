@@ -1,0 +1,119 @@
+id: push_T_two_targets
+title: Push the T onto the cheaper of two outlines, arriving already turned
+kind: upgrade
+base: [push_T]
+dimension: generalization
+operators: [choice, staging, budget]
+step_lim: 700
+
+instruction: >-
+  Two T outlines are marked on the table. Push the T block so that it covers either one exactly.
+  Push only: never grasp or lift the block. Return both arms when done.
+premise: >-
+  push_T checks once, at the end, whether the block covers the single outline. A policy that shoves
+  the block back and forth for the whole episode and one that makes two clean pushes are the same.
+upgrade: >-
+  There are two outlines with different poses, and a brick stands near the direct route to the
+  closer one. Translation and rotation both cost pushing work, so the cheaper target is not always
+  the nearer one. A block that reaches the outline already turned to its heading needs no fiddly
+  corrections there: the score samples the heading error on arrival, and compares the pushed path,
+  the rotation spent and the number of pushes with what the chosen target required.
+
+assets:
+  t: {ref: Rigid/t/0, role: target}
+  outline: {ref: Geometry/t_cushion/0, count: 2, role: fixture, doc: "the flat outline of push_T, twice"}
+  brick: {ref: Rigid/brick/2, role: obstacle}
+
+layout:
+  place:
+    - {what: [outline, t, brick], on: table}
+  randomize:
+    - poses of both outlines (anywhere in the push_T range, any heading)
+    - brick position, on or near the straight line from the T to the closer outline
+  note: The T starts at least 15 cm away from both outlines.
+
+signals:
+  cost0: {sum: [{dist_xy: [t, outline0]}, {mul: [0.1, {yaw_err: [t, outline0]}]}, {mul: [0.15, {lt: [{dist_xy: [brick, outline0]}, {dist_xy: [brick, outline1]}]}]}]}
+  cost1: {sum: [{dist_xy: [t, outline1]}, {mul: [0.1, {yaw_err: [t, outline1]}]}, {mul: [0.15, {lt: [{dist_xy: [brick, outline1]}, {dist_xy: [brick, outline0]}]}]}]}
+  d0: {dist_xy: [t, outline0]}
+  d1: {dist_xy: [t, outline1]}
+  a0: {yaw_err: [t, outline0]}
+  a1: {yaw_err: [t, outline1]}
+  fit0: {and: [{lt: [d0, 0.012]}, {lt: [a0, 0.12]}]}
+  fit1: {and: [{lt: [d1, 0.012]}, {lt: [a1, 0.12]}]}
+  resting: {lt: [{speed: t}, 0.02]}
+  fitted: {and: [{or: [fit0, fit1]}, resting]}
+  pos_err: {min: [d0, d1]}
+  yaw_err_near: {sum: [{mul: [{lt: [d0, d1]}, a0]}, {mul: [{ge: [d0, d1]}, a1]}]}
+  arrived: {and: [{lt: [pos_err, 0.06]}, resting]}
+  path_needed: {sum: [{mul: [fit0, {initial: d0}]}, {mul: [fit1, {initial: d1}]}]}
+  turn_needed: {sum: [{mul: [fit0, {initial: a0}]}, {mul: [fit1, {initial: a1}]}]}
+  pushing: {contact: [grippers, t]}
+  off_table: {or: [{lifted: [t, 0.01]}, {held: t}]}
+
+stages:
+  - id: approach
+    doc: the block comes to rest within 6 cm of an outline; sliding across the other outline on the way is not an arrival
+    done: arrived
+    progress: {closeness: [pos_err, 0.5]}
+  - id: seat
+    doc: at rest, position within 12 mm and heading within 7 degrees
+    done: fitted
+    progress: {mean: [{closeness: [pos_err, 0.06]}, {closeness: [yaw_err_near, 1.5]}]}
+  - id: retreat
+    done: {and: [fitted, arms_home]}
+
+decisions:
+  target:
+    oracle: option_table
+    options: {outline0: cost0, outline1: cost1}
+    chosen:
+      outline0: {and: [{lt: [d0, 0.06]}, resting]}
+      outline1: {and: [{lt: [d1, 0.06]}, resting]}
+    doc: >-
+      Which outline to serve. Cost read off the starting scene: distance to push, plus 0.1 m per
+      radian to turn, plus a 0.15 m detour for the outline the brick stands next to. Committed when
+      the block first comes to rest within 6 cm of an outline.
+
+metrics:
+  outcome:
+    - {id: position, use: residual, signal: pos_err, tol: 0.012, scale: 0.15, weight: 2}
+    - {id: heading, use: residual, signal: yaw_err_near, tol: 0.12, scale: 1.5}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: target_choice, use: regret, decision: target}
+  staging:
+    - id: heading_on_arrival
+      use: residual
+      signal: yaw_err_near
+      at: approach.done
+      tol: 0.15
+      scale: 1.5
+      doc: turn while travelling, not on top of the outline
+  economy:
+    - id: pushed_path
+      use: path_ratio
+      of: t
+      best: {signal: path_needed, at: seat.done}
+      slack: 1.25
+      to: seat.done
+      weight: 2
+      doc: against the starting distance to the outline that was served, which need not be the nearer one
+    - id: rotation_spent
+      use: residual
+      signal: {sub: [{turned: t}, turn_needed]}
+      at: seat.done
+      tol: 0.3
+      scale: 3.0
+      doc: rotation beyond the starting heading error to the outline that was served
+    - {id: push_count, use: count_ratio, signal: pushing, best: 2, to: seat.done}
+  care:
+    - {id: brick_untouched, use: peak, signal: {displacement: brick}, soft: 0.005, hard: 0.05, weight: 2}
+    - {id: gentle_pushes, use: peak, signal: {impulse: [grippers, t]}, soft: 0.1, hard: 1.0}
+    - {id: block_stays_on_table, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: push_only, never: off_table, budget: 1.0, grace: 0.1, doc: "the block is pushed, never grasped or lifted"}
+
+success:
+  all: [fitted, arms_home]

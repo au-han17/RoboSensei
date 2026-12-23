@@ -1,0 +1,122 @@
+id: classify_objects_by_language_rules
+title: Sort by a spoken rule with an exception and a limit of two objects per basket
+kind: upgrade
+base: [classify_objects_by_language]
+dimension: open
+operators: [information, choice, budget]
+step_lim: 1100
+
+instruction: >-
+  Food goes into the left basket and toys into the right basket. A basket holds at most two
+  objects. Whatever does not fit, and anything that is neither food nor a toy, goes into the middle
+  basket. Carry the objects as little as possible and return both arms.
+premise: >-
+  classify_objects_by_language maps three named categories to the left, middle and right basket.
+  The sentence is a lookup table: each object has exactly one correct basket and the check is the
+  final contents.
+upgrade: >-
+  A rule with a capacity limit has to be reasoned through before the first object moves: three food
+  items do not fit the left basket, the watch needs one of the two places in the middle, so exactly
+  one food item goes to the middle and which one is a matter of distance. The evaluator solves this
+  as an assignment with capacities and scores the placements made so far by the cheapest way they
+  can still be completed; a middle basket filled too early leaves no legal completion. Whether each
+  object lands in a legal basket the first time it is released is sampled per object.
+
+assets:
+  basket: {ref: "Geometry/basket/2,3,4", count: 3, role: container, doc: "basket0 left, basket1 middle, basket2 right"}
+  pepper: {ref: "Rigid/pepper/0,1,2", role: target}
+  chocolate: {ref: "Rigid/chocolate_bar/0,1,2,3,4", count: 2, role: target}
+  car: {ref: "Rigid/car/10,11,12,13,14,15", role: target}
+  toy: {ref: "Rigid/wooden_toy/0,1,2,3,4", role: target}
+  watch: {ref: "Rigid/watch/4,5,6,7", role: target}
+
+groups:
+  food: [pepper, chocolate]
+  toys: [car, toy]
+  things: [pepper, chocolate, car, toy, watch]
+
+regions:
+  bin: {on: basket, kind: container, size: [0.23, 0.15], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: basket, on: table, at: [-0.28, 0.08], step: [0.28, 0.0]}
+    - {what: things, on: table, at: [-0.35, -0.20], step: [0.14, 0.02]}
+  randomize:
+    - the rule (which categories, which basket, the limit), the objects and their positions
+
+params:
+  allowed:
+    example:
+      pepper: [bin0, bin1]
+      chocolate0: [bin0, bin1]
+      chocolate1: [bin0, bin1]
+      car: [bin2, bin1]
+      toy: [bin2, bin1]
+      watch: [bin1]
+    doc: the baskets each object may end in under the rule
+
+signals:
+  n_legal:
+    sum:
+      - {each: {of: food, as: o, do: {and: [{or: [{in: [o, bin0]}, {in: [o, bin1]}]}, {not: {held: o}}]}, reduce: count}}
+      - {each: {of: toys, as: o, do: {and: [{or: [{in: [o, bin2]}, {in: [o, bin1]}]}, {not: {held: o}}]}, reduce: count}}
+      - {and: [{in: [watch, bin1]}, {not: {held: watch}}]}
+  overfull: {each: {of: bin, as: b, do: {gt: [{n_in: [things, b]}, 2]}, reduce: any}}
+  sorted_ok: {and: [{ge: [n_legal, 6]}, {not: overfull}, hands_empty]}
+  grasps: {each: {of: things, as: o, do: {rises: {held: o}}, reduce: sum}}
+  left_busy: {each: {of: things, as: o, do: {held_by: [o, left]}, reduce: any}}
+  right_busy: {each: {of: things, as: o, do: {held_by: [o, right]}, reduce: any}}
+
+stages:
+  - id: first_object
+    done: {ge: [n_legal, 1]}
+  - id: sort
+    doc: every object in a basket the rule allows, no basket over its limit
+    done: sorted_ok
+    progress: {frac: [n_legal, 6]}
+  - id: retreat
+    done: {and: [sorted_ok, arms_home]}
+
+decisions:
+  rule:
+    oracle: assignment
+    items: things
+    slots: bin
+    capacity: 2
+    allowed: $allowed
+    doc: Which basket each object goes to under the rule and the limit; cost is the total carrying distance.
+
+metrics:
+  outcome:
+    - {id: objects_in_legal_baskets, use: level, signal: {frac: [n_legal, 6]}, weight: 3}
+    - {id: limit_respected, use: level, signal: {not: overfull}}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: rule_applied_at_least_cost, use: regret, decision: rule}
+  staging:
+    - id: food_legal_at_first_release
+      use: level
+      each: {of: food, as: o}
+      signal: {and: [{or: [{in: [o, bin0]}, {in: [o, bin1]}]}, {not: overfull}]}
+      at: {fall: {held: o}}
+    - id: toys_legal_at_first_release
+      use: level
+      each: {of: toys, as: o}
+      signal: {and: [{or: [{in: [o, bin2]}, {in: [o, bin1]}]}, {not: overfull}]}
+      at: {fall: {held: o}}
+    - id: exception_legal_at_first_release
+      use: level
+      signal: {and: [{in: [watch, bin1]}, {not: overfull}]}
+      at: {fall: {held: watch}}
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 6, to: sort.done, weight: 2}
+    - {id: object_travel, use: path_ratio, of: things, best: {decision: rule}, slack: 1.6, to: sort.done}
+    - {id: both_arms_carrying, use: overlap, a: left_busy, b: right_busy, target: 0.35, to: sort.done}
+  care:
+    - {id: time_over_the_limit, use: exposure, signal: overfull, budget: 3.0, weight: 2}
+    - {id: baskets_stay_put, use: peak, signal: {max_displacement: basket}, soft: 0.01, hard: 0.08}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [sorted_ok, arms_home]

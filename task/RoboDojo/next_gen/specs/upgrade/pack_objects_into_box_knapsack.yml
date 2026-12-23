@@ -1,0 +1,122 @@
+id: pack_objects_into_box_knapsack
+title: Pack the most valuable set of objects that fits into the box
+kind: upgrade
+base: [pack_objects_into_box]
+dimension: generalization
+operators: [choice, budget, staging]
+step_lim: 1500
+
+instruction: >-
+  Six objects lie on the table and the box cannot take them all. Each object has a priority (given
+  with the task). Pack the set with the highest total priority that fits below the rim of the box:
+  flat items first, long items lying along the box. Return both arms when done.
+premise: >-
+  pack_objects_into_box counts how many of four objects are inside the box (10, 25, 50, 100 points).
+  All four always fit, so there is nothing to decide and no reason to pack carefully.
+upgrade: >-
+  With six objects and one box the robot faces a small knapsack problem: easy to check afterwards,
+  hard to find. On top of the choice, the score looks at whether flat items went in before bulky
+  ones, whether the long items lie along the box once everything is packed, and how often something
+  had to be taken out again.
+
+assets:
+  box: {ref: Rigid/box/0, role: container}
+  car: {ref: "Rigid/car/0,6,7", role: target}
+  toothbrush: {ref: "Rigid/electric_toothbrush/0,1,2,3", role: target}
+  hammer: {ref: "Rigid/hammer/0,1,2,3,4", role: target}
+  shoe: {ref: "Rigid/shoe/0,1,2,3,4,5,6,7", role: target}
+  speaker: {ref: Rigid/speaker/0, role: target}
+  bear: {ref: Rigid/teddy_bear/0, role: target}
+
+groups:
+  goods: [car, toothbrush, hammer, shoe, speaker, bear]
+  flat: [toothbrush, hammer]
+  bulky: [shoe, speaker, bear]
+  long: [toothbrush, hammer, shoe]
+
+regions:
+  box_in: {on: box, kind: container, size: [0.15, 0.27], top: -0.085, band: [-0.01, 0.17], tag: box_bottom}
+
+layout:
+  place:
+    - {what: box, on: table}
+    - {what: goods, on: table}
+  randomize:
+    - object instances, positions and headings (as in pack_objects_into_box)
+    - priorities and the usable box volume, so that the best set changes
+
+params:
+  sizes: {example: [0.33, 0.07, 0.14, 1.18, 1.44, 0.99], doc: "packing volume of each object in litres, in the order of the group goods"}
+  values: {example: [3, 1, 2, 4, 2, 3], doc: "priority of each object"}
+  capacity: {example: 2.75, doc: "usable volume of the box in litres; the best set (all but the speaker) takes 2.71"}
+  n_best: {example: 5, doc: "number of objects in the best set"}
+
+signals:
+  n_packed: {each: {of: goods, as: it, do: {and: [{in: [it, box_in]}, {not: {held: it}}]}, reduce: count}}
+  n_flat_in: {n_in: [flat, box_in]}
+  n_bulky_in: {n_in: [bulky, box_in]}
+  flat_after_bulky: {and: [{gt: [{delta: n_flat_in}, 0]}, {gt: [n_bulky_in, 0]}]}
+  protrusion: {each: {of: goods, as: it, do: {mul: [{in: [it, box_in]}, {dz: [it, box]}]}, reduce: max}}
+  below_rim: {lt: [protrusion, 0.07]}
+  skew: {each: {of: long, as: it, do: {mul: [{in: [it, box_in]}, {yaw_err: {of: it, to: box, symmetry: 2}}]}, reduce: max}}
+  removals: {each: {of: goods, as: it, do: {falls: {in: [it, box_in]}}, reduce: sum}}
+
+stages:
+  - id: first_item
+    done: {ge: [n_packed, 1]}
+  - id: pack
+    doc: as many objects as the best set holds are inside, nothing sticks out
+    done: {and: [{ge: [n_packed, $n_best]}, below_rim]}
+    progress: {frac: [n_packed, $n_best]}
+  - id: retreat
+    done: {and: [{ge: [n_packed, $n_best]}, below_rim, arms_home, hands_empty]}
+
+decisions:
+  load:
+    oracle: knapsack
+    items: goods
+    container: box_in
+    sizes: $sizes
+    values: $values
+    capacity: $capacity
+    doc: Which objects to pack. An overfull box earns nothing.
+
+metrics:
+  outcome:
+    - {id: objects_inside, use: level, signal: {frac: [n_packed, $n_best]}, weight: 2}
+    - {id: nothing_sticks_out, use: residual, signal: protrusion, tol: 0.07, scale: 0.16}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: best_set, use: regret, decision: load, weight: 3}
+    - id: flat_items_first
+      use: excess
+      signal: flat_after_bulky
+      allow: 2
+      gate: pack
+      doc: a flat item that goes in after a bulky one usually forces a repack
+  staging:
+    - id: long_items_along_the_box
+      use: residual
+      signal: skew
+      at: pack.done
+      tol: 0.2
+      scale: 1.2
+    - {id: first_item_is_flat, use: level, signal: {ge: [n_flat_in, 1]}, at: first_item.done}
+  economy:
+    - {id: no_repacking, use: excess, count: removals, allow: 3}
+    - {id: packing_time, use: time_ratio, best: 40, slack: 1.2, to: pack.done}
+  care:
+    - {id: box_undisturbed, use: peak, signal: {displacement: box}, soft: 0.01, hard: 0.08}
+    - {id: no_throwing, use: peak, signal: {impulse: [goods, box]}, soft: 0.2, hard: 2.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [{ge: [n_packed, $n_best]}, below_rim, arms_home, hands_empty]
+  events: [pack.done]
+  decisions: {load: 0.99}
+
+notes: >-
+  speaker and teddy_bear come from the general_pickup object pool. Volumes are bounding-box volumes
+  times a packing factor; the final test is physical (inside the box, below the rim).
+  Counting n_best objects below the rim does not say which objects they are, so success also asks
+  the decision for the best set (quality 0.99).

@@ -1,0 +1,110 @@
+id: tower_of_hanoi_bowls
+title: Move a nest of three bowls to another mat, one bowl at a time, never a larger into a smaller
+kind: composite
+base: [stack_bowls, swap_blocks]
+dimension: planning
+operators: [choice, budget]
+step_lim: 1300
+
+instruction: >-
+  Three bowls are nested on the left mat, largest at the bottom. Move the whole nest to the right
+  mat. Carry one bowl at a time, set bowls down only on the three mats, and never put a bowl into a
+  smaller one. Use as few moves as possible and return both arms.
+premise: >-
+  stack_bowls nests bowls in any order of handling; swap_blocks moves blocks between mats through
+  one spare mat. Both have a forced or free order, so neither asks the robot to plan.
+upgrade: >-
+  Bowls of three sizes on three mats are the Tower of Hanoi. The solution is seven moves and every
+  one of them depends on the ones before; a wrong move does not fail the task, it lengthens it. The
+  evaluator computes the remaining distance to the goal from any reachable state, so the plan is
+  scored at every step as moves made plus moves still needed, and the three rules of the puzzle are
+  graded violations instead of instant failures.
+
+assets:
+  bowl_l: {ref: Rigid/bowl/11, role: target, doc: "18 cm"}
+  bowl_m: {ref: "Rigid/bowl/2,3", role: target, doc: "14 cm"}
+  bowl_s: {ref: Rigid/bowl/1, role: target, doc: "11 cm"}
+  mat: {ref: Geometry/mousemat/0, count: 3, role: fixture}
+
+groups:
+  bowls: [bowl_l, bowl_m, bowl_s]
+
+regions:
+  site: {on: mat, kind: support, size: [0.24, 0.19], top: 0.004, band: [-0.02, 0.20]}
+
+layout:
+  place:
+    - {what: mat, on: table, at: [-0.30, -0.08], step: [0.30, 0.0]}
+    - {what: [bowl_l, bowl_m, bowl_s], on: site0, stack: true, note: "nested, largest at the bottom"}
+  randomize:
+    - which mat holds the nest and which is the goal, mat spacing
+
+params:
+  sizes: {example: [0.18, 0.14, 0.11], doc: "rim diameter of bowl_l, bowl_m, bowl_s in metres"}
+
+signals:
+  n_there: {n_in: [bowls, site2]}
+  spread_at_goal: {max: [{dist_xy: [bowl_m, bowl_l]}, {dist_xy: [bowl_s, bowl_l]}]}
+  moved_nest: {and: [{ge: [n_there, 3]}, {lt: [spread_at_goal, 0.02]}, hands_empty]}
+  larger_in_smaller:
+    or:
+      - {and: [{lt: [{dist_xy: [bowl_l, bowl_m]}, 0.05]}, {gt: [{dz: [bowl_l, bowl_m]}, 0.005]}, {not: {held: bowl_l}}]}
+      - {and: [{lt: [{dist_xy: [bowl_l, bowl_s]}, 0.05]}, {gt: [{dz: [bowl_l, bowl_s]}, 0.005]}, {not: {held: bowl_l}}]}
+      - {and: [{lt: [{dist_xy: [bowl_m, bowl_s]}, 0.05]}, {gt: [{dz: [bowl_m, bowl_s]}, 0.005]}, {not: {held: bowl_m}}]}
+  off_mat: {each: {of: bowls, as: b, do: {and: [{not: {held: b}}, {not: {each: {of: site, as: s, do: {in: [b, s]}, reduce: any}}}]}, reduce: any}}
+  two_in_hand: {gt: [{n_held: bowls}, 1]}
+  placements: {each: {of: bowls, as: b, do: {falls: {held: b}}, reduce: sum}}
+
+stages:
+  - id: free_the_large_bowl
+    doc: the largest bowl has reached the goal mat
+    done: {and: [{in: [bowl_l, site2]}, {not: {held: bowl_l}}]}
+  - id: rebuild
+    doc: all three bowls nested on the goal mat
+    done: moved_nest
+    progress: {frac: [n_there, 3]}
+  - id: retreat
+    done: {and: [moved_nest, arms_home]}
+
+decisions:
+  moves:
+    oracle: stack_plan
+    items: bowls
+    pegs: site
+    goal: {tower: [bowl_l, bowl_m, bowl_s], on: site2}
+    rule: smaller_on_larger
+    sizes: $sizes
+    buffer: false
+    doc: Tower of Hanoi with three bowls and three mats; the optimum is seven moves.
+
+metrics:
+  outcome:
+    - {id: bowls_on_goal_mat, use: level, signal: {frac: [n_there, 3]}, weight: 3}
+    - {id: nest_centred, use: residual, signal: spread_at_goal, tol: 0.01, scale: 0.06}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: fewest_moves, use: regret, decision: moves}
+  staging:
+    - {id: centred_when_nest_completes, use: residual, signal: spread_at_goal, at: rebuild.done, tol: 0.01, scale: 0.05}
+    - id: large_bowl_centred_on_goal_mat
+      use: residual
+      signal: {dist_xy: [bowl_l, site2]}
+      at: free_the_large_bowl.done
+      tol: 0.015
+      scale: 0.08
+      doc: the base of the new nest decides whether the other two fit on the mat
+  economy:
+    - {id: move_count, use: count_ratio, count: placements, best: {decision: moves}, to: rebuild.done, weight: 2}
+    - {id: solving_time, use: time_ratio, best: 45, slack: 1.2, to: rebuild.done}
+  care:
+    - {id: gentle_nesting, use: peak, signal: {impulse: [bowls, bowls]}, soft: 0.1, hard: 1.0}
+    - {id: mats_stay_put, use: peak, signal: {max_displacement: mat}, soft: 0.01, hard: 0.06}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: never_larger_into_smaller, never: larger_in_smaller, budget: 1.0, grace: 0.1}
+  - {id: bowls_rest_only_on_mats, never: off_mat, budget: 2.0, grace: 0.2}
+  - {id: one_bowl_at_a_time, never: two_in_hand, budget: 2.0, grace: 0.2}
+
+success:
+  all: [moved_nest, arms_home]

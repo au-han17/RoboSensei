@@ -1,0 +1,105 @@
+id: match_and_pick_from_conveyor_two_back
+title: Pick every object on the belt that repeats the one seen two places earlier
+kind: upgrade
+base: [match_and_pick_from_conveyor]
+dimension: memory
+operators: [information, choice, budget]
+scene_config: conveyor
+step_lim: 900
+
+instruction: >-
+  Seven objects pass on the conveyor one after another. Pick every object that is the same as the
+  one that passed two places before it and put it into the tray. Leave all other objects on the
+  belt. Return both arms.
+premise: >-
+  match_and_pick_from_conveyor has one item to remember and one moment to act: lift the matching
+  object by 10 cm, with nothing else lifted. It is all or nothing, and memory load is one item.
+upgrade: >-
+  A running two-back comparison needs a memory that is updated with every object. Picks take time,
+  matches can arrive close together, and each object is reachable only while it crosses the middle
+  of the belt, so the robot also has to decide which arm takes which match. The evaluator knows the
+  arrival times and solves the picking schedule exactly; it also samples how close a hand was when
+  each match entered the reachable stretch, and voids outcome credit while a wrong object is lifted.
+
+assets:
+  belt: {ref: Dynamic/conveyor/0, role: fixture}
+  match: {ref: "Rigid/toy_car/*", count: 3, role: target, doc: "objects that repeat the object two places earlier"}
+  other: {ref: "Rigid/toy_car/*", count: 4, role: distractor, doc: "objects that do not"}
+  tray: {ref: Geometry/basket/5, role: container}
+
+groups:
+  stream: [match, other]
+
+regions:
+  reach: {on: belt, kind: zone, size: [0.40, 0.20], top: 0.02, band: [-0.03, 0.12], tag: conveyor/0, doc: "the stretch of belt both arms can reach"}
+  tray_in: {on: tray, kind: container, size: [0.28, 0.18], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: [belt, tray], on: table}
+    - {what: stream, on: belt, note: "fed one at a time at the upstream end; the order is random"}
+  randomize:
+    - object identities and order (always three two-back matches), feed interval, belt speed
+
+params:
+  arrivals: {example: [9.0, 15.0, 18.0, 3.0, 6.0, 12.0, 21.0], doc: "second at which match0..2 and other0..3 enter the reachable stretch"}
+  values: {example: [1, 1, 1, -1, -1, -1, -1], doc: "1 for a two-back match, -1 for any other object (same order): a wrong pick cancels a right one"}
+  window: {example: 4.0, doc: "seconds an object stays reachable"}
+
+signals:
+  n_in_tray: {each: {of: match, as: m, do: {and: [{in: [m, tray_in]}, {not: {held: m}}]}, reduce: count}}
+  collected: {ge: [n_in_tray, 3]}
+  wrong_lift: {each: {of: other, as: o, do: {lifted: [o, 0.05]}, reduce: any}}
+  wrong_in_tray: {n_in: [other, tray_in]}
+  grasps: {each: {of: stream, as: s, do: {rises: {held: s}}, reduce: sum}}
+
+stages:
+  - id: first_pick
+    done: {ge: [n_in_tray, 1]}
+  - id: collect
+    doc: all three matches are in the tray
+    done: collected
+    progress: {frac: [n_in_tray, 3]}
+  - id: retreat
+    done: {and: [collected, arms_home, hands_empty]}
+
+decisions:
+  picks:
+    oracle: interval_pick
+    arrivals: $arrivals
+    values: $values
+    window: $window
+    service: 5.0
+    arms: 2
+    picked: {of: stream, as: it, do: {lifted: [it, 0.05]}}
+    doc: Which objects to take, given when they arrive and that a pick keeps an arm busy for 5 s.
+
+metrics:
+  outcome:
+    - {id: matches_in_tray, use: level, signal: {frac: [n_in_tray, 3]}, weight: 3}
+    - {id: no_wrong_object_in_tray, use: residual, signal: wrong_in_tray, scale: 2.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: right_objects_picked, use: regret, decision: picks}
+  staging:
+    - id: hand_ready_when_match_arrives
+      use: residual
+      each: {of: match, as: m}
+      signal: {min: [{dist: [left_ee, m]}, {dist: [right_ee, m]}]}
+      at: {first: {in: [m, reach]}}
+      tol: 0.15
+      scale: 0.50
+      gate: first_pick
+      doc: distance from the nearer gripper to a match at the moment it becomes reachable
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 3, to: collect.done}
+  care:
+    - {id: gentle_grasp, use: peak, signal: {impulse: [grippers, match]}, soft: 0.2, hard: 2.0}
+    - {id: belt_not_hit, use: peak, signal: {impulse: [grippers, belt]}, soft: 0.3, hard: 3.0}
+    - {id: tray_not_shoved, use: peak, signal: {displacement: tray}, soft: 0.01, hard: 0.08}
+
+rules:
+  - {id: only_matches_are_lifted, never: wrong_lift, budget: 2.0, grace: 0.2}
+
+success:
+  all: [collected, {lt: [wrong_in_tray, 1]}, arms_home, hands_empty]

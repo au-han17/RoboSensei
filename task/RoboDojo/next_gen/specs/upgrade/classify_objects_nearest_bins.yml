@@ -1,0 +1,108 @@
+id: classify_objects_nearest_bins
+title: Sort three categories into unlabelled baskets, choosing the cheapest basket for each
+kind: upgrade
+base: [classify_objects]
+dimension: long_horizon
+operators: [choice, coupling, budget]
+step_lim: 1100
+
+instruction: >-
+  Sort the objects by category: one basket per category. The baskets are not labelled, so decide
+  yourself which category goes into which basket, and decide so that the objects travel as little
+  as possible. Never mix two categories in one basket. Return both arms.
+premise: >-
+  classify_objects accepts any basket for a category as long as each category ends in one basket,
+  but it only looks at the end: baskets sorted or not, arms home. Which basket was chosen for
+  which category, and how much carrying that caused, does not show.
+upgrade: >-
+  The free choice of baskets is an assignment problem with a known optimum: the total distance from
+  every object to the basket of its category, minimised over the six ways to pair categories and
+  baskets. The first object dropped into a basket commits its category, so the decision is scored
+  from that moment. Also measured: time with a mixed basket, how far above the basket floor objects
+  are released, and how much of the time both arms carry something.
+
+assets:
+  basket: {ref: "Geometry/basket/2,3,4", count: 3, role: container}
+  car: {ref: "Rigid/toy_car/0,1,2,3,4", count: 2, role: target}
+  watch: {ref: "Rigid/watch/0,1,2", count: 2, role: target}
+  pen: {ref: "Rigid/pen/0,1,4", count: 2, role: target}
+
+groups:
+  things: [car, watch, pen]
+
+regions:
+  bin: {on: basket, kind: container, size: [0.23, 0.15], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: basket, on: table, at: [-0.28, 0.08], step: [0.28, 0.0]}
+    - {what: watch, on: table, at: [-0.34, -0.18], step: [0.09, 0.03]}
+    - {what: pen, on: table, at: [-0.04, -0.20], step: [0.09, 0.0]}
+    - {what: car, on: table, at: [0.20, -0.16], step: [0.10, -0.04]}
+  randomize:
+    - which three categories appear, object positions (loosely clustered by category)
+
+signals:
+  n_binned: {each: {of: things, as: o, do: {and: [{each: {of: bin, as: b, do: {in: [o, b]}, reduce: any}}, {not: {held: o}}]}, reduce: count}}
+  cars_together: {each: {of: bin, as: b, do: {ge: [{n_in: [car, b]}, 2]}, reduce: any}}
+  watches_together: {each: {of: bin, as: b, do: {ge: [{n_in: [watch, b]}, 2]}, reduce: any}}
+  pens_together: {each: {of: bin, as: b, do: {ge: [{n_in: [pen, b]}, 2]}, reduce: any}}
+  n_together: {sum: [cars_together, watches_together, pens_together]}
+  mixed:
+    each:
+      of: bin
+      as: b
+      do: {gt: [{sum: [{gt: [{n_in: [car, b]}, 0]}, {gt: [{n_in: [watch, b]}, 0]}, {gt: [{n_in: [pen, b]}, 0]}]}, 1]}
+      reduce: any
+  sorted_ok: {and: [{ge: [n_together, 3]}, {not: mixed}, hands_empty]}
+  left_busy: {each: {of: things, as: o, do: {held_by: [o, left]}, reduce: any}}
+  right_busy: {each: {of: things, as: o, do: {held_by: [o, right]}, reduce: any}}
+  grasps: {each: {of: things, as: o, do: {rises: {held: o}}, reduce: sum}}
+
+stages:
+  - id: first_category
+    doc: one category is complete in a basket
+    done: {ge: [n_together, 1]}
+    progress: {frac: [n_binned, 2]}
+  - id: sort
+    doc: every category has a basket of its own
+    done: sorted_ok
+    progress: {frac: [n_binned, 6]}
+  - id: retreat
+    done: {and: [sorted_ok, arms_home]}
+
+decisions:
+  bins:
+    oracle: group_assignment
+    groups: {cars: car, watches: watch, pens: pen}
+    slots: bin
+    doc: Which basket each category gets; cost is the total distance from the objects to their basket.
+
+metrics:
+  outcome:
+    - {id: categories_complete, use: level, signal: {frac: [n_together, 3]}, weight: 3}
+    - {id: objects_in_baskets, use: level, signal: {frac: [n_binned, 6]}}
+    - {id: no_mixed_basket, use: level, signal: {not: mixed}}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: cheapest_basket_per_category, use: regret, decision: bins}
+  staging:
+    - id: lowered_into_the_basket
+      use: residual
+      each: {of: things, as: o}
+      signal: {z: o}
+      at: {fall: {held: o}}
+      tol: 0.06
+      scale: 0.15
+      doc: height above the table at release; a drop from above scores 0
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 6, to: sort.done, weight: 2}
+    - {id: both_arms_carrying, use: overlap, a: left_busy, b: right_busy, target: 0.35, to: sort.done}
+    - {id: sorting_time, use: time_ratio, best: 24, slack: 1.2, to: sort.done}
+  care:
+    - {id: time_with_a_mixed_basket, use: exposure, signal: mixed, budget: 4.0, weight: 2}
+    - {id: baskets_stay_put, use: peak, signal: {max_displacement: basket}, soft: 0.01, hard: 0.08}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [sorted_ok, arms_home]

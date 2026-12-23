@@ -1,0 +1,160 @@
+id: power_up_workstation
+title: Set up the laptop and plug it in, switching the power strip off first and on last
+kind: composite
+base: [plug_in_charger, store_laptop_and_headphones, swap_blocks]
+dimension: planning
+operators: [coupling, staging, budget]
+step_lim: 1300
+
+instruction: >-
+  Set up the workstation: take the laptop out of the rack, put it on the stand and open it, plug
+  the charger into the power strip and switch the strip on with the button. The strip is live when
+  you start. Never plug into a live strip, and open the laptop only when it stands on the stand.
+  Return both arms.
+premise: >-
+  plug_in_charger pushes a charger into a socket; store_laptop_and_headphones closes a laptop and
+  puts it away; swap_blocks presses a button after each move. In all three any order that reaches
+  the final state passes.
+upgrade: >-
+  The final state here (laptop open on the stand, charger in, strip on) is identical whether the
+  robot switched the strip off before plugging or plugged in live. Only the process shows the
+  difference, and it is the difference that matters. The interlock is a graded rule on the
+  simulator's own contact and power signals. Around it sits a small two-arm schedule: the laptop
+  needs both arms, after that one arm can open the lid while the other switches off and plugs in,
+  which takes 24 s against 29 s done one after the other.
+
+assets:
+  laptop: {ref: "Articulation/laptop/0,1,2,3", role: target}
+  rack: {ref: Geometry/vertical_laptop_storage_rack/0, role: fixture}
+  riser: {ref: Geometry/laptop_stand/1, role: support}
+  strip: {ref: Rigid/socket/0, role: fixture}
+  charger: {ref: Rigid/charger/0, role: target}
+  switch: {ref: Articulation/SpringButton/3, role: fixture, doc: "toggles the power strip"}
+
+frames:
+  prong: {of: charger, tag: insert, nominal: [0.0, 0.0, -0.015]}
+
+regions:
+  riser_top: {on: riser, kind: support, size: [0.30, 0.12], top: 0.03, tag: laptop_stand/0}
+  rack_slot: {on: rack, kind: slot, size: [0.13, 0.05], top: 0.0, band: [-0.02, 0.25]}
+  outlet: {on: strip, kind: slot, size: [0.04, 0.03], array: {count: 3, step: [0.05, 0.0]}, top: 0.01, band: [-0.03, 0.05], tag: socket/0}
+
+layout:
+  place:
+    - {what: rack, on: table, at: [-0.28, 0.12]}
+    - {what: laptop, on: rack_slot, note: "closed, standing on its edge"}
+    - {what: riser, on: table, at: [0.0, 0.10]}
+    - {what: strip, on: table, at: [0.27, 0.08]}
+    - {what: charger, on: table, at: [0.22, -0.16]}
+    - {what: switch, on: table, at: [0.36, -0.08]}
+  randomize:
+    - whether the strip starts live, fixture positions, laptop instance
+
+channels:
+  power:
+    doc: 1 while the power strip is live; toggled by the switch (task logic)
+    example: [1, 0, 0, 1]
+
+signals:
+  live: {gt: [{ext: power}, 0.5]}
+  # laptop_hinge: lid opening in radians, 0 closed. The base task reads the joint the other way (closed =
+  # share of the range above 0.85), so the recorder maps it with mode "below_upper".
+  lid: {joint: laptop_hinge}
+  seated: {and: [{on: [laptop, riser_top]}, {not: {held: laptop}}, {lt: [{tilt: {of: laptop, unsigned: true}}, 0.25]}]}
+  lid_open: {and: [seated, {gt: [lid, 1.2]}]}
+  depth: {each: {of: outlet, as: o, do: {mul: [{in: [prong, o]}, {clip: [{neg: {dz: [prong, o]}}, 0.0, 0.015]}]}, reduce: max}}
+  plugged: {and: [{gt: [depth, 0.010]}, {not: {held: charger}}, {lt: [{tilt: {of: charger, unsigned: true}}, 0.18]}]}
+  touching: {contact: [charger, strip]}
+  plugging_live: {and: [touching, live, {not: plugged}]}
+  opened_off_the_stand: {and: [{gt: [lid, 0.15]}, {not: {on: [laptop, riser_top]}}]}
+  powered: {and: [plugged, live, {fired: e_off}]}
+  ready: {and: [lid_open, plugged, powered]}
+  left_busy: {or: [{gt: [{speed: left_ee}, 0.03]}, {held_by: [charger, left]}, {held_by: [laptop, left]}]}
+  right_busy: {or: [{gt: [{speed: right_ee}, 0.03]}, {held_by: [charger, right]}, {held_by: [laptop, right]}]}
+  # switch_press: 0 released .. 1 pressed (recorder mode "inverse", as for every button).
+  switch_presses: {rises: {gt: [{joint: switch_press}, 0.5]}}
+
+events:
+  e_off: {first: {not: live}}
+  e_seated: {first: seated}
+  e_open: {first: lid_open}
+  e_touch: {rise: touching}
+  e_plugged: {first: plugged}
+  e_on: {first: powered}
+
+stages:
+  - id: seat
+    doc: the closed laptop stands on the stand
+    done: seated
+    progress: {closeness: [{dist_xy: [laptop, riser]}, 0.30]}
+  - id: open
+    done: lid_open
+    progress: {frac: [lid, 1.2]}
+  - id: make_safe
+    after: []
+    doc: the strip is off
+    done: {fired: e_off}
+  - id: plug
+    after: [make_safe]
+    done: plugged
+    progress: {frac: [depth, 0.010]}
+  - id: power
+    after: [open, plug]
+    done: ready
+  - id: retreat
+    done: {and: [ready, arms_home, hands_empty]}
+
+decisions:
+  setup:
+    oracle: schedule
+    jobs:
+      switch_off: {done: e_off, duration: 3}
+      seat: {done: e_seated, duration: 10, arm: both}
+      open: {done: e_open, duration: 5, after: [seat]}
+      plug: {done: e_plugged, duration: 8, after: [switch_off]}
+      switch_on: {done: e_on, duration: 3, after: [open, plug]}
+    doc: Five jobs for two arms; lifting the laptop takes both.
+
+metrics:
+  outcome:
+    - {id: laptop_on_stand, use: level, signal: seated}
+    - {id: lid_opened, use: target, signal: {mul: [seated, lid]}, target: 1.4, tol: 0.2, scale: 1.4, weight: 2}
+    - {id: charger_depth, use: target, signal: depth, target: 0.015, scale: 0.015, weight: 2}
+    - {id: strip_switched_on_last, use: level, signal: powered, weight: 2}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: two_arm_schedule, use: regret, decision: setup}
+    - id: safe_order
+      use: precedence
+      pairs: [[e_off, e_touch], [e_seated, e_open], [e_plugged, e_on], [e_open, e_on]]
+      weight: 2
+      doc: off before the charger touches the strip, seated before opened, everything in place before power
+  staging:
+    - {id: prongs_square_at_first_contact, use: residual, signal: {tilt: {of: charger, unsigned: true}}, at: e_touch, tol: 0.05, scale: 0.40}
+    - {id: prongs_over_an_outlet_at_first_contact, use: residual, signal: {each: {of: outlet, as: o, do: {dist_xy: [prong, o]}, reduce: min}}, at: e_touch, tol: 0.004, scale: 0.03}
+    - {id: laptop_centred_when_released, use: residual, signal: {dist_xy: [laptop, riser]}, at: e_seated, tol: 0.02, scale: 0.10}
+  economy:
+    - {id: setup_time, use: time_ratio, best: {decision: setup}, slack: 1.25, to: power.done, weight: 2}
+    - {id: both_arms_working_after_seating, use: overlap, a: left_busy, b: right_busy, target: 0.5, from: seat.done, to: plug.done}
+    - {id: switch_presses, use: count_ratio, count: switch_presses, best: 2, to: power.done}
+  care:
+    - {id: strip_not_shoved, use: peak, signal: {displacement: strip}, soft: 0.01, hard: 0.06}
+    - {id: stand_not_shoved, use: peak, signal: {displacement: riser}, soft: 0.01, hard: 0.06}
+    - {id: laptop_set_down_gently, use: peak, signal: {impulse: [laptop, riser]}, soft: 0.5, hard: 4.0}
+    - {id: no_forcing_the_plug, use: peak, signal: {impulse: [charger, strip]}, soft: 0.3, hard: 3.0}
+
+rules:
+  - id: never_plug_into_a_live_strip
+    never: plugging_live
+    budget: 0.5
+    grace: 0.05
+    doc: charger in contact with the strip while it is live and not yet seated
+  - {id: open_only_on_the_stand, never: opened_off_the_stand, budget: 1.0, grace: 0.1}
+
+success:
+  all: [ready, arms_home, hands_empty]
+
+notes: >-
+  The power state is task logic (a flag toggled by the button); the rule needs nothing else beyond
+  the contact pair charger-strip. In episodes where the strip starts off, e_off fires at the first
+  step and the first press would be the mistake.

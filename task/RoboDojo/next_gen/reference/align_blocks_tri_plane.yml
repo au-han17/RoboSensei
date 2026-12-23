@@ -1,0 +1,139 @@
+# DRAFT scene config for the process spec specs/upgrade/align_blocks_tri_plane.yml.
+#
+# Status: written in the schema of task/RoboDojo/config/*.yml; never loaded in Isaac Sim.
+# It lives outside task/RoboDojo/config on purpose, so the benchmark inventory ignores it.
+#
+# Assets: the set square and the cubes of align_blocks, the laptop stand of
+# store_laptop_and_headphones, the checkerboard of play_tic_tac_toe and the plate of
+# match_and_pick_from_conveyor. Nothing new.
+#
+# To verify in simulation:
+#   - "stand/laptop_stand/0" as a placement plane has a precedent (the laptop in
+#     store_laptop_and_headphones). "board/checkerboard/0" and "plate" as planes have none; if the
+#     layout manager cannot resolve them, place those cubes on "Table" with an explicit zlim.
+#   - every range below is a first guess taken from asset bounding boxes.
+#   - which three of the four surfaces carry a block should be sampled per episode; this draft
+#     fixes one assignment (table, stand, board).
+
+Geometry:
+  -
+    common:
+      xlim: [-0.30, -0.22]
+      ylim: [0.02, 0.08]
+      rotate_deg: [-10, 10]
+      rotate_rand: True
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "laptop_stand"
+        index: [1]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["stand"]
+  -
+    common:
+      xlim: [0.18, 0.26]
+      ylim: [-0.02, 0.06]
+      rotate_deg: [-10, 10]
+      rotate_rand: True
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "checkerboard"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "unique"
+      label: ["board"]
+
+Rigid:
+  -
+    common:
+      xlim: [-0.05, 0.05]
+      ylim: [-0.24, -0.20]
+      rotate_deg: 15
+      rotate_rand: True
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "triangular_prism"
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["ruler"]
+  -
+    common:
+      xlim: [0.02, 0.10]
+      ylim: [0.12, 0.18]
+      rotate_rand: False
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "plate"
+        index: [2]
+
+    select_mode:
+      nums: 1
+      mode: "allow_duplicate"
+      label: ["plate"]
+  -
+    common:
+      xlim: [-0.08, 0.08]
+      ylim: [-0.14, -0.06]
+      rotate_deg: 35
+      rotate_rand: True
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "cube"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "same"
+      label: ["cube0"]
+  -
+    common:
+      xlim: [-0.08, 0.08]
+      ylim: [-0.03, 0.03]
+      rotate_deg: 35
+      rotate_rand: True
+      relative_plane: "stand/laptop_stand/0"
+      check_mode: "none"
+
+    category:
+      -
+        name: "cube"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "same"
+      label: ["cube1"]
+  -
+    common:
+      xlim: [-0.06, 0.06]
+      ylim: [-0.06, 0.06]
+      rotate_deg: 35
+      rotate_rand: True
+      relative_plane: "board/checkerboard/0"
+      check_mode: "none"
+
+    category:
+      -
+        name: "cube"
+        index: [0]
+
+    select_mode:
+      nums: 1
+      mode: "same"
+      label: ["cube2"]

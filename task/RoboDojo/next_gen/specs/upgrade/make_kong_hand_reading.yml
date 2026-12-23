@@ -1,0 +1,134 @@
+id: make_kong_hand_reading
+title: Declare a kong from an unsorted hand and draw the replacement tile
+kind: upgrade
+base: [make_kong]
+dimension: long_horizon
+operators: [information, choice, staging]
+robot: dual_x5_and_franka_competition
+step_lim: 800
+
+instruction: >-
+  Wait until the opponent discards a tile. If three tiles in your hand match it, declare a kong:
+  lay those three face up in front of your hand, put the discarded tile next to them in one straight
+  row, then take the replacement tile from the end of the wall and stand it in your hand. Your hand
+  is not sorted. Touch no other tile and do not move before the discard.
+premise: >-
+  make_kong keeps the hand sorted, so the three matching tiles always stand next to each other.
+  Success is the three tiles lying face up, every other tile still standing and the replacement
+  tile stood at a fixed position; a counter fails the episode if the robot moves during the
+  opponent's turn.
+upgrade: >-
+  In an unsorted hand the three matching tiles have to be found among eleven, which makes "touch
+  nothing else" a real constraint: the score counts every tile that moved without having to. The
+  order declare, draw, stand is checked event by event, the laid-out kong is measured for
+  straightness and gaps at the moment it is complete, and tiles of the hand that were tipped are
+  counted instead of ending the episode.
+
+assets:
+  meld: {ref: "Rigid/mahjong/*", count: 3, role: target, doc: "the three tiles of the hand that match the discard"}
+  rest: {ref: "Rigid/mahjong/*", count: 8, role: distractor, doc: "the other tiles of the hand"}
+  discard: {ref: "Rigid/mahjong/*", role: cue, doc: "the tile the opponent discards"}
+  wall: {ref: "Rigid/mahjong/*", count: 2, role: fixture, doc: "face-down wall tiles"}
+  spare: {ref: "Rigid/mahjong/*", role: target, doc: "replacement tile, face down on the end of the wall"}
+
+groups:
+  kong: [meld, discard]
+
+regions:
+  show: {kind: zone, size: [0.24, 0.10], offset: [0.0, -0.03], top: 0.0, band: [-0.02, 0.06], doc: "where the declared kong is laid out"}
+  wall_top: {on: wall0, kind: support, size: [0.045, 0.065], top: 0.017, tag: mahjong_0}
+
+layout:
+  place:
+    - what: [rest0, meld0, rest1, rest2, meld1, rest3, rest4, rest5, meld2, rest6, rest7]
+      on: table
+      at: [-0.23, -0.16]
+      step: [0.046, 0.0]
+      note: "standing, faces towards the robot; the matching tiles are scattered"
+    - {what: discard, on: table, at: [0.0, 0.10], note: "pushed forward by the support arm"}
+    - {what: wall, on: table, at: [-0.40, -0.05], step: [0.0, 0.048], note: "face down"}
+    - {what: spare, on: wall_top}
+  randomize:
+    - the tiles of the hand and their order, which tile is discarded
+
+signals:
+  n_shown:
+    each:
+      of: meld
+      as: t
+      do:
+        and:
+          - {in: [t, show]}
+          - {not: {held: t}}
+          - {lt: [{tilt: t}, 0.5]}
+          - {gt: [{abs: {sub: [{tilt: {of: t, axis: y}}, {initial: {tilt: {of: t, axis: y}}}]}}, 1.0]}
+      reduce: count
+  claimed: {and: [{in: [discard, show]}, {not: {held: discard}}]}
+  declared: {and: [{ge: [n_shown, 3]}, claimed]}
+  spare_stood:
+    and:
+      - {not: {held: spare}}
+      - {gt: [{abs: {sub: [{tilt: {of: spare, axis: y}}, {initial: {tilt: {of: spare, axis: y}}}]}}, 1.0]}
+      - {lt: [{abs: {sub: [{y: spare}, {y: rest0}]}}, 0.02]}
+  n_tipped: {each: {of: rest, as: t, do: {gt: [{abs: {sub: [{tilt: {of: t, axis: y}}, {initial: {tilt: {of: t, axis: y}}}]}}, 0.3]}, reduce: count}}
+  moved_early: {or: [{before: [{gt: [{speed: left_ee}, 0.05]}, e_discard]}, {before: [{gt: [{speed: right_ee}, 0.05]}, e_discard]}]}
+  grasps: {sum: [{each: {of: meld, as: t, do: {rises: {held: t}}, reduce: sum}}, {rises: {held: discard}}, {rises: {held: spare}}]}
+
+events:
+  e_discard: {mark: discard}
+  e_declared: {first: declared}
+  e_drawn: {first: {lifted: [spare, 0.03]}}
+  e_stood: {first: spare_stood}
+
+stages:
+  - id: watch
+    doc: the opponent has discarded
+    done: {fired: e_discard}
+  - id: declare
+    doc: three matching tiles face up and the discard, all in the display zone
+    done: declared
+    progress: {frac: [{sum: [n_shown, claimed]}, 4]}
+  - id: replace
+    doc: the replacement tile stands in the hand
+    done: {and: [declared, spare_stood]}
+  - id: retreat
+    done: {and: [declared, spare_stood, arms_home, hands_empty]}
+
+decisions:
+  reading:
+    oracle: min_moved_set
+    movable: [meld, rest, spare]
+    required: [meld0, meld1, meld2, spare]
+    doc: Only the three matching tiles and the replacement tile have to move.
+
+metrics:
+  outcome:
+    - {id: kong_laid_out, use: level, signal: {frac: [{sum: [n_shown, claimed]}, 4]}, weight: 3}
+    - {id: replacement_in_hand, use: level, signal: spare_stood, weight: 2}
+    - {id: hand_still_standing, use: residual, signal: n_tipped, scale: 3.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: only_the_right_tiles_move, use: regret, decision: reading, weight: 2}
+    - {id: declare_then_draw, use: order, events: [e_discard, e_declared, e_drawn, e_stood]}
+  staging:
+    - {id: kong_in_a_straight_row, use: residual, signal: {line_residual: kong}, at: declare.done, tol: 0.006, scale: 0.04}
+    - {id: kong_evenly_spaced, use: residual, signal: {gap_cv: kong}, at: declare.done, tol: 0.15, scale: 0.80}
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 5, to: replace.done}
+    - {id: response_time, use: time_ratio, best: 20, slack: 1.25, from: watch.done, to: replace.done}
+  care:
+    - {id: hand_not_knocked_over, use: peak, signal: n_tipped, soft: 0.0, hard: 3.0, weight: 2}
+    - {id: wall_untouched, use: peak, signal: {max_displacement: wall}, soft: 0.005, hard: 0.04}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - {id: still_until_the_discard, never: moved_early, budget: 3.0, grace: 0.3}
+
+success:
+  all: [declared, spare_stood, {lt: [n_tipped, 1]}, arms_home, hands_empty]
+
+notes: >-
+  The labels meld0..2 are bound per episode to the tiles that match the discard, as make_kong does
+  with its target map. A standing tile has its local y axis up and a face-up tile its local z axis
+  up (same convention as the base task); "laid down" is measured as a change from the starting
+  attitude.

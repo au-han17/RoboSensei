@@ -1,0 +1,106 @@
+id: build_tower_level_bridge
+title: Build a two-storey bridge whose decks are level and evenly supported
+kind: upgrade
+base: [build_tower]
+dimension: precision
+operators: [staging, budget]
+step_lim: 1200
+
+instruction: >-
+  Build a two-storey bridge. Stand the two tall pillars on the table and lay the long board across
+  them. Stand the two short pillars on that board and lay the short board across those. Space every
+  pair of pillars so the board above overhangs equally on both sides. Return both arms.
+premise: >-
+  build_tower checks the finished tower of eight parts in three layers (10, 30 and 100 points as
+  the layers are completed). A layer that was knocked down and rebuilt, or pillars so badly spaced
+  that the board barely holds, look the same as clean work.
+upgrade: >-
+  A bridge is decided before the board comes down: by where the two pillars stand. The score takes a
+  snapshot each time a board is released: how unequal the overhang is and how far the board is from
+  level. Storeys built in the wrong order, parts that had to be placed twice and boards that came
+  down again are counted, and the height reached is a continuous outcome.
+
+assets:
+  tall: {ref: Rigid/block/3, count: 2, role: target, doc: "4.6 cm pillars"}
+  short: {ref: Rigid/block/2, count: 2, role: target, doc: "3.8 cm pillars"}
+  long_board: {ref: Rigid/block/0, role: target, doc: "37.5 cm board"}
+  short_board: {ref: Rigid/block/4, role: target, doc: "24.4 cm board"}
+
+groups:
+  boards: [long_board, short_board]
+  parts: [tall, short, long_board, short_board]
+
+regions:
+  under_long: {on: long_board, kind: zone, size: [0.37, 0.065], top: -0.033, band: [-0.03, 0.03], doc: "where the tall pillars must stand: under the long board"}
+  deck: {on: long_board, kind: support, size: [0.37, 0.065], top: 0.01, tag: block/0}
+  under_short: {on: short_board, kind: zone, size: [0.24, 0.065], top: -0.029, band: [-0.03, 0.03]}
+
+layout:
+  place:
+    - {what: parts, on: table}
+  randomize:
+    - positions and headings of all six parts
+
+params:
+  top_height: {example: 0.114, doc: "height of the centre of the short board in the finished bridge (m): 0.046 + 0.02 + 0.038 + 0.01"}
+
+signals:
+  span1: {and: [{in: [tall0, under_long]}, {in: [tall1, under_long]}, {not: {held: long_board}}, {gt: [{z: long_board}, 0.04]}]}
+  n_on_deck: {n_on: [short, deck]}
+  storey2: {ge: [n_on_deck, 2]}
+  span2: {and: [storey2, {in: [short0, under_short]}, {in: [short1, under_short]}, {not: {held: short_board}}]}
+  built: {and: [span1, span2]}
+  tilt1: {tilt: {of: long_board, unsigned: true}}
+  tilt2: {tilt: {of: short_board, unsigned: true}}
+  overhang1: {abs: {sub: [{dist_xy: [tall0, long_board]}, {dist_xy: [tall1, long_board]}]}}
+  overhang2: {abs: {sub: [{dist_xy: [short0, short_board]}, {dist_xy: [short1, short_board]}]}}
+  spacing1: {abs: {sub: [{dist_xy: [tall0, tall1]}, 0.26]}}
+  n_raised: {each: {of: boards, as: b, do: {gt: [{z: b}, 0.04]}, reduce: count}}
+  releases: {each: {of: parts, as: p, do: {falls: {held: p}}, reduce: sum}}
+
+events:
+  e_span1: {first: span1}
+  e_storey2: {first: storey2}
+  e_span2: {first: span2}
+
+stages:
+  - id: first_span
+    doc: long board rests on the two tall pillars
+    done: span1
+    progress: {closeness: [spacing1, 0.30]}
+  - id: second_storey
+    doc: both short pillars stand on the long board
+    done: {and: [span1, storey2]}
+    progress: {frac: [n_on_deck, 2]}
+  - id: second_span
+    done: built
+  - id: retreat
+    done: {and: [built, arms_home, hands_empty]}
+
+metrics:
+  outcome:
+    - {id: bridge_built, use: level, signal: built, weight: 2}
+    - {id: height_reached, use: target, signal: {z: short_board}, target: $top_height, scale: 0.11, tol: 0.005, weight: 2}
+    - {id: decks_level, use: residual, signal: {max: [tilt1, tilt2]}, tol: 0.02, scale: 0.30}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: storey_by_storey, use: order, events: [e_span1, e_storey2, e_span2]}
+  staging:
+    - {id: even_overhang_when_long_board_lands, use: residual, signal: overhang1, at: first_span.done, tol: 0.01, scale: 0.10}
+    - {id: level_when_long_board_lands, use: residual, signal: tilt1, at: first_span.done, tol: 0.02, scale: 0.20}
+    - {id: even_overhang_when_short_board_lands, use: residual, signal: overhang2, at: second_span.done, tol: 0.01, scale: 0.08}
+    - {id: level_when_short_board_lands, use: residual, signal: tilt2, at: second_span.done, tol: 0.02, scale: 0.20}
+  economy:
+    - {id: placement_count, use: count_ratio, count: releases, best: 6, to: second_span.done, weight: 2}
+    - {id: building_time, use: time_ratio, best: 45, slack: 1.2, to: second_span.done}
+  care:
+    - {id: nothing_comes_down, use: excess, count: {neg: n_raised}, allow: 2, weight: 2}
+    - {id: gentle_placing, use: peak, signal: {impulse: [parts, parts]}, soft: 0.1, hard: 1.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [built, {lt: [{max: [tilt1, tilt2]}, 0.08]}, arms_home, hands_empty]
+
+notes: >-
+  Six of the eight build_tower parts are used. No oracle: the order of storeys is prescribed and the
+  quality of the plan is physical (overhang and level at each release).

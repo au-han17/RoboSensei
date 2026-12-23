@@ -1,0 +1,90 @@
+id: arrange_largest_number_min_moves
+title: Rearrange digit tiles into the largest number with the fewest moves
+kind: upgrade
+base: [arrange_largest_number]
+dimension: generalization
+operators: [choice, budget]
+step_lim: 1100
+
+instruction: >-
+  Five digit tiles sit on five pads in the wrong order. Rearrange them so the pads read the largest
+  possible number from left to right. A pad holds one tile at a time; you may park a tile on the
+  table. Use as few moves as you can and return both arms.
+premise: >-
+  arrange_largest_number starts with loose tiles and scores the number of tiles on the right pad
+  (5, 15, 30 and 100 points with four tiles; 5, 15, 25, 40 and 100 with five). Every tile has to be
+  carried once, so there is no better or worse way to do it.
+upgrade: >-
+  When the tiles already occupy the pads, the work is a permutation: tiles that are in place should
+  stay, and every cycle of misplaced tiles costs one extra parking move. The shortest sequence is
+  found by search and checked by counting, which makes the plan itself gradable: moves made plus
+  moves still needed, against the optimum.
+
+assets:
+  tile: {ref: "Rigid/number/*", count: 5, role: target, doc: "five different digits"}
+  pad: {ref: Geometry/cube_cushion/1, count: 5, role: fixture}
+
+regions:
+  spot: {on: pad, kind: slot, size: [0.075, 0.075], top: 0.005, band: [-0.02, 0.06]}
+
+layout:
+  place:
+    - {what: pad, on: table, at: [-0.24, -0.05], step: [0.12, 0.0], note: "a row, pad0 on the left"}
+    - {what: tile, on: spot, note: "tile i starts on pad i"}
+  randomize:
+    - the digits and their starting permutation (always at least one cycle of three or more)
+
+params:
+  digits: {example: [7, 2, 9, 4, 5], doc: "digit shown by tile0..tile4"}
+  goal:
+    example: {stacks: {spot0: [tile2], spot1: [tile0], spot2: [tile4], spot3: [tile3], spot4: [tile1]}}
+    doc: the arrangement that reads the largest number (digits in descending order)
+
+signals:
+  misorder: {order_error: {of: tile, keys: $digits, descending: true}}
+  n_seated: {each: {of: tile, as: t, do: {and: [{each: {of: spot, as: s, do: {in: [t, s]}, reduce: any}}, {not: {held: t}}]}, reduce: count}}
+  seat_offset: {each: {of: tile, as: t, do: {each: {of: spot, as: s, do: {dist_xy: [t, s]}, reduce: min}}, reduce: max}}
+  skew: {each: {of: tile, as: t, do: {yaw_err: [t, 0.0]}, reduce: max}}
+  face_tilt: {each: {of: tile, as: t, do: {tilt: t}, reduce: max}}
+  arranged: {and: [{lt: [misorder, 0.01]}, {ge: [n_seated, 5]}]}
+  placements: {each: {of: tile, as: t, do: {falls: {held: t}}, reduce: sum}}
+
+stages:
+  - id: arrange
+    doc: every tile on a pad, digits descending from left to right
+    done: arranged
+    progress: {closeness: [misorder, 1.0]}
+  - id: retreat
+    done: {and: [arranged, arms_home, hands_empty]}
+
+decisions:
+  moves:
+    oracle: stack_plan
+    items: tile
+    pegs: spot
+    goal: $goal
+    capacity: 1
+    buffer: true
+    doc: Fewest single-tile moves that reach the goal (pads hold one tile, the table is the buffer).
+
+metrics:
+  outcome:
+    - {id: reads_largest_number, use: residual, signal: misorder, scale: 1.0, weight: 3}
+    - {id: tiles_on_pads, use: level, signal: {frac: [n_seated, 5]}}
+    - {id: digits_readable, use: residual, signal: skew, tol: 0.15, scale: 0.80}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: fewest_moves, use: regret, decision: moves}
+  staging:
+    - {id: centred_when_order_is_reached, use: residual, signal: seat_offset, at: arrange.done, tol: 0.008, scale: 0.04}
+    - {id: readable_when_order_is_reached, use: residual, signal: skew, at: arrange.done, tol: 0.10, scale: 0.80}
+  economy:
+    - {id: placement_count, use: count_ratio, count: placements, best: {decision: moves}, to: arrange.done, weight: 2}
+    - {id: arranging_time, use: time_ratio, best: 30, slack: 1.2, to: arrange.done}
+  care:
+    - {id: pads_stay_put, use: peak, signal: {max_displacement: pad}, soft: 0.005, hard: 0.04}
+    - {id: tiles_stay_face_up, use: peak, signal: face_tilt, soft: 0.3, hard: 1.5}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [arranged, {lt: [skew, 0.5]}, arms_home, hands_empty]

@@ -1,0 +1,117 @@
+id: stack_bowls_tri_plane
+title: Nest three bowls of different sizes that start on three surfaces
+kind: upgrade
+base: [stack_bowls]
+dimension: generalization
+operators: [lift, choice, staging]
+step_lim: 900
+
+instruction: >-
+  Nest the three bowls into one stack, largest at the bottom. The stack may stand on any surface.
+  Return both arms when done.
+premise: >-
+  stack_bowls uses three identical bowls on the table and pays 15 points for the first stacked bowl
+  and 100 for the second. Which bowl becomes the base, where the stack is built and how the bowls are
+  set down do not affect the score.
+upgrade: >-
+  Bowls of 18, 14 and 11 cm rest on the table, a laptop stand and the drawer top. Only one order
+  nests, and the cheapest plan leaves the largest bowl where it is: moving the base is wasted work.
+  The score checks which bowls were moved, how well each bowl was centred over the one below at the
+  moment of release, and how much travel and how many grasps the stack cost.
+
+assets:
+  big: {ref: Rigid/bowl/11, role: target, doc: "18 cm bowl"}
+  mid: {ref: Rigid/bowl/2, role: target, doc: "14 cm bowl"}
+  small: {ref: Rigid/bowl/1, role: target, doc: "11 cm bowl"}
+  stand: {ref: Geometry/laptop_stand/1, role: support}
+  drawer: {ref: Geometry/drawer/0, role: support}
+
+groups:
+  bowls: [big, mid, small]
+
+regions:
+  stand_top: {on: stand, kind: support, size: [0.30, 0.12], top: 0.03, tag: laptop_stand/0}
+  drawer_top: {on: drawer, kind: support, size: [0.26, 0.34], top: 0.19, doc: "organize_table uses 0.190 for this surface"}
+
+layout:
+  place:
+    - {what: [stand, drawer], on: table}
+    - {what: big, on: table}
+    - {what: mid, on: stand_top}
+    - {what: small, on: drawer_top}
+  randomize:
+    - which bowl starts on which surface
+    - fixture positions inside the shared workspace
+
+signals:
+  mid_above_big: {and: [{gt: [{dz: [mid, big]}, 0.003]}, {lt: [{dz: [mid, big]}, 0.05]}]}
+  small_above_mid: {and: [{gt: [{dz: [small, mid]}, 0.003]}, {lt: [{dz: [small, mid]}, 0.05]}]}
+  mid_in_big: {and: [{lt: [{dist_xy: [mid, big]}, 0.03]}, mid_above_big, {not: {held: mid}}]}
+  small_in_mid: {and: [{lt: [{dist_xy: [small, mid]}, 0.03]}, small_above_mid, {not: {held: small}}]}
+  mid_off_seat: {max: [{dist_xy: [mid, big]}, {mul: [0.2, {not: mid_above_big}]}]}
+  small_off_seat: {max: [{dist_xy: [small, mid]}, {mul: [0.2, {not: small_above_mid}]}]}
+  nested: {and: [mid_in_big, small_in_mid]}
+  lean: {each: {of: bowls, as: it, do: {tilt: {of: it, unsigned: true}}, reduce: max}}
+  grasps: {each: {of: bowls, as: it, do: {rises: {held: it}}, reduce: sum}}
+
+stages:
+  - id: first_nest
+    doc: the middle bowl sits in the large one
+    done: mid_in_big
+    progress: {closeness: [{dist: [mid, big]}, 0.6]}
+  - id: second_nest
+    doc: the small bowl sits in the middle one
+    done: nested
+    progress: {closeness: [{dist: [small, mid]}, 0.6]}
+  - id: retreat
+    done: {and: [nested, arms_home, hands_empty]}
+
+decisions:
+  movers:
+    oracle: min_moved_set
+    movable: bowls
+    required: [mid, small]
+    doc: Only the two smaller bowls have to travel; the base bowl defines the building site.
+
+metrics:
+  outcome:
+    - id: middle_seated
+      use: residual
+      signal: mid_off_seat
+      tol: 0.01
+      scale: 0.20
+      weight: 2
+      doc: centring counts only at nesting height above the bowl below; beside it, perched on top or underneath is the full 20 cm off
+    - {id: small_seated, use: residual, signal: small_off_seat, tol: 0.01, scale: 0.20, weight: 2}
+    - {id: stack_complete, use: level, signal: nested, weight: 2}
+    - {id: stack_level, use: residual, signal: lean, tol: 0.05, scale: 0.5}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: keep_the_base, use: regret, decision: movers}
+  staging:
+    - id: middle_centred_at_release
+      use: residual
+      signal: {dist_xy: [mid, big]}
+      at: {fall: {held: mid}, after: {first: {lt: [{dist_xy: [mid, big]}, 0.10]}}}
+      tol: 0.008
+      scale: 0.05
+      doc: a bowl released off-centre slides and clatters into place; read at the first release once the bowl is over the one below
+    - {id: small_centred_at_release, use: residual, signal: {dist_xy: [small, mid]}, at: {fall: {held: small}, after: {first: {lt: [{dist_xy: [small, mid]}, 0.10]}}}, tol: 0.008, scale: 0.05}
+  economy:
+    - id: bowl_travel
+      use: path_ratio
+      of: [mid, small]
+      best: {signal: {sum: [{dist_xy: [mid, big]}, {dist_xy: [small, big]}]}, at: start}
+      horizontal: true
+      slack: 1.3
+      to: second_nest.done
+      weight: 2
+      doc: travel in the table plane; how high a bowl must be lifted depends on what stands between the surfaces
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 2, to: second_nest.done}
+  care:
+    - {id: quiet_nesting, use: peak, signal: {impulse: [bowls, bowls]}, soft: 0.05, hard: 0.6}
+    - {id: fixtures_undisturbed, use: peak, signal: {max_displacement: [stand, drawer]}, soft: 0.01, hard: 0.06}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [nested, {lt: [lean, 0.2]}, arms_home, hands_empty]

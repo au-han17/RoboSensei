@@ -1,0 +1,107 @@
+id: stack_blocks_equal_towers
+title: Build two towers of exactly the same height from six blocks of three sizes
+kind: upgrade
+base: [stack_blocks]
+dimension: generalization
+operators: [choice, staging, budget]
+step_lim: 1000
+
+instruction: >-
+  Use all six blocks to build two towers, one on each pad, so that both towers end at the same
+  height. Stack each tower straight and return both arms.
+premise: >-
+  stack_blocks stacks three cubes in any order and pays 15 points once any two are stacked and 100
+  for all three. The only question is whether the cubes ended on top of each other.
+upgrade: >-
+  With cubes of 3.0, 3.5 and 4.0 cm the split is a balanced-partition problem: easy to verify by
+  comparing two heights, not obvious to find (4 + 3 + 3 against 3.5 + 3.5 + 3). The evaluator
+  solves the partition exhaustively and scores the split made so far by the best way it can still be
+  finished, so a wrong early block already costs. Straightness is sampled when the last block
+  lands, and taking blocks off again to repair the split shows up as extra work.
+
+assets:
+  block: {ref: "Rigid/block/5,6,7,8,9,10,11,12,13,14,15,16,17,18,19", count: 6, role: target, doc: "cubes of 3.0, 3.5 and 4.0 cm"}
+  pad: {ref: Geometry/cube_cushion/1, count: 2, role: fixture}
+
+regions:
+  site: {on: pad, kind: support, size: [0.08, 0.08], top: 0.005, band: [-0.02, 0.30]}
+
+layout:
+  place:
+    - {what: pad, on: table, at: [-0.10, -0.10], step: [0.20, 0.0]}
+    - {what: block, on: table}
+  randomize:
+    - the six sizes (always splittable into two equal sums), block positions and colours
+
+params:
+  heights: {example: [0.04, 0.035, 0.035, 0.03, 0.03, 0.03], doc: "edge length in metres of block0..block5"}
+
+signals:
+  h0: {weighted_in: {of: block, region: site0, weights: $heights}}
+  h1: {weighted_in: {of: block, region: site1, weights: $heights}}
+  imbalance: {abs: {sub: [h0, h1]}}
+  n_stacked: {sum: [{n_in: [block, site0]}, {n_in: [block, site1]}]}
+  all_used: {and: [{ge: [n_stacked, 6]}, hands_empty]}
+  offset: {each: {of: block, as: b, do: {max: [{mul: [{in: [b, site0]}, {dist_xy: [b, site0]}]}, {mul: [{in: [b, site1]}, {dist_xy: [b, site1]}]}]}, reduce: max}}
+  straight: {lt: [offset, 0.012]}
+  level_towers: {and: [all_used, straight, {lt: [imbalance, 0.004]}]}
+  releases: {each: {of: block, as: b, do: {falls: {held: b}}, reduce: sum}}
+  to_nearest_site: {each: {of: block, as: b, do: {min: [{dist: [b, site0]}, {dist: [b, site1]}]}, reduce: sum}}
+
+events:
+  last_block_lands: {first: all_used}
+
+stages:
+  - id: build
+    doc: all six blocks stand in the two towers
+    done: {and: [all_used, straight]}
+    progress: {frac: [n_stacked, 6]}
+  - id: level
+    doc: the two towers have the same height
+    done: level_towers
+    progress: {closeness: [imbalance, 0.04]}
+  - id: retreat
+    done: {and: [level_towers, arms_home]}
+
+decisions:
+  split:
+    oracle: partition
+    items: block
+    bins: site
+    sizes: $heights
+    doc: Which blocks go into which tower so that the heights match.
+
+metrics:
+  outcome:
+    - {id: blocks_stacked, use: level, signal: {frac: [n_stacked, 6]}, weight: 2}
+    - {id: equal_height, use: level, signal: {mul: [{frac: [n_stacked, 6]}, {closeness: {value: imbalance, scale: 0.04, tol: 0.002}}]}, weight: 3}
+    - {id: towers_straight, use: residual, signal: offset, tol: 0.006, scale: 0.03}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: balanced_split, use: regret, decision: split}
+  staging:
+    - id: straight_when_last_block_lands
+      use: residual
+      signal: offset
+      at: last_block_lands
+      tol: 0.006
+      scale: 0.03
+      doc: sampled when the sixth block is let go, before any re-seating; build.done already requires straight towers
+    - id: balanced_when_last_block_lands
+      use: residual
+      signal: imbalance
+      at: last_block_lands
+      tol: 0.002
+      scale: 0.04
+      doc: no repair phase needed
+  economy:
+    - {id: placement_count, use: count_ratio, count: releases, best: 6, to: level.done, weight: 2}
+    - {id: block_travel, use: path_ratio, of: block, best: {signal: to_nearest_site, at: start}, slack: 1.6, to: level.done}
+    - {id: no_unstacking, use: excess, count: {neg: n_stacked}, allow: 3}
+  care:
+    - {id: gentle_stacking, use: peak, signal: {impulse: [block, block]}, soft: 0.05, hard: 0.5}
+    - {id: pads_stay_put, use: peak, signal: {max_displacement: pad}, soft: 0.005, hard: 0.04}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [level_towers, arms_home]

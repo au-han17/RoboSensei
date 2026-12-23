@@ -1,0 +1,107 @@
+id: pack_by_photo_list
+title: Pack exactly the pictured items, largest first, so that nothing stands above the rim
+kind: composite
+base: [pack_objects_into_box, pick_from_conveyor_by_image]
+dimension: planning
+operators: [information, choice, staging]
+step_lim: 1100
+
+instruction: >-
+  The three photos on the board are the packing list. Put those three objects, and nothing else,
+  into the box. The box is only just big enough: pack the largest object first and lay it flat, so
+  that nothing ends up above the rim. Return both arms.
+premise: >-
+  pack_objects_into_box packs every object on the table (10, 25, 50, 100 points by count);
+  pick_from_conveyor_by_image uses a photo to name one object. What to pack and in which order is
+  never in question.
+upgrade: >-
+  A picture list among look-alike extras makes selection part of the task, and a tight box makes
+  the order matter physically: the small items only fit beside or on the large one if it went in
+  first and flat. The score counts objects moved without need, checks the size order event by
+  event, samples how the first object lies when it is released, and treats "nothing above the rim"
+  as part of the outcome.
+
+assets:
+  box: {ref: Rigid/box/0, role: container}
+  board: {ref: "Geometry/photo/*", count: 3, role: cue, doc: "photos of the three listed objects"}
+  big: {ref: "Rigid/shoe/0,1,2,3,4,5,6,7", role: target, doc: "pictured, largest"}
+  medium: {ref: Rigid/speaker/0, role: target, doc: "pictured"}
+  small: {ref: "Rigid/car/0,6,7", role: target, doc: "pictured, smallest"}
+  extra: {ref: "Rigid/electric_toothbrush/0,1,2,3", count: 3, role: distractor, doc: "not pictured"}
+
+groups:
+  listed: [big, medium, small]
+  goods: [big, medium, small, extra]
+
+regions:
+  box_in: {on: box, kind: container, size: [0.15, 0.27], top: -0.085, band: [-0.01, 0.17], tag: box_bottom}
+
+layout:
+  place:
+    - {what: box, on: table, at: [0.0, 0.05]}
+    - {what: board, on: table, at: [-0.10, 0.24], step: [0.10, 0.0], note: "standing behind the box"}
+    - {what: goods, on: table, at: [-0.36, -0.20], step: [0.145, 0.0]}
+  randomize:
+    - which objects are pictured, the extras, positions
+
+signals:
+  n_packed: {each: {of: listed, as: o, do: {and: [{in: [o, box_in]}, {not: {held: o}}]}, reduce: count}}
+  extras_in: {n_in: [extra, box_in]}
+  top_height: {each: {of: listed, as: o, do: {mul: [{in: [o, box_in]}, {clip: [{dz: [o, box]}, 0.0, 0.2]}]}, reduce: max}}
+  below_rim: {lt: [top_height, 0.06]}
+  packed: {and: [{ge: [n_packed, 3]}, below_rim, {lt: [extras_in, 1]}, hands_empty]}
+  grasps: {each: {of: goods, as: o, do: {rises: {held: o}}, reduce: sum}}
+
+events:
+  e_big: {first: {and: [{in: [big, box_in]}, {not: {held: big}}]}}
+  e_medium: {first: {and: [{in: [medium, box_in]}, {not: {held: medium}}]}}
+  e_small: {first: {and: [{in: [small, box_in]}, {not: {held: small}}]}}
+
+stages:
+  - id: first_item
+    done: {ge: [n_packed, 1]}
+  - id: pack
+    doc: the three listed objects are in the box, below the rim
+    done: packed
+    progress: {frac: [n_packed, 3]}
+  - id: retreat
+    done: {and: [packed, arms_home]}
+
+decisions:
+  packing_list:
+    oracle: min_moved_set
+    movable: goods
+    required: [big, medium, small]
+    doc: Only the pictured objects are touched.
+
+metrics:
+  outcome:
+    - {id: listed_objects_packed, use: level, signal: {frac: [n_packed, 3]}, weight: 3}
+    - {id: nothing_unlisted_in_box, use: residual, signal: extras_in, scale: 2.0}
+    - {id: nothing_above_the_rim, use: level, signal: below_rim}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: only_listed_objects_move, use: regret, decision: packing_list}
+    - {id: largest_first, use: order, events: [e_big, e_medium, e_small]}
+  staging:
+    - id: first_object_laid_flat
+      use: residual
+      signal: {tilt: {of: big, unsigned: true}}
+      at: e_big
+      tol: 0.15
+      scale: 0.80
+    - id: first_object_to_one_side
+      use: level
+      signal: {ramp: [{dist_xy: [big, box]}, 0.0, 0.05]}
+      at: e_big
+      doc: leaves one free area for the other two instead of two slivers
+  economy:
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 3, to: pack.done, weight: 2}
+    - {id: packing_time, use: time_ratio, best: 20, slack: 1.2, to: pack.done}
+  care:
+    - {id: box_stays_put, use: peak, signal: {displacement: box}, soft: 0.01, hard: 0.08}
+    - {id: lowered_not_dropped, use: peak, signal: {impulse: [listed, box]}, soft: 0.3, hard: 3.0}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+success:
+  all: [packed, arms_home]

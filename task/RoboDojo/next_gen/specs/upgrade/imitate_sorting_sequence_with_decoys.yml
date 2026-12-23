@@ -1,0 +1,115 @@
+id: imitate_sorting_sequence_with_decoys
+title: Reproduce a demonstrated placing order among decoys, pipelining both arms
+kind: upgrade
+base: [imitate_sorting_sequence]
+dimension: memory
+operators: [information, coupling, budget]
+robot: dual_x5_and_franka_competition
+step_lim: 1600
+
+instruction: >-
+  Watch the other arm put four objects into its basket. When it has finished, put your copies of
+  the same objects into your basket in the same order. Two of the objects on your side were never
+  shown: do not touch them. Do not move while the demonstration runs. Return both arms.
+premise: >-
+  imitate_sorting_sequence replays five placements in order (five ordered stages; a counter fails the
+  episode if the robot moves during the demonstration). Every object on the table belongs to the
+  sequence, so remembering the order is the whole task.
+upgrade: >-
+  With decoys on the table the robot has to remember which objects were shown as well as their
+  order. The order is scored by edit distance, so one slip costs one step instead of the episode.
+  The score also measures hesitation between placements and whether the free arm already holds the
+  next object while the other one places, which is what a robot does when it knows what comes next.
+
+assets:
+  shown: {ref: "Rigid/toy_car/*", count: 4, role: cue, doc: "the demonstrator's objects"}
+  item: {ref: "Rigid/toy_car/*", count: 4, role: target, doc: "the robot's copies of the four demonstrated objects"}
+  decoy: {ref: "Rigid/toy/0,1,2", count: 2, role: distractor, doc: "objects that were never demonstrated"}
+  demo_basket: {ref: Geometry/basket/5, role: fixture}
+  basket: {ref: Geometry/basket/5, role: container}
+
+regions:
+  basket_in: {on: basket, kind: container, size: [0.28, 0.18], top: 0.0, band: [-0.01, 0.12]}
+
+layout:
+  place:
+    - {what: [demo_basket, basket], on: table}
+    - {what: shown, on: table, note: "on the far side, within reach of the demonstrating arm"}
+    - {what: [item, decoy], on: table, note: "on the robot's side, mixed"}
+  randomize:
+    - object identities, positions, the demonstrated order
+
+params:
+  order: {example: [i2, i0, i3, i1], doc: "demonstrated order in terms of the robot's copies (i0 = item0, ...)"}
+
+signals:
+  in0: {and: [{in: [item0, basket_in]}, {not: {held: item0}}]}
+  in1: {and: [{in: [item1, basket_in]}, {not: {held: item1}}]}
+  in2: {and: [{in: [item2, basket_in]}, {not: {held: item2}}]}
+  in3: {and: [{in: [item3, basket_in]}, {not: {held: item3}}]}
+  n_in: {sum: [in0, in1, in2, in3]}
+  all_in: {ge: [n_in, 4]}
+  decoys_in: {n_in: [decoy, basket_in]}
+  decoys_moved: {n_moved: decoy}
+  moved_early: {before: [{gt: [{speed: left_ee}, 0.05]}, e_demo]}
+  moved_early_right: {before: [{gt: [{speed: right_ee}, 0.05]}, e_demo]}
+  left_busy: {each: {of: item, as: it, do: {held_by: [it, left]}, reduce: any}}
+  right_busy: {each: {of: item, as: it, do: {held_by: [it, right]}, reduce: any}}
+  grasps: {each: {of: item, as: it, do: {rises: {held: it}}, reduce: sum}}
+
+events:
+  e_demo: {mark: demo_done}
+
+stages:
+  - id: watch
+    doc: the demonstration has ended
+    done: {fired: e_demo}
+  - id: first_item
+    done: {ge: [n_in, 1]}
+  - id: replay
+    done: all_in
+    progress: {frac: [n_in, 4]}
+  - id: retreat
+    done: {and: [all_in, arms_home, hands_empty]}
+
+decisions:
+  recall:
+    oracle: sequence
+    target: $order
+    stream: {i0: in0, i1: in1, i2: in2, i3: in3}
+    doc: Order in which the copies enter the basket, against the demonstrated order.
+
+metrics:
+  outcome:
+    - {id: objects_in_basket, use: level, signal: {frac: [n_in, 4]}, weight: 2}
+    - {id: no_decoy_in_basket, use: residual, signal: decoys_in, scale: 2.0}
+    - {id: arms_back, use: level, signal: arms_home}
+  plan:
+    - {id: demonstrated_order, use: regret, decision: recall}
+  staging:
+    - id: next_object_in_hand_while_placing
+      use: overlap
+      a: left_busy
+      b: right_busy
+      target: 0.35
+      from: first_item.done
+      to: replay.done
+      gate: replay
+      doc: the arm that is not placing already holds the next object
+  economy:
+    - {id: replay_time, use: time_ratio, best: 16, slack: 1.25, from: watch.done, to: replay.done, weight: 2}
+    - {id: grasp_count, use: count_ratio, count: grasps, best: 4, to: replay.done}
+  care:
+    - {id: decoys_untouched, use: peak, signal: decoys_moved, soft: 0.0, hard: 2.0, weight: 2}
+    - {id: basket_not_shoved, use: peak, signal: {displacement: basket}, soft: 0.01, hard: 0.08}
+    - {id: nothing_dropped, use: exposure, signal: {gt: [fallen, 0]}, budget: 0.5}
+
+rules:
+  - id: still_during_the_demonstration
+    never: {or: [moved_early, moved_early_right]}
+    budget: 3.0
+    grace: 0.3
+
+success:
+  all: [all_in, {lt: [decoys_in, 1]}, arms_home, hands_empty]
+  decisions: {recall: 0.99}
