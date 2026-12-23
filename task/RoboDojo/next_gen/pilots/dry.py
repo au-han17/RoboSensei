@@ -15,7 +15,7 @@ from importlib import import_module
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import layouts
-from task.RoboDojo.next_gen.pilots.moves import Hands, Paper, Unreachable
+from task.RoboDojo.next_gen.pilots.moves import SIDES, Hands, Paper, Unreachable
 from task.RoboDojo.next_gen.pilots.run import applies
 
 
@@ -31,6 +31,8 @@ def attempt(job) -> tuple[str, int, int, str, dict]:
         acts_of(pilot)[name](hands, scene)
     except Unreachable as error:
         problem = str(error)
+    else:
+        problem = ", ".join(f"the {side} arm does not come home" for side in SIDES if not hands.at_home(side))
     return name, seed, hands.steps, problem, hands.world.hits
 
 

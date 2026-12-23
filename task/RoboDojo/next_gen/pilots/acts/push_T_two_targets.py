@@ -79,6 +79,7 @@ def slide(hands: Hands, scene, name: str, goals, yaw: float) -> None:
         hands.release(side, UP)
         poses = poses[covered:]
     hands.home(side)
+    hands.all_home()  # the other one may have stepped aside
 
 
 def way(scene, small_from):

@@ -180,6 +180,14 @@ class Hands:
         self.up(side, 0.18)
         self._to(side, arm.HOME.copy())
 
+    def at_home(self, side: str) -> bool:
+        return bool(np.abs(self.joints[side] - arm.HOME).max() < 0.01)
+
+    def all_home(self) -> None:
+        for side in SIDES:
+            if not self.at_home(side):
+                self.home(side)
+
     def aside(self, side: str) -> None:
         """Turn an idle arm outward, off the half of the table where the other one is about to work."""
         self.up(side, 0.18)
@@ -191,7 +199,7 @@ class Hands:
         sign = 1 if other == "right" else -1
         if max(sign * place[0] for place in places) > 0.05:
             self.aside(other)
-        elif np.abs(self.joints[other]).max() > 0.01:
+        elif not self.at_home(other):
             self.home(other)
 
     # Rehearsing -------------------------------------------------------------------------------------------

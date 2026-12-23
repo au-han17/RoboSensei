@@ -44,6 +44,7 @@ One simulator at a time; each of these waits for the one before it.
 | `report.py` | Compares rollouts with the design and stores what belongs into git. |
 | `recorder_test.py` | Tests the KATA recorder on RoboDojo's own `push_T`. |
 | `liquid.py` | Measures how high the simulated water stands in a mug. |
+| `pilot_task.py`, `world.py`, `kit.py`, `simulate.py`, `water.py` | Shared by the above: the task class of the pilots, the running scene as the robot scripts see it, starting an evaluation without a policy, the simulator half of `rollout.py`, and how high water stands. |
 
 ```bash
 export OMNI_KIT_ACCEPT_EULA=YES   # accepts NVIDIA's licence
