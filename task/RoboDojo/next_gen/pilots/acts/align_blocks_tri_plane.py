@@ -28,7 +28,8 @@ from task.RoboDojo.next_gen.pilots.strategies.align_blocks_tri_plane import (
     EDGE,
     RULER_HALF,
     Surface,
-    row_fits,
+    best,
+    standing,
 )
 
 GAPS = (0.013, 0.022, 0.030)  # between neighbours in the row, the first that leaves room for the hand
@@ -67,6 +68,14 @@ def plan_moves(hands: Hands, scene, surface, row, names):
     """An arm, a grasp and a heading for every block that has to be moved, or None."""
     moves, places = [], {name: hands.pose(name) for name in scene}
     for name in names:
+        there = replace(scene[name], pos=tuple(surface.world(*row[name])), yaw=surface.yaw)
+        now = [
+            replace(scene[n], pos=tuple(at), yaw=facing if np.ndim(facing) == 0 else yaw_of(facing))
+            for n, (at, facing) in places.items()
+            if n in ALL and n != name
+        ]
+        if any(clear(there, other) < 0.004 for other in now if abs(other.pos[2] - there.pos[2]) < 0.02):
+            return None  # another block is still in the way
         position, quaternion = places[name]
         start = (position, yaw_of(quaternion))
         best = None
@@ -215,36 +224,39 @@ def set_aside(hands: Hands, scene, pushed) -> None:
         hands.home(side)
 
 
-def near_corner(scene, surface) -> float:
-    """How far in the direction of the push the corner of the standing big block is that the ruler meets first."""
-    across = surface.local(scene["big1"].pos)[1]
-    turn = math.radians((scene["big1"].yaw - surface.yaw) % 90)
-    return across - 0.02 * (math.cos(turn) + math.sin(turn))
+def near_corner(scene, surface, name) -> float:
+    """How far in the direction of the push the corner of a standing block is that the ruler meets first."""
+    across = surface.local(scene[name].pos)[1]
+    turn = math.radians((scene[name].yaw - surface.yaw) % 90)
+    return across - EDGE[name] / 2 * (math.cos(turn) + math.sin(turn))
+
+
+def on_large_stand(scene) -> tuple[str, list[str]]:
+    """The block on the large stand that stays where it is, and the others, those on the same stand first."""
+    here = [name for name in scene if name in ALL and scene[name].on == "large_stand"]
+    return here[0], [*here[1:], *(name for name in ALL if name not in here)]
 
 
 def middle_of(row) -> float:
     return float(np.mean([x for x, _ in row.values()]))
 
 
-OTHERS = tuple(name for name in ALL if name != "big1")
-
-
 def gathers_on_large_stand(hands: Hands, scene, **row_like) -> None:
-    surface = surface_of(scene, "large_stand")
-    corner = near_corner(scene, surface)
-    row = gather(hands, scene, surface, "big1", OTHERS, corner + 0.002, 0.145, **row_like)
-    far = scene["large_stand"].size[1] / 2 - EDGE["big1"]  # where the block would reach the edge of the stand
+    surface, (stays, others) = surface_of(scene, "large_stand"), on_large_stand(scene)
+    corner = near_corner(scene, surface, stays)
+    row = gather(hands, scene, surface, stays, others, corner + 0.002, 0.145, **row_like)
+    far = scene["large_stand"].size[1] / 2 - max(EDGE.values())  # where a block would reach the edge of the stand
     set_aside(hands, scene, push(hands, scene, surface, corner - 0.012, min(corner + PUSH, far), middle_of(row)))
 
 
 def tries_small_stand_first(hands: Hands, scene) -> None:
     carry_out(hands, [onto_small_stand(hands, scene)])
     hands.wait(0.8)
-    gathers_on_large_stand(hands, scene)
+    GATHERS[best(scene)](hands, scene)
 
 
 def onto_small_stand(hands: Hands, scene):
-    """Where the hand can set the table block down next to the two on the small stand.
+    """Where the hand can set the missing small block down next to the two on the small stand.
 
     There is no room for all of it beside them and the fingers, so it may stick out over the edge by up to 12 mm
     of its 40 or so; the spots where it sticks out least come first.
@@ -264,19 +276,19 @@ def onto_small_stand(hands: Hands, scene):
         goal = (np.array(there.pos), there.yaw)
         if picked := choose(("left", "right"), (start, goal), options, among=objects):
             return ("small1", *picked, goal)
-    raise Unreachable("the table block cannot be set on the small stand")
+    raise Unreachable("the third block cannot be set on the small stand")
 
 
 def pushes_before_gathering(hands: Hands, scene) -> None:
-    surface = surface_of(scene, "large_stand")
-    corner = near_corner(scene, surface)
-    along = float(surface.local(scene["big1"].pos)[0])
+    surface, (stays, others) = surface_of(scene, "large_stand"), on_large_stand(scene)
+    corner = near_corner(scene, surface, stays)
+    along = float(surface.local(scene[stays].pos)[0])
     set_aside(hands, scene, push(hands, scene, surface, corner - 0.012, corner + PUSH - 0.008, along))
-    row = gather(hands, scene, surface, "big1", OTHERS, corner + PUSH - 0.002, 0.145)
+    row = gather(hands, scene, surface, stays, others, corner + PUSH - 0.002, 0.145)
     set_aside(hands, scene, push(hands, scene, surface, corner + 0.004, corner + PUSH + 0.004, middle_of(row)))
 
 
-def gathers_on_table(hands: Hands, scene) -> None:
+def gathers_on_table(hands: Hands, scene, pushing=True, **row_like) -> None:
     """The set square moves nearer to the robot first; the row takes the strip in front of the stands."""
     aside = (np.array([0.0, -0.34, 0.0]), 0.0)
     ruler = scene["ruler"]
@@ -288,7 +300,10 @@ def gathers_on_table(hands: Hands, scene) -> None:
     hands.put(side, *aside, over=0.06)
     hands.home(side)
     surface = surface_of(scene, "table")
-    row = gather(hands, scene, surface, None, ALL, 0.002, 0.145)
+    others = [*standing(scene, "table"), *(name for name in ALL if scene[name].on != "table")]
+    row = gather(hands, scene, surface, None, others, 0.002, 0.145, **row_like)
+    if not pushing:
+        return
     push(hands, scene, surface, -0.012, 0.014, middle_of(row))
     for each in ("left", "right"):
         if each in hands.holding:
@@ -299,12 +314,15 @@ def gathers_on_table(hands: Hands, scene) -> None:
 def gathers_on_small_stand(hands: Hands, scene, pushing=True) -> None:
     """Shoulder to shoulder on the small stand. If that is too short, both ends of the row stick out."""
     surface = surface_of(scene, "small_stand")
-    waiting = sorted(("big0", "small0"), key=lambda n: surface.local(scene[n].pos)[0])
+    waiting = sorted(standing(scene, "small_stand"), key=lambda n: surface.local(scene[n].pos)[0])
+    coming = sorted((n for n in ALL if n not in waiting), key=lambda n: scene[n].pos[0])  # each to its own side
     ways = (
         partial(row_on_small_stand, scene=scene, surface=surface, order=order, slides=slides, lifts=lifts)
-        for order in (("small1", *waiting, "big1"), ("big1", *waiting, "small1"))  # the big one comes from the right
+        for before in (1, len(coming) - 1)[: len(coming) - 1]
+        for others in permutations(coming)
+        for order in [(*others[:before], *waiting, *others[before:])]
+        for lifts in permutations(others)
         for slides in permutations(waiting)
-        for lifts in permutations(("big1", "small1"))
     )
     if not hands.first_clean(scene, ways, fine=0.001):
         raise Unreachable("the row cannot be built on the small stand")
@@ -315,7 +333,7 @@ def gathers_on_small_stand(hands: Hands, scene, pushing=True) -> None:
 
 
 def row_on_small_stand(hands: Hands, scene, surface, order, slides, lifts, gap=0.003) -> None:
-    """The two blocks that are there are slid into line, the other two are set down at the ends."""
+    """The blocks that are there are slid into line, the others are set down beside them."""
     x, row = -sum(EDGE[n] + gap for n in order) / 2, {}
     for name in order:
         row[name] = (x + (EDGE[name] + gap) / 2, 0.0)
@@ -365,7 +383,7 @@ def held_front_and_back(scene, places, surface, name: str, spot, sliding=False):
 
 def pushes_blocks_off(hands: Hands, scene) -> None:
     """Closed fingers push the three blocks over the near edges; they drop 7.8 cm onto the table."""
-    for name in ("big0", "small0", "big1"):
+    for name in (name for name in ALL if scene[name].on != "table"):
         stand = surface_of(scene, scene[name].on)
         along, across = stand.local(hands.pose(name)[0])
         depth = scene[scene[name].on].size[1] / 2
@@ -392,26 +410,34 @@ def pushes_blocks_off(hands: Hands, scene) -> None:
 
 
 def lines_up_by_hand(hands: Hands, scene) -> None:
-    """The row on the cheapest surface; the set square stays where it is."""
-    if row_fits(scene):
-        gathers_on_small_stand(hands, scene, pushing=False)
+    """The row on the right surface; the set square is not used to push it."""
+    if (where := best(scene)) != "large_stand":
+        GATHERS[where](hands, scene, pushing=False)
         return
-    surface = surface_of(scene, "large_stand")
-    gather(hands, scene, surface, "big1", OTHERS, near_corner(scene, surface) + 0.002, 0.145)
+    surface, (stays, others) = surface_of(scene, "large_stand"), on_large_stand(scene)
+    gather(hands, scene, surface, stays, others, near_corner(scene, surface, stays) + 0.002, 0.145)
 
 
-def gathers_where_least_is_carried(hands: Hands, scene) -> None:
-    (gathers_on_small_stand if row_fits(scene) else gathers_on_large_stand)(hands, scene)
+GATHERS = {
+    "table": gathers_on_table,
+    "large_stand": gathers_on_large_stand,
+    "small_stand": gathers_on_small_stand,
+}
+
+
+def gathers_where_least_is_moved(hands: Hands, scene, **row_like) -> None:
+    GATHERS[best(scene)](hands, scene, **row_like)
 
 
 ACTS = {
-    "gathers_where_least_is_carried": gathers_where_least_is_carried,
-    "ignores_the_small_stand": gathers_on_large_stand,
-    "other_order_with_gaps": partial(gathers_on_large_stand, gaps=(0.022, 0.030), first=4),
-    "gathers_on_table": gathers_on_table,
-    "tries_small_stand_first": tries_small_stand_first,
+    "gathers_where_least_is_moved": gathers_where_least_is_moved,
+    "other_order_with_gaps": partial(gathers_where_least_is_moved, gaps=(0.022, 0.030), first=4),
     "pushes_before_gathering": pushes_before_gathering,
+    "always_the_large_stand": gathers_on_large_stand,
+    "always_the_table": gathers_on_table,
+    "small_stand_because_it_fits": gathers_on_small_stand,
     "hangs_over_small_stand": gathers_on_small_stand,
+    "tries_small_stand_first": tries_small_stand_first,
     "lines_up_by_hand": lines_up_by_hand,
     "pushes_blocks_off": pushes_blocks_off,
 }

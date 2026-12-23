@@ -186,8 +186,39 @@ STAND_GAP = 0.10
 STANDING_TURN = 22
 
 
+ROW = 0.14  # length of the four blocks shoulder to shoulder
+BLOCK = {"big0": BIG, "big1": BIG, "small0": SMALL, "small1": SMALL}
+# The kinds of scene: up to which share, how long the small stand is, and what starts on it, on the large stand and
+# on the table. The least weight has to move, in this order, to the small stand (if it is long enough), the small
+# stand, the large one, the large one, the table.
+ALIGN_KINDS = [
+    (0.15, "long", ("big0", "small0"), ("big1",), "small1"),
+    (0.30, "long", ("big0", "small0"), ("small1",), "big1"),
+    (0.50, "short", ("big0", "small0"), ("big1",), "small1"),
+    (0.75, "long", ("big1",), ("big0", "small0"), "small1"),
+    (1.00, "short", ("big0", "small0"), ("small1",), "big1"),
+]
+
+
+def weight_to_move(scene: dict[str, Item]) -> dict[str, float]:
+    """Kilograms that are not yet on each surface the row fits on."""
+    fits = {"table": True, "large_stand": True, "small_stand": scene["small_stand"].size[0] >= ROW}
+    return {
+        surface: round(sum(BLOCK[name]["mass"] for name in BLOCK if scene[name].on != surface), 3)
+        for surface in fits
+        if fits[surface]
+    }
+
+
+def best_surface(scene: dict[str, Item]) -> str:
+    """The surface to which the least weight has to be moved."""
+    weight = weight_to_move(scene)
+    return min(weight, key=weight.__getitem__)
+
+
 def align(rng: np.random.Generator, share: float) -> list[Item]:
-    length = rng.uniform(*SMALL_STAND_LENGTH["long" if share < 0.5 else "short"])
+    kind, on_small, on_large, on_table = next(row[1:] for row in ALIGN_KINDS if share < row[0])
+    length = rng.uniform(*SMALL_STAND_LENGTH[kind])
     size = (round(float(length), 4), SMALL_STAND_DEPTH, STAND_SIZE[2])
 
     def stands() -> tuple[Item, Item]:
@@ -216,6 +247,7 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
         spot = (rng.uniform(-0.03, 0.03), -0.275 + rng.uniform(-0.01, 0.01), 0.0)
         yaw = either_way(rng, 3, 8)
         ruler = Item("ruler", "Rigid/triangular_prism/0", (0.55, 0.027, 0.020), spot, yaw, mass=0.06)
+        need(min(turn(yaw, stand.yaw) for stand in (large, small)) >= 3)
         need(min(gap(ruler.corners, other.corners) for other in (large, small)) >= 0.025)
         return ruler
 
@@ -236,39 +268,34 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
         need(inset(block, surface) >= margin - 1e-9)
         return block
 
-    def pair() -> tuple[Item, Item]:
-        big0, small0 = on(small, "big0", BIG, 0.008), on(small, "small0", SMALL, 0.008)
-        need(turn(big0.yaw, small0.yaw) >= 10)
-        # Two squares closer than their inner circles plus the gap cannot be far enough apart.
-        need(math.dist(big0.pos, small0.pos) >= 0.02 + 0.015 + 0.015)
-        need(gap(big0.corners, small0.corners) >= 0.015)
-        return big0, small0
+    def standing(surface: Item, names: tuple[str, ...], margin: float, most: float) -> list[Item]:
+        """One or two blocks on a stand; the first is turned by at most ``most``."""
+        blocks = [on(surface, name, BLOCK[name], margin, most if i == 0 else 45) for i, name in enumerate(names)]
+        if len(blocks) == 2:
+            first, second = blocks
+            need(turn(first.yaw, second.yaw) >= 10)
+            # Two squares closer than their inner circles plus the gap cannot be far enough apart.
+            need(math.dist(first.pos, second.pos) >= 0.02 + 0.015 + 0.015)
+            need(gap(first.corners, second.corners) >= 0.015)
+        return blocks
 
-    def on_table() -> Item:
+    def lying_on_table() -> Item:
         # Between the stands: behind the large one a hand cannot come down without touching it.
         spot = (rng.uniform(-0.14, -0.07), rng.uniform(0.0, 0.08), 0.0)
-        block = Item("small1", pos=spot, yaw=float(rng.uniform(0, 90)), **SMALL)
+        block = Item(on_table, pos=spot, yaw=float(rng.uniform(0, 90)), **BLOCK[on_table])
         need(min(turn(block.yaw, other.yaw) for other in (large, small, ruler)) >= 12)
         need(min(gap(block.corners, other.corners) for other in (large, small, ruler)) >= 0.025)
         return block
 
-    big0, small0 = draw(pair, 4000)
+    first = draw(lambda: standing(small, on_small, 0.008, 45), 4000)
 
-    def standing() -> Item:
-        block = on(large, "big1", BIG, 0.015, STANDING_TURN)
+    def rest() -> list[Item]:
+        blocks = standing(large, on_large, 0.015, STANDING_TURN)
         # The three blocks on the stands do not happen to be in line already.
-        need(out_of_line(small0, big0, block) >= 0.012)
-        return block
+        need(out_of_line(*first, *blocks) >= 0.012)
+        return blocks
 
-    return [
-        large,
-        small,
-        big0,
-        small0,
-        draw(standing),
-        draw(on_table),
-        ruler,
-    ]
+    return [large, small, *first, *draw(rest, 4000), draw(lying_on_table), ruler]
 
 
 # push_T_two_targets ---------------------------------------------------------------------------------------
@@ -351,7 +378,7 @@ def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5
 
 # The kinds of scene: which size the smaller pad is made for, and whether that block starts near the pad or on the
 # other side of the table. No habit ("the near one", "the far one", "the smallest") is right in all of them.
-PUSH_KINDS = [(0.4, "small", False), (0.6, "medium", False), (0.8, "small", True), (1.0, "medium", True)]
+PUSH_KINDS = [(0.25, "small", False), (0.5, "medium", False), (0.75, "small", True), (1.0, "medium", True)]
 
 
 def push_t(rng: np.random.Generator, share: float) -> list[Item]:
@@ -424,6 +451,14 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
             item.pos = (-item.pos[0], *item.pos[1:])
             item.yaw = (180.0 - item.yaw) % 360
     return items
+
+
+def straight_home_hits(big: Item, big_pad: Item, others: list[Item]) -> bool:
+    """Whether the big T runs into another block if it is slid straight to its pad, turning evenly on the way."""
+    start, goal = np.array(big.pos[:2]), np.array(big_pad.pos[:2])
+    turned = (big_pad.yaw - big.yaw + 180.0) % 360.0 - 180.0
+    way = (tee("big", "t", *(start + s * (goal - start)), big.yaw + s * turned) for s in np.linspace(0, 1, 41))
+    return any(clear(block, other) <= 0 for block in way for other in others)
 
 
 def must_give_way(big: Item, small_pad: Item, size: str) -> float:
@@ -679,13 +714,24 @@ def to_shift(items: dict[str, Item]) -> list[str]:
 MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
 MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
 MUG_AREA = math.pi * MUG_RADIUS**2
-# Height of the red line above that floor. The bottle always holds the same, so the line decides what is needed:
-# nothing but the water, then the small cube or the post, then the 3.6 cm cube.
-LINES = (0.026, 0.034, 0.038)
-LIQUID_STRETCH = 1.4  # the bottle holds this much more than in pour_liquid_into_cup
-LIQUID_LEVEL = 0.0582  # how high all of it would stand in one mug, measured (docs/pilots/<pilot>/design.md)
-SOLIDS = {"cube": (0.036, 0.036, 0.036), "small_cube": (0.030, 0.030, 0.030), "post": (0.027, 0.027, 0.075)}
-SOLID_ASSET = {"cube": "Rigid/block/7", "small_cube": "Rigid/block/20", "post": "Rigid/block/7"}
+# What the bottle holds, as a multiple of pour_liquid_into_cup, and the levels in both mugs added up once it is empty.
+# Measured with ``liquid.py``: n particles stand 2.0 mm + 6.87 mm per thousand high in a mug; some 300 stay behind.
+WATER = {1.2: 0.0523, 1.4: 0.0592, 1.6: 0.0679, 1.8: 0.0766}
+# (height of the red line above the inner floor, what the bottle holds). Nothing but water is needed; the bottle is
+# about 10 mm short for both mugs; or about 18 mm. No line and no amount of water belongs to one kind only.
+KINDS = (
+    ((0.031, 1.6), (0.0348, 1.8)),
+    ((0.031, 1.2), (0.0348, 1.4), (0.0386, 1.6)),
+    ((0.0348, 1.2), (0.0386, 1.4)),
+)
+STONES = {
+    "cube": (0.037, 0.037, 0.037),
+    "small_cube": (0.029, 0.029, 0.029),
+    "post": (0.0265, 0.0265, 0.080),
+    "wide_cube": (0.044, 0.044, 0.044),  # narrower than a mug, but its corners do not go in
+}
+STONE_ASSET = {name: "Rigid/block/20" if name == "small_cube" else "Rigid/block/7" for name in STONES}
+SOLIDS = ("solid_1", "solid_2", "solid_3")  # every scene has three of the stones, dealt out anew
 SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
 
 
@@ -713,23 +759,54 @@ def line_of(items: dict[str, Item]) -> float:
     return round(items["mug_a"].visual["line"]["height"] + MUG_ORIGIN - MUG_FLOOR, 5)
 
 
-def lacks(line: float, solids=()) -> float:
+def water_of(items: dict[str, Item]) -> float:
+    """How high the water in the bottle would stand in one empty mug."""
+    return WATER[items["bottle"].visual["filled"]]
+
+
+def solids_of(items: dict[str, Item]) -> dict[str, tuple[float, float, float]]:
+    return {name: items[name].size for name in SOLIDS}
+
+
+def stone_of(item: Item) -> str:
+    """Which of ``STONES`` this is."""
+    return min(STONES, key=lambda name: math.dist(STONES[name], item.size))
+
+
+def goes_in(size) -> bool:
+    """Whether a solid drops into a mug: in no position are its corners further apart than the mug is wide."""
+    return math.hypot(*sorted(size)[:2]) < 2 * MUG_RADIUS
+
+
+def lacks(items: dict[str, Item], solids=()) -> float:
     """How much water is missing for both lines once ``solids`` stand in the mugs, as a height in one mug."""
+    line = line_of(items)
     under = sum(w * d * min(line, h) for w, d, h in solids)
-    return 2 * line - under / MUG_AREA - LIQUID_LEVEL
+    return 2 * line - under / MUG_AREA - water_of(items)
 
 
-def fitting(line: float) -> str | None:
-    """The solid that closes the gap best once one mug is at ``line`` and the other holds the rest of the water."""
-    if lacks(line) <= 0:
+def off_with(items: dict[str, Item], name: str) -> float:
+    """Where the second mug ends, against the line, when the first is at the line, the bottle is empty and the
+    solid ``name`` goes in after that."""
+    line = line_of(items)
+    return level_with(water_of(items) - line, [items[name].size]) - line
+
+
+def fitting(items: dict[str, Item]) -> str | None:
+    """The solid that closes the gap best once one mug is at the line and the other holds the rest of the water."""
+    if lacks(items) <= 0:
         return None
-    return min(SOLIDS, key=lambda name: abs(level_with(LIQUID_LEVEL - line, [SOLIDS[name]]) - line))
+    return min(
+        (name for name, size in solids_of(items).items() if goes_in(size)), key=lambda name: abs(off_with(items, name))
+    )
 
 
 def pour(rng: np.random.Generator, share: float) -> list[Item]:
     """Two mugs in the middle, the bottle on one side; the solids lie anywhere around them."""
     side = float(rng.choice([-1.0, 1.0]))
-    height = round(LINES[int(len(LINES) * share)] + MUG_FLOOR - MUG_ORIGIN, 5)
+    kind = int(3 * share)
+    above, filled = KINDS[kind][int(len(KINDS[kind]) * (3 * share % 1))]
+    height = round(above + MUG_FLOOR - MUG_ORIGIN, 5)
     line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": height}
 
     def mug(name: str, x: float) -> Item:
@@ -743,11 +820,17 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
 
     placed = draw(mugs)
     spot = (side * (0.27 + rng.uniform(-0.03, 0.04)), -0.10 + rng.uniform(-0.05, 0.05))
-    placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), outline="disc", mass=0.15))
+    look = {"mass": 0.15, "outline": "disc", "visual": {"filled": filled}}
+    placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), **look))
     need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
 
-    def solid(name: str) -> Item:
-        size, asset = SOLIDS[name], SOLID_ASSET[name]
+    # Of the four stones one stays away, but never the one that is needed: the cube for the wide gap, one of the
+    # two small ones for the narrow gap; with the lowest line the small cube, as too little of the post is under it.
+    needed = {2: "cube", 1: "small_cube" if above == KINDS[1][0][0] else None}.get(kind)
+    absent = str(rng.choice([name for name in STONES if name != needed]))
+
+    def solid(name: str, stone: str) -> Item:
+        size, asset = STONES[stone], STONE_ASSET[stone]
         scale = tuple(round(v / own, 6) for v, own in zip(size, FRAMES[asset]["size"], strict=True))
         spot = (rng.uniform(-0.32, 0.32), rng.uniform(-0.30, 0.02))
         mass = round(SOLID_DENSITY * math.prod(size), 4)
@@ -756,8 +839,9 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
         need(all(turn(item.yaw, other.yaw) >= 5 for other in placed if other.name in SOLIDS) and turn(item.yaw) >= 5)
         return item
 
-    for name in rng.permutation(list(SOLIDS)):
-        placed.append(draw(lambda name=name: solid(str(name))))
+    dealt = rng.permutation([name for name in STONES if name != absent])
+    for name, stone in zip(SOLIDS, dealt, strict=True):
+        placed.append(draw(lambda name=name, stone=str(stone): solid(name, stone)))
     return placed
 
 
@@ -766,8 +850,9 @@ def liquid_in(bottle: Item) -> dict:
     base = json.loads(LIQUID.read_text(encoding="utf-8"))
     place, _ = asset_pose(bottle)
     base["default_pos"] = [round(float(v), 6) for v in place + (0.0, 0.0, LIQUID_ABOVE)]
-    base["scale"] = [1.0, 1.0, round(1 / LIQUID_STRETCH, 8)]  # the loader applies the visual scale twice
-    base["visual"] = base["visual"] | {"scale": [1.0, 1.0, LIQUID_STRETCH]}
+    filled = bottle.visual["filled"]
+    base["scale"] = [1.0, 1.0, round(1 / filled, 8)]  # the loader applies the visual scale twice
+    base["visual"] = base["visual"] | {"scale": [1.0, 1.0, filled]}
     return {"wuliangye": [base]}
 
 
@@ -824,6 +909,7 @@ def episode_params(items: dict[str, Item]) -> dict:
     params = {}
     if "small_stand" in items:
         params["small_top"] = [round(edge, 4) for edge in items["small_stand"].size[:2]]
+        params["least_weight"] = min(weight_to_move(items).values())
     if "doll_in_big" in items:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}
@@ -836,7 +922,9 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
     if "bottle" in items:
         params["line"] = line_of(items)
-        params["needed"] = int(lacks(line_of(items)) > 0)
+        params["needed"] = int(lacks(items) > 0)
+        params["short"] = round(max(0.0, lacks(items)), 4)
+        params["solid_sizes"] = [list(items[name].size) for name in SOLIDS]
     return params
 
 

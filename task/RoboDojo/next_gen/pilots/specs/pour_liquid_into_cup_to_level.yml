@@ -7,34 +7,36 @@ operators: [budget, information, staging]
 step_lim: 2800
 
 instruction: >-
-  Both mugs are empty. Get the water in each of them to stand at the red line on the inside, as exactly as you
-  can. You may use anything on the table, but use as few pours and as few other objects as possible. Do not
-  spill. When you are done, leave the bottle standing and return both arms to where they started.
+  Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside, as
+  exactly as you can; up to 3 mm too high or too low is fine. You may use anything on the table, but use as few
+  pours and as few other objects as possible. Do not spill. When you are done, leave the bottle standing and return
+  both arms to where they started.
 premise: >-
   pour_liquid_into_cup has one mug and checks that at least 97 percent of the liquid ends up in it. How full
   the mug gets is not a question: the amount is fixed and all of it goes in.
 upgrade: >-
   Two mugs with a red line, and a bottle that may or may not hold enough for both. Nobody can see that
-  beforehand: the bottle is opaque. How high the line is differs from scene to scene. With the lowest one the
-  water suffices. With the others the bottle runs dry when the second mug is 10 or 18 mm short, and from then on
-  the level can only be raised by what is put into the mug. For 10 mm the small cube or the post is right and
-  the large cube too much; for 18 mm only the large cube will do, and the post, which has more than enough
-  volume, stays above the water with half of it.
+  beforehand: the bottle is opaque, and neither the amount of water nor the height of the line gives it away,
+  because both differ from scene to scene. In a third of the scenes the water suffices. In the others the bottle
+  runs dry when the second mug is about 10 or 18 mm short, and the level can only be raised by what is put into a
+  mug. Three stones lie on the table, dealt out anew for every scene from four. Which of them is right has to be
+  worked out: how much of a stone is under the line, and whether it goes into a mug at all. The one with the most
+  volume is always wrong for the wide gap, because half of it stays dry or its corners do not fit in.
   Design and every number behind it: docs/pilots/pour_liquid_into_cup_to_level/design.md.
 
 assets:
   bottle: {ref: Rigid/wuliangye/0, role: tool, doc: "opaque; the water in it cannot be seen"}
-  water: {ref: Fluid/wuliangye/0, role: fixture, doc: "particle liquid, 1.4 times as much as in the base task; read through the channels"}
+  water: {ref: Fluid/wuliangye/0, role: fixture, doc: "particle liquid, 1.2 to 1.8 times as much as in the base task; read through the channels"}
   mug_a: {ref: Rigid/mug/15, role: target, doc: "5.8 cm wide and 6.9 cm deep inside, with a red line painted on the inner wall"}
   mug_b: {ref: Rigid/mug/15, role: target}
-  cube: {ref: Rigid/block/7, role: tool, doc: "3.6 cm cube: 47 ml"}
-  small_cube: {ref: Rigid/block/20, role: distractor, doc: "3.0 cm cube: 27 ml"}
-  post: {ref: Rigid/block/7, role: distractor, doc: "2.7 x 2.7 x 7.5 cm: 55 ml, of which 28 ml are below the highest line"}
+  solid_1: {ref: Rigid/block/7, role: tool, doc: "one of four stones: a 3.7 cm cube (51 ml), a 2.9 cm cube (24 ml),"}
+  solid_2: {ref: Rigid/block/7, role: tool, doc: "a post of 2.65 x 2.65 x 8 cm (56 ml, 21 to 27 ml of it under the line),"}
+  solid_3: {ref: Rigid/block/7, role: tool, doc: "or a 4.4 cm cube (85 ml), which is 6.2 cm across the corners"}
 new_assets: 0
 
 groups:
   mugs: [mug_a, mug_b]
-  solids: [cube, small_cube, post]
+  solids: [solid_1, solid_2, solid_3]
 
 regions:
   in_a: {on: mug_a, kind: container, radius: 0.034, top: 0.006, band: [-0.01, 0.065]}
@@ -45,16 +47,19 @@ layout:
     - {what: mug_a, on: table, at: [0.06, -0.075]}
     - {what: mug_b, on: table, at: [-0.09, -0.075]}
     - {what: bottle, on: table, at: [0.27, -0.09]}
-    - {what: [cube, small_cube, post], on: table}
+    - {what: [solid_1, solid_2, solid_3], on: table}
     - {what: water, on: bottle}
   randomize:
     - every position and heading; the solids lie anywhere on the front half of the table
+    - the height of the red line, how much water the bottle holds, and which three of the four stones there are
     - the whole scene is mirrored for half of the seeds
   note: the ranges are in pilots/layouts.py
 
 params:
   line: {example: 0.038, doc: "height of the red line above the inner floor of a mug (m), different in every scene"}
   needed: {example: 1, doc: "how many solids it takes at least: none where the water suffices, else one"}
+  short: {example: 0.0178, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
+  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.029, 0.029, 0.029], [0.044, 0.044, 0.044]], doc: "of the three solids (m); the level is read beside them"}
 
 channels:
   "level/{it}":
@@ -77,15 +82,19 @@ signals:
   level_b: {ext: level/mug_b}
   err_a: {abs: {sub: [level_a, $line]}}
   err_b: {abs: {sub: [level_b, $line]}}
-  off: {sum: [err_a, err_b]}
-  good_a: {closeness: {value: err_a, scale: 0.018, tol: 0.002}}
-  good_b: {closeness: {value: err_b, scale: 0.018, tol: 0.002}}
-  one_ok: {lt: [{min: [err_a, err_b]}, 0.004]}
-  both_ok: {lt: [off, 0.005]}
+  good_a: {closeness: {value: err_a, scale: 0.018, tol: 0.0033}}
+  good_b: {closeness: {value: err_b, scale: 0.018, tol: 0.0033}}
+  one_ok: {lt: [{min: [err_a, err_b]}, 0.0033]}
+  both_ok: {lt: [{max: [err_a, err_b]}, 0.0033]}  # the 3 mm of the instruction, and how exactly a level reads
   pouring: {gt: [{tilt: bottle}, 1.2]}
   over_a: {and: [pouring, {lt: [{ext: mouth_to/mug_a}, 0.05]}]}
   over_b: {and: [pouring, {lt: [{ext: mouth_to/mug_b}, 0.05]}]}
-  pours: {sum: [{rises: {value: over_a, gap: 3.0}}, {rises: {value: over_b, gap: 3.0}}]}
+  # A pour lasts until the bottle is tipped over the other mug or stands on the table again, pauses included.
+  put_down: {lt: [{z: bottle}, 0.01]}
+  into_a: {hold: {value: over_a, gate: {or: [over_a, over_b, put_down]}}}
+  into_b: {hold: {value: over_b, gate: {or: [over_a, over_b, put_down]}}}
+  from_mugs: {sum: [{rises: {value: {gt: [{tilt: mug_a}, 0.6]}}}, {rises: {value: {gt: [{tilt: mug_b}, 0.6]}}}]}
+  pours: {sum: [{rises: {value: {gt: [into_a, 0.5]}}}, {rises: {value: {gt: [into_b, 0.5]}}}, from_mugs]}
   put_in:
     each:
       of: solids
@@ -95,14 +104,10 @@ signals:
   untouched:  # no solid has been near a mug yet, not even in the hand
     not: {each: {of: solids, as: it, do: {or: [{in: [it, in_a]}, {in: [it, in_b]}]}, reduce: any}}
   both_wet: {and: [{gt: [level_a, 0.003]}, {gt: [level_b, 0.003]}]}
-  one_ready:
-    max:
-      - {closeness: {value: err_a, scale: 0.018, tol: 0.004}}
-      - {closeness: {value: err_b, scale: 0.018, tol: 0.004}}
-      - {lt: [level_a, 0.003]}
-      - {lt: [level_b, 0.003]}
+  # What the emptier mug still lacks. Less than the bottle is short in all: no single solid can put both right.
+  room: {max: [{sub: [$line, level_a]}, {sub: [$line, level_b]}]}
+  one_can_do: {closeness: {value: {max: [0, {sub: [$short, room]}]}, scale: 0.0048, tol: 0.0033}}
   extra: {sub: [put_in, $needed]}
-  reached: {lt: [off, 0.006]}
   bottle_stands: {and: [{lt: [{tilt: bottle}, 0.2]}, {not: {held: bottle}}, {lt: [{z: bottle}, 0.01]}]}
   base_score: {and: [both_ok, bottle_stands]}
 
@@ -128,39 +133,43 @@ decisions:
     at: end
     options: {as_few_as_possible: 0, one_too_many: 1, two_too_many: 2, line_not_reached: null}
     chosen:
-      as_few_as_possible: {and: [reached, {lt: [extra, 0.5]}]}
-      one_too_many: {and: [reached, {gt: [extra, 0.5]}, {lt: [extra, 1.5]}]}
-      two_too_many: {and: [reached, {gt: [extra, 1.5]}]}
-      line_not_reached: {not: reached}
+      as_few_as_possible: {and: [both_ok, {lt: [extra, 0.5]}]}
+      one_too_many: {and: [both_ok, {gt: [extra, 0.5]}, {lt: [extra, 1.5]}]}
+      two_too_many: {and: [both_ok, {gt: [extra, 1.5]}]}
+      line_not_reached: {not: both_ok}
     doc: >-
       What was put into the mugs over the whole episode to get both to the line, against the fewest that can do
       it: nothing where the water suffices, one solid where it does not. A solid that is taken out again counts.
-      Where one is needed, a wrong one leaves the two mugs at least 7.5 mm from the line between them, however
-      the water is shared, and then nothing is earned here.
+      Where one is needed, a wrong one leaves the two mugs at least 7.6 mm from the line between them, however
+      the water is shared, so one of them misses the 3 mm, and then nothing is earned here.
 
 metrics:
   outcome:
     - id: mugs_at_the_line
       use: level
       signal: {mean: [good_a, good_b]}
-      doc: how far the water in each mug is from the line; full marks within 2 mm, none from 18 mm
+      doc: how far the water in each mug is from the line; full marks within 3 mm, none from 18 mm
   plan:
     - id: fewest_solids
       use: regret
       decision: filler
       doc: both lines are reached with as few solids as the water allows
   staging:
-    - id: one_mug_left_to_fix
+    - id: one_solid_can_do
       use: level
-      signal: {hold: {value: one_ready, gate: {and: [{lt: [put_in, 1]}, untouched]}}}
+      signal: {hold: {value: one_can_do, gate: {and: [{lt: [put_in, 1]}, untouched]}}}
       at: solid_or_done
-      doc: when the first solid goes in, one of the mugs is at the line or still dry, so one solid can be enough
+      doc: >-
+        when the first solid goes in, what the water cannot reach is still missing in one mug and not shared between
+        the two, so that one solid can be enough. Full marks where the water suffices
   economy:
     - id: few_pours
       use: count_ratio
       count: pours
       best: 2
-      doc: one pour per mug, divided by the pours made; stopping over a mug to look is not a new pour
+      doc: >-
+        one pour per mug, divided by the pours made. A pour ends when the bottle pours into the other mug or is put down,
+        not when it stops to look. Pouring from mug to mug counts too
   care:
     - id: nothing_spilled
       use: peak

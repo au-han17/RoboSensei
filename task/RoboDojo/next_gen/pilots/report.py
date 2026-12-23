@@ -1,0 +1,90 @@
+"""Compare recorded rollouts with the design and store what belongs into git.
+
+    python -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane
+
+Reads ``rollouts/<pilot>/<script>/seed<k>/`` as written by ``rollout.py``. Writes to ``docs/pilots/<pilot>/rollouts/``
+the scorecard and the head-camera video of every rollout and ``manifest.json``, and puts the table into
+``docs/pilots/<pilot>/rollouts.md`` between its two markers; the text around them is written by hand.
+"""
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+import sys
+
+from task.RoboDojo.next_gen.pilots import layouts, run
+
+ROOT = Path(__file__).resolve().parents[4]
+BEGIN, END = "<!-- rollouts: begin -->", "<!-- rollouts: end -->"
+KEEP = ("script", "seed", "commit", "actions", "kata_success", "total", "axes", "original_success", "original_score")
+KEEP += ("original_conditions_open", "note", "unlike_the_design")
+LETTERS = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
+
+
+def designed(pilot: str, script: str, seed: int):
+    """The scripted trace of the same execution on the same scene."""
+    case = next((case for case in run.cases_of(pilot) if case.name == script), None)
+    if case is None:
+        return None
+    compiled = run.compile_pilot(pilot)
+    return compiled.run(case.build(compiled, seed=seed)).scorecard
+
+
+def verdict(success: bool) -> str:
+    return "pass" if success else "fail"
+
+
+def row(result: dict, card) -> str:
+    axes = " ".join(f"{letter}{100 * result['axes'][axis]:.0f}" for axis, letter in LETTERS.items())
+    design = f"{verdict(card.success)} {card.total:.0f}" if card else "-"
+    measured = f"{verdict(result['kata_success'])} {result['total']:.0f}"
+    same = card and card.success == result["kata_success"] and abs(card.total - result["total"]) <= 5
+    note = result["note"] or ("" if same else "differs")
+    cells = [f"`{result['script']}`", str(result["seed"]), design, measured, axes]
+    cells += [f"{result['original_score']:.0f}", str(result["actions"]), note]
+    return "| " + " | ".join(cells) + " |"
+
+
+def report(pilot: str) -> int:
+    source, docs = ROOT / "rollouts" / pilot, ROOT / "docs/pilots" / pilot
+    order = [case.name for case in run.cases_of(pilot)]
+    found = [json.loads(path.read_text()) | {"folder": path.parent} for path in source.glob("*/seed*/result.json")]
+    if not found:
+        print(f"{pilot}: no rollouts in {source}")
+        return 1
+    found.sort(key=lambda r: (order.index(r["script"]) if r["script"] in order else len(order), r["seed"]))
+    target = docs / "rollouts"
+    target.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "| Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |",
+        "| :-- | --: | :-- | :-- | :-- | --: | --: | :-- |",
+    ]
+    manifest = []
+    for result in found:
+        folder, name = result.pop("folder"), f"{result['script']}_seed{result['seed']}"
+        shutil.copyfile(folder / "scorecard.json", target / f"{name}.json")
+        video = folder / "video_cam_head_all.mp4"
+        if video.exists():
+            shutil.copyfile(video, target / f"{name}.mp4")
+        card = designed(pilot, result["script"], result["seed"])
+        lines.append(row(result, card))
+        kept = {key: result[key] for key in KEEP}
+        manifest.append(kept | {"designed_total": round(card.total, 2) if card else None, "video": video.exists()})
+    (target / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
+    page = docs / "rollouts.md"
+    text = page.read_text() if page.exists() else f"# {pilot}: rollouts\n\n{BEGIN}\n{END}\n"
+    head, rest = text.split(BEGIN)
+    page.write_text(head + BEGIN + "\n" + "\n".join(lines) + "\n" + END + rest.split(END)[1])
+    print(f"{pilot}: {len(found)} rollouts, table in {page.relative_to(ROOT)}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("pilots", nargs="*", default=sorted(layouts.PILOTS))
+    return max(report(pilot) for pilot in parser.parse_args().pilots)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

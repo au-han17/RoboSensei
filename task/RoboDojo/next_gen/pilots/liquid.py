@@ -16,7 +16,7 @@ import sys
 from task.RoboDojo.next_gen.pilots import layouts
 
 HERE = Path(__file__).resolve().parent
-CUBE, SMALL, POST = (layouts.SOLIDS[name] for name in ("cube", "small_cube", "post"))
+CUBE, SMALL, POST = (layouts.STONES[name] for name in ("cube", "small_cube", "post"))
 REST, FULL = 0.472, 0.878  # shares of the base bottle that stand 20.2 mm and, at the line, 38 mm high
 CASES = {  # share of the particles, then the solids as width, depth and height in metres
     "third": (0.33, ()),
@@ -28,11 +28,12 @@ CASES = {  # share of the particles, then the solids as width, depth and height 
     "rest_post": (REST, (POST,)),
     "rest_small_post": (REST, (SMALL, POST)),
 }
+CASES |= {f"half_{filled}": (0.5, (), filled) for filled in layouts.WATER}  # half of a bottle filled that much
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)
 MUG, MUG_AT, AREA, FLOOR = 15, (0.0, -0.12), 26.42e-4, 0.0381 - 0.032214
 
 
-def layout_file(folder: Path, edges) -> Path:
+def layout_file(folder: Path, edges, filled: float = 1.0) -> Path:
     base = Path(os.getcwd()) / "Assets/Eval_Layout/RoboDojo/arx_x5/0/pour_liquid_into_cup_0.json"
     layout = json.loads(base.read_text())
     mug = layout["Rigid"].pop("mug")[0]
@@ -47,7 +48,10 @@ def layout_file(folder: Path, edges) -> Path:
     ]
     if not edges:
         layout["Rigid"].pop("block")
-    path = folder / f"layout_{'_'.join(str(round(1e6 * math.prod(e))) for e in edges) or 'none'}.json"
+    for liquid in layout["Fluid"]["wuliangye"]:
+        liquid["scale"] = [1.0, 1.0, round(1 / filled, 8)]  # as layouts.liquid_in does it
+        liquid["visual"]["scale"] = [1.0, 1.0, filled]
+    path = folder / f"layout_{filled}_{'_'.join(str(round(1e6 * math.prod(e))) for e in edges) or 'none'}.json"
     path.write_text(json.dumps(layout))
     return path
 
@@ -72,11 +76,11 @@ def inside() -> None:
     from task.RoboDojo.next_gen.pilots.moves import rotation_of
 
     out = Path(kit.args.out)
-    files = {i: str(layout_file(out, CASES[name][1])) for i, name in enumerate(kit.EPISODES)}
+    files = {i: str(layout_file(out, *CASES[name][1:])) for i, name in enumerate(kit.EPISODES)}
 
     def measure(env, index: int) -> None:
         name = kit.EPISODES[index]
-        share, edges = CASES[name]
+        share, edges = CASES[name][:2]
         manager = env.scene_manager
         fluid = next(iter(manager._fluid_objects[0].values()))
         things = {

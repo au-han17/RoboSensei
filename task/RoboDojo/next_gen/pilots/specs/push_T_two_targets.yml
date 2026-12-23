@@ -16,17 +16,18 @@ premise: >-
 upgrade: >-
   Three blocks and two pads. The smaller pad fits either the small or the medium block, which differ by a fifth.
   One of the two lies a quarter of the way from the pad and the other on the far side of the table, with the
-  near one in its way. In 60 percent of the scenes the near one is the wrong one: too large, so that it covers
+  near one in its way. In half of the scenes the near one is the wrong one: too large, so that it covers
   the pad and looks right, or too small, so that some red stays visible. The big block starts across the
-  smaller pad, so it has to leave first. Design and every number behind it:
+  smaller pad, so it has to leave first, and in about half of the scenes its straight way home runs into the near
+  block. Design and every number behind it:
   docs/pilots/push_T_two_targets/design.md.
 
 assets:
   t_big: {ref: Rigid/t/0, role: target, doc: "scaled 1.6: 12.8 x 9.6 cm"}
   t_match: {ref: Rigid/t/0, role: target, doc: "the block made for the smaller pad: 8.0 x 6.0 cm, or scaled 1.2: 9.6 x 7.2 cm"}
   t_spare: {ref: Rigid/t/0, role: distractor, doc: "the other one of these two sizes"}
-  outline_big: {ref: Geometry/t_cushion/0, role: fixture, doc: "13.4 x 10.2 cm, recoloured red"}
-  outline_small: {ref: Geometry/t_cushion/0, role: fixture, doc: "8.4 x 6.4 or 10.1 x 7.7 cm, recoloured red"}
+  outline_big: {ref: Geometry/t_cushion/0, role: fixture, doc: "13.4 x 10.2 cm, recoloured red, 3 mm more than the block all round"}
+  outline_small: {ref: Geometry/t_cushion/0, role: fixture, doc: "8.4 x 6.4 or 10.1 x 7.7 cm, recoloured red, 2 to 2.5 mm more than its block all round"}
 new_assets: 0
 
 groups:
@@ -37,7 +38,7 @@ layout:
     - {what: outline_small, on: table, at: [0.25, -0.155]}
     - {what: outline_big, on: table, at: [-0.02, 0.01]}
     - {what: t_big, on: table, at: [0.25, -0.065], note: "its edge lies on the small pad"}
-    - {what: t_spare, on: table, at: [0.09, -0.155], note: "in 40 percent of the scenes it is the far one"}
+    - {what: t_spare, on: table, at: [0.09, -0.155], note: "in half of the scenes it is the far one"}
     - {what: t_match, on: table, at: [-0.32, -0.17], note: "and this the near one"}
   randomize:
     - every position and heading; no block starts within 35 degrees of the heading it has to reach
@@ -59,10 +60,21 @@ signals:
   match_parked: {and: [{lt: [d_match, 0.03]}, {lt: [{speed: t_match}, 0.02]}]}
   spare_parked: {and: [{lt: [d_spare, 0.03]}, {lt: [{speed: t_spare}, 0.02]}]}
   shoved: {pushed: [t_big, [t_match, t_spare]]}
+  match_shoved: {pushed: [t_match, [t_big, t_spare]]}
   spare_moved: {cummax: {displacement_xy: t_spare}}
-  route: {sum: [{initial: d_big}, {initial: d_match}]}
-  lifted_or_held: {or: [{lifted: [t_big, 0.01]}, {lifted: [t_spare, 0.01]}, {lifted: [t_match, 0.01]}]}
+  bumped: {max: [spare_moved, match_shoved]}
+  # Straight ways, plus the arc a block describes when it is turned about the hand that holds it at the bar.
+  route:
+    sum:
+      - {initial: d_big}
+      - {initial: d_match}
+      - {mul: [0.06, {initial: a_big}]}
+      - {mul: [0.04, {initial: a_match}]}
+  lifted_or_held: {or: [{lifted: [t_big, 0.003]}, {lifted: [t_spare, 0.003]}, {lifted: [t_match, 0.003]}]}
   base_score: {and: [big_fit, {or: [match_fit, spare_fit]}, arms_home]}
+
+events:
+  small_pad_taken: {first: {or: [match_parked, spare_parked]}}
 
 stages:
   - id: big_home
@@ -85,7 +97,8 @@ decisions:
     chosen: {matching_t: match_parked, spare_t: spare_parked}
     doc: >-
       Which block is brought to the smaller pad. The spare one is not an answer: it is 9 to 16 mm longer than the
-      pad, or 21 mm shorter. Committed when a block first comes to rest within 3 cm of it.
+      pad, or 21 mm shorter. Committed when one of the two smaller blocks first comes to rest with its middle within
+      3 cm of the middle of the pad.
 
 metrics:
   outcome:
@@ -94,7 +107,7 @@ metrics:
       signal: {mean: [big_exact, match_exact]}
       doc: >-
         how exactly each pad is covered by the block that matches it: full marks within 3 mm and 3 degrees, none
-        from 20 mm or 20 degrees
+        from 20 mm or 20 degrees; the worse of distance and heading counts
   plan:
     - id: right_block_for_the_smaller_pad
       use: regret
@@ -104,10 +117,10 @@ metrics:
     - id: pad_cleared_first
       use: level
       signal: {mul: [{ramp: [{displacement_xy: t_big}, 0.0, 0.02]}, {ramp: [shoved, 0.01, 0.003]}]}
-      at: end
+      at: small_pad_taken
       doc: >-
-        the big T was moved off the smaller pad, and not by the block that came to take its place. No block fits
-        there before the big one has given way by 2 cm
+        when a block comes to rest on the smaller pad, the big T had been moved off it, and not by the block that
+        came to take its place. No block fits there before the big one has given way by 2 cm
   economy:
     - id: pushed_path
       use: path_ratio
@@ -115,25 +128,30 @@ metrics:
       best: {signal: route, at: start}
       slack: 1.25
       horizontal: true
-      doc: straight distances of the two right blocks to their pads, divided by the distance all blocks were pushed
+      doc: >-
+        straight distances of the two right blocks to their pads plus the arcs for turning them, divided by the
+        distance all blocks were pushed. Up to a quarter more is free
   care:
-    - id: spare_left_alone
+    - id: no_block_bumped
       use: peak
-      signal: spare_moved
+      signal: bumped
       soft: 0.005
       hard: 0.05
-      doc: how far the spare block was moved at most, even if it was put back
+      doc: >-
+        how far the spare block was moved at most, even if it was put back, or the matching one was shoved by
+        another block, whichever is more
 
 rules:
   - id: push_only
     never: lifted_or_held
     budget: 1.0
     grace: 0.2
-    doc: as in push_T, a block that is lifted more than 1 cm voids the result
+    doc: as in push_T, a block that is lifted voids the result. Sliding lifts a block by 0.1 mm at most; 3 mm is the limit
 
 success:
-  all: [big_fit, match_fit, arms_home, {lt: [spare_moved, 0.01]}, {lt: [shoved, 0.01]}]
+  all: [big_fit, match_fit, arms_home, {lt: [bumped, 0.01]}, {lt: [shoved, 0.01]}]
 
 notes: >-
-  One measurement per axis. Which pad is served first, once the big T is out of the way, which arm pushes, whether a block is turned before, during or after the
-  way, and on which side the spare block is passed make no difference.
+  One measurement per axis. No block may shove another by 1 cm or more, whichever two they are. Which pad is served
+  first, once the big T is out of the way, which arm pushes, where a block is held, whether it is turned before,
+  during or after the way, and on which side another block is passed make no difference.

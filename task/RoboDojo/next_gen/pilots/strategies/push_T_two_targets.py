@@ -137,6 +137,20 @@ def shoves_the_big_one(compiled, seed=0):
     return common.finish(p.s)
 
 
+def big_straight_through(compiled, seed=0):
+    """Slides the big T straight home, through the matching one beside its way, and fetches that afterwards."""
+    p = Push(compiled, seed)
+    begin, pad = p.s.pos["t_big"][:2].copy(), p.scene["outline_big"]
+    ahead = (np.array(pad.pos[:2]) - begin) / math.dist(pad.pos[:2], begin)
+    side = np.array([-ahead[1], ahead[0]])
+    off = float((p.s.pos["t_match"][:2] - begin) @ side)
+    aside = p.s.pos["t_match"][:2] + 0.03 * side * np.copysign(1.0, off)
+    p.slide("t_big", pad.pos[:2], yaw=pad.yaw, steps=16, also={"t_match": aside})
+    p.s.step(4)
+    p.match_home()
+    return common.finish(p.s)
+
+
 def big_only(compiled, seed=0):
     p = Push(compiled, seed)
     p.big_home()
@@ -150,6 +164,11 @@ def spare_is_near(scene) -> bool:
 
 near_is_wrong = partial(common.only_where, spare_is_near, PILOT)
 far_is_wrong = partial(common.only_where, lambda scene: not spare_is_near(scene), PILOT)
+right_one_in_the_way = partial(
+    common.only_where,
+    lambda scene: layouts.straight_home_hits(scene["t_big"], scene["outline_big"], [scene["t_match"]]),
+    PILOT,
+)
 
 CASES = [
     Case(
@@ -216,6 +235,14 @@ CASES = [
         axes={"plan": (1.0, 1.0), "care": (0.0, 0.5)},
     ),
     Case(
+        "big_straight_through",
+        right_one_in_the_way(big_straight_through),
+        "right blocks, but the big T goes straight home and shoves the matching one beside its way by 3 cm",
+        success=False,
+        high=96,
+        axes={"plan": (1.0, 1.0), "care": (0.0, 0.5)},
+    ),
+    Case(
         "shoves_the_big_one",
         shoves_the_big_one,
         "brings the matching T while the big one still lies on the pad, and pushes it off with it",
@@ -228,8 +255,8 @@ CASES = [
         big_only,
         "brings the big T home and leaves the smaller pad empty",
         success=False,
-        low=40,
-        high=50,
-        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5)},
+        low=20,
+        high=40,
+        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5), "staging": (0.0, 0.0)},
     ),
 ]

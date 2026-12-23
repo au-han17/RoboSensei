@@ -28,6 +28,7 @@ from task.RoboDojo.next_gen.pilots.layouts import (
     IN_BOWLS,
     ON_MATS,
     arrives,
+    best_surface,
     clear,
     covered,
     doll_carries,
@@ -40,16 +41,17 @@ from task.RoboDojo.next_gen.pilots.layouts import (
     out_of_line,
     passing,
     sample,
+    straight_home_hits,
     tee,
     to_shift,
     turn,
     way_round,
+    weight_to_move,
 )
 
 # align_blocks_tri_plane -----------------------------------------------------------------------------------
 
 BLOCKS = ("big0", "small0", "small1", "big1")
-SURFACES = ("small_stand", "large_stand", "table")
 ALIGN_TOLERANCE = 0.005  # what a placed block and a measured edge may be off by, together
 
 
@@ -75,32 +77,38 @@ def align_facts(scene: dict) -> dict:
     blocks = {name: scene[name] for name in BLOCKS}
     edges = [block.size[0] for block in blocks.values()]
     stands = {name: scene[name] for name in ("small_stand", "large_stand")}
-    lifted = {s: sum(b.mass for b in blocks.values() if b.on != s) for s in SURFACES}
-    lifts = {s: sum(b.on != s for b in blocks.values()) for s in SURFACES}
+    weight, best = weight_to_move(scene), best_surface(scene)
+    others_weight = [w for name, w in weight.items() if name != best]
     small, large = stands["small_stand"], stands["large_stand"]
     room = {name: row_room(*stand.size[:2], edges) for name, stand in stands.items()}
     others = [*blocks.values(), scene["ruler"]]
-    on_table = [scene["small1"], scene["ruler"], small, large]
+    (single,) = [block for block in blocks.values() if block.on == "table"]
+    raised = [block for block in blocks.values() if block.on != "table"]
+    on_table = [single, scene["ruler"], small, large]
     return {
         "row_cm": 100 * sum(edges),
-        "row_fits_small_stand": room["small_stand"] > 0,
         "small_stand_margin_cm": 100 * abs(room["small_stand"]),
         "small_stand_margin_share": abs(room["small_stand"]) / sum(edges),
         "large_stand_spare_cm": 100 * room["large_stand"],
         "small_stand_area_share": small.size[0] * small.size[1] / sum(e * e for e in edges),
-        "table_extra_weight": lifted["table"] / lifted["large_stand"] - 1,
-        "large_extra_weight_over_small": lifted["large_stand"] / lifted["small_stand"] - 1,
-        "lifts_large": lifts["large_stand"],
-        "lifts_table": lifts["table"],
+        "next_surface_kg_more": min(others_weight) - weight[best],
+        "next_surface_share_more": min(others_weight) / weight[best] - 1,
+        "blocks_to_move": sum(block.on != best for block in blocks.values()),
+        "large_is_best": best == "large_stand",
+        "small_is_best": best == "small_stand",
+        "table_is_best": best == "table",
+        "small_if_it_fits_else_large": best == ("small_stand" if room["small_stand"] > 0 else "large_stand"),
+        "small_if_it_fits_else_least": room["small_stand"] <= 0 or best == "small_stand",
         "stand_gap_cm": 100 * gap(small.corners, large.corners),
-        "block_to_edge_deg": min(turn(b.yaw, stands[b.on].yaw) for b in blocks.values() if b.on != "table"),
-        "table_block_to_others_deg": min(turn(scene["small1"].yaw, o.yaw) for o in (small, large, scene["ruler"])),
+        "block_to_edge_deg": min(turn(b.yaw, stands[b.on].yaw) for b in raised),
+        "table_block_to_others_deg": min(turn(single.yaw, o.yaw) for o in (small, large, scene["ruler"])),
         "stand_to_table_edge_deg": min(turn(stand.yaw) for stand in stands.values()),
-        "block_inset_cm": 100 * min(inset(b, stands[b.on]) for b in blocks.values() if b.on != "table"),
+        "block_inset_cm": 100 * min(inset(b, stands[b.on]) for b in raised),
         "clearance_on_table_cm": 100
         * min(gap(a.corners, b.corners) for i, a in enumerate(on_table) for b in on_table[i + 1 :]),
         "ruler_to_table_deg": turn(scene["ruler"].yaw),
-        "out_of_line_cm": 100 * out_of_line(blocks["small0"], blocks["big0"], blocks["big1"]),
+        "ruler_to_stands_deg": min(turn(scene["ruler"].yaw, stand.yaw) for stand in stands.values()),
+        "out_of_line_cm": 100 * out_of_line(*raised),
         "x_reach_cm": 100 * max(abs(o.pos[0]) for o in others),
     }
 
@@ -147,6 +155,8 @@ def push_t_facts(scene: dict) -> dict:
         "y_far_cm": 100 * max(item.pos[1] for item in scene.values()),
         "far_one_is_right": match is far,
         "smallest_is_right": match is small,
+        "big_straight_home_hits": straight_home_hits(big, big_pad, [match, spare]),
+        "hits_the_right_one": straight_home_hits(big, big_pad, [match]),
     }
 
 
@@ -288,35 +298,42 @@ def seen_inside(mug, height: float, radius: float = layouts.MUG_RADIUS) -> float
 
 
 def pour_facts(scene: dict) -> dict:
-    solids, line, whole = layouts.SOLIDS, layouts.line_of(scene), layouts.LIQUID_LEVEL
+    solids, line, whole = layouts.solids_of(scene), layouts.line_of(scene), layouts.water_of(scene)
     rest = min(whole - line, line)  # what the second mug gets
-    short, best = 1000 * (line - rest), layouts.fitting(line)
-
-    def off_mm(name) -> float:
-        """Where the second mug ends with this solid once the bottle is empty, against the line."""
-        return 1000 * (layouts.level_with(rest, [solids[name]]) - line)
-
+    short, best = 1000 * layouts.lacks(scene), layouts.fitting(scene)
+    going_in = {name: size for name, size in solids.items() if layouts.goes_in(size)}
     # What stays missing in both mugs together with one solid, however the water is shared and whenever it goes in.
-    missing = {name: 1000 * layouts.lacks(line, [size]) for name, size in solids.items()}
-    wrong = [value for value in missing.values() if value > 1.5]
+    # A miss of twice 3.3 mm can be shared so that both mugs still pass.
+    missing = {name: 1000 * layouts.lacks(scene, [size]) for name, size in going_in.items()}
+    enough = [name for name, value in missing.items() if value < 2 * 3.3]
+    too_small = [value for name, value in missing.items() if name not in enough]
+    too_large = [off for name in enough if (off := 1000 * layouts.off_with(scene, name)) > 2 * 3.3]
+    volume = {name: float(np.prod(size)) for name, size in solids.items()}
+    corners = [np.hypot(*sorted(size)[:2]) for size in solids.values()]
     everything = list(scene.values())
     apart = [(a, b) for i, a in enumerate(everything) for b in everything[i + 1 :]]
     loose = [scene[name] for name in solids]
+    needed = short > 0
     return {
-        "water_to_spare_mm": 1000 * -layouts.lacks(line) if best is None else np.inf,
-        "short_by_mm": short if best else np.inf,
-        "short_by_share": short / (1000 * line),
-        "best_off_mm": abs(off_mm(best)) if best else 0.0,
-        "wrong_one_misses_by_mm": min(wrong) if best and wrong else np.inf,
-        "wrong_one_misses_by_share": min(wrong) / (1000 * line) if best and wrong else 0.0,
-        "large_cube_too_much_mm": off_mm("cube") if best and best != "cube" else np.inf,
-        "post_ml_over_gap": np.prod(solids["post"]) / (layouts.MUG_AREA * (line - rest)) if best == "cube" else np.inf,
+        "water_to_spare_mm": -short if not needed else np.inf,
+        "short_by_mm": short if needed else np.inf,
+        "best_off_mm": abs(1000 * layouts.off_with(scene, best)) if needed else 0.0,
+        "wrong_one_misses_by_mm": min(too_small) if needed and too_small else np.inf,
+        "wrong_one_misses_by_share": min(too_small) / (1000 * line) if needed and too_small else 0.0,
+        "too_large_by_mm": min(too_large) if needed and too_large else np.inf,
         "line_seen": min(seen_inside(scene[mug], line) for mug in ("mug_a", "mug_b")),
         "rest_level_seen": min(seen_inside(scene[mug], rest) for mug in ("mug_a", "mug_b")),
-        "water_suffices": best is None,
-        "small_solid_fits": best not in (None, "cube"),
-        "only_the_cube_fits": best == "cube",
-        "solid_fits_mm": 1000 * min(2 * layouts.MUG_RADIUS - np.hypot(*size[:2]) for size in solids.values()),
+        "goes_in_by_mm": 1000 * min(2 * layouts.MUG_RADIUS - c for c in corners if c < 2 * layouts.MUG_RADIUS),
+        "too_wide_by_mm": 1000
+        * min((c - 2 * layouts.MUG_RADIUS for c in corners if c > 2 * layouts.MUG_RADIUS), default=np.inf),
+        "too_wide_side_mm": 1000 * min(2 * layouts.MUG_RADIUS - min(size) for size in solids.values()),
+        "water_suffices": not needed,
+        "small_gap": needed and short < 14,
+        "wide_gap": short >= 14,
+        "largest_works_first": max(volume, key=volume.get) in enough or not needed,
+        "smallest_works": min(volume, key=volume.get) in enough or not needed,
+        "largest_that_goes_in_works": max(going_in, key=volume.get) in enough or not needed,
+        "low_line_suffices": (line < 0.032) == (not needed),
         "clearance_cm": 100 * min(gap(a.corners, b.corners) for a, b in apart),
         "solids_apart_deg": min(turn(a.yaw, b.yaw) for i, a in enumerate(loose) for b in loose[i + 1 :]),
         "solids_to_table_deg": min(turn(item.yaw) for item in loose),
@@ -332,14 +349,15 @@ CLAIMS = {
         ("small_stand_margin_share", "<=", 0.25, "but only just, so it has to be worked out"),
         ("small_stand_area_share", ">=", 1.5, "and the blocks would fit there as a cluster"),
         ("large_stand_spare_cm", ">=", 5.0, "the row fits on the large stand with room to work"),
-        ("table_extra_weight", ">=", 0.10, "the table needs clearly more weight lifted than the large stand"),
-        ("table_extra_weight", "<=", 0.2501, "but not so much more that a glance settles it"),
-        ("large_extra_weight_over_small", ">=", 0.10, "the small stand is the tempting one: least weight"),
+        ("next_surface_kg_more", ">=", 0.149, "another surface takes at least one small block more"),
+        ("next_surface_share_more", "<=", 0.3334, "but at most a third more weight, so it has to be added up"),
+        ("blocks_to_move", ">=", 2, "and something has to be moved in any case"),
         ("stand_gap_cm", ">=", 10.0, "crossing between the stands is a real move"),
         ("block_to_edge_deg", ">=", 11.99, "no block starts parallel to an edge of its stand"),
         ("table_block_to_others_deg", ">=", 11.99, "nor the table block to anything near it"),
         ("stand_to_table_edge_deg", ">=", 8.0, "no stand is parallel to the table"),
         ("ruler_to_table_deg", ">=", 2.99, "nor is the set square"),
+        ("ruler_to_stands_deg", ">=", 2.99, "which is not parallel to a stand either"),
         ("out_of_line_cm", ">=", 1.2, "the three blocks on the stands do not start in line"),
         ("block_inset_cm", ">=", 0.79, "every block starts fully on its stand"),
         ("clearance_on_table_cm", ">=", 2.49, "a gripper fits between the things on the table"),
@@ -410,19 +428,15 @@ CLAIMS["stack_bowls_with_blockers"] = [
 CLAIMS["pour_liquid_into_cup_to_level"] = [
     ("water_to_spare_mm", ">=", 5.0, "where no solid is needed, the water clearly suffices"),
     ("short_by_mm", ">=", 9.0, "elsewhere the bottle runs dry when the second mug is clearly short"),
-    ("best_off_mm", "<=", 1.1, "and one solid brings it to the line"),
-    ("wrong_one_misses_by_mm", ">=", 7.0, "a solid that is too small leaves both mugs together 7 mm off at least"),
-    ("wrong_one_misses_by_share", "<=", 0.25, "but comes close enough to need working out"),
-    ("large_cube_too_much_mm", ">=", 7.0, "one that is too large overshoots by as much once the bottle is empty"),
-    (
-        "post_ml_over_gap",
-        ">=",
-        1.1,
-        "where the post is wrong it has more than the missing volume: half of it stays dry",
-    ),
+    ("best_off_mm", "<=", 1.9, "and one solid brings it to the line"),
+    ("wrong_one_misses_by_mm", ">=", 7.5, "a solid that is too small leaves one mug outside the 3 mm in any case"),
+    ("wrong_one_misses_by_share", "<=", 0.26, "but comes close enough to need working out"),
+    ("too_large_by_mm", ">=", 7.0, "one that is too large overshoots by as much once the bottle is empty"),
+    ("goes_in_by_mm", ">=", 5.0, "every solid either drops into a mug at any heading"),
+    ("too_wide_by_mm", ">=", 4.0, "or clearly does not, across the corners"),
+    ("too_wide_side_mm", ">=", 10.0, "although its sides are much narrower than the mug"),
     ("line_seen", ">=", 0.3, "the head camera sees a good part of the line inside each mug"),
     ("rest_level_seen", ">=", 0.15, "and the surface of the rest against the far wall"),
-    ("solid_fits_mm", ">=", 5.0, "every solid drops into a mug at any heading"),
     ("clearance_cm", ">=", 2.49, "a gripper fits between any two things"),
     ("solids_apart_deg", ">=", 4.99, "no two solids are parallel"),
     ("solids_to_table_deg", ">=", 4.99, "nor is one parallel to the table"),
@@ -431,12 +445,17 @@ CLAIMS["pour_liquid_into_cup_to_level"] = [
 ]
 # name: (fact that is true or false in a scene, least and largest share of the scenes, what it means)
 SHARES = {
-    "push_T_two_targets": [
-        ("far_one_is_right", 0.5, 0.7, "neither 'the near block' nor 'the far block' is a rule that works"),
-        ("smallest_is_right", 0.5, 0.7, "nor does 'the smaller block to the smaller pad'"),
-    ],
     "align_blocks_tri_plane": [
-        ("row_fits_small_stand", 0.4, 0.6, "neither 'always the large stand' nor 'always the least weight' is right"),
+        ("small_is_best", 0.25, 0.35, "no surface is right by habit: not the small stand"),
+        ("large_is_best", 0.40, 0.50, "nor the large one"),
+        ("table_is_best", 0.20, 0.30, "nor the table"),
+        ("small_if_it_fits_else_large", 0.40, 0.60, "nor the small stand if the row fits and otherwise the large one"),
+    ],
+    "push_T_two_targets": [
+        ("far_one_is_right", 0.4, 0.6, "neither 'the near block' nor 'the far block' is a rule that works"),
+        ("smallest_is_right", 0.4, 0.6, "nor does 'the smaller block to the smaller pad'"),
+        ("big_straight_home_hits", 0.35, 0.65, "sliding the big T straight home runs into a block in half of them"),
+        ("hits_the_right_one", 0.1, 0.35, "and that is often the matching one"),
     ],
     "pack_objects_into_box_knapsack": [
         ("shoe_stays_out", 0.4, 0.6, "'no mud in the box' is right only half of the time"),
@@ -446,8 +465,11 @@ SHARES = {
     ],
     "pour_liquid_into_cup_to_level": [
         ("water_suffices", 0.25, 0.42, "nothing has to go into a mug in a third of the scenes"),
-        ("small_solid_fits", 0.25, 0.42, "one of the two smaller solids is right in another third"),
-        ("only_the_cube_fits", 0.25, 0.42, "and only the largest cube in the last"),
+        ("small_gap", 0.25, 0.42, "a small solid is enough in another third"),
+        ("wide_gap", 0.25, 0.42, "and only the 3.7 cm cube in the last"),
+        ("largest_works_first", 0.3, 0.7, "putting the largest solid in first often fails"),
+        ("smallest_works", 0.5, 0.8, "so does the smallest one"),
+        ("low_line_suffices", 0.4, 0.8, "the height of the line does not tell whether the water suffices"),
     ],
     "stack_bowls_with_blockers": [
         ("a_doll_has_to_shift", 0.7, 0.9, "mostly a doll of the row has to make way, but not always"),

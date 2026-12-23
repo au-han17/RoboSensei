@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-23.
+One section per stage of `CLAUDE.md`. Last updated 2026-12-24.
 
 The user is away from 2026-12-23 and said to go ahead without asking, so open questions are recorded here and
 work continues around them.
@@ -14,14 +14,16 @@ work continues around them.
    Whether to change the driver is the user's decision. Everything else is compared without it.
 3. **Three changes that go beyond what you described for the pilots**, made because both reviewers found the choice
    solved at a glance. Work goes on with them; say if you want any of them back.
-   - *Align:* the small raised surface is long enough for the row in half of the scenes, and then it is the best one.
-     Always gathering on the large surface needs no reasoning.
+   - *Align:* which blocks start on which surface varies, and so does the length of the small raised surface. The small
+     one is best in 30% of the scenes, the large one in 45%, the table in 25%. With one fixed arrangement, as you
+     described it, "always the large surface" is right without any reasoning.
    - *Bowls:* the dolls differ by 12% instead of up to 44% in height, and in four of five scenes a doll of the row
      has to move by one mat before the dolls from the bowls find their places.
    - *Pack:* every scene has its own values, so the best load differs: toothbrush, hammer and power bank in half of
      the scenes, the shoe with the hammer or the power bank in the others. The tape is worth nothing.
-   - *Pour:* the red line has one of three heights. In a third of the scenes the water suffices, in a third a small
-     block makes up for what is missing, in a third only the large cube does.
+   - *Pour:* the amount of water and the height of the line vary. In a third of the scenes the water suffices, in a third
+     a small block makes up for what is missing, in a third only one of the larger ones does. Three of four blocks are on
+     the table; one of the four is too wide for the mugs.
    - *Push T:* whether the small or the medium block fits, and whether it is the near or the far one, varies.
 4. **A failed run can score higher than a passed one** in `push_T_two_targets` and `stack_bowls_with_blockers`. A run
    that does everything right but knocks a doll over fails and still gets 90, because Care is worth 10%; a run that
@@ -91,6 +93,11 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   another cloth model on 6.1. The table with sizes and causes is `docs/compat/isaacsim61.md`.
 - **One bug found and fixed:** the bottle of the liquid tasks had 6047 particles on 6.1 instead of 6072, because of
   rounding in a newer scipy (`1224f04`). Measured again: no difference.
+- **Bug found and fixed: on 6.1 the camera pictures did not move.** Without Fabric, the camera sees the poses that the
+  physics writes to the stage. That setting is on in 5.1 and off in 6.1, so every picture showed the scene as it was
+  loaded, in all tasks without liquid or cloth. A policy that uses cameras would have failed for no visible reason. After
+  the fix (`86b98f8`) 9% of the pixels change while the arms move, against none before (`moving_picture.py`, three tasks so
+  far; all others follow).
 - **Replays of identical joint commands: running** for all base tasks (`replay.py`, `compare_replay.py`). The first two
   agree: `stack_blocks` exactly, `imitate_sorting_sequence` with the same outcome and objects within 22 mm on the way.
 - 5.1 runs only with its viewport window disabled, because rendering crashes (question 2). Camera poses, lenses
@@ -101,19 +108,19 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 
 | Pilot | Scene and claims | Scoring on scripted traces | Reviews |
 | :-- | :-- | :-- | :-- |
-| align | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
-| push T | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
-| pack | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
-| bowls | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
-| pour | candidate 2, hold on 200 seeds | as designed on 40 seeds | round 1 done, findings answered; round 2 running |
+| align | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
+| push T | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 3 done, findings answered; round 4 to come |
+| pack | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 3 done, being answered |
+| bowls | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 3 done, being answered |
+| pour | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 to come |
 
 - No review found a blocker so far. The major findings and what was done about each are in the table at the end of each
   `design.md`; the reviews are saved unedited next to it.
 - Each pilot is described in `docs/pilots/<pilot>/design.md`.
 - Every object is at least 70% visible at the start. This is checked per seed against the outline of the arms in the
   rendered images (`sight.py`), and was looked at in the images of three seeds per pilot (`look.py`).
-- The simulated water rises 7.1 mm per 1000 particles in a mug and none is lost, so levels can be computed like those of
-  water. How high it stands beside a block is being measured again with a corrected reading.
+- The simulated water rises 6.9 mm per 1000 particles in a mug and none is lost, so levels can be computed like those of
+  water.
 
 ## Stage 4: KATA in the simulator — started
 

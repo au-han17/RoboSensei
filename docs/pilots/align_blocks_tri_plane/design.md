@@ -1,33 +1,36 @@
 # align_blocks_tri_plane: design
 
-Status: candidate 3, after two rounds of reviews (no blocker; the major findings are answered below). Scene claims hold
-on 200 seeds and the scripted executions score as below on 40 seeds. The robot script reaches everything on 12 of 12
-seeds (arm geometry, no physics). Results from the simulator are in `rollouts.md` once they are recorded.
+Status: candidate 4, after three rounds of reviews (no blocker; the major findings are answered below). Scene claims
+hold on 200 seeds and the scripted executions score as below on 40 seeds. The robot scripts reach everything on 10 of
+10 seeds (arm geometry, no physics). Results from the simulator are in `rollouts.md` once they are recorded.
 
 ## Instruction
 
-> Gather the four blocks on one surface, the table or one of the two fixed stands, and then push them with the long
-> three-sided ruler into one straight row, all turned the same way and each sitting fully on that surface. Keep the
-> total weight of the blocks you lift as small as you can: every lift counts, however far it goes, and sliding a block
-> along does not. Do not let a block fall, and return both arms to where they started.
+> Gather the four blocks on one surface, the table or one of the two fixed stands, and then push the long three-sided
+> ruler against them so that they form one straight row, all turned the same way and each sitting fully on that surface.
+> A big block weighs twice as much as a small one. Use the surface to which the least weight has to be moved, and move
+> no more weight from one surface to another than that takes. Do not let a block fall, and return both arms to where
+> they started.
 
 Why each part is there:
 
 | Words | What they settle |
 | :-- | :-- |
 | "gather ... and then push" | The order in which the scene is prepared. |
+| "push the ruler against them" | The ruler moves. Holding it still as a straight edge and pushing the blocks against it is something else. |
 | "one straight row", "sitting fully on that surface" | A row that hangs over the small stand does not count, so its length decides. |
 | "all turned the same way" | The blocks have to be square to the row, not only their middles in line. Quarter turns are the same. |
-| "fixed stands" | Otherwise the small stand could be slid against the large one and the blocks pushed across without lifting any. |
-| "keep the total weight of the blocks you lift as small as you can" | Gathering on the large stand and on the table both take three grasps. Without a stated cost the table, which has more room and no edge, is a choice a careful person could defend. |
-| "every lift counts, however far it goes, and sliding does not" | Weight times distance would favour the table in some scenes; whether a block turned on its stand counts was open. |
-| "do not let a block fall" | Otherwise the cheapest plan is to push blocks off the stands, which lifts nothing. |
+| "fixed stands" | Otherwise the small stand could be slid against the large one. |
+| "the surface to which the least weight has to be moved" | The table has the most room and no edge, the large stand is the obvious place for a row. Without a stated cost each is a choice a careful person could defend. |
+| "a big block weighs twice as much" | The sum has to be done with weights, not with the number of blocks. |
+| "no more weight ... than that takes" | Trying a surface first and moving on is a waste that can be avoided by looking. |
+| "do not let a block fall" | Otherwise blocks could be pushed off the stands. |
 
 ## What changed from the draft, and why
 
 | Flaw found by the user | Change |
 | :-- | :-- |
-| The surface holding two blocks was far too small (8.0 x 5.9 cm). | It is 9 cm deep and about 12 cm long in one half of the scenes and 16 in the other. The four blocks fit on it as a cluster either way; the 14.0 cm row fits only on the longer one. |
+| The surface holding two blocks was far too small (8.0 x 5.9 cm). | It is 9 cm deep and about 12 cm long in 45% of the scenes and 16 in the others. The four blocks fit on it as a cluster either way; the 14.0 cm row fits only on the longer one. |
 | It stood 1 cm from the large stand, so moving across was nearly free. | At least 10 cm of table between the stands. |
 | All blocks started parallel to the edge of their surface. | Every heading is random and at least 12 degrees away from any edge of its surface. Both stands are turned, by different angles. |
 
@@ -43,44 +46,60 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 | :-- | :-- | :-- | :-- | :-- |
 | large stand (`Geometry/laptop_stand/1`) | 30.7 x 12.3 cm top, 7.8 cm high | (0.12, -0.10) | +-0.02, +-0.015; yaw 8 to 16 either way | Holds the row with 16 cm to spare. Close enough for a hand that comes down steeply. |
 | small stand (same asset, scaled) | 9 cm deep, 7.8 cm high; 11.2 to 12.2 or 15.7 to 16.7 cm long | (-0.215, -0.12) | +-0.02, +-0.02; yaw 10 to 25 to the right or 10 to 16 to the left | The row, laid in any direction, is at least 1.5 cm too long for it or leaves at least 1.7 cm: 11 to 20% of its length. Turned further to the left, its far end is out of the right hand's reach for the ruler. |
-| big0, small0 | 4 cm, 0.30 kg; 3 cm, 0.15 kg | on the small stand | anywhere, 0.8 cm from its edges, 1.5 cm apart | Makes the small stand the surface that needs the least lifting. The headings are 12 to 45 degrees off its edges, so the ruler may not square them alone; turning a block on the stand by hand is free. |
-| big1 | 4 cm, 0.30 kg | on the large stand | anywhere, 1.5 cm from its edges; 12 to 22 degrees off them | The weight that would have to come down for the table. It is the one block the ruler has to turn, see below. At least 1.2 cm off the line through the other two. |
-| small1 | 3 cm, 0.15 kg | on the table between the stands, (-0.105, 0.04) | +-0.035, +-0.04; clear of stands and ruler by 2.5 cm | Has to be lifted for either stand. |
-| ruler (`Rigid/triangular_prism/0`) | 55 x 2.7 x 2.0 cm | (0.0, -0.275) | +-0.03, +-0.01; yaw 3 to 8 either way | The only straight tool. |
+| big blocks (2) | 4 cm, 0.30 kg | see "Which block starts where" | anywhere on their surface, 0.8 cm from the edges of the small stand and 1.5 cm from those of the large one | 12 to 45 degrees off the edges, so no edge serves as a ruler. Two on one stand are 1.5 cm apart and not parallel. |
+| small blocks (2) | 3 cm, 0.15 kg | the same | the same | the same |
+| the block on the table | either kind | between the stands, (-0.105, 0.04) | +-0.035, +-0.04; clear of stands and ruler by 2.5 cm | Behind the large stand a hand cannot come down to it without touching the stand. |
+| ruler (`Rigid/triangular_prism/0`) | 55 x 2.7 x 2.0 cm | (0.0, -0.275) | +-0.03, +-0.01; yaw 3 to 8 either way, at least 3 off both stands | The only straight tool. |
 
 The first version had the stands 10 cm further away. At that distance neither hand can come down from above
 on them, and much of the large stand is out of reach. The ruler lies in front because a hand that closes
 across it can only be tilted sideways. The loose block lies between the stands: behind the large one a hand
 cannot come down to it without touching the stand.
 
-The angle of big1 comes from the simulator. The ruler meets its corner and turns it flush only while it
-pushes, and the corner rubs along the edge. Starting at 16.8 degrees the block was 2.8 degrees off after 12 mm,
-starting at 29.5 degrees it was still 22.9 off after 14 mm; much beyond 30 it would slide on without turning.
-From 22 degrees some 14 mm are needed, and the stand leaves room for 24.
+One block on the large stand is turned by 12 to 22 degrees only. It stays where it is and the ruler has to turn it. The
+limit comes from the simulator: the ruler meets a corner and turns the block flush only while it pushes, and the corner
+rubs along the edge. Starting at 16.8 degrees the block was 2.8 degrees off after 12 mm, starting at 29.5 degrees it was
+still 22.9 off after 14 mm; much beyond 30 it would slide on without turning. From 22 degrees some 14 mm are needed, and
+the stand leaves room for 24. Turning a block by hand is free as well.
 
 Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`), and hands, arms and carried objects are
-checked for collisions with the convex hulls the simulator uses (`pilots/touch.py`): the reference execution finds
-its way on 20 of 20 seeds, in at most 759 of the 1600 steps (`python -m task.RoboDojo.next_gen.pilots.dry
-align_blocks_tri_plane --seeds 20`).
+checked for collisions with the convex hulls the simulator uses (`pilots/touch.py`): the reference execution finds its
+way on 10 of 10 seeds, in at most 920 of the 1600 steps, and so do all others (`python -m
+task.RoboDojo.next_gen.pilots.dry align_blocks_tri_plane --seeds 10`).
 
 ## The choice of surface
 
-| Surface | Lifted | Weight | Row fits | Short stand | Long stand |
-| :-- | :-- | --: | :-- | :-- | :-- |
-| small stand | big1, small1 | 0.45 kg | only in half of the scenes | lure: least weight, two blocks there | **best** |
-| large stand | big0, small0, small1 | 0.60 kg | yes | **best** | lure: the obvious place for a row, 33% more weight |
-| table | big0, small0, big1 | 0.75 kg | yes | lure: most room, 25% more weight | lure, 67% more |
+Which block starts where, and how long the small stand is, differ from scene to scene. Weight that would have to be
+moved to each surface, in kg; the row does not fit on a surface in brackets:
 
-So neither "always the largest stand" nor "always the least weight" is right: each fails in about half of the scenes
-(claim: between 40 and 60%, 50% on 200 seeds), and a 14 cm row has to be compared with a stand of 12 or 16 cm. A run on the wrong surface fails, however straight its
-row is: the instruction states the cost, so the surface is part of the job.
-The order of the weights holds for any two kinds of block as long as a big one weighs more than a small one, which is
-visible, so the weights need not be stated.
+| Share of scenes | On the small stand | On the large stand | On the table | small stand | large stand | table | Best |
+| --: | :-- | :-- | :-- | --: | --: | --: | :-- |
+| 15% | big, small | big | small | 0.45 | 0.60 | 0.75 | small stand |
+| 15% | big, small | small | big | 0.45 | 0.75 | 0.60 | small stand |
+| 20% | big, small | big | small | (0.45) | 0.60 | 0.75 | large stand |
+| 25% | big | big, small | small | 0.60 | 0.45 | 0.75 | large stand |
+| 25% | big, small | small | big | (0.45) | 0.75 | 0.60 | table |
+
+So two things have to be worked out: whether a row of 14 cm fits on a stand of about 12 or 16 cm (1.6 to 2.8 cm too long
+or too short, 11 to 20% of its length), and what has to be moved (the next surface takes 0.15 kg or a quarter to a third
+more). A run on the wrong surface fails, however straight its row is: the instruction states the cost, so the surface is
+part of the job.
+
+What fixed habits get, over 100 scenes:
+
+| Habit | Passes | Mean score |
+| :-- | --: | --: |
+| works out both | 100% | 100 |
+| least weight, without asking whether the row fits | 56% | 68 |
+| the small stand if the row fits, otherwise the large one | 49% | 91 |
+| always the large stand | 45% | 88 |
+| always the small stand | 30% | 65 |
+| always the table | 25% | 83 |
 
 ## Executions that must score the same
 
-Any order of the lifts, either arm for each, a block passed from hand to hand in the air (one lift), sliding a block
-along its stand first to make room, any place and direction of the row on the best surface, gaps between the blocks or
+Any order, either arm for each, a block passed from hand to hand in the air, lifting or sliding a block within its
+surface first to make room or to turn it, any place and direction of the row on the best surface, gaps between the blocks or
 none, blocks flush on one face or centred on the line, straightening some blocks before the others are there and
 pushing again when all are.
 
@@ -91,39 +110,29 @@ pushing again when all are.
 | S | blocks on the common surface when the ruler began its last push | all four | no more than at the start, or it never pushed |
 | C | height a block lost without a hand holding it | 1.5 cm | 5 cm, which also fails the episode |
 | O | the four blocks sit fully on one surface: distance from one line, times difference in heading, times the share of blocks the ruler pushed | 8 mm and 8 degrees | 5 cm or 37 degrees, or a block sticks out |
-| P | weight that the chosen surface makes the robot lift | the cheapest surface that holds the row | the most expensive one, or one the row does not fit on |
-| E | weight the best surface needs, divided by the weight lifted. A block counts each time it leaves a surface: held more than 1 cm clear of every surface, or fallen by more than 1.5 cm | 0.45 or 0.60 kg | falls in proportion |
+| P | weight that has to be moved to the surface on which all four blocks first rested | the least, among the surfaces that hold the row | the most, or a surface the row does not fit on |
+| E | weight the best surface needs, divided by the weight moved. A block counts each time it comes to rest on another surface than before, no matter how it got there | 0.45 or 0.60 kg | falls in proportion |
 
-Pass: the row is straight within 8 mm and 8 degrees and fully on the surface that needs the least lifting of those the
-row fits on (3 mm over the edge are allowed), the ruler pushed every block, nothing fell 5 cm, both arms are empty and
-back where they started. The ruler pushes a block when it touches it while it moves; how far the block goes does not
-matter, because one that was set down exactly has nowhere to go.
+Pass: the row is straight within 8 mm and 8 degrees and fully on the best surface (3 mm over the edge are allowed), no
+more weight was moved between surfaces than that takes, the ruler pushed every block, nothing fell 5 cm, both arms are
+empty and back within 15 cm of where they started. The ruler pushes a block when it moves against its side while all four
+are gathered; how far the block goes does not matter, because one that was set down exactly has nowhere to go.
 
 Points per measurement, mean over 40 scenes. "Original check" is the final-state check of `align_blocks`:
 
 | Execution | Pass | S | C | O | P | E | Score | Original check |
 | :-- | :-- | --: | --: | --: | --: | --: | --: | --: |
-| gathers where the least is lifted, any order, with or without gaps | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| gathers where the least weight has to be moved, any order, with or without gaps | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | passes a block from hand to hand on the way | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | straightens the block that is there, adds the others and pushes again | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
-| tries the short stand first, then uses the large one | yes | 15 | 10 | 40 | 20 | 12 | 97 | 100 |
-| uses the large stand although the row fits on the small one | no | 15 | 10 | 40 | 10 | 11.2 | 86 | 100 |
-| gathers on the table | no | 15 | 10 | 40 | 0 | 9 to 12 | 77, or 74 with the long stand | 100 |
-| pushes the blocks over the edges onto the table | no | 15 | 0 | 40 | 0 | 9 to 12 | 64 to 67 | 100 |
+| tries the short stand with a third block, then uses the right surface | no | 15 | 10 | 40 | 20 | 12 | 97 | 100 |
+| gathers all four on the short stand, then moves them all to the right surface | no | 15 | 10 | 40 | 0 | 6.7 | 72 | 100 |
+| the small stand although another surface needs less | no | 15 | 10 | 40 | 10 | 11.2 | 86 | 100 |
+| the large stand although another surface needs less | no | 15 | 10 | 40 | 0 or 10 | 9 to 12 | 74 to 86 | 100 |
+| the table although another surface needs less | no | 15 | 10 | 40 | 0 or 10 | 9 to 12 | 74 to 86 | 100 |
+| pushes the blocks over the edges onto the table | no | 15 | 0 | 40 | 0 to 20 | 9 to 15 | 64 to 90 | 100 |
 | hangs the row over the short stand | no | 15 | 5 | 0 | 0 | 7.5 | 27.5 | 100 |
 | lines the blocks up by hand and never uses the ruler | no | 0 | 2.5 | 0 | 20 | 3.8 | 26 | 0 |
-
-What fixed habits get, over all scenes:
-
-| Habit | Passes | Mean score |
-| :-- | :-- | --: |
-| works out whether the row fits | all | 100 |
-| tries the small stand, then moves to the large one if it does not fit | all | 98.5 |
-| always the large stand | half | 93 |
-| always the table | none | 75.5 |
-| always the small stand | half | 64 |
-
-Trying first is honest work: the robot finds out by acting and pays for the extra lifts, so it passes.
 
 These are scripted traces without physics. Rerun: `python -m task.RoboDojo.next_gen.pilots.claims` for the scene,
 `python -m task.RoboDojo.next_gen.pilots.seeds` for the scores.
@@ -159,6 +168,22 @@ were the reference execution and score 100.
 | The headings of big0 and small0 have no stated range, and the small stand was not run with physics. | A, B | minor | 12 to 45 degrees, see the layout. Seeds 0 to 9 are run in the simulator, about half of them with the long stand. |
 | "Set square" does not describe the tool; stands are called platforms in the list. | A, B | minor | "Long three-sided ruler" and "stand" in both. |
 | The brief lists masses and says the robot learns weights by lifting. | B | minor | The list replaces the pictures' lack of scale for a reader. The ranking needs only "a big block weighs more than a small one". |
+
+Round 3 (`reviews/round3_*.md`), on candidate 3 with new reviewers: both blind plans were the reference execution and
+score 100.
+
+| Finding | From | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| The pass follows the surface, but the instruction names the weight lifted: the same 0.75 kg passes when the small stand is tried first and fails on the table, and 1.35 kg passes. | A, B | major | The instruction asks for the surface to which the least weight has to be moved and for no more weight than that. Both are needed for a pass, so no execution that moves more passes over one that moves less. |
+| Lowering a block to the table is not "lifting" it. | A | major | "Lift" is gone. What counts is that a block rests on another surface than before. |
+| The masses never need to be read: "small stand if the row fits, otherwise large, never the table" passes every scene. | B | major | Four arrangements of the blocks. Each surface is the best one in 25 to 45% of the scenes, and that habit passes 49%. |
+| A brush of the ruler counts as a push. | A, B | minor | The ruler has to move against the side of a block, with all four gathered. Sweeping it over the tops counts for nothing. |
+| "Squarish stand means use the large one" needs no sum. | A | minor | It passes about half of the scenes now. The row is still 14 cm long in all of them; varying it needs blocks of other sizes. |
+| The stands' sizes do not say that they are the top. | A | minor | Said in the brief for reviewers. |
+| The ruler and the large stand may be parallel. | B | minor | At least 3 degrees apart (claim `ruler_to_stands_deg`). |
+| Lifts below 1 cm are free; what "clear of a surface" means is open. | B | minor | Lifting within a surface is free now. |
+| Reach on 20 seeds only, scores without physics. | A, B | minor | Seeds 0 to 9 are run in the simulator with both lengths of the stand. |
+| "Push with the ruler" can mean pushing blocks against it. | B | minor | "Push the ruler against them." |
 
 ## Open points
 

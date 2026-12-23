@@ -42,9 +42,9 @@ NAMES = {
         "mug_a": "mug 1, 5.8 cm wide and 6.9 cm deep inside, with a red line around the inner wall {line:.1f} cm above its floor",
         "mug_b": "mug 2, like mug 1",
         "bottle": "bottle with water in it, opaque, open at the top",
-        "cube": "stone block 1",
-        "small_cube": "stone block 2",
-        "post": "stone block 3",
+        "solid_1": "stone block 1",
+        "solid_2": "stone block 2",
+        "solid_3": "stone block 3",
     },
     "stack_bowls_with_blockers": {
         **{f"mat{i}": f"mat {i + 1} (thin, fixed to the table)" for i in range(5)},
@@ -64,7 +64,6 @@ ALIKE = [
     ("big0", "small0", "big1", "small1"),
     ("outline_small", "outline_big"),
     ("t_big", "t_spare", "t_match"),
-    ("cube", "small_cube", "post"),
     ("doll_row0", "doll_row1", "doll_row2", "doll_in_big", "doll_in_medium"),
     ("bowl_big", "bowl_medium", "bowl_small"),
 ]

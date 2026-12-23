@@ -7,19 +7,20 @@ operators: [lift, choice, staging]
 step_lim: 1600
 
 instruction: >-
-  Gather the four blocks on one surface, the table or one of the two fixed stands, and then push them with the
-  long three-sided ruler into one straight row, all turned the same way and each sitting fully on that surface.
-  Keep the total weight of the blocks you lift as small as you can: every lift counts, however far it goes, and
-  sliding a block along does not. Do not let a block fall, and return both arms to where they started.
+  Gather the four blocks on one surface, the table or one of the two fixed stands, and then push the long
+  three-sided ruler against them so that they form one straight row, all turned the same way and each sitting
+  fully on that surface. A big block weighs twice as much as a small one. Use the surface to which the least
+  weight has to be moved, and move no more weight from one surface to another than that takes. Do not let a block
+  fall, and return both arms to where they started.
 premise: >-
   align_blocks puts three equal blocks on the table and checks, at the end, that they are in line.
   Nothing has to be decided before the push.
 upgrade: >-
-  Two big blocks and two small ones start on three surfaces. The small stand already holds one of
-  each and needs the least carrying, but the row is 14 cm long and the stand about 12 cm in one half of the
-  scenes and 16 in the other. Where the row does not fit, the large stand is the cheapest surface that holds
-  it. The table has the most room, but both big blocks would have to come down. Design and every number
-  behind it: docs/pilots/align_blocks_tri_plane/design.md.
+  Two big blocks and two small ones start on three surfaces. Which surface needs the least weight moved follows from
+  what stands where already and from whether the row, 14 cm long, fits on the small stand, which is about 12 cm long in
+  45 percent of the scenes and 16 in the others. The small stand is right in 30 percent of the scenes, the large one
+  in 45 and the table in 25, so no surface is right by habit. Design and every number behind it:
+  docs/pilots/align_blocks_tri_plane/design.md.
 
 assets:
   ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm ruler with a triangular cross-section of align_blocks"}
@@ -34,6 +35,7 @@ new_assets: 0
 
 params:
   small_top: {example: [0.120, 0.090], doc: "length and depth of the top of the small stand in this scene"}
+  least_weight: {example: 0.60, doc: "kg that have to change surface at least so that the row fits where all four end up"}
 
 groups:
   blocks: [big0, small0, small1, big1]
@@ -46,12 +48,13 @@ layout:
   place:
     - {what: large_stand, on: table, at: [0.12, -0.10]}
     - {what: small_stand, on: table, at: [-0.21, -0.12], note: "at least 10 cm from the large stand"}
-    - {what: [big0, small0], on: small_top}
-    - {what: big1, on: large_top}
-    - {what: small1, on: table, at: [-0.05, 0.05]}
+    - {what: [big0, small0], on: small_top, note: "in a quarter of the scenes big1 alone, and these two on the large stand"}
+    - {what: big1, on: large_top, note: "in 40 percent of the scenes small1, and big1 on the table"}
+    - {what: small1, on: table, at: [-0.10, 0.04]}
     - {what: ruler, on: table, at: [0.0, -0.275]}
   randomize:
-    - length of the small stand, too short for the row in half of the scenes
+    - which block starts on which surface, in four ways
+    - length of the small stand, too short for the row in 45 percent of the scenes
     - position and heading of both stands, never parallel to each other or to the table
     - position of every block, heading at least 12 degrees off the edges of its surface
     - position and heading of the ruler
@@ -84,25 +87,38 @@ signals:
       - {and: [{ge: [{n_on: [blocks, large_top]}, 4]}, {gt: [over_large, 0.003]}]}
       - {and: [{ge: [{n_on: [blocks, small_top]}, 4]}, {gt: [over_small, 0.003]}]}
   aligned: {and: [gathered, straight, {not: sticks_out}]}
-  touched: # pushed: the ruler moved while it was against the block, even if the block had little way to go
-    each: {of: blocks, as: it, do: {latch: {and: [{contact: [it, ruler]}, {gt: [{speed: ruler}, 0.01]}]}}, reduce: mean}
+  touched: # pushed: the ruler moved against the side of the block, all four gathered, even if it had little way to go
+    each:
+      of: blocks
+      as: it
+      do: {latch: {and: [{contact: [it, ruler]}, {gt: [{speed: ruler}, 0.01]}, {lt: [{dz: [ruler, it]}, 0.02]}, gathered]}}
+      reduce: mean
   all_touched: {ge: [touched, 1]}
   pushing: {and: [{contact: [ruler, blocks]}, {gt: [{displacement: ruler}, 0.01]}]}
   push_begins: {gt: [{delta: {rises: {value: pushing, gap: 0.5}}}, 0]}
   base_score: {and: [{lt: [line_err, 0.008]}, all_touched, arms_home]}
   worst_fall: {each: {of: blocks, as: it, do: {fallen: it}, reduce: max}}
-  # A block counts as lifted when a hand has it off every surface; held and slid along one, it does not. One that
-  # is pushed over an edge counts as well: it got to another surface.
-  big0_up: {and: [{held: big0}, {gt: [{z: big0}, 0.01]}, {gt: [{abs: {sub: [{z: big0}, 0.078]}}, 0.01]}]}
-  small0_up: {and: [{held: small0}, {gt: [{z: small0}, 0.01]}, {gt: [{abs: {sub: [{z: small0}, 0.078]}}, 0.01]}]}
-  small1_up: {and: [{held: small1}, {gt: [{z: small1}, 0.01]}, {gt: [{abs: {sub: [{z: small1}, 0.078]}}, 0.01]}]}
-  big1_up: {and: [{held: big1}, {gt: [{z: big1}, 0.01]}, {gt: [{abs: {sub: [{z: big1}, 0.078]}}, 0.01]}]}
-  weight_lifted:
-    sum:
-      - {mul: [0.30, {rises: {value: {or: [big0_up, {gt: [{fallen: big0}, 0.015]}]}, gap: 0.5}}]}
-      - {mul: [0.15, {rises: {value: {or: [small0_up, {gt: [{fallen: small0}, 0.015]}]}, gap: 0.5}}]}
-      - {mul: [0.15, {rises: {value: {or: [small1_up, {gt: [{fallen: small1}, 0.015]}]}, gap: 0.5}}]}
-      - {mul: [0.30, {rises: {value: {or: [big1_up, {gt: [{fallen: big1}, 0.015]}]}, gap: 0.5}}]}
+  # Where a block rests: 1 table, 2 large stand, 3 small stand, 0 while it is held or falling. It has been moved each
+  # time it comes to rest on another surface than before, no matter how; within one surface it may be lifted at will.
+  big_moves:
+    each:
+      of: [big0, big1]
+      as: it
+      do: &moves
+        rises:
+          value:
+            gt:
+              - abs:
+                  delta:
+                    hold:
+                      - {sum: [{on: [it, table]}, {mul: [2, {on: [it, large_top]}]}, {mul: [3, {on: [it, small_top]}]}]}
+                      - {or: [{on: [it, table]}, {on: [it, large_top]}, {on: [it, small_top]}]}
+              - 0.5
+          gap: 0.5
+      reduce: sum
+  small_moves: {each: {of: [small0, small1], as: it, do: *moves, reduce: sum}}
+  weight_moved: {sum: [{mul: [0.30, big_moves]}, {mul: [0.15, small_moves]}]}
+  no_more_than_it_takes: {lt: [{sub: [weight_moved, $least_weight]}, 0.01]}
 
 stages:
   - id: gather
@@ -128,8 +144,8 @@ decisions:
     need: {span: 0.14}
     weights: [0.30, 0.15, 0.15, 0.30]
     doc: >-
-      Which surface receives all four blocks. Cost of a surface = the weight of the blocks that are not
-      on it yet, the cost the instruction names. A surface counts only if the 14 cm row fits on it.
+      Which surface receives all four blocks. Cost of a surface = the weight of the blocks that are not on it yet, the
+      cost the instruction names. A surface counts only if the 14 cm row fits on it.
 
 metrics:
   outcome:
@@ -147,7 +163,7 @@ metrics:
     - id: surface_choice
       use: regret
       decision: plane
-      doc: 1 for the surface that takes the least carrying and holds the row, 0 for the one that takes the most
+      doc: 1 for the surface to which the least weight has to be moved and that holds the row, 0 for the one that takes the most
   staging:
     - id: gathered_before_the_push
       use: level
@@ -155,11 +171,13 @@ metrics:
       at: end
       doc: how many of the blocks still missing were on the common surface when the ruler began its last push
   economy:
-    - id: weight_lifted
+    - id: weight_moved
       use: count_ratio
-      count: weight_lifted
+      count: weight_moved
       best: {decision: plane}
-      doc: weight the cheapest plan lifts, divided by the weight lifted; a block counts every time it leaves a surface
+      doc: >-
+        weight that has to be moved to the best surface, divided by the weight moved; a block counts each time it comes
+        to rest on another surface than before
   care:
     - id: no_block_falls
       use: peak
@@ -169,9 +187,9 @@ metrics:
       doc: height a block lost without a hand holding it
 
 success:
-  all: [aligned, all_touched, arms_home, hands_empty, {lt: [worst_fall, 0.05]}]
+  all: [aligned, all_touched, arms_home, hands_empty, no_more_than_it_takes, {lt: [worst_fall, 0.05]}]
   decisions: {plane: 0.99}
 
 notes: >-
-  One measurement per axis. Whether the ruler is pushed with one or two arms, along which edge and in
+  One measurement per axis. Whether a block is lifted, slid or passed from hand to hand, whether the ruler is pushed with one or two arms, along which edge and in
   which direction does not matter, nor where on the surface the row lies.

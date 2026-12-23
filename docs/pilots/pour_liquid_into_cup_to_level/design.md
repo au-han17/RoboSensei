@@ -1,45 +1,64 @@
 # pour_liquid_into_cup_to_level: design
 
-Status: candidate 2, changed after the first review round. Scene claims hold on 200 seeds, the scripted executions
-score as below on 40 seeds. Being tried in the simulator.
+Status: candidate 3, rebuilt after two review rounds. Scene claims hold on 200 seeds, the scripted executions score as
+below on 40 seeds, the robot script reaches everything on 10 of 10 seeds (arm geometry, no physics). Being tried in the
+simulator; results are in `rollouts.md` once they are recorded.
 
 ## Instruction
 
-> Both mugs are empty. Get the water in each of them to stand at the red line on the inside, as exactly as you can. You
-> may use anything on the table, but use as few pours and as few other objects as possible. Do not spill. When you are
-> done, leave the bottle standing and return both arms to where they started.
+> Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside, as
+> exactly as you can; up to 3 mm too high or too low is fine. You may use anything on the table, but use as few pours and
+> as few other objects as possible. Do not spill. When you are done, leave the bottle standing and return both arms to
+> where they started.
 
 | Words | What they settle |
 | :-- | :-- |
 | "get the water ... to stand at the red line" | The goal is a level, not an amount. It does not say that only pouring counts. |
+| "up to 3 mm too high or too low is fine" | The tolerance of the pass, so nobody has to guess what "exactly" means. |
 | "anything on the table" | Other things may be used. The instruction does not say that it will be needed, or what for. |
 | "as few pours and as few other objects as possible" | The cost: no object where water is enough, one object rather than two, two pours rather than five. |
-| "both mugs are empty" | The start pictures cannot rule out a little clear water. |
-| "as exactly as you can" | Rules out stopping at two mugs that are both a little short. |
+| "both mugs are empty and the bottle is open" | The start pictures cannot rule out a little clear water, and the bottle's mouth looks like a cap in them. |
 
 ## Three kinds of scene
 
-The bottle always holds the same: enough to fill one mug 58.2 mm high. The red line is painted at one of three heights,
-each in a third of the scenes. That decides what is needed:
+How much the bottle holds and how high the line is differ from scene to scene, in seven combinations. "Missing" is what
+both mugs together lack once the bottle is empty. Behind each stone: where the second mug ends if the first is at the
+line, the bottle is empty and the stone goes in then. All in millimetres.
 
-| Line above the inner floor | Water alone | Best |
-| --: | :-- | :-- |
-| 26 mm | suffices, 6.2 mm are left in the bottle | nothing |
-| 34 mm | the second mug ends 9.8 mm short | small cube (0.4 mm off) or post (0.6 mm off); the large cube ends 7.9 mm too high |
-| 38 mm | the second mug ends 17.8 mm short | large cube (0.1 mm off) |
+| Share | Line | Missing | small cube | post | cube | Right |
+| --: | --: | --: | --: | --: | --: | :-- |
+| 1/3 | 31.0 or 34.8 | nothing, 5.9 to 7.0 are left in the bottle | not needed | not needed | not needed | nothing |
+| 1/3 | 31.0, 34.8 or 38.6 | 9.3 to 10.4 | -0.1 to -1.2 | -2.0 to +1.3 | +8.8 to +9.9 | small cube or post; the cube only if it goes in before the pours |
+| 1/3 | 34.8 or 38.6 | 17.3 to 18.0 | -8.8 to -9.1 | -10.5 to -11.0 | +1.2 to +1.5 | cube |
+
+| Stone | Size | Volume | |
+| :-- | :-- | --: | :-- |
+| small cube | 2.9 cm | 24 ml | |
+| cube | 3.7 cm | 51 ml | |
+| post | 2.65 x 2.65 x 8.0 cm | 56 ml | half of it or more stays above the water |
+| wide cube | 4.4 cm | 85 ml | narrower than the mug (5.8 cm), but its corners are 6.2 cm apart, so it stays on the rim |
+
+Three of the four stones are on the table, dealt anew for every scene; the one that is right is never the one that is
+left out. The one with the most volume is always wrong for the wide gap, and neither the amount of water nor the height of
+the line tells which kind of scene it is.
+
+The levels are measured with the simulator's particles (`python -m task.RoboDojo.next_gen.pilots.liquid`): the bottle's
+content was poured half and half into two mugs for each of the four fillings. n thousand particles stand 2.0 + 6.87 n mm
+high, and 0.2 to 0.3 mm is how much a level varies from second to second.
 
 ## What the robot can know, and when
 
 | Fact | Known |
 | :-- | :-- |
-| where the line is, how wide the mugs are, how large each block is | from the start images |
+| where the line is, how wide the mugs are, how large each stone is | from the start images |
 | whether the bottle holds enough | **only when it runs dry, or does not.** It is opaque, and the robot has no scale |
 | how much is missing | then: the height between the water and the line, seen from above in the mug |
-| which block makes up for it | then: the missing height times the width of the mug, against what of a block will be under water |
+| which stone makes up for it | then: the missing height times the width of the mug, against what of a stone will be under water |
 
 The draft rewarded putting a block in before pouring. That was a reward for a guess. Now it makes no difference when a
-block goes in: before, between or after the pours, all score 100. What is scored is what the robot does once it knows.
-A robot that puts a block in on a guess gains nothing and, in a third of the scenes, loses 10 points for it.
+stone goes in: before, between or after the pours, all score 100. What is scored is what the robot does once it knows.
+A robot that puts a stone in on a guess gains nothing, loses 10 points where the water would have sufficed, and fails
+where the guess was wrong: putting the largest stone in first passes in 45% of the scenes.
 
 ## Layout (metres)
 
@@ -48,69 +67,75 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
 | two mugs (`Rigid/mug/15`) with a red line | inside 5.8 cm wide, 6.9 cm deep | (0.065, -0.14) and (-0.08, -0.14) | +-0.015, +-0.02; any heading | Both arms reach both, and the camera between the arms sees at least a third of the line and of the lowest level against the far wall. |
-| bottle (`Rigid/wuliangye/0`), opaque | 8.2 cm wide, 21.8 cm high | (0.27, -0.10) | -0.03 to +0.04, +-0.05 | An arm holds it by the neck and tips it over both mugs. |
-| large cube | 3.6 cm, 47 ml | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel | Right for the 38 mm line. |
-| small cube | 3.0 cm, 27 ml | the same | the same | Right for the 34 mm line. |
-| post | 2.7 x 2.7 x 7.5 cm, 55 ml | the same | the same | Right for the 34 mm line, a lure for the 38 mm line. |
+| bottle (`Rigid/wuliangye/0`), opaque | 8.2 cm wide, 21.8 cm high | (0.27, -0.10) | -0.03 to +0.04, +-0.05 | An arm holds it round its body and tips it over both mugs. |
+| three stones | see above | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
 
-The blocks are stone grey and 2.4 times as heavy as water: a wooden block would float, and then a different one would
-be right.
+The stones are stone grey and 2.4 times as heavy as water: a wooden block would float, and then a different one would be
+right.
+
+The bottle cannot be held by its neck. The neck is slightly conical, so two flat pads touch it in one ring, and with the
+weight 10 cm below, the bottle swung by up to 30 degrees between the fingers in the simulator and poured beside the mug.
+The script holds it at the height of its centre of mass and prefers ways that keep it at least 1.2 cm clear of the other
+mug.
 
 ## Lures
 
-| Lure | Scenes | Why it tempts | What rules it out | Margin |
+| Lure | Scenes | Why it tempts | What rules it out | Margin, as a share of the line / of the gap |
 | :-- | :-- | :-- | :-- | :-- |
-| stop when the bottle is empty | 34, 38 mm | nothing left to pour | the second mug is 9.8 or 17.8 mm short | 29% and 47% of the line |
-| empty the bottle | 26 mm | "all of it goes in" | the second mug ends 6.2 mm too high | 24% |
-| share the water evenly | 34, 38 mm | looks fair | both mugs are 4.9 or 8.9 mm short | 14% and 23% |
-| small cube | 38 mm | drops in easily, "a block raises the water" | 7.6 mm short, however the water is shared | 20% |
-| post | 38 mm | the most volume, more than what is missing | its upper half stays dry: 10.1 mm short, 7.3 mm if it goes in first | 19% to 27% |
-| large cube | 34 mm, after the bottle has run dry | it worked in another scene | 7.9 mm too high | 23% |
+| stop when the bottle is empty | the two with a gap | nothing left to pour | the second mug is 9.3 to 18 mm short | 24 to 50% / all of it |
+| empty the bottle | water suffices | "all of it goes in" | the second mug ends 5.9 to 7.0 mm too high | 19 to 20% / - |
+| share the water evenly | gap | looks fair | both mugs are 4.7 to 9 mm short | 12 to 25% / half of it |
+| small cube | wide gap | drops in easily, "a stone raises the water" | 8.1 to 9.1 mm short, however the water is shared at least 4 mm in one mug | 23 to 26% / 45 to 50% |
+| post | wide gap | the most volume of those that go in | its upper half stays dry: 7.7 to 11.0 mm short | 20 to 32% / 43 to 64% |
+| cube | small gap, after the bottle has run dry | it was right in another scene | 8.8 to 9.9 mm too high | 25 to 31% / about the size of the gap |
+| wide cube | any gap | the most volume, sides narrower than the mug | does not go in: 6.2 cm across the corners, 5.8 cm of opening | 7% of the opening |
 
-The pass limit is 5 mm for both mugs together. The smallest lure misses it by 1.2 mm (6.2 mm, emptying the bottle),
-those with a block by 2.3 mm or more. A camera frame resolves about 0.6 mm at the mugs.
-
-The margins are shares of the line. As a share of the gap that has to be filled, the small cube leaves 43%. A closer one
-would come within the tolerance of a poured level.
+Every lure misses the 3 mm of the instruction by a factor of 1.2 (small cube, shared between the mugs: 4 mm in each) to 3.
+The share of the gap is above the 25% that the rules ask for: a stone closer in size would come within the tolerance of a
+poured level.
 
 ## Executions that must score the same
 
-Either mug first; the block before, between or after the pours, in either mug; the small cube or the post for the
-34 mm line; the large cube before pouring there, which leaves water in the bottle; stopping over a mug to look;
-stopping the first mug short on purpose and raising it with the block last. Either arm.
+Either mug first; the stone before, between or after the pours, in either mug; the small cube or the post for the small
+gap; the cube before pouring there, which leaves water in the bottle; stopping over a mug to look, however long;
+stopping the first mug short on purpose and raising it with the stone last. Either arm.
 
 ## Scoring
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | before the first block touches a mug, one mug is at the line or still dry, so one block can be enough | within 4 mm | 18 mm off |
+| S | what the emptier mug still lacks when the first stone comes near a mug, against what the bottle is short of in all: if less, no single stone can put both right | 3.3 mm less | 4.8 mm less |
 | C | share of the water spilled | 2% | 8%, which also fails the episode |
-| O | distance of the water from the line, mean of both mugs | within 2 mm | 18 mm |
-| P | blocks put in over the whole episode, against the fewest that can do it; one that is taken out again counts | the fewest: none or one | one more: half; two more, or the lines not reached (6 mm in all): none |
-| E | 2 pours divided by the pours made. A pour is the bottle tipped over a mug; pauses up to 3 s belong to it | 2 | falls in proportion |
+| O | distance of the water from the line, mean of both mugs | within 3.3 mm | 18 mm |
+| P | stones put in over the whole episode, against the fewest that can do it; one that is taken out again counts | the fewest: none or one | one more: half; two more, or the lines not reached: none |
+| E | 2 pours divided by the pours made. A pour lasts until the bottle is tipped over the other mug or stands on the table again. Pouring from mug to mug counts too | 2 | falls in proportion |
 
-Pass: both levels together less than 5 mm off the line, the bottle standing, less than 8% spilled, both arms home.
+Pass: the water in each mug is within 3.3 mm of the line (the 3 mm of the instruction and 0.3 mm for how exactly a level
+of particles can be read), the bottle stands, less than 8% is spilled, both arms are home.
 
 Points per measurement, over the scenes of 40 seeds in which the execution makes sense:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
-| one mug to the line, then the other, then the block that fits if one is needed; and all equal ones above | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| large cube first although the water suffices | yes | 15 | 10 | 40 | 10 | 15 | 90 |
+| one mug to the line, then the other, then the stone that fits if one is needed; and all equal ones above | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| half of the line into each mug first, then a stone, then both to the line: four pours | yes | 15 | 10 | 40 | 20 | 7.5 | 92.5 |
+| cube first although the water suffices | yes | 15 | 10 | 40 | 10 | 15 | 90 |
 | tries the small cube, sees that it is not enough, swaps it | yes | 15 | 10 | 40 | 10 | 15 | 90 |
-| a little into each mug in turn, then two blocks and two more pours | yes | 5.4 | 10 | 40 | 10 | 6 | 71.4 |
-| empties the bottle although less was needed | no | 15 | 6.7 | 34.8 | 0 | 10 | 66.4 |
-| small cube for the 38 mm line, what is missing split between the mugs | no | 15 | 3.3 | 35.5 | 0 | 5 | 58.9 |
-| small cube for the 38 mm line | no | 15 | 3.3 | 33 | 0 | 5 | 56.4 |
-| large cube for the 34 mm line, bottle empty | no | 15 | 3.3 | 32.7 | 0 | 5 | 56 |
-| post for the 38 mm line | no | 15 | 3.3 | 29.9 | 0 | 5 | 53.2 |
-| a tenth of the water goes beside the mug | no | 15 | 0 | 30 to 35 | 0 | 5 | 50 to 55 |
-| water only | no | 15 | 3.3 | 20 to 30 | 0 | 5 | 44 to 54 |
-| shares the water evenly, nothing else | no | 12 | 0 | 20 to 35 | 0 | 0 | 33 to 47 |
-| a block into a dry mug and no water; does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
+| shares the water, so that each mug needs a stone, and puts one into each | yes | 0 | 10 | 40 | 10 | 15 | 75 |
+| empties the bottle although less was needed | no | 15 | 6.7 | 35.7 | 0 | 10 | 67 |
+| post for the wide gap, before pouring | no | 15 | 3.3 | 33.7 | 0 | 5 | 57 |
+| small cube for the wide gap | no | 15 | 3.3 | 32.4 | 0 | 5 | 56 |
+| cube for the small gap, bottle empty | no | 15 | 3.3 | 31.7 | 0 | 5 | 55 |
+| post for the wide gap, after pouring | no | 15 | 3.3 | 29.8 | 0 | 5 | 53 |
+| a tenth of the water goes beside the mug | no | 15 | 0 | 33.4 | 0 | 5 | 51 to 55 |
+| water only; the wide cube, which stays on the rim | no | 15 | 3.3 | 20 to 32 | 0 | 5 | 43 to 55 |
+| small cube for the wide gap, what is missing split between the mugs | no | 5.5 | 0 | 37.4 | 0 | 0 | 41 to 46 |
+| shares the water evenly, nothing else | no | 0.3 | 0 | 24 to 37 | 0 | 0 | 25 to 38 |
+| a stone into a dry mug and no water; does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Every failure scores below every pass. These are scripted traces without physics. The gripper of this robot cannot take
-a block out of a mug again, so the swap is scored on paper only.
+Missing the lines never scores above 68 here, below every pass. An execution that gets the water right and then leaves
+the bottle lying or an arm away from home fails with more. These are scripted traces without physics. The gripper of this
+robot cannot take a stone out of a mug again, so the swap is scored on paper only.
 
 ## Reviews
 
@@ -130,7 +155,24 @@ Round 1 (`reviews/round1_*.md`), on candidate 1: both blind plans were the refer
 Found by the claims after that: with a post of 2.9 x 2.9 x 7.0 cm in the first mug from the start, both mugs together
 ended only 5.7 mm off, close to the limit. The post is slimmer and taller now (7.3 mm).
 
+Round 2 (`reviews/round2_*.md`), on candidate 2 with new reviewers: both blind plans were the reference execution and
+score 100.
+
+| Finding | From | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| "Largest cube first, then pour" passes every scene without working anything out. | A, B | major | Four stones, three of them dealt anew. The one with the most volume is wrong for the wide gap and useless if it does not fit; as a fixed recipe it passes 45% of the scenes. |
+| A look over a mug of more than 3 s counts as a new pour. | A (B: minor) | major | A pour ends when the bottle goes to the other mug or is put down. |
+| The bottle looks closed. | B | major | "The bottle is open." |
+| Staging gives nothing for a cautious start in both mugs that still needs one stone only. | B (A: minor) | major | S compares what the emptier mug still lacks with what the bottle is short of in all, so water that is still in the bottle counts. The example of the review scores 92.5: two pours too many, nothing else. |
+| A small error in the first mug comes back in the second, so right reasoning fails at 5 mm in all. | B | major | Each mug on its own, within 3 mm, and the instruction says so. |
+| The height of the line names the stone. | A, B | minor | Lines and fillings are mixed; a low line means "water suffices" in 73% of the scenes only. |
+| Margins are given as a share of the line, not of the gap. | A | minor | Both are given above, and that the second is over 25%. |
+| The bottle may hit the other mug. | A, B | minor | The script keeps 1.2 cm clear where the arm allows it, and collisions are checked in rehearsal. |
+| "Every failure scores below every pass" is not true. | B | minor | Reworded above. |
+| Pouring from mug to mug is free. | B | minor | It counts as a pour. |
+| A stone cannot be taken out again, and the robot is not told. | A | minor | True for this gripper. It can see how narrow the mug is. |
+
 ## Open points
 
-- Levels, spills and what stays in the bottle in the simulator, for all three lines.
-- A second round with new reviewers.
+- Whether the script reaches the 3 mm in the simulator, for all kinds of scene.
+- A third round with new reviewers.

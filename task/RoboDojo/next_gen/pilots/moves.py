@@ -472,7 +472,7 @@ class Paper:
         self.log: list[dict] = []
         self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
         self.hits: dict[tuple[str, str], tuple[float, int]] = {}  # (hand or load, object): greatest depth, when
-        self.water = {"bottle": layouts.LIQUID_LEVEL} if "bottle" in scene else {}
+        self.water = {"bottle": layouts.water_of(scene)} if "bottle" in scene else {}
         self.sway = 0.0
 
     def command(self, action) -> None:
@@ -493,7 +493,7 @@ class Paper:
         axis = rotation_of(quaternion)[:, 2]
         tilt = math.degrees(math.acos(float(np.clip(axis[2], -1, 1))))
         left = self.water["bottle"]
-        flow = min(left, 0.0001 * max(0.0, tilt - 84 - 45 * (1 - left / layouts.LIQUID_LEVEL)), 0.0015)
+        flow = min(left, 0.0001 * max(0.0, tilt - 84 - 45 * (1 - left / layouts.water_of(self.scene))), 0.0015)
         if flow > 0:
             mouth = position + self.scene["bottle"].size[2] * axis
             for name, (place, facing) in self.at.items():
@@ -503,7 +503,8 @@ class Paper:
             self.water["bottle"] = left - flow
 
     def level(self, mug: str) -> float:
-        inside = [size for name, size in layouts.SOLIDS.items() if self.over(name, mug)]
+        solids = layouts.solids_of(self.scene).items()
+        inside = [size for name, size in solids if layouts.goes_in(size) and self.over(name, mug)]
         return layouts.level_with(self.water.get(mug, 0.0), inside)
 
     def feel(self, action, before) -> None:
@@ -544,7 +545,9 @@ class Paper:
         self.carried.pop(side)
         self.between.pop(side, None)
         if name in layouts.SOLIDS and any(self.over(name, mug) for mug in ("mug_a", "mug_b")):
-            self.at[name][0][2] = layouts.MUG_FLOOR  # nothing falls on paper, but this has to get out of the way
+            # Nothing falls on paper, but this has to get out of the way.
+            goes_in = layouts.goes_in(self.scene[name].size)
+            self.at[name][0][2] = layouts.MUG_FLOOR + (0.0 if goes_in else layouts.MUG_DEPTH)
 
     def over(self, name: str, mug: str) -> bool:
         middle = self.at[mug][0][:2] + rotation_of(self.at[mug][1])[:2, :2] @ layouts.MUG_AXIS

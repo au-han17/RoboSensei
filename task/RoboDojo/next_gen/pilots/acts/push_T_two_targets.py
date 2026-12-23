@@ -149,6 +149,11 @@ def straight_through(hands: Hands, scene) -> None:
     onto_small_pad(hands, scene, "t_match")
 
 
+def big_straight_through(hands: Hands, scene) -> None:
+    slide(hands, scene, "t_big", [scene["outline_big"].pos], scene["outline_big"].yaw)
+    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
+
+
 def shoves_the_big_one(hands: Hands, scene) -> None:
     onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
     big_home(hands, scene)
@@ -161,6 +166,7 @@ ACTS = {
     "far_block": wrong_block,
     "near_block_then_corrects": wrong_then_corrects,
     "straight_through": straight_through,
+    "big_straight_through": big_straight_through,
     "shoves_the_big_one": shoves_the_big_one,
     "big_only": big_home,
 }

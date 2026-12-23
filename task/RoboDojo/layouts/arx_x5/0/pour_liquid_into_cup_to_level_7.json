@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0058
+      "height": 0.0026
      }
     }
    },
@@ -79,7 +79,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0058
+      "height": 0.0026
      }
     }
    }
@@ -115,86 +115,12 @@
      "type": "rigid",
      "mass": 0.15
     },
-    "visual": {}
+    "visual": {
+     "filled": 1.2
+    }
    }
   ],
   "block": [
-   {
-    "category": "block",
-    "category_idx": 7,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "post",
-    "default_pos": [
-     0.247937,
-     -0.252858,
-     0.8025
-    ],
-    "default_ori": [
-     0.90242562,
-     0.0,
-     0.0,
-     0.43084567
-    ],
-    "scale": [
-     0.675,
-     0.675,
-     1.875
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.1312
-    },
-    "visual": {
-     "color": [
-      0.05,
-      0.05,
-      0.048
-     ]
-    }
-   },
-   {
-    "category": "block",
-    "category_idx": 7,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "cube",
-    "default_pos": [
-     0.240982,
-     -0.10064,
-     0.783
-    ],
-    "default_ori": [
-     0.96072914,
-     0.0,
-     0.0,
-     0.27748787
-    ],
-    "scale": [
-     0.9,
-     0.9,
-     0.9
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.112
-    },
-    "visual": {
-     "color": [
-      0.05,
-      0.05,
-      0.048
-     ]
-    }
-   },
    {
     "category": "block",
     "category_idx": 20,
@@ -204,11 +130,87 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "small_cube",
+    "label": "solid_1",
+    "default_pos": [
+     0.247937,
+     -0.252858,
+     0.7795
+    ],
+    "default_ori": [
+     0.90242562,
+     0.0,
+     0.0,
+     0.43084567
+    ],
+    "scale": [
+     0.966667,
+     0.966667,
+     0.966667
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.0585
+    },
+    "visual": {
+     "color": [
+      0.05,
+      0.05,
+      0.048
+     ]
+    }
+   },
+   {
+    "category": "block",
+    "category_idx": 7,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "solid_2",
+    "default_pos": [
+     0.240982,
+     -0.10064,
+     0.7835
+    ],
+    "default_ori": [
+     0.96072914,
+     0.0,
+     0.0,
+     0.27748787
+    ],
+    "scale": [
+     0.925,
+     0.925,
+     0.925
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.1216
+    },
+    "visual": {
+     "color": [
+      0.05,
+      0.05,
+      0.048
+     ]
+    }
+   },
+   {
+    "category": "block",
+    "category_idx": 7,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "solid_3",
     "default_pos": [
      0.056378,
      0.000297,
-     0.78
+     0.805
     ],
     "default_ori": [
      0.98663148,
@@ -217,13 +219,13 @@
      0.16296722
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     0.6625,
+     0.6625,
+     2.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0648
+     "mass": 0.1348
     },
     "visual": {
      "color": [
@@ -317,7 +319,7 @@
     "scale": [
      1.0,
      1.0,
-     0.71428571
+     0.83333333
     ],
     "physics": {
      "type": "fluid",
@@ -358,7 +360,7 @@
      "scale": [
       1.0,
       1.0,
-      1.4
+      1.2
      ]
     }
    }
@@ -431,7 +433,25 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.038,
-  "needed": 1
+  "line": 0.0348,
+  "needed": 1,
+  "short": 0.0173,
+  "solid_sizes": [
+   [
+    0.02900001,
+    0.02900001,
+    0.02900001
+   ],
+   [
+    0.037000000000000005,
+    0.037000000000000005,
+    0.037000000000000005
+   ],
+   [
+    0.0265,
+    0.0265,
+    0.08
+   ]
+  ]
  }
 }

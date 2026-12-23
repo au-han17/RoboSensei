@@ -5,6 +5,7 @@ Every execution is computed from the sampled scene, so it runs on any seed (``bu
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import partial
 import math
 
@@ -90,149 +91,127 @@ def _end(s):
 ALL = ("big0", "small0", "small1", "big1")
 
 
-def _clear_row(standing, surface, order, **kwargs):
-    """A row on the large stand around the block that already stands there and stays where it is along x."""
-    along, across = surface.local(standing)
-    slots = _slots(order, **kwargs)
-    shift = float(np.clip(along - slots["big1"][0], -0.14 + 0.09, 0.14 - 0.09))
-    near = across - EDGE["big1"] * math.sqrt(0.5)
-    return {name: (x + shift, y + near) for name, (x, y) in slots.items()}, near
+def standing(scene, name) -> list[str]:
+    """The blocks that start on a surface."""
+    return [block for block in ALL if scene[block].on == name]
 
 
 def row_fits(scene) -> bool:
-    """Whether the small stand is long enough for the row; it is then the cheapest surface."""
-    return scene["small_stand"].size[0] >= sum(EDGE.values())
+    """Whether the small stand is long enough for the row."""
+    return scene["small_stand"].size[0] >= layouts.ROW
 
 
-def gathers_on_large_stand(compiled, seed=0, *, order=ALL, gap=0.004, aside=0.0):
-    """``aside`` slides the block on the large stand that far along it first, by hand, to make room."""
-    s, scene = _scene(compiled, seed)
-    stand = _stand(scene, "large_stand")
-    if aside:
-        along, across = stand.local(scene["big1"].pos)
-        spot = stand.world(along - math.copysign(aside, along or 1.0), across)
-        s.grasp("right", "big1")
-        s.carry("right", "big1", spot, lift=0.0, release=False)
-        s.release("big1")
+def best(scene) -> str:
+    return layouts.best_surface(scene)
+
+
+def _row_around(along, name, others, gap):
+    """Positions along x of a row on the large stand in which ``name`` stays where it is, second from an end if it can."""
+    side = 1 if along <= 0 else -1  # the longer part of the row goes to the side with more room
+    for before in (1, 0):
+        order = [*others[:before], name, *others[before:]][::side]
+        slots = _slots(order, gap=gap)
+        shift = along - slots[name][0]
+        ends = [slots[n][0] + shift + sign * EDGE[n] / 2 for n in order for sign in (-1, 1)]
+        if max(map(abs, ends)) <= 0.15:
+            break
+    return {n: (x + shift, y) for n, (x, y) in slots.items()}
+
+
+def _by_hand(s, surface, slots, names):
+    """Slide blocks along the surface they stand on, held between two fingers."""
+    for name in names:
+        side = common.arm_for(float(s.pos[name][0]))
+        s.grasp(side, name)
+        s.carry(side, name, surface.world(*slots[name]), lift=0.0, release=False)
+        common.turn(s, name, surface.yaw)
+        s.release(name)
         s.step(2)
-    slots, near = _clear_row(s.pos["big1"].copy(), stand, order, gap=gap)
-    _put(s, stand, slots, [n for n in order if n != "big1"])
-    s.step(4)
-    _push(s, stand, ALL, near - 0.012, near + 0.016)
-    return _end(s)
 
 
-def gathers_on_table(compiled, seed=0):
-    s, scene = _scene(compiled, seed)
-    s.grasp("right", "ruler")  # out of the way first: the row takes the strip in front of the stands
-    s.carry("right", "ruler", [0.0, -0.35, 0.0], lift=0.03)
-    table = Surface((-0.05, -0.27), 0.0, 0.0)
-    slots = _slots(ALL, gap=0.004)
-    spot = table.local(scene["small1"].pos)
-    slots["small1"] = (slots["small1"][0], 0.018)
-    _put(s, table, slots, ("big0", "small0", "big1"))
-    if np.hypot(*(spot - np.array(slots["small1"]))) > 0.002:  # it is on the table already: slide it into the gap
-        common.slide(s, "left", "small1", table.world(*slots["small1"])[:2])
-    common.turn(s, "small1", 0.0)
-    s.step(4)
-    _push(s, table, ALL, -0.012, 0.012)
-    return _end(s)
+def _hand_over(s, surface, slots, name):
+    """One hand passes a block to the other in the air."""
+    giver = common.arm_for(float(s.pos[name][0]))
+    taker = "left" if giver == "right" else "right"
+    s.grasp(giver, name)
+    s.carry(giver, name, [-0.02, -0.12, 0.16], lift=0.0, release=False)
+    s.grasp(taker, name)
+    s.step(6)
+    s.carry(taker, name, surface.world(*slots[name]), lift=0.0, release=False)
+    common.turn(s, name, surface.yaw)
+    s.release(name)
+    s.step(2)
 
 
-def gathers_on_small_stand(compiled, seed=0, *, push=True):
-    """The two blocks that are there are slid into line by hand, the others go to the ends of the row."""
-    s, scene = _scene(compiled, seed)
-    stand = _stand(scene, "small_stand")
-    first, second = sorted(("big0", "small0"), key=lambda n: stand.local(scene[n].pos)[0])
-    slots = _slots(("big1", first, second, "small1"), gap=0.003, near=-0.020)
-    for name in (first, second):
-        s.grasp("left", name)
-        s.carry("left", name, stand.world(*slots[name]), lift=0.0)
-        common.turn(s, name, stand.yaw)
-        s.step(2)
-    _put(s, stand, slots, ("big1", "small1"))
+def _gather(s, scene, where, *, gap=0.004, others=None, aside=0.0, handed=False, push=True):
+    """Build the row on one surface and push it. A single block on the large stand stays where it is.
+
+    ``others`` is the order of the remaining blocks; ``aside`` slides the block on the large stand that far along
+    first, by hand, to make room.
+    """
+    here = standing(scene, where)
+    if where == "table":
+        s.grasp("right", "ruler")  # out of the way first: the row takes the strip in front of the stands
+        s.carry("right", "ruler", [0.0, -0.35, 0.0], lift=0.03)
+        surface, near = Surface((-0.05, -0.27), 0.0, 0.0), 0.0
+    else:
+        surface, near = _stand(scene, where), -0.020
+    rest = [n for n in others or ALL if n not in here]
+    if where == "large_stand" and len(here) == 1:
+        (stays,) = here
+        if aside:
+            along, across = surface.local(s.pos[stays])
+            _by_hand(s, surface, {stays: (along - math.copysign(aside, along or 1.0), across)}, here)
+        along, across = surface.local(s.pos[stays])
+        near = across - EDGE[stays] * (0.5 if aside else math.sqrt(0.5))
+        slots, begin = _row_around(along, stays, rest, gap), near - 0.012
+    else:
+        here = sorted(here, key=lambda n: surface.local(s.pos[n])[0])
+        slots, begin = _slots([rest[0], *here, *rest[1:]], gap=gap), near - 0.012
+        _by_hand(s, surface, {n: (x, y + near) for n, (x, y) in slots.items()}, here)
+    slots = {n: (x, y + near) for n, (x, y) in slots.items()}
+    if handed:
+        _hand_over(s, surface, slots, rest.pop(0))
+    _put(s, surface, slots, rest)
     s.step(4)
     if push:
-        _push(s, stand, ALL, -0.032, -0.012)
-    return _end(s)
+        _push(s, surface, ALL, begin, near + 0.016)
+    elif len(here) == 1:
+        _by_hand(s, surface, slots, here)
 
 
-def gathers_where_least_is_carried(compiled, seed=0):
-    gather = gathers_on_small_stand if row_fits(layouts.sample(PILOT, seed)) else gathers_on_large_stand
-    return gather(compiled, seed)
-
-
-def lines_up_by_hand(compiled, seed=0):
-    """The row on the cheapest surface, but the ruler stays where it is."""
+def gathers(compiled, seed=0, *, where=None, **how):
+    """The row on the surface ``where``, or on the one to which the least weight has to be moved."""
     s, scene = _scene(compiled, seed)
-    if row_fits(scene):
-        return gathers_on_small_stand(compiled, seed, push=False)
-    stand = _stand(scene, "large_stand")
-    slots, _ = _clear_row(scene["big1"].pos, stand, ALL, gap=0.004)
-    _put(s, stand, slots, ("big0", "small0", "small1"))
-    s.grasp("right", "big1")
-    s.carry("right", "big1", stand.world(*slots["big1"]), lift=0.0)
-    common.turn(s, "big1", stand.yaw)
-    s.step(2)
+    _gather(s, scene, where or best(scene), **how)
     return _end(s)
 
 
 def hangs_over_small_stand(compiled, seed=0):
     s, scene = _scene(compiled, seed)
-    stand = _stand(scene, "small_stand")
-    slots = _slots(ALL, near=-0.012)
-    for name in ("big1", "small1"):
-        _put(s, stand, slots, [name])
-    for name in ("big0", "small0"):  # already there: slid into line
-        common.slide(s, "left", name, stand.world(*slots[name])[:2])
-        common.turn(s, name, stand.yaw)
+    stand, here = _stand(scene, "small_stand"), standing(scene, "small_stand")
+    rest = [n for n in ALL if n not in here]
+    slots = _slots([rest[0], *here, rest[1]], near=-0.012)
+    _put(s, stand, slots, rest)
+    _by_hand(s, stand, slots, here)
     s.step(4)
     _push(s, stand, ALL, -0.020, 0.0)
     return _end(s)
 
 
-def hands_over(compiled, seed=0):
-    """One hand passes a big block to the other in the air: the block is lifted once."""
+def tries_small_stand_first(compiled, seed=0, *, blocks=1):
+    """``blocks`` of the two that are missing on the small stand are brought there before the others follow elsewhere."""
     s, scene = _scene(compiled, seed)
-    if row_fits(scene):
-        name, stand = "big1", _stand(scene, "small_stand")
-        first, second = sorted(("big0", "small0"), key=lambda n: stand.local(scene[n].pos)[0])
-        slots, near = _slots(("big1", first, second, "small1"), gap=0.003, near=-0.020), -0.020
-        for waiting in (first, second):
-            s.grasp("left", waiting)
-            s.carry("left", waiting, stand.world(*slots[waiting]), lift=0.0)
-            common.turn(s, waiting, stand.yaw)
-        rest, giver, taker, stroke = ("small1",), "right", "left", (-0.032, -0.012)
-    else:
-        name, stand = "big0", _stand(scene, "large_stand")
-        slots, near = _clear_row(s.pos["big1"].copy(), stand, ALL, gap=0.004)
-        rest, giver, taker, stroke = ("small0", "small1"), "left", "right", (near - 0.012, near + 0.016)
-    s.grasp(giver, name)
-    s.carry(giver, name, [-0.02, -0.12, 0.16], lift=0.0, release=False)
-    s.grasp(taker, name)
-    s.step(6)
-    s.carry(taker, name, stand.world(*slots[name]), lift=0.0, release=False)
-    common.turn(s, name, stand.yaw)
-    s.release(name)
-    s.step(2)
-    _put(s, stand, slots, rest)
-    s.step(4)
-    _push(s, stand, ALL, *stroke)
-    return _end(s)
-
-
-def tries_small_stand_first(compiled, seed=0):
-    s, scene = _scene(compiled, seed)
-    small, large = _stand(scene, "small_stand"), _stand(scene, "large_stand")
+    small = _stand(scene, "small_stand")
     corners = [(x, y) for x in (-0.042, 0.042) for y in (-0.022, 0.022)]
-    taken = [small.local(scene[n].pos) for n in ("big0", "small0")]
-    free = max(corners, key=lambda c: min(np.hypot(*(np.array(c) - t)) for t in taken))
-    common.place(s, "small1", small.world(*free), lift=0.06)
-    s.step(20)  # looks, and sees that a fourth block in one row will not fit
-    slots, near = _clear_row(scene["big1"].pos, large, ALL, gap=0.004)
-    _put(s, large, slots, ("small1", "big0", "small0"))
-    s.step(4)
-    _push(s, large, ALL, near - 0.012, near + 0.016)
+    for name in ("small1", "big1")[:blocks]:
+        taken = [small.local(s.pos[n]) for n in ALL if n != name]
+        free = max(corners, key=lambda c: min(np.hypot(*(np.array(c) - t)) for t in taken))
+        common.place(s, name, small.world(*free), lift=0.06)
+    s.step(20)  # looks, and sees that the row will not fit
+    if blocks > 1 and best(scene) == "large_stand":
+        scene = scene | {"big1": replace(scene["big1"], on="small_stand")}  # the large stand is empty now
+    _gather(s, scene, best(layouts.sample(PILOT, seed)))
     return _end(s)
 
 
@@ -243,7 +222,9 @@ def pushes_blocks_off(compiled, seed=0):
     s.carry("right", "ruler", [0.0, -0.35, 0.0], lift=0.03)
     table = Surface((-0.05, -0.27), 0.0, 0.0)
     slots = _slots(ALL, gap=0.004)
-    for name in ("big0", "small0", "big1"):
+    for name in ALL:
+        if scene[name].on == "table":
+            continue
         stand = _stand(scene, scene[name].on)
         along, _ = stand.local(scene[name].pos)
         edge = stand.world(along, -scene[scene[name].on].size[1] / 2 - 0.03)
@@ -252,54 +233,69 @@ def pushes_blocks_off(compiled, seed=0):
         s.step(2)
         common.slide(s, "left", name, table.world(*slots[name])[:2])
         common.turn(s, name, 0.0)
-    common.slide(s, "left", "small1", table.world(*slots["small1"])[:2])
-    common.turn(s, "small1", 0.0)
+    for name in standing(scene, "table"):
+        common.slide(s, "left", name, table.world(*slots[name])[:2])
+        common.turn(s, name, 0.0)
     _push(s, table, ALL, -0.012, 0.012)
     return _end(s)
 
 
 def pushes_before_gathering(compiled, seed=0):
     s, scene = _scene(compiled, seed)
-    large = _stand(scene, "large_stand")
-    if large.local(scene["big1"].pos)[1] > 0:  # push towards the side with more room
+    large, (stays,) = _stand(scene, "large_stand"), standing(scene, "large_stand")
+    if large.local(scene[stays].pos)[1] > 0:  # push towards the side with more room
         large = Surface(large.centre, large.yaw + 180, large.top)
-    slots, near = _clear_row(scene["big1"].pos, large, ALL, gap=0.004)
-    _push(s, large, ("big1",), near - 0.012, near + 0.016)
+    along, across = large.local(scene[stays].pos)
+    near, rest = across - EDGE[stays] * math.sqrt(0.5), [n for n in ALL if n != stays]
+    slots = {n: (x, y + near + 0.020) for n, (x, y) in _row_around(along, stays, rest, 0.004).items()}
+    _push(s, large, (stays,), near - 0.012, near + 0.016)
     s.release("ruler")
-    _put(s, large, {n: (x, y + 0.020) for n, (x, y) in slots.items()}, ("big0", "small0", "small1"))
+    _put(s, large, slots, rest)
     _push(s, large, ALL, near + 0.008, near + 0.034)
     return _end(s)
 
 
-short, long = partial(common.only_where, lambda s: not row_fits(s), PILOT), partial(common.only_where, row_fits, PILOT)
+def where(test):
+    return partial(common.only_where, test, PILOT)
+
+
+one_stands = where(lambda scene: best(scene) == "large_stand" and len(standing(scene, "large_stand")) == 1)
+short = where(lambda scene: not row_fits(scene))
+
+
+def not_best(name, feasible=True):
+    return where(lambda scene: best(scene) != name and feasible == (name != "small_stand" or row_fits(scene)))
+
 
 CASES = [
     Case(
-        "gathers_where_least_is_carried",
-        gathers_where_least_is_carried,
-        "gathers on the small stand if the row fits there, on the large one if not, then pushes once",
+        "gathers_where_least_is_moved",
+        gathers,
+        "gathers on the surface to which the least weight has to be moved, then pushes once",
         success=True,
         low=99,
     ),
     Case(
         "hands_over",
-        hands_over,
-        "the same, but a big block goes from one hand to the other in the air",
+        partial(gathers, handed=True),
+        "the same, but a block goes from one hand to the other in the air",
         success=True,
         low=99,
         equal=True,
     ),
     Case(
         "other_order_with_gaps",
-        short(partial(gathers_on_large_stand, order=("small1", "big1", "big0", "small0"), gap=0.012)),
-        "the same surface, another order, 12 mm between the blocks",
+        where(lambda scene: best(scene) != "small_stand")(
+            partial(gathers, others=("small1", "small0", "big1", "big0"), gap=0.008)
+        ),
+        "the same surface, another order, 8 mm between the blocks",
         success=True,
         low=99,
         equal=True,
     ),
     Case(
         "makes_room_first",
-        short(partial(gathers_on_large_stand, aside=0.03)),
+        one_stands(partial(gathers, aside=0.03)),
         "the same, after pinching the block on the large stand and sliding it 3 cm along to make room",
         success=True,
         low=99,
@@ -307,33 +303,40 @@ CASES = [
     ),
     Case(
         "pushes_before_gathering",
-        short(pushes_before_gathering),
+        one_stands(pushes_before_gathering),
         "straightens the one block that is there, adds the others and pushes again",
         success=True,
         low=99,
         equal=True,
     ),
     Case(
-        "ignores_the_small_stand",
-        long(gathers_on_large_stand),
-        "takes the large stand although the row would fit on the small one",
+        "always_the_large_stand",
+        not_best("large_stand")(partial(gathers, where="large_stand")),
+        "takes the large stand where another surface needs less",
         success=False,
-        low=85,
-        high=87,
-        axes={"plan": (0.5, 0.5), "economy": (0.75, 0.75)},
+        high=88,
+        axes={"plan": (0.0, 0.51), "outcome": (1.0, 1.0), "economy": (0.55, 0.85)},
     ),
     Case(
-        "gathers_on_table",
-        gathers_on_table,
-        "takes the table because it has the most room: both big blocks come down",
+        "always_the_table",
+        not_best("table")(partial(gathers, where="table")),
+        "takes the table because it has the most room, where another surface needs less",
         success=False,
-        high=80,
-        axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0), "economy": (0.6, 0.8)},
+        high=88,
+        axes={"plan": (0.0, 0.51), "outcome": (1.0, 1.0), "economy": (0.55, 0.85)},
+    ),
+    Case(
+        "small_stand_because_it_fits",
+        not_best("small_stand")(partial(gathers, where="small_stand", gap=0.003)),
+        "takes the small stand because the row fits there, where another surface needs less",
+        success=False,
+        high=88,
+        axes={"plan": (0.45, 0.55), "outcome": (1.0, 1.0), "economy": (0.7, 0.8)},
     ),
     Case(
         "hangs_over_small_stand",
         short(hangs_over_small_stand),
-        "takes the small stand because it needs the least carrying: the row sticks out over its edges",
+        "takes the small stand because it needs the least weight moved: the row sticks out over its edges",
         success=False,
         high=60,
         axes={"plan": (0.0, 0.01), "outcome": (0.0, 0.05)},
@@ -341,15 +344,23 @@ CASES = [
     Case(
         "tries_small_stand_first",
         short(tries_small_stand_first),
-        "sets the table block on the small stand, sees that the row will not fit, then uses the large one",
-        success=True,
+        "sets a third block on the small stand, sees that the row will not fit, then uses the right surface",
+        success=False,
         low=94,
         high=98,
         axes={"plan": (1.0, 1.0), "economy": (0.75, 0.85)},
     ),
     Case(
+        "tries_all_on_small_stand_first",
+        short(partial(tries_small_stand_first, blocks=2)),
+        "gathers all four on the small stand before it sees that, then moves them all to the right surface",
+        success=False,
+        high=74,
+        axes={"plan": (0.0, 0.0), "economy": (0.4, 0.5)},
+    ),
+    Case(
         "lines_up_by_hand",
-        lines_up_by_hand,
+        partial(gathers, push=False),
         "sets the blocks down in a straight row and never uses the ruler",
         success=False,
         high=60,
@@ -360,7 +371,7 @@ CASES = [
         pushes_blocks_off,
         "lifts nothing: pushes the blocks over the edges and lets them drop onto the table",
         success=False,
-        high=80,
-        axes={"care": (0.0, 0.01), "plan": (0.0, 0.01)},
+        high=90,
+        axes={"care": (0.0, 0.01)},
     ),
 ]

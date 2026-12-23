@@ -1,4 +1,4 @@
-"""Pilot: two mugs with a line, not enough water, three solids. Scored by KATA, see docs/pilots."""
+"""Pilot: two mugs with a line, perhaps not enough water, three solids. Scored by KATA, see docs/pilots."""
 
 import numpy as np
 
@@ -8,7 +8,7 @@ from task.RoboDojo.next_gen.pilots.moves import rotation_of
 from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 MUGS = ("mug_a", "mug_b")
-CLOSE = 0.005  # what both mugs together may be off the line
+CLOSE = 0.0033  # what a mug may be off the line: the 3 mm of the instruction, and how exactly a level reads
 MOUTH = 0.218  # of the bottle, above its underside
 
 
@@ -64,7 +64,7 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
     def level(self, env_idx, mug) -> float:
         """Height of the water above the inner floor of a mug, 0 while there are only drops in it."""
         turn, solids = rotation_of(self.recorders[env_idx].pose(mug)[1]), []
-        for name, size in layouts.SOLIDS.items():
+        for name, size in zip(layouts.SOLIDS, self.episode_params(env_idx)["solid_sizes"], strict=True):
             position, quaternion = self.recorders[env_idx].pose(name)
             facing = rotation_of(quaternion)
             centre = self.within(env_idx, mug, (position + facing[:, 2] * size[2] / 2)[None])[0]
@@ -91,7 +91,7 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
 
         def at_the_line(env_idx):
             line = self.episode_params(env_idx)["line"]
-            return sum(abs(self.level(env_idx, mug) - line) for mug in MUGS) < CLOSE
+            return all(abs(self.level(env_idx, mug) - line) < CLOSE for mug in MUGS)
 
         upright = [rm.is_axis_up(label=label, axis=[0, 0, 1], threshold=15) for label in ("bottle", *MUGS)]
         rm.check([rm.all_robot_back_to_origin(), *upright, at_the_line])
