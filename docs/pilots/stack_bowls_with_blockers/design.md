@@ -114,7 +114,8 @@ The rows of wrong habits show only the scenes in which the habit is wrong. Filli
 the scenes, so that habit passes one time in five and scores 66 to 74 on average over all scenes. A right execution that
 knocks a doll over and stands it up again fails with 90, more than some slow passes would score.
 
-These are scripted traces without physics.
+These are scripted traces without physics. On paper the bowls stay stacked on top of the dolls, and the original check
+would accept that. In the simulator they toppled on seeds 0, 1 and 2, so there the original check gives 0 as well.
 
 ## Reviews
 

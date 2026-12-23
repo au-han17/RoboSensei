@@ -297,10 +297,12 @@ class Hands:
             if abs(self.world.fingers(side) - before) < STILL:
                 break
 
-    def put(self, side: str, position, yaw: float, *, over: float, drop: float = 0.002, leave: float = 0.06) -> None:
+    def put(
+        self, side: str, position, yaw: float, *, over: float, drop: float = 0.002, leave: float = 0.06, width=None
+    ) -> None:
         """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``."""
         self.bring(side, position, yaw, over=over, above=drop)
-        self.release(side, leave)
+        self.release(side, leave, width)
 
     def bring(self, side: str, position, yaw: float, *, over: float, above: float = 0.0) -> None:
         point, facing = self.hand_for(side, position, yaw)
@@ -343,9 +345,10 @@ class Hands:
         turned = about_z(yaw)
         return np.asarray(position, dtype=float) + turned @ grip.offset, turned @ grip.rotation
 
-    def release(self, side: str, leave: float = 0.06) -> None:
+    def release(self, side: str, leave: float = 0.06, width: float | None = None) -> None:
+        """Let go and back off. The fingers open to ``width``, or as far as they did before the grasp."""
         name, grip = self.holding.pop(side)
-        self.grip(side, min(arm.OPENING, grip.width))
+        self.grip(side, min(arm.OPENING, width or grip.width))
         self.world.released(side, name)
         self.wait(0.08)
         self.back(side, leave, least=min(leave, 0.05))

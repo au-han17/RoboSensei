@@ -16,6 +16,7 @@ CAREFUL = 0.5
 SWAY = 0.035  # height to keep over things while a bowl travels: it hangs up to 15 degrees askew from the hand
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 SEAT = {"bowl_medium": 0.0194, "bowl_small": 0.0194 + 0.0072}  # underside in the nest, from the big bowl's
+LET_GO = 0.016  # in the nest the fingers open no wider: the outer one stands between two rims and pushes them apart
 MAT = 0.005
 BLOCKERS = tuple(layouts.IN_BOWLS)
 AROUND = tuple(range(0, 360, 15))
@@ -80,7 +81,7 @@ def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop) -> None:
     hands.careful(*((CAREFUL, SWAY) if name.startswith("bowl") else ()))  # a fast hand swings a bowl by its rim
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
-    hands.put(side, goal, yaw, over=OVER, drop=drop)
+    hands.put(side, goal, yaw, over=OVER, drop=drop, width=LET_GO if name in SEAT else None)
     hands.up(side, OVER)
 
 
