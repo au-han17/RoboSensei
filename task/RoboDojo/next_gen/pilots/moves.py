@@ -204,9 +204,10 @@ class Hands:
 
     # Rehearsing -------------------------------------------------------------------------------------------
 
-    def rehearse(self, scene: dict[str, layouts.Item], action: Callable[[Hands], None]) -> float:
+    def rehearse(self, scene: dict[str, layouts.Item], action: Callable[[Hands], None], wary=None) -> float:
         """Run ``action`` on paper from here: how deep something runs into something else, infinite if stuck."""
         paper = Paper(scene)
+        paper.wary = wary or {}
         paper.at = {name: self.pose(name) for name in scene}
         twin = Hands(paper)
         twin.joints = {side: joints.copy() for side, joints in self.joints.items()}
@@ -224,15 +225,16 @@ class Hands:
         return max((depth for depth, _ in paper.hits.values()), default=0.0)
 
     def first_clean(
-        self, scene, actions: Iterable[Callable[[Hands], None]], fine: float = 0.0, tries: int = 24
+        self, scene, actions: Iterable[Callable[[Hands], None]], fine: float = 0.0, tries: int = 24, wary=None
     ) -> bool:
         """Carry out the first action that touches nothing in rehearsal, or the one that touches least.
 
-        ``fine`` is a depth that does not matter, for things that are meant to end up against each other.
+        ``fine`` is a depth that does not matter, for things that are meant to end up against each other; ``wary``
+        says from which objects the hands should stay away, and how far.
         """
         best, least = None, math.inf
         for action in islice(actions, tries):
-            if (depth := self.rehearse(scene, action)) < least:
+            if (depth := self.rehearse(scene, action, wary)) < least:
                 best, least = action, depth
             if depth <= fine:
                 break
@@ -474,6 +476,7 @@ class Paper:
         self.hits: dict[tuple[str, str], tuple[float, int]] = {}  # (hand or load, object): greatest depth, when
         self.water = {"bottle": layouts.water_of(scene)} if "bottle" in scene else {}
         self.sway = 0.0
+        self.wary: dict[str, float] = {}  # objects the hands should not even come near, and how near is too near
 
     def command(self, action) -> None:
         before = {name: self.at[name][0] for name, _, _ in self.carried.values()}
@@ -514,7 +517,7 @@ class Paper:
             held, width = self.between.get(side, ("", 0.0))
             opening = max(opening, arm.command_for(width))
             others = [entry for entry in everything if entry[0] != held]
-            for name, depth in touch.hits(side, joints, opening, others).items():
+            for name, depth in touch.hits(side, joints, opening, others, wary=self.wary).items():
                 self._note(f"the {side} hand", name, depth)
         if (depth := touch.crossing({s: a[0] for s, a in action.items()}, {s: a[1] for s, a in action.items()})) > 0:
             self._note("one arm", "the other", depth)

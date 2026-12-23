@@ -139,12 +139,13 @@ def bumps(item: layouts.Item, position, rotation: np.ndarray, objects, tolerance
     return found
 
 
-def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002) -> dict[str, float]:
+def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002, wary=None) -> dict[str, float]:
     """What the hand or the forearm runs into and how deep: names of ``objects`` (name, item, position, rotation) or
-    ``table``."""
+    ``table``. ``wary`` names objects that count as that much thicker: a mug falls over when it is only grazed."""
+    wary = wary or {}
     found: dict[str, float] = {}
     for points in (np.concatenate(list(body(side, joints, opening).values())), forearm(side, joints)):
-        if (below := -float(points[:, 2].min())) > tolerance + 0.001:
+        if (below := wary.get("table", 0.0) - float(points[:, 2].min())) > tolerance + 0.001:
             found["table"] = max(below, found.get("table", 0.0))
         low, high = points.min(axis=0), points.max(axis=0)
         for name, item, position, rotation in objects:
@@ -153,7 +154,8 @@ def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002) -
             reach = math.hypot(*item.size)
             if np.any(np.asarray(position) - reach > high) or np.any(np.asarray(position) + reach < low):
                 continue
-            if (deepest := float(depths(item, position, rotation, points).max())) > tolerance:
+            deepest = float(depths(item, position, rotation, points).max()) + wary.get(name, 0.0)
+            if deepest > tolerance:
                 found[name] = max(deepest, found.get(name, 0.0))
     return found
 

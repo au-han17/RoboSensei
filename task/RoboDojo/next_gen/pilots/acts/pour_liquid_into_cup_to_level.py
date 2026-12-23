@@ -21,15 +21,17 @@ from task.RoboDojo.next_gen.pilots.moves import SPARE, Grip, Hands, Unreachable,
 
 BODY, MOUTH = 0.055, 0.218  # height of the fingers and of the mouth above the bottle's underside
 ROUND = 0.078  # width of the body there
-DEEP = 0.019  # how far the bottle's axis is inside the fingers, behind the middle of the pads
+DEEP = 0.013  # how far the bottle's axis is inside the fingers, behind the middle of the pads
 LEVEL = 0.095  # lowest place of a hand that is rolled on its side: its palm is 17 cm wide
 LIP = 0.0154  # radius of the mouth
 RIM = 0.0762  # height of a mug
 LIP_ABOVE, LIP_SHORT = 0.016, 0.008  # of the lip: above the rim, and short of the middle of the mug
 READY, LAST = 72.0, 150.0  # degrees at which the bottle does not run yet, and at which it runs dry
 BESIDE = 96.0  # how far the bottle tips when it pours beside the mug
+# For the hand and the forearm to leave: a grazed mug falls over, and a hand that turns with the bottle dips.
+WARY = {"mug_a": 0.008, "mug_b": 0.008, "table": 0.01}
 ROOM = 0.012  # to leave between the bottle and the mug it does not pour into
-CARRIED = 0.10  # height of the bottle's underside on the way
+CARRIED = 0.12  # height of the bottle's underside on the way: a rolled hand reaches 8 cm down from its middle
 HOLD = 0.014  # how far the fingers overlap a solid
 GENTLE = 0.5
 CLOSE = 0.003  # of the line: near enough to leave it at that
@@ -161,7 +163,7 @@ class Bottle:
         grip = Grip(np.array([0, 0, BODY]) + DEEP * turned[:, 0], turned, ROUND + SPARE)
         hands.make_way(self.side, hands.pose("bottle")[0], *(hands.pose(m)[0] for m in ("mug_a", "mug_b")))
         hands.pace = GENTLE
-        hands.take(self.side, "bottle", grip, above=0.11)
+        hands.take(self.side, "bottle", grip, above=0.11, over=0.22)
         hands.up(self.side, CARRIED + BODY)
 
     def tip(self, mug: str, tilt: float) -> bool:
@@ -229,8 +231,12 @@ class Bottle:
         hands.swing(side, *self.standing(spot + 0.05 * up), over=CARRIED + BODY)
         hands.wait(0.3)
         self.look()
-        hands.line(side, *self.standing(spot + 0.002 * up), speed=0.12)
-        hands.wait(0.12)
+        for _ in range(3):  # until it really stands there
+            hands.line(side, *self.standing(spot + 0.002 * up), speed=0.12)
+            hands.wait(0.12)
+            if hands.pose("bottle")[0][2] < 0.004:
+                break
+            self.look()
         hands.release(side, leave=0.11)
         hands.pace = 1.0
         hands.home(side)
@@ -274,7 +280,7 @@ def pours(hands: Hands, scene, plan, *, beside=False) -> None:
             if Bottle(hands, scene, *way).can(mugs):
                 yield partial(attempt, way=way)
 
-    if not hands.first_clean(scene, options(), tries=TRIES):
+    if not hands.first_clean(scene, options(), tries=TRIES, wary=WARY):
         raise Unreachable("no hand can hold the bottle and tip it over the mugs")
 
 
