@@ -108,8 +108,8 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - **Bug found and fixed: on 6.1 the camera pictures did not move.** Without Fabric, the camera sees the poses that the
   physics writes to the stage. That setting is on in 5.1 and off in 6.1, so every picture showed the scene as it was
   loaded, in all tasks without liquid or cloth. A policy that uses cameras would have failed for no visible reason. After
-  the fix (`86b98f8`) 9% of the pixels change while the arms move, against none before (`moving_picture.py`, three tasks so
-  far; all others follow).
+  the fix (`86b98f8`) 6 to 15% of the pixels change while the arms move, against none before (`moving_picture.py`, all 54
+  configs; between two pictures without motion at most 0.006% change).
 - **Replays of identical joint commands: done** for all 42 base tasks (`replay.py`, `compare_replay.py`). Arms agree within
   0.03 mm, both versions lift the same objects, and contacts, reward and score change at the same commands. Objects end more
   than 5 mm apart in 15 tasks; in 14 of them that is chance or a matter of 0.1 s, measured against slightly shifted replays on
