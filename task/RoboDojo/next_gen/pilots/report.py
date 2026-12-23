@@ -71,6 +71,13 @@ def report(pilot: str) -> int:
         lines.append(row(result, card))
         kept = {key: result[key] for key in KEEP}
         manifest.append(kept | {"designed_total": round(card.total, 2) if card else None, "video": video.exists()})
+    recorded = {script: sum(result["script"] == script for result in found) for script in order}
+    lines += [
+        "",
+        "Fewer than three rollouts: "
+        + (", ".join(f"`{script}` ({count})" for script, count in recorded.items() if count < 3) or "none")
+        + ".",
+    ]
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     page = docs / "rollouts.md"
     text = page.read_text() if page.exists() else f"# {pilot}: rollouts\n\n{BEGIN}\n{END}\n"
