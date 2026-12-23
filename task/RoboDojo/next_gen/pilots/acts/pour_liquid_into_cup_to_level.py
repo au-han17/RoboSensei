@@ -183,7 +183,8 @@ class Bottle:
         hands = self.hands
         self.over(mug)
         tilt, rate, seen = READY, 0.0, 1000 * hands.level(mug)
-        aim, idle, last = 1000 * line, 0, LAST
+        # It stops 0.5 to 1 mm low, as what is in the air is hard to tell, and that would add up in the second mug.
+        aim, idle, last = 1000 * line + 0.6, 0, LAST
         while True:
             missing = aim - seen
             if missing - 8 * rate < 0.3:  # what is still in the air arrives within about eight commands
@@ -316,7 +317,7 @@ def move_solid(hands: Hands, scene, name: str, goal) -> None:
                     if choose((side,), ((position, yaw), (goal, yaw + turn)), (grip,)):
                         yield partial(carry, side=side, grip=grip, turn=turn)
 
-    if not hands.first_clean(scene, attempts(), tries=TRIES):
+    if not hands.first_clean(scene, attempts(), tries=1000):  # beside the standing bottle few of them are clean
         raise Unreachable(f"{name} cannot be taken to {np.round(goal, 2).tolist()}")
 
 
@@ -368,8 +369,7 @@ def solid_before(hands: Hands, scene, *, into="mug_a", stone=None) -> None:
 
 def displaced(scene, name: str) -> float:
     """How much a solid raises the water of a mug that ends at the line."""
-    width, depth, height = scene[name].size
-    return width * depth * min(height, layouts.line_of(scene)) / layouts.MUG_AREA
+    return layouts.pushed_aside(scene[name].size, layouts.line_of(scene)) / layouts.MUG_AREA
 
 
 def leaves_room(hands: Hands, scene) -> None:
@@ -426,8 +426,8 @@ ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out o
     "solid_before_in_second": partial(solid_before, into="mug_b"),
     "leaves_room": leaves_room,
     "careful_start": careful_start,
-    "large_cube_before": partial(solid_before, stone="cube"),
-    "cube_for_nothing": partial(solid_before, stone="cube"),
+    "large_cube_before": partial(solid_before, into="mug_b", stone="cube"),
+    "cube_for_nothing": partial(solid_before, into="mug_b", stone="cube"),
     "splits_and_fills_both": partial(even_split, stones=("small_cube", "post")),
     "empties_the_bottle": empties_the_bottle,
     "only_water": partial(water_then, stone=None),
@@ -435,7 +435,7 @@ ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out o
     "small_cube": partial(water_then, stone="small_cube"),
     "small_cube_and_shares": small_cube_and_shares,
     "post": partial(water_then, stone="post"),
-    "post_before": partial(solid_before, stone="post"),
+    "post_before": partial(solid_before, into="mug_b", stone="post"),
     "large_cube": partial(water_then, stone="cube"),
     "too_wide": partial(water_then, stone="wide_cube"),
     "pours_beside": pours_beside,

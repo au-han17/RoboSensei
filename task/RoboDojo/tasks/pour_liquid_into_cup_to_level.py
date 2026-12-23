@@ -81,6 +81,7 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         position, quaternion = self.recorders[env_idx].pose("bottle")
         local = (points - position) @ rotation_of(quaternion)
         found["bottle"] = (np.hypot(local[:, 0], local[:, 1]) < 0.045) & (local[:, 2] > -0.005) & (local[:, 2] < MOUTH)
+        found["under_the_table"] = points[:, 2] < -0.01
         found["elsewhere"] = ~np.logical_or.reduce(list(found.values()))
         return {name: int(np.count_nonzero(there)) for name, there in found.items()}
 

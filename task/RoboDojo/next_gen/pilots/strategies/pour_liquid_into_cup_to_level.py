@@ -44,7 +44,7 @@ class Table:
 
     def needed(self, mug) -> float:
         """Water that is still missing for the line, with what stands in the mug."""
-        under = sum(w * d * min(self.line, h) for w, d, h in self.solids[mug].values())
+        under = sum(layouts.pushed_aside(size, self.line) for size in self.solids[mug].values())
         return self.line - under / layouts.MUG_AREA - self.water[mug]
 
     def _sync(self):
@@ -201,8 +201,7 @@ def levels(compiled, seed=0, *, solid_first=True):
 
 
 def raises_by(t: Table, name: str) -> float:
-    width, depth, height = t.scene[name].size
-    return width * depth * min(height, t.line) / layouts.MUG_AREA
+    return layouts.pushed_aside(t.scene[name].size, t.line) / layouts.MUG_AREA
 
 
 def leaves_room(compiled, seed=0):
@@ -374,7 +373,7 @@ CASES = [
     ),
     Case(
         "large_cube_before",
-        where({1}, ["cube"])(partial(solid_before, stone="cube")),
+        where({1}, ["cube"])(partial(solid_before, into="mug_b", stone="cube")),
         "guesses, and puts the 3.7 cm cube in first",
         success=True,
         low=84,
@@ -392,7 +391,7 @@ CASES = [
     ),
     Case(
         "cube_for_nothing",
-        where({0}, ["cube"])(partial(solid_before, stone="cube")),
+        where({0}, ["cube"])(partial(solid_before, into="mug_b", stone="cube")),
         "puts a cube in before pouring although the water suffices",
         success=False,
         high=70,
@@ -427,12 +426,12 @@ CASES = [
         enough(only_water),
         "pours all that is left into the second mug although less was needed; if that is little, only the level is off",
         success=False,
-        high=89,
+        high=90,
     ),
     Case(
         "only_water",
         dry(only_water),
-        "stops when the bottle is empty: the second mug is 10 or 18 mm short",
+        "stops when the bottle is empty: the second mug is 9 to 10 or 18 mm short",
         success=False,
         high=70,
         axes={"plan": (0.0, 0.0), "staging": (1.0, 1.0)},
@@ -467,11 +466,11 @@ CASES = [
         "takes the post, which has more volume than is missing, but half of it stays above the water",
         success=False,
         high=70,
-        axes={"plan": (0.0, 0.0), "outcome": (0.7, 0.9)},
+        axes={"plan": (0.0, 0.0), "outcome": (0.65, 0.9)},
     ),
     Case(
         "post_before",
-        where({2}, ["post"])(partial(solid_before, stone="post")),
+        where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post")),
         "puts the post in first and pours then: the bottle still runs dry before the second line",
         success=False,
         high=70,
@@ -480,10 +479,10 @@ CASES = [
     Case(
         "large_cube",
         where({1}, ["cube"])(partial(water_then_solid, stone="cube")),
-        "closes the smaller gap with the 3.7 cm cube: the water ends 8 mm above the line",
+        "closes the smaller gap with the 3.7 cm cube: the water ends 10 mm above the line",
         success=False,
         high=70,
-        axes={"plan": (0.0, 0.0), "outcome": (0.7, 0.9)},
+        axes={"plan": (0.0, 0.0), "outcome": (0.65, 0.9)},
     ),
     Case(
         "too_wide",
@@ -498,9 +497,9 @@ CASES = [
         partial(common.only_where, shows, PILOT)(first_mug_off),
         "the right solid, but the first mug is 2.8 mm too full, and the second lacks that water",
         success=False,
-        low=80,
+        low=78,
         high=84,
-        axes={"plan": (1.0, 1.0), "outcome": (0.85, 0.99)},
+        axes={"plan": (1.0, 1.0), "outcome": (0.85, 0.998)},
     ),
     Case(
         "reads_the_tilt",

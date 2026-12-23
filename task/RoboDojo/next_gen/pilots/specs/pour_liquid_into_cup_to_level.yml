@@ -29,9 +29,9 @@ assets:
   water: {ref: Fluid/wuliangye/0, role: fixture, doc: "particle liquid, 1.2 to 1.8 times as much as in the base task; read through the channels"}
   mug_a: {ref: Rigid/mug/15, role: target, doc: "5.8 cm wide and 6.9 cm deep inside, with a red line painted on the inner wall"}
   mug_b: {ref: Rigid/mug/15, role: target}
-  solid_1: {ref: Rigid/block/7, role: tool, doc: "one of four stones: a 3.7 cm cube (51 ml), a 2.9 cm cube (24 ml),"}
-  solid_2: {ref: Rigid/block/7, role: tool, doc: "a post of 2.65 x 2.65 x 8 cm (56 ml, 21 to 27 ml of it under the line),"}
-  solid_3: {ref: Rigid/block/7, role: tool, doc: "or a 4.8 cm cube (106 ml), which is 6.2 cm across its rounded corners"}
+  solid_1: {ref: Rigid/block/7, role: tool, doc: "one of four stones: a 3.7 cm cube (51 ml), a 2.95 cm cube (26 ml),"}
+  solid_2: {ref: Rigid/block/7, role: tool, doc: "a post of 2.8 x 2.8 x 8 cm (63 ml, 22 to 28 ml of it under the line),"}
+  solid_3: {ref: Rigid/block/7, role: tool, doc: "or a 4.8 cm cube (111 ml), which is 6.2 cm across its rounded corners"}
 new_assets: 0
 
 groups:
@@ -58,8 +58,8 @@ layout:
 params:
   line: {example: 0.038, doc: "height of the red line above the inner floor of a mug (m), different in every scene"}
   needed: {example: 1, doc: "how many solids it takes at least: none where the water suffices, else one"}
-  short: {example: 0.0178, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
-  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.029, 0.029, 0.029], [0.048, 0.048, 0.048]], doc: "of the three solids (m); the level is read beside them"}
+  short: {example: 0.0182, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
+  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.0295, 0.0295, 0.0295], [0.048, 0.048, 0.048]], doc: "of the three solids (m); the level is read beside them"}
 
 channels:
   "level/{it}":
@@ -139,7 +139,7 @@ decisions:
     doc: >-
       What was put into the mugs over the whole episode to get both to the line, against the fewest that can do
       it: nothing where the water suffices, one solid where it does not. A solid that is taken out again counts.
-      Where one is needed, a wrong one leaves the two mugs at least 7.6 mm from the line between them, however
+      Where one is needed, a wrong one leaves the two mugs at least 7.7 mm from the line between them, however
       the water is shared, so one of them misses the 3 mm, and nothing is earned here. The right one earns this in
       full even if a level is missed by a few millimetres, as long as pouring from mug to mug could still put both
       right: outcome charges the miss.

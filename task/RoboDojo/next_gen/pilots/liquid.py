@@ -2,8 +2,8 @@
 
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.liquid
 
-For each case a share of the bottle's particles is put into the mug and left to settle; then cubes are dropped in
-one after another. The level is the median, over 5 mm columns that no cube covers, of the highest particle.
+For each case some of the bottle's particles are put into the mug and left to settle; then stones are dropped in
+one after another. The level is the median, over 5 mm columns that no stone covers, of the highest particle.
 Results go to ``rollouts/liquid/<case>.json`` and are printed next to what a volume of water would do.
 """
 
@@ -16,24 +16,28 @@ import sys
 from task.RoboDojo.next_gen.pilots import layouts
 
 HERE = Path(__file__).resolve().parent
-CUBE, SMALL, POST = (layouts.STONES[name] for name in ("cube", "small_cube", "post"))
-REST, FULL = 0.472, 0.878  # shares of the base bottle that stand 20.2 mm and, at the line, 38 mm high
-CASES = {  # share of the particles, then the solids as width, depth and height in metres
-    "third": (0.33, ()),
-    "two_thirds": (0.66, ()),
-    "line": (FULL, ()),
-    "rest": (REST, ()),
-    "rest_cube": (REST, (CUBE,)),
-    "rest_small": (REST, (SMALL,)),
-    "rest_post": (REST, (POST,)),
-    "rest_small_post": (REST, (SMALL, POST)),
+# Name: the level that the water should have, or None for half of the bottle, the stones, and what the bottle holds.
+CASES = {f"water_{mm}": (mm / 1000, (), max(layouts.WATER)) for mm in (15, 20, 25, 30, 38)}
+CASES |= {f"half_{layers}": (None, (), layers) for layers in layouts.WATER}
+CASES |= {  # what the second mug gets in every scene that is short of water, once the first is at the line
+    f"line_{1000 * line:.1f}_{layers}_{stone}": (layouts.WATER[layers] - line, (layouts.STONES[stone],), 33)
+    for kind in layouts.KINDS[1:]
+    for line, layers in kind
+    for stone in ("small_cube", "post", "cube")
 }
-CASES |= {f"half_{filled}": (0.5, (), filled) for filled in layouts.WATER}  # half of a bottle filled that much
+SHALLOW, PER_THOUSAND = 0.0020, 0.00687  # n thousand particles stand SHALLOW + n x PER_THOUSAND high in a mug (m)
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)
 MUG, MUG_AT, AREA, FLOOR = 15, (0.0, -0.12), 26.42e-4, 0.0381 - 0.032214
 
 
-def layout_file(folder: Path, edges, filled: float = 1.0) -> Path:
+def model(size) -> dict:
+    """The block a stone is made of in the scenes, and its scale."""
+    asset = layouts.STONE_ASSET[next(name for name, own in layouts.STONES.items() if own == tuple(size))]
+    scale = [v / own for v, own in zip(size, layouts.FRAMES[asset]["size"], strict=True)]
+    return {"category_idx": int(asset.rsplit("/", 1)[1]), "scale": scale}
+
+
+def layout_file(folder: Path, edges, layers: int) -> Path:
     base = Path(os.getcwd()) / "Assets/Eval_Layout/RoboDojo/arx_x5/0/pour_liquid_into_cup_0.json"
     layout = json.loads(base.read_text())
     mug = layout["Rigid"].pop("mug")[0]
@@ -41,17 +45,16 @@ def layout_file(folder: Path, edges, filled: float = 1.0) -> Path:
     mug.update(category="mug", category_idx=MUG, default_pos=[*MUG_AT, top + 0.0381], default_ori=[1.0, 0.0, 0.0, 0.0])
     layout["Rigid"]["mug"] = [mug]
     layout["Rigid"]["block"] = [
-        {**mug, "category": "block", "category_idx": 7, "label": f"cube{i}", "scale": [v / 0.04 for v in edge]}
+        {**mug, "category": "block", "label": f"cube{i}", **model(edge)}
         | {"default_pos": [0.25 + 0.08 * i, -0.2, top + edge[2] / 2]}
         | {"physics": {"type": "rigid", "mass": layouts.SOLID_DENSITY * math.prod(edge)}}
         for i, edge in enumerate(edges)
     ]
     if not edges:
         layout["Rigid"].pop("block")
-    for liquid in layout["Fluid"]["wuliangye"]:
-        liquid["scale"] = [1.0, 1.0, round(1 / filled, 8)]  # as layouts.liquid_in does it
-        liquid["visual"]["scale"] = [1.0, 1.0, filled]
-    path = folder / f"layout_{filled}_{'_'.join(str(round(1e6 * math.prod(e))) for e in edges) or 'none'}.json"
+    bottle = layout["Rigid"]["wuliangye"][0]["default_pos"]
+    layout["Fluid"]["wuliangye"] = [layouts.column(entry, bottle, layers) for entry in layout["Fluid"]["wuliangye"]]
+    path = folder / f"layout_{layers}_{'_'.join(str(round(1e6 * math.prod(e))) for e in edges) or 'none'}.json"
     path.write_text(json.dumps(layout))
     return path
 
@@ -80,7 +83,7 @@ def inside() -> None:
 
     def measure(env, index: int) -> None:
         name = kit.EPISODES[index]
-        share, edges = CASES[name][:2]
+        height, edges, _ = CASES[name]
         manager = env.scene_manager
         fluid = next(iter(manager._fluid_objects[0].values()))
         things = {
@@ -95,11 +98,13 @@ def inside() -> None:
         spacing = float(np.median(near))
         mug = np.asarray(things["cup"].get_world_pose()[0].cpu(), dtype=float).reshape(-1)
         axis, floor = mug[:2] + (-0.0136, 0.0), mug[2] - 0.032214
-        count = round(share * len(world))
+        count = round(len(world) / 2 if height is None else 1000 * (height - SHALLOW) / PER_THOUSAND)
         pitch = PARTICLE ** (1 / 3)
         grid = np.arange(-0.0255, 0.0256, pitch)
         rows = [(x, y) for x in grid for y in grid if math.hypot(x, y) < 0.0262]
         lattice = [(axis[0] + x, axis[1] + y, floor + 0.003 + k * pitch) for k in range(60) for x, y in rows][:count]
+        bottle = json.loads(Path(files[index]).read_text())["Rigid"]["wuliangye"][0]["default_pos"]
+        beside = int((np.hypot(*(world[:, :2] - bottle[:2]).T) > 0.045).sum())
         world[:count] = lattice
         inverse = np.linalg.inv(local)
         fluid.set_particle_positions((world @ inverse[:3, :3] + inverse[3, :3]).astype(np.float32))
@@ -132,6 +137,7 @@ def inside() -> None:
             }
 
         result = {"case": name, "particles": len(world), "moved": count, "spacing_mm": round(1000 * spacing, 2)}
+        result["beside_the_bottle"] = beside
         result["water_mm"] = [round(1000 * water(count * PARTICLE, edges[:i]), 1) for i in range(len(edges) + 1)]
         result["liquid"] = settle()
         cubes = []
@@ -169,7 +175,7 @@ def main() -> int:
     for name in names:
         (out / f"{name}.json").unlink(missing_ok=True)
     arguments = ["--task", "pour_liquid_into_cup", "--episodes", ",".join(names), "--out", str(out)]
-    launch("6.1", HERE / "liquid.py", arguments, out / "log.txt", 900, run_id="liquid")
+    launch("6.1", HERE / "liquid.py", arguments, out / "log.txt", 6000, run_id="liquid")
     for name in names:
         path = out / f"{name}.json"
         if not path.exists():

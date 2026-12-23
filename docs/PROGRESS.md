@@ -124,7 +124,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | align | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/1, answered, not reviewed again |
 | pack | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
 | push T | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
-| pour | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/3, answered, not reviewed again |
+| pour | candidate 6, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/3, answered, not reviewed again |
 
 - All ten reviewers of the last round, working blind, chose the reference plan, and all ten plans score 100.
 - The guide asks to stop after four rounds and put the rest to you: questions 4 to 6 above.
@@ -173,7 +173,7 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 | bowls | passes with 100 on 10 of 10 seeds |
 | align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers |
 | pack | passes with 100 on 10 of 10 seeds. Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand |
-| pour | candidate 5: passes with 100 on 2 of 2 seeds. Stopped there, because the scenes changed once more: the cube that is too wide for a mug was not, see its design document. Ten seeds are running |
+| pour | passes with 100 on 10 of 10 seeds, at most 2.1 mm from the line where 3.3 are allowed. Before that, two faults of the scene had to go: the cube that is too wide for a mug was not, and up to 10% of the water started outside the bottle, so that it held up to 6 mm less than designed (candidate 6) |
 
 After these come the last replays of stage 2, then three filmed rollouts of every script of every pilot.
 

@@ -742,20 +742,20 @@ def turned_row(items: dict[str, Item]) -> list[tuple[str, int | None]]:
 MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
 MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
 MUG_AREA = math.pi * MUG_RADIUS**2
-# What the bottle holds, as a multiple of pour_liquid_into_cup, and the levels in both mugs added up once it is empty.
-# Measured with ``liquid.py``: n particles stand 2.0 mm + 6.87 mm per thousand high in a mug; some 300 stay behind.
-WATER = {1.2: 0.0523, 1.4: 0.0592, 1.6: 0.0679, 1.8: 0.0766}
+# What the bottle holds, in layers of particles, and the levels in both mugs added up once it is empty (m). Measured
+# with ``liquid.py``, less the 0.5 mm that stay behind in the bottle.
+WATER = {25: 0.0539, 26: 0.0560, 27: 0.0580, 30: 0.0641, 31: 0.0662, 33: 0.0702}
 # (height of the red line above the inner floor, what the bottle holds). Nothing but water is needed; the bottle is
-# about 10 mm short for both mugs; or about 18 mm. No line and no amount of water belongs to one kind only.
+# about 10 mm short for both mugs; or about 18 mm. No line belongs to one kind only.
 KINDS = (
-    ((0.031, 1.6), (0.0348, 1.8)),
-    ((0.031, 1.2), (0.0348, 1.4), (0.0386, 1.6)),
-    ((0.0348, 1.2), (0.0386, 1.4)),
+    ((0.0316, 33), (0.0326, 33)),
+    ((0.0316, 25), (0.0326, 26), (0.0369, 30), (0.0381, 31)),
+    ((0.0369, 26), (0.0381, 27)),
 )
 STONES = {
-    "cube": (0.037, 0.037, 0.037),
-    "small_cube": (0.029, 0.029, 0.029),
-    "post": (0.0265, 0.0265, 0.080),
+    "cube": (0.037, 0.037, 0.037),  # one of 3.8 cm stays on a cushion of water, leaning, and lifts 2 to 4 mm less
+    "small_cube": (0.0295, 0.0295, 0.0295),
+    "post": (0.028, 0.028, 0.080),
     "wide_cube": (0.048, 0.048, 0.048),  # narrower than a mug, but its corners do not go in
 }
 ROUNDED = 0.92  # how far a stone's corners are apart, as a share of what sharp ones would be; measured on the mesh
@@ -769,13 +769,22 @@ def mug_axis(mug: Item) -> np.ndarray:
     return np.array(mug.pos[:2]) + mug.rotation @ MUG_AXIS
 
 
+UNDER_STONE, KEPT_OFF = 0.003, 1.04  # a stone stands on a layer of water, and water keeps a little distance from it
+
+
+def pushed_aside(size, level: float) -> float:
+    """How much water a solid (width, depth, height) in a mug pushes aside if the water stands at ``level`` (m3)."""
+    width, depth, height = size
+    return width * depth * min(max(level - UNDER_STONE, 0.0), KEPT_OFF * height)
+
+
 def level_with(liquid: float, solids=()) -> float:
     """Level in a mug whose liquid alone would stand ``liquid`` metres high, with solids standing in it side by
-    side (width, depth, height), like water: they push it up as far as they are under the surface."""
+    side: they push it up as far as they are under the surface."""
     low, high = 0.0, 0.5
     for _ in range(60):
         level = (low + high) / 2
-        under = sum(w * d * min(level, h) for w, d, h in solids)
+        under = sum(pushed_aside(size, level) for size in solids)
         low, high = (level, high) if level * MUG_AREA - under < liquid * MUG_AREA else (low, level)
     return level
 
@@ -790,7 +799,7 @@ def line_of(items: dict[str, Item]) -> float:
 
 def water_of(items: dict[str, Item]) -> float:
     """How high the water in the bottle would stand in one empty mug."""
-    return WATER[items["bottle"].visual["filled"]]
+    return WATER[items["bottle"].visual["layers"]]
 
 
 def solids_of(items: dict[str, Item]) -> dict[str, tuple[float, float, float]]:
@@ -815,7 +824,7 @@ def corners_of(size) -> float:
 def lacks(items: dict[str, Item], solids=()) -> float:
     """How much water is missing for both lines once ``solids`` stand in the mugs, as a height in one mug."""
     line = line_of(items)
-    under = sum(w * d * min(line, h) for w, d, h in solids)
+    under = sum(pushed_aside(size, line) for size in solids)
     return 2 * line - under / MUG_AREA - water_of(items)
 
 
@@ -845,7 +854,7 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
     """Two mugs in the middle, the bottle on one side; the solids lie anywhere around them."""
     side = float(rng.choice([-1.0, 1.0]))
     kind = int(3 * share)
-    above, filled = KINDS[kind][int(len(KINDS[kind]) * (3 * share % 1))]
+    above, layers = KINDS[kind][int(len(KINDS[kind]) * (3 * share % 1))]
     height = round(above + MUG_FLOOR - MUG_ORIGIN, 5)
     line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": height}
 
@@ -860,7 +869,7 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
 
     placed = draw(mugs)
     spot = (side * (0.27 + rng.uniform(-0.03, 0.04)), -0.10 + rng.uniform(-0.05, 0.05))
-    look = {"mass": 0.15, "outline": "disc", "visual": {"filled": filled}}
+    look = {"mass": 0.15, "outline": "disc", "visual": {"layers": layers}}
     placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), **look))
     need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
 
@@ -887,18 +896,27 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
 
 
 def liquid_in(bottle: Item) -> dict:
-    """The liquid of pour_liquid_into_cup, stretched upwards: more of it, equally dense, in the same bottle."""
-    base = json.loads(LIQUID.read_text(encoding="utf-8"))
+    """The liquid of pour_liquid_into_cup, equally dense, as a column that fits into the bottle below its shoulder.
+    What starts in the wall or outside of it lies on the table from the first moment."""
     place, _ = asset_pose(bottle)
-    base["default_pos"] = [round(float(v), 6) for v in place + (0.0, 0.0, LIQUID_ABOVE)]
-    filled = bottle.visual["filled"]
-    base["scale"] = [1.0, 1.0, round(1 / filled, 8)]  # the loader applies the visual scale twice
-    base["visual"] = base["visual"] | {"scale": [1.0, 1.0, filled]}
-    return {"wuliangye": [base]}
+    return {"wuliangye": [column(json.loads(LIQUID.read_text(encoding="utf-8")), place, bottle.visual["layers"])]}
+
+
+def column(liquid: dict, bottle, layers: int) -> dict:
+    """The entry of a layout for a liquid in a bottle whose origin is at ``bottle``, that many particles high."""
+    height = (layers - 1) * LAYER + 0.001  # the highest layer is safely below the top, so that it counts
+    scale = [WIDER, WIDER, round(height / LIQUID_HEIGHT, 8)]
+    middle = bottle[2] - BOTTLE_ORIGIN + LIQUID_FLOOR + height / 2
+    return liquid | {
+        "default_pos": [round(float(v), 6) for v in (*bottle[:2], middle)],
+        "scale": [round(1 / v, 8) for v in scale],  # the loader applies the visual scale twice
+        "visual": liquid["visual"] | {"scale": scale},
+    }
 
 
 LIQUID = Path(__file__).with_name("liquid.json")  # the entry "Fluid" of the saved scenes of pour_liquid_into_cup
-LIQUID_ABOVE = 0.0150  # its middle above the bottle's origin, so that it starts just above the bottom inside
+LIQUID_HEIGHT, LAYER, WIDER = 0.070, 0.003, 1.08  # its own height, how far particles are apart, 2.92 cm in radius now
+LIQUID_FLOOR, BOTTLE_ORIGIN = 0.006, 0.0597  # where it starts, and the bottle's own frame, above its underside
 
 
 PILOTS: dict[str, Callable[[np.random.Generator, float], list[Item]]] = {

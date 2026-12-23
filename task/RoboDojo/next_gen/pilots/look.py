@@ -28,7 +28,8 @@ def inside() -> None:
             images[name].save(out / f"seed{seed}_{name}.png")
             strip.paste(images[name], (i * images[name].width, 0))
         strip.save(out / f"seed{seed}.png")
-        print(f"[rollout] looked at seed {seed}", flush=True)
+        water = f", water {env.where_the_water_is(0)}" if hasattr(env, "where_the_water_is") else ""
+        print(f"[rollout] looked at seed {seed}{water}", flush=True)
 
     kit.run(play, [int(seed) for seed in kit.EPISODES])
 
