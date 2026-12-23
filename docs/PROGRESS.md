@@ -170,10 +170,14 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 | Pilot | Reference in the simulator |
 | :-- | :-- |
 | push T | passes with 100 on 4 of 4 seeds, and so does its equal, big T aside first, on 4 of 4 |
-| bowls | passes with 100 on 7 of 8 seeds. On seed 1 the medium bowl came in too low and shoved the big one away; the script now prefers ways that come in from above. Rerun queued |
-| pour | candidate 3: passes with 100 on 6 of 6 seeds. Candidate 5 has new scenes; queued |
-| align | candidate 4: passes with 100 on 9 of 10 seeds. On seed 7 a block stayed 9 degrees askew; the script now looks and pushes on. Candidate 5 is running |
-| pack | candidate 5 is queued |
+| bowls | passes with 100 on 7 of 8 seeds; seed 1, where a bowl had come in too low, passes with the corrected script. All ten seeds are being run again |
+| align | candidate 5: passes with 100 on 9 of 10 seeds. On seed 4 the left hand closed on nothing and the ruler hung from one hand; the script now grasps again. Rerun queued |
+| pack | candidate 5: passes with 100 on 2 of 5 seeds. In the other three the hammer dragged the box along or the shoe slid out of a fast hand; both are corrected in the script. Rerun queued |
+| pour | candidate 5: passes with 100 on 2 of 2 seeds. Stopped there, because the scenes changed once more: the cube that is too wide for a mug was not, see its design document. Rerun queued |
+
+After these come the last replays of stage 2, then three filmed rollouts of every script of every pilot.
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
-the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm.
+the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
+be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went
+unnoticed. A shoe slides out of a hand that swings at 0.8 m/s.
