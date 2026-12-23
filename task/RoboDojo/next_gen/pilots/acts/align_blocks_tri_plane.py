@@ -38,6 +38,7 @@ HOVER = 0.055  # of the set square above a surface: over the blocks, which are u
 CLEAR = 0.046  # the least that will do to lift it off behind the row
 OFF_THE_GROUND = 0.002  # a block that is slid along does not rub on the stand, or it stays behind in the fingers
 PUSH = 0.024  # from the corner of the standing block on; 22 degrees off, it needs some 14 mm to come round
+ASKEW, FURTHER = 3.0, 0.006  # a block that is turned further than this after the push is pushed on by so much
 LIFT = 0.16  # height of the fingertips when a block travels: its underside passes over the blocks on the stands
 
 
@@ -151,8 +152,11 @@ def raised(surface, x, y, clearance=0.003):
     return np.array(surface.world(x, y)) + (0, 0, clearance)
 
 
-def push(hands: Hands, scene, surface, first: float, last: float, middle: float):
-    """Both hands carry the set square to the near side of the row and push its face from ``first`` to ``last``."""
+def push(hands: Hands, scene, surface, first: float, last: float, middle: float, limit: float = -math.inf):
+    """Both hands carry the set square to the near side of the row and push its face from ``first`` to ``last``.
+
+    If a block still stands askew then, a little further, but not past ``limit``.
+    """
     start, end = first - RULER_HALF, last - RULER_HALF
     shifts = (0.0, 0.03, -0.03, 0.06, -0.06, 0.09, -0.09, 0.12, -0.12)  # the set square is four rows long
     for spare, shift in product((0.02, 0.0), shifts):
@@ -173,7 +177,21 @@ def push(hands: Hands, scene, surface, first: float, last: float, middle: float)
     edge.to(first, height=HOVER)
     edge.to(first, speed=SLOW)
     edge.to(last, speed=SLOW / 2)
-    return raised(surface, middle, end - 0.02), yaw
+    while askew(hands, surface, last) > ASKEW and last + FURTHER <= limit:
+        last += FURTHER
+        edge.to(last, speed=SLOW / 2)
+    return raised(surface, middle, last - RULER_HALF - 0.02), yaw
+
+
+def askew(hands: Hands, surface, front: float) -> float:
+    """By how many degrees the block in front of the ruler's face that is worst off is turned against that face."""
+    face, worst = yaw_of(hands.pose("ruler")[1]), 0.0
+    for name in ALL:
+        position, quaternion = hands.pose(name)
+        ahead = surface.local(position)[1] - front
+        if abs(position[2] - surface.top) < 0.01 and -0.01 < ahead < 0.05:
+            worst = max(worst, abs((yaw_of(quaternion) - face + 45) % 90 - 45))
+    return worst
 
 
 class Edge:
@@ -246,7 +264,7 @@ def gathers_on_large_stand(hands: Hands, scene, **row_like) -> None:
     corner = near_corner(scene, surface, stays)
     row = gather(hands, scene, surface, stays, others, corner + 0.002, 0.145, **row_like)
     far = scene["large_stand"].size[1] / 2 - max(EDGE.values())  # where a block would reach the edge of the stand
-    set_aside(hands, scene, push(hands, scene, surface, corner - 0.012, min(corner + PUSH, far), middle_of(row)))
+    set_aside(hands, scene, push(hands, scene, surface, corner - 0.012, min(corner + PUSH, far), middle_of(row), far))
 
 
 def tries_small_stand_first(hands: Hands, scene) -> None:
@@ -283,9 +301,10 @@ def pushes_before_gathering(hands: Hands, scene) -> None:
     surface, (stays, others) = surface_of(scene, "large_stand"), on_large_stand(scene)
     corner = near_corner(scene, surface, stays)
     along = float(surface.local(scene[stays].pos)[0])
+    far = scene["large_stand"].size[1] / 2 - max(EDGE.values())
     set_aside(hands, scene, push(hands, scene, surface, corner - 0.012, corner + PUSH - 0.008, along))
     row = gather(hands, scene, surface, stays, others, corner + PUSH - 0.002, 0.145)
-    set_aside(hands, scene, push(hands, scene, surface, corner + 0.004, corner + PUSH + 0.004, middle_of(row)))
+    set_aside(hands, scene, push(hands, scene, surface, corner + 0.004, corner + PUSH + 0.004, middle_of(row), far))
 
 
 def gathers_on_table(hands: Hands, scene, pushing=True, **row_like) -> None:
@@ -304,7 +323,7 @@ def gathers_on_table(hands: Hands, scene, pushing=True, **row_like) -> None:
     row = gather(hands, scene, surface, None, others, 0.002, 0.145, **row_like)
     if not pushing:
         return
-    push(hands, scene, surface, -0.012, 0.014, middle_of(row))
+    push(hands, scene, surface, -0.012, 0.014, middle_of(row), 0.04)
     for each in ("left", "right"):
         if each in hands.holding:
             hands.release(each)
@@ -329,7 +348,7 @@ def gathers_on_small_stand(hands: Hands, scene, pushing=True) -> None:
     for side in ("left", "right"):
         hands.home(side)
     if pushing:
-        set_aside(hands, scene, push(hands, scene, surface, -0.034, -0.012, 0.0))
+        set_aside(hands, scene, push(hands, scene, surface, -0.034, -0.012, 0.0, 0.0))
 
 
 def row_on_small_stand(hands: Hands, scene, surface, order, slides, lifts, gap=0.003) -> None:

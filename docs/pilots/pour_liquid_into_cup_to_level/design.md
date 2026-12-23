@@ -1,15 +1,17 @@
 # pour_liquid_into_cup_to_level: design
 
-Status: candidate 3, rebuilt after two review rounds. Scene claims hold on 200 seeds, the scripted executions score as
-below on 40 seeds, the robot script reaches everything on 10 of 10 seeds (arm geometry, no physics). Being tried in the
-simulator; results are in `rollouts.md` once they are recorded.
+Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, three major findings,
+answered below, but no new reviewer has seen the answers. Scene claims hold on 200 seeds, the scripted executions score
+as below on 40 seeds. The robot script filled both mugs to the line on six of six seeds of candidate 3 in the simulator;
+the new scenes are being run. Results are in `rollouts.md` once they are recorded.
 
 ## Instruction
 
 > Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside; up
 > to 3 mm too high or too low is fine. You may use anything on the table, but use as few pours and no more other
-> objects than it takes. Stopping for a look over a mug and going on does not make a second pour. Do not spill. When
-> you are done, leave the bottle standing and return both arms to where they started.
+> objects than it takes. Stopping for a look over a mug and going on does not make a second pour; setting the bottle
+> down in between does. Do not spill. When you are done, leave the bottle standing and return both arms to where
+> they started.
 
 | Words | What they settle |
 | :-- | :-- |
@@ -17,7 +19,7 @@ simulator; results are in `rollouts.md` once they are recorded.
 | "up to 3 mm too high or too low is fine" | The tolerance of the pass. Nobody has to pour again to get closer than that. |
 | "anything on the table" | Other things may be used. The instruction does not say that it will be needed, or what for. |
 | "as few pours and no more other objects than it takes" | The cost: no object where water is enough, one object rather than two, two pours rather than five. An object that was not needed fails the episode, as in the other pilots; an extra pour costs points. |
-| "stopping for a look over a mug and going on does not make a second pour" | What a pour is. |
+| "stopping for a look ... does not make a second pour; setting the bottle down in between does" | What a pour is. |
 | "both mugs are empty and the bottle is open" | The start pictures cannot rule out a little clear water, and the bottle's mouth looks like a cap in them. |
 
 ## Three kinds of scene
@@ -39,9 +41,10 @@ line, the bottle is empty and the stone goes in then. All in millimetres.
 | post | 2.65 x 2.65 x 8.0 cm | 56 ml | half of it or more stays above the water |
 | wide cube | 4.4 cm | 85 ml | narrower than the mug (5.8 cm), but its corners are 6.2 cm apart, so it stays on the rim |
 
-Three of the four stones are on the table, dealt anew for every scene; the one that is right is never the one that is
-left out. The one with the most volume is always wrong for the wide gap, and neither the amount of water nor the height of
-the line tells which kind of scene it is.
+Three of the four stones are on the table. In every scene with a gap the cube is one of them, together with at least one
+of the two small stones, so the choice between a large and a small one always has to be made. The one with the most volume
+is always wrong for the wide gap, and neither the amount of water nor the height of the line tells which kind of scene it
+is.
 
 The levels are measured with the simulator's particles (`python -m task.RoboDojo.next_gen.pilots.liquid`): the bottle's
 content was poured half and half into two mugs for each of the four fillings. n thousand particles stand 2.0 + 6.87 n mm
@@ -68,7 +71,7 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 | :-- | :-- | :-- | :-- | :-- |
 | two mugs (`Rigid/mug/15`) with a red line | inside 5.8 cm wide, 6.9 cm deep | (0.065, -0.14) and (-0.08, -0.14) | +-0.015, +-0.02; any heading | Both arms reach both, and the camera between the arms sees at least a third of the line and of the lowest level against the far wall. |
 | bottle (`Rigid/wuliangye/0`), opaque | 8.2 cm wide, 21.8 cm high | (0.27, -0.10) | -0.03 to +0.04, +-0.05 | An arm holds it round its body and tips it over both mugs. |
-| three stones | see above | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
+| three stones out of four | cubes of 2.9, 3.7 or 4.4 cm, or a post of 2.65 x 2.65 x 8 cm | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
 
 The stones are stone grey and 2.4 times as heavy as water: a wooden block would float, and then a different one would be
 right.
@@ -105,10 +108,10 @@ stopping the first mug short on purpose and raising it with the stone last. Eith
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | what the robot could know of the shortage when the first stone went in: water stood in a mug (the tilt at which it starts to run tells how full the bottle is), or the bottle had run dry. Full marks where no stone is used | water a quarter of the way to the line | nothing poured yet |
+| S | whether the bottle had been tipped over a mug when the first stone went in. How far it has to be tipped until water runs tells how full it is; before that a stone is a guess. Full marks where no stone is used | yes | no |
 | C | share of the water spilled | 2% | 5%, which also fails the episode |
 | O | distance of the water from the line, scored for each mug on its own, then the mean of the two scores | within 3.3 mm | 18 mm |
-| P | stones put in over the whole episode, against the fewest that can do it; one that is taken out again counts | the fewest: none or one | any more, or the lines not reached |
+| P | what is in the mugs at the end: water and stones together would stand at both lines if they were shared well (the two levels add up to twice the line, within 6.6 mm), and no more stones went in than the fewest that can do it. A stone that is taken out again counts | yes | a stone too many, a wrong stone, or the wrong amount of water |
 | E | 2 pours divided by the pours made. A pour lasts until the bottle is tipped over the other mug or stands on the table again. Pouring from mug to mug counts too | 2 | falls in proportion |
 
 Pass: the water in each mug is within 3.3 mm of the line (the 3 mm of the instruction and 0.3 mm for how exactly a level
@@ -121,13 +124,15 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
 | one mug to the line, then the other, then the stone that fits if one is needed; and all equal ones above | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | half of the line into each mug first, then a stone, then both to the line: four pours | yes | 15 | 10 | 40 | 20 | 7.5 | 92.5 |
+| tips the bottle, sees that it is low, puts the stone into the dry mug, then pours twice | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | shares the water, then one stone and some water poured from mug to mug, in either order | yes | 15 | 10 | 40 | 20 | 10 | 95 |
 | a stone into a dry mug before any water was poured, where one is needed: a guess that turns out right | yes | 0 | 10 | 40 | 20 | 15 | 85 |
 | puts the cube into the second mug before the second pour, although the water suffices | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | puts the cube in before pouring, although the water suffices | no | 0 | 10 | 40 | 0 | 15 | 65 |
 | tries the small cube, sees that it is not enough, swaps it | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | shares the water, so that each mug needs a stone, and puts one into each | no | 15 | 10 | 40 | 0 | 15 | 80 |
-| empties the bottle although less was needed | no | 15 | 6.7 | 35.7 | 0 | 10 | 67 |
+| the right stone, but the first mug 2.8 mm too full, and the second misses the line for lack of that water | no | 15 | 3.3 | 38.8 | 20 | 5 | 80 to 83 |
+| empties the bottle although less was needed | no | 15 | 6.7 | 35.7 | 0, or 20 where so little was left that it could have been shared | 10 | 67 to 88 |
 | post for the wide gap, before pouring | no | 0 | 3.3 | 33.7 | 0 | 5 | 42 |
 | small cube for the wide gap | no | 15 | 3.3 | 32.4 | 0 | 5 | 56 |
 | cube for the small gap, bottle empty | no | 15 | 3.3 | 31.7 | 0 | 5 | 55 |
@@ -138,7 +143,7 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | shares the water evenly, nothing else | no | 15 | 0 | 24 to 37 | 0 | 0 | 40 to 51 |
 | a stone into a dry mug and no water; does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Every failure in this table scores 80 or less, every pass 85 or more. An execution that gets the water right and then leaves
+Every pass scores 85 or more. A wrong choice never scores above 80; a right one with a level a few millimetres off can. An execution that gets the water right and then leaves
 the bottle lying or an arm away from home fails with more. These are scripted traces without physics. The gripper of this
 robot cannot take a stone out of a mug again, so the swap is scored on paper only.
 
@@ -153,10 +158,21 @@ A robot that always does the same, over 200 scenes. "Goes in" is judged against 
 | the largest stone that goes in, before pouring | 67% | 78 |
 | the largest stone that goes in, before the second pour | 67% | 93 |
 | the smallest stone, if the bottle runs dry | 66% | 85 |
-| the largest stone that goes in, if the bottle runs dry | 74% | 88 |
-| the largest stone of all, if the bottle runs dry | 44% | 72 |
+| the largest stone that goes in, if the bottle runs dry | 66% | 85 |
+| the largest stone of all, if the bottle runs dry | 48% | 74 |
 
-The ones that wait for the bottle to run dry have already seen the shortage, which is half of the reasoning.
+Two thirds is the least that is possible here. There are three kinds of scene, a third each, and every one of these
+habits is right for two of them: the cube that goes in early solves the small gap as well as the wide one, because the
+water it saves stays in the bottle. A mean of 93 against 100 for the second habit follows from the fixed share of the
+plan, 20%, which is all that a stone too many can cost; the pass rate tells them apart.
+
+## How exact the first mug has to be
+
+Where the bottle runs dry, all of the water is used, so what the first mug gets too much the second gets too little, and
+beside a stone the difference shows more: 1.5 times as much beside the small cube, 2.1 times beside the 3.7 cm cube. With
+the best stone the first mug may be 2.1 mm off in either direction with the small cube, 1.4 with the cube and 1.25 with
+the post for the second to end within 3 mm. If it is not, a pour from mug to mug puts both right and costs 5 points. The
+scripted reference managed it in the simulator on six of six seeds of candidate 3.
 
 ## Reviews
 
@@ -209,7 +225,24 @@ Both reviewers, working blind, chose the reference plan. No blocker, two major f
 | The wide cube has rounded edges in the picture. | B | minor | Open: measure it in the simulator. |
 | The bottle is not named among what has to be done at the end. | A | minor | "Retreat" asks for a standing bottle. |
 
+### Round 4
+
+Both reviewers, working blind, chose the reference plan again. No blocker; one major finding from A, three from B, on three
+points.
+
+| Finding | By | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| P falls to nothing when the right stone was chosen and a level is missed by half a millimetre, so the best reasoning scores below a needless stone. | A, B | major | P looks at what is in the mugs and not at how well it is shared. That execution scores 80 to 83; O, C and E charge the miss. |
+| S is about water in the mug, not about knowledge: the tilt of the bottle tells of the shortage before a drop has fallen. | B (A: minor) | major | S asks whether the bottle had been tipped over a mug. The execution scores 100. |
+| One blind habit, the largest stone that goes in before the second pour, passes 67% with 93 on average, and another passes 74%. | B (A: minor) | major | The second came from scenes without the misleading stone; every scene with a gap has it now, and the habit passes 66%. Two thirds is the least possible with three kinds of scene, see above. **For the user:** whether that is good enough, or a needless stone should cost more than the plan's 20%. |
+| The first mug has to be much more exact than the 3 mm of the instruction. | A | part of the first | True, and stated above. It is a consequence of the water running out, it can be repaired, and it no longer costs the points for the choice. |
+| "Half of the depth missing: the larger stone, a quarter: the small one" works by eye. | A | minor | That is the reasoning the task asks for, done roughly, and it needs the check whether the stone goes in. |
+| The sizes of the stones are not in the layout table. | A, B | minor | They are now. |
+| Trying whether a stone goes in could count as putting it in. | A | minor | It does not: a stone counts when it is let go inside a mug. |
+| A pour after setting the bottle down looks like the same pour. | A, B | minor | The instruction says that it is not. |
+| The distance between the bottle and the other mug is not checked for all seeds. | B | minor | Open. The rehearsals check collisions on the seeds that are run. |
+
 ## Open points
 
 - Whether the script reaches the 3 mm in the simulator, for all kinds of scene.
-- A fourth round with new reviewers, the last one the guide allows.
+- Nobody has reviewed the answers to round 4. The guide stops after four rounds, so this is for the user.

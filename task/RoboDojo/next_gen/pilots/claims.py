@@ -85,19 +85,24 @@ def align_facts(scene: dict) -> dict:
     (single,) = [block for block in blocks.values() if block.on == "table"]
     raised = [block for block in blocks.values() if block.on != "table"]
     on_table = [single, scene["ruler"], small, large]
+    there = {name: [n for n, block in blocks.items() if block.on == name] for name in weight}  # where the row fits
+    pair = next((name for name, names in there.items() if len(names) == 2), None)
+    single_big = next((name for name, names in there.items() if len(names) == 1 and names[0].startswith("big")), None)
     return {
         "row_cm": 100 * sum(edges),
         "small_stand_margin_cm": 100 * abs(room["small_stand"]),
         "small_stand_margin_share": abs(room["small_stand"]) / sum(edges),
         "large_stand_spare_cm": 100 * room["large_stand"],
         "small_stand_area_share": small.size[0] * small.size[1] / sum(e * e for e in edges),
-        "next_surface_kg_more": min(others_weight) - weight[best],
         "next_surface_share_more": min(others_weight) / weight[best] - 1,
         "blocks_to_move": sum(block.on != best for block in blocks.values()),
         "large_is_best": best == "large_stand",
         "small_is_best": best == "small_stand",
         "table_is_best": best == "table",
         "small_if_it_fits_else_large": best == ("small_stand" if room["small_stand"] > 0 else "large_stand"),
+        # The first of these rules got every scene right while a big block weighed twice as much as a small one everywhere.
+        "most_blocks_else_single_big": best == (pair or single_big),
+        "single_big_else_most_blocks": best == (single_big or pair),
         "small_if_it_fits_else_least": room["small_stand"] <= 0 or best == "small_stand",
         "stand_gap_cm": 100 * gap(small.corners, large.corners),
         "block_to_edge_deg": min(turn(b.yaw, stands[b.on].yaw) for b in raised),
@@ -298,6 +303,17 @@ def seen_inside(mug, height: float, radius: float = layouts.MUG_RADIUS) -> float
     return float((np.hypot(*(crossing - middle).T) <= layouts.MUG_RADIUS + 1e-6).mean())
 
 
+def first_mug_may_be_off(scene: dict, stone: str) -> float:
+    """By how many mm, up or down, the first mug may miss the line so that the second still ends within 3 mm of it."""
+    line, whole, size = layouts.line_of(scene), layouts.water_of(scene), scene[stone].size
+    off = np.arange(0, 3.01, 0.05)
+    good = [
+        all(abs(layouts.level_with(whole - line - side * mm / 1000, [size]) - line) <= 0.0033 for side in (-1, 1))
+        for mm in off
+    ]
+    return float(off[good.index(False) - 1] if False in good else off[-1])
+
+
 def pour_facts(scene: dict) -> dict:
     solids, line, whole = layouts.solids_of(scene), layouts.line_of(scene), layouts.water_of(scene)
     rest = min(whole - line, line)  # what the second mug gets
@@ -306,7 +322,7 @@ def pour_facts(scene: dict) -> dict:
     # What stays missing in both mugs together with one solid, however the water is shared and whenever it goes in.
     # A miss of twice 3.3 mm can be shared so that both mugs still pass.
     missing = {name: 1000 * layouts.lacks(scene, [size]) for name, size in going_in.items()}
-    enough = [name for name, value in missing.items() if value < 2 * 3.3]
+    enough = [name for name in missing if layouts.closes_gap(scene, name)]
     too_small = [value for name, value in missing.items() if name not in enough]
     too_large = [off for name in enough if (off := 1000 * layouts.off_with(scene, name)) > 2 * 3.3]
     volume = {name: float(np.prod(size)) for name, size in solids.items()}
@@ -319,6 +335,7 @@ def pour_facts(scene: dict) -> dict:
         "water_to_spare_mm": -short if not needed else np.inf,
         "short_by_mm": short if needed else np.inf,
         "best_off_mm": abs(1000 * layouts.off_with(scene, best)) if needed else 0.0,
+        "first_mug_may_be_off_mm": first_mug_may_be_off(scene, best) if needed else np.inf,
         "wrong_one_misses_by_mm": min(too_small) if needed and too_small else np.inf,
         "wrong_one_misses_by_share": min(too_small) / (1000 * line) if needed and too_small else 0.0,
         "too_large_by_mm": min(too_large) if needed and too_large else np.inf,
@@ -350,7 +367,7 @@ CLAIMS = {
         ("small_stand_margin_share", "<=", 0.25, "but only just, so it has to be worked out"),
         ("small_stand_area_share", ">=", 1.5, "and the blocks would fit there as a cluster"),
         ("large_stand_spare_cm", ">=", 5.0, "the row fits on the large stand with room to work"),
-        ("next_surface_kg_more", ">=", 0.149, "another surface takes at least one small block more"),
+        ("next_surface_share_more", ">=", 0.14, "another surface takes at least a seventh more weight"),
         ("next_surface_share_more", "<=", 0.3334, "but at most a third more weight, so it has to be added up"),
         ("blocks_to_move", ">=", 2, "and something has to be moved in any case"),
         ("stand_gap_cm", ">=", 10.0, "crossing between the stands is a real move"),
@@ -447,10 +464,12 @@ CLAIMS["pour_liquid_into_cup_to_level"] = [
 # name: (fact that is true or false in a scene, least and largest share of the scenes, what it means)
 SHARES = {
     "align_blocks_tri_plane": [
-        ("small_is_best", 0.25, 0.35, "no surface is right by habit: not the small stand"),
-        ("large_is_best", 0.40, 0.50, "nor the large one"),
-        ("table_is_best", 0.20, 0.30, "nor the table"),
-        ("small_if_it_fits_else_large", 0.40, 0.60, "nor the small stand if the row fits and otherwise the large one"),
+        ("small_is_best", 0.15, 0.25, "no surface is right by habit: not the small stand"),
+        ("large_is_best", 0.35, 0.45, "nor the large one"),
+        ("table_is_best", 0.35, 0.45, "nor the table"),
+        ("small_if_it_fits_else_large", 0.20, 0.40, "nor the small stand if the row fits and otherwise the large one"),
+        ("most_blocks_else_single_big", 0.60, 0.75, "nor where two blocks are and otherwise where a big one is"),
+        ("single_big_else_most_blocks", 0.40, 0.75, "nor the other way round"),
     ],
     "push_T_two_targets": [
         ("far_one_is_right", 0.4, 0.6, "neither 'the near block' nor 'the far block' is a rule that works"),

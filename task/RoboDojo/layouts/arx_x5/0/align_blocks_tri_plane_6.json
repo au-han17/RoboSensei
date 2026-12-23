@@ -29,7 +29,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.3
+     "mass": 0.45
     },
     "visual": {}
    },
@@ -93,7 +93,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.3
+     "mass": 0.45
     },
     "visual": {}
    },
@@ -338,6 +338,13 @@
    0.1649,
    0.09
   ],
-  "least_weight": 0.45
+  "least_weight": 0.6,
+  "big_weight": 0.45,
+  "weights": [
+   0.45,
+   0.15,
+   0.15,
+   0.45
+  ]
  }
 }

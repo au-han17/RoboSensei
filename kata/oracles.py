@@ -166,10 +166,10 @@ def _commit(program: Program, cfg: dict[str, Any], where: str) -> EventFn | None
     return program.event(cfg["at"], f"{where}.at") if "at" in cfg else None
 
 
-def _reference(cfg: dict[str, Any], where: str, default: str) -> str:
+def _reference(cfg: dict[str, Any], where: str, default: str, allowed: tuple[str, ...] = ("worst", "random")) -> str:
     reference = cfg.get("reference", default)
-    if reference not in ("worst", "random"):
-        raise SpecError("reference must be 'worst' or 'random'", where=where)
+    if reference not in allowed:
+        raise SpecError("reference must be " + " or ".join(map(repr, allowed)), where=where)
     return reference
 
 
@@ -228,7 +228,8 @@ def _labels(values: Any, expected: int | None, what: str) -> list:
     "'cost: lifted' the weight of what has to be lifted to get there, however far; "
     "a surface is feasible only if it can hold them. 'weights' (one per object, e.g. its mass) "
     "turns travel into transport work; 'clearance' (one per object, half its size) is how far past "
-    "an edge its centre has to go to stand on a surface or to come clear of one.",
+    "an edge its centre has to go to stand on a surface or to come clear of one. "
+    "'reference: next_best' gives nothing for any surface but the best.",
 )
 def _support_choice(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
     objects = _objects(program, cfg["objects"], f"{where}.objects")
@@ -244,7 +245,7 @@ def _support_choice(program: Program, name: str, cfg: dict[str, Any], where: str
     cost_kind = cfg.get("cost", "travel")
     if cost_kind not in ("travel", "lifted"):
         raise SpecError(f"cost is travel or lifted, got {cost_kind!r}", where=where)
-    reference = _reference(cfg, where, "worst")
+    reference = _reference(cfg, where, "worst", ("worst", "random", "next_best"))
     hold = int(cfg.get("hold", 5))
     weights_get = program.values(cfg["weights"], f"{where}.weights") if "weights" in cfg else None
     clearance_get = program.values(cfg["clearance"], f"{where}.clearance") if "clearance" in cfg else None
@@ -306,7 +307,10 @@ def _support_choice(program: Program, name: str, cfg: dict[str, Any], where: str
         if not options:
             raise TraceError(f"decision {name}: no candidate surface can hold the objects")
         optimal = min(options)
-        ref = max(options) if reference == "worst" else sum(options) / len(options)
+        if reference == "next_best":  # surfaces that cost the same are equally good
+            ref = min((cost for cost in options if cost > optimal + 1e-9), default=optimal)
+        else:
+            ref = max(options) if reference == "worst" else sum(options) / len(options)
         best = min((c for c in candidates if feasible[c]), key=lambda c: costs[c])
         detail = {"costs": {c: round(v, 4) for c, v in costs.items()}, "feasible": feasible}
         chosen = None

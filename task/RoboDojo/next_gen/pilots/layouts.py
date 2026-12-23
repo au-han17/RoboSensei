@@ -188,15 +188,20 @@ STANDING_TURN = 22
 
 ROW = 0.14  # length of the four blocks shoulder to shoulder
 BLOCK = {"big0": BIG, "big1": BIG, "small0": SMALL, "small1": SMALL}
-# The kinds of scene: up to which share, how long the small stand is, and what starts on it, on the large stand and
-# on the table. The least weight has to move, in this order, to the small stand (if it is long enough), the small
-# stand, the large one, the large one, the table.
+# How much heavier a big block is than a small one; the instruction says it, in words, and it differs from scene to scene.
+RATIOS = {1.5: "one and a half times", 2: "twice", 3: "three times"}
+# The kinds of scene: up to which share, how long the small stand is, what starts on it, on the large stand and on the
+# table, and how heavy a big block is. The least weight has to move, in this order, to the small stand (twice), the
+# large one (three times), and the table (twice). In the last two kinds the same picture has another answer, depending on
+# whether two small blocks weigh more than a big one.
 ALIGN_KINDS = [
-    (0.15, "long", ("big0", "small0"), ("big1",), "small1"),
-    (0.30, "long", ("big0", "small0"), ("small1",), "big1"),
-    (0.50, "short", ("big0", "small0"), ("big1",), "small1"),
-    (0.75, "long", ("big1",), ("big0", "small0"), "small1"),
-    (1.00, "short", ("big0", "small0"), ("small1",), "big1"),
+    (0.10, "long", ("big0", "small0"), ("big1",), "small1", 3),
+    (0.20, "long", ("big0", "small0"), ("small1",), "big1", 2),
+    (0.27, "short", ("big0", "small0"), ("big1",), "small1", 1.5),
+    (0.35, "long", ("big1",), ("big0", "small0"), "small1", 2),
+    (0.45, "short", ("big0", "small0"), ("small1",), "big1", 2),
+    (0.71, "long", ("big0",), ("small0", "small1"), "big1", 1.5),
+    (1.00, "short", ("big0",), ("small0", "small1"), "big1", 3),
 ]
 
 
@@ -204,7 +209,7 @@ def weight_to_move(scene: dict[str, Item]) -> dict[str, float]:
     """Kilograms that are not yet on each surface the row fits on."""
     fits = {"table": True, "large_stand": True, "small_stand": scene["small_stand"].size[0] >= ROW}
     return {
-        surface: round(sum(BLOCK[name]["mass"] for name in BLOCK if scene[name].on != surface), 3)
+        surface: round(sum(scene[name].mass for name in BLOCK if scene[name].on != surface), 3)
         for surface in fits
         if fits[surface]
     }
@@ -217,7 +222,11 @@ def best_surface(scene: dict[str, Item]) -> str:
 
 
 def align(rng: np.random.Generator, share: float) -> list[Item]:
-    kind, on_small, on_large, on_table = next(row[1:] for row in ALIGN_KINDS if share < row[0])
+    kind, on_small, on_large, on_table, ratio = next(row[1:] for row in ALIGN_KINDS if share < row[0])
+    blocks = {
+        name: {**block, "mass": round(ratio * SMALL["mass"], 3)} if block is BIG else block
+        for name, block in BLOCK.items()
+    }
     length = rng.uniform(*SMALL_STAND_LENGTH[kind])
     size = (round(float(length), 4), SMALL_STAND_DEPTH, STAND_SIZE[2])
 
@@ -270,19 +279,19 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
 
     def standing(surface: Item, names: tuple[str, ...], margin: float, most: float) -> list[Item]:
         """One or two blocks on a stand; the first is turned by at most ``most``."""
-        blocks = [on(surface, name, BLOCK[name], margin, most if i == 0 else 45) for i, name in enumerate(names)]
-        if len(blocks) == 2:
-            first, second = blocks
+        placed = [on(surface, name, blocks[name], margin, most if i == 0 else 45) for i, name in enumerate(names)]
+        if len(placed) == 2:
+            first, second = placed
             need(turn(first.yaw, second.yaw) >= 10)
             # Two squares closer than their inner circles plus the gap cannot be far enough apart.
             need(math.dist(first.pos, second.pos) >= 0.02 + 0.015 + 0.015)
             need(gap(first.corners, second.corners) >= 0.015)
-        return blocks
+        return placed
 
     def lying_on_table() -> Item:
         # Between the stands: behind the large one a hand cannot come down without touching it.
         spot = (rng.uniform(-0.14, -0.07), rng.uniform(0.0, 0.08), 0.0)
-        block = Item(on_table, pos=spot, yaw=float(rng.uniform(0, 90)), **BLOCK[on_table])
+        block = Item(on_table, pos=spot, yaw=float(rng.uniform(0, 90)), **blocks[on_table])
         need(min(turn(block.yaw, other.yaw) for other in (large, small, ruler)) >= 12)
         need(min(gap(block.corners, other.corners) for other in (large, small, ruler)) >= 0.025)
         return block
@@ -804,6 +813,12 @@ def lacks(items: dict[str, Item], solids=()) -> float:
     return 2 * line - under / MUG_AREA - water_of(items)
 
 
+def closes_gap(items: dict[str, Item], name: str) -> bool:
+    """Whether this one solid brings both mugs to within 3.3 mm of the line, if the water is shared well."""
+    size = items[name].size
+    return goes_in(size) and lacks(items, [size]) < 2 * 0.0033
+
+
 def off_with(items: dict[str, Item], name: str) -> float:
     """Where the second mug ends, against the line, when the first is at the line, the bottle is empty and the
     solid ``name`` goes in after that."""
@@ -843,10 +858,11 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
     placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), **look))
     need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
 
-    # Of the four stones one stays away, but never the one that is needed: the cube for the wide gap, one of the
-    # two small ones for the narrow gap; with the lowest line the small cube, as too little of the post is under it.
-    needed = {2: "cube", 1: "small_cube" if above == KINDS[1][0][0] else None}.get(kind)
-    absent = str(rng.choice([name for name in STONES if name != needed]))
+    # Of the four stones one stays away. Where one is needed, the cube is there, right for the wide gap and too much for
+    # the narrow one, and so is at least one of the two small ones; with the lowest line the small cube, as too little
+    # of the post is under it then.
+    stays = {0: (), 1: ("cube", "small_cube") if above == KINDS[1][0][0] else ("cube",), 2: ("cube",)}[kind]
+    absent = str(rng.choice([name for name in STONES if name not in stays]))
 
     def solid(name: str, stone: str) -> Item:
         size, asset = STONES[stone], STONE_ASSET[stone]
@@ -920,7 +936,10 @@ PROCESS = "Process"  # key of a layout file with what KATA has to know about thi
 
 def worded(instruction: str, params: dict) -> str:
     """The instruction as the robot gets it: with the values of this scene, if it names any."""
-    return " ".join(instruction.format(**dict(zip(GOODS, params.get("values", ()), strict=False))).split())
+    known = dict(zip(GOODS, params.get("values", ()), strict=False))
+    if "big_weight" in params:
+        known["ratio"] = RATIOS[round(params["big_weight"] / SMALL["mass"], 2)]
+    return " ".join(instruction.format(**known).split())
 
 
 def episode_params(items: dict[str, Item]) -> dict:
@@ -929,6 +948,8 @@ def episode_params(items: dict[str, Item]) -> dict:
     if "small_stand" in items:
         params["small_top"] = [round(edge, 4) for edge in items["small_stand"].size[:2]]
         params["least_weight"] = min(weight_to_move(items).values())
+        params["big_weight"] = items["big0"].mass
+        params["weights"] = [items[name].mass for name in ("big0", "small0", "small1", "big1")]
     if "doll_in_big" in items:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}

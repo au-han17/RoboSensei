@@ -191,7 +191,7 @@ def hangs_over_small_stand(compiled, seed=0):
     s, scene = _scene(compiled, seed)
     stand, here = _stand(scene, "small_stand"), standing(scene, "small_stand")
     rest = [n for n in ALL if n not in here]
-    slots = _slots([rest[0], *here, rest[1]], near=-0.012)
+    slots = _slots([rest[0], *here, *rest[1:]], near=-0.012)
     _put(s, stand, slots, rest)
     _by_hand(s, stand, slots, here)
     s.step(4)
@@ -200,18 +200,18 @@ def hangs_over_small_stand(compiled, seed=0):
 
 
 def tries_small_stand_first(compiled, seed=0, *, blocks=1):
-    """``blocks`` of the two that are missing on the small stand are brought there before the others follow elsewhere."""
+    """``blocks`` of those that are missing on the small stand are brought there before the row is made elsewhere."""
     s, scene = _scene(compiled, seed)
     small = _stand(scene, "small_stand")
     corners = [(x, y) for x in (-0.042, 0.042) for y in (-0.022, 0.022)]
-    for name in ("small1", "big1")[:blocks]:
+    missing = sorted((n for n in ALL if scene[n].on != "small_stand"), key=lambda n: EDGE[n])[:blocks]
+    for name in missing:
         taken = [small.local(s.pos[n]) for n in ALL if n != name]
         free = max(corners, key=lambda c: min(np.hypot(*(np.array(c) - t)) for t in taken))
         common.place(s, name, small.world(*free), lift=0.06)
     s.step(20)  # looks, and sees that the row will not fit
-    if blocks > 1 and best(scene) == "large_stand":
-        scene = scene | {"big1": replace(scene["big1"], on="small_stand")}  # the large stand is empty now
-    _gather(s, scene, best(layouts.sample(PILOT, seed)))
+    right = best(scene)
+    _gather(s, scene | {n: replace(scene[n], on="small_stand") for n in missing}, right)
     return _end(s)
 
 
@@ -314,8 +314,8 @@ CASES = [
         not_best("large_stand")(partial(gathers, where="large_stand")),
         "takes the large stand where another surface needs less",
         success=False,
-        high=88,
-        axes={"plan": (0.0, 0.51), "outcome": (1.0, 1.0), "economy": (0.55, 0.85)},
+        high=80,
+        axes={"plan": (0.0, 0.0), "outcome": (1.0, 1.0), "economy": (0.55, 0.88)},
     ),
     Case(
         "always_the_table",
@@ -323,7 +323,7 @@ CASES = [
         "takes the table because it has the most room, where another surface needs less",
         success=False,
         high=88,
-        axes={"plan": (0.0, 0.51), "outcome": (1.0, 1.0), "economy": (0.55, 0.85)},
+        axes={"plan": (0.0, 0.0), "outcome": (1.0, 1.0), "economy": (0.55, 0.88)},
     ),
     Case(
         "small_stand_because_it_fits",
@@ -331,7 +331,7 @@ CASES = [
         "takes the small stand because the row fits there, where another surface needs less",
         success=False,
         high=88,
-        axes={"plan": (0.45, 0.55), "outcome": (1.0, 1.0), "economy": (0.7, 0.8)},
+        axes={"plan": (0.0, 0.0), "outcome": (1.0, 1.0), "economy": (0.7, 0.88)},
     ),
     Case(
         "hangs_over_small_stand",
@@ -352,11 +352,11 @@ CASES = [
     ),
     Case(
         "tries_all_on_small_stand_first",
-        short(partial(tries_small_stand_first, blocks=2)),
+        short(partial(tries_small_stand_first, blocks=4)),
         "gathers all four on the small stand before it sees that, then moves them all to the right surface",
         success=False,
-        high=74,
-        axes={"plan": (0.0, 0.0), "economy": (0.4, 0.5)},
+        high=94,
+        axes={"plan": (1.0, 1.0), "economy": (0.35, 0.5)},
     ),
     Case(
         "lines_up_by_hand",

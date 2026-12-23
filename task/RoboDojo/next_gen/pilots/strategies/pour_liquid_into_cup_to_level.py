@@ -136,6 +136,36 @@ def water_then_solid(compiled, seed=0, *, first="mug_a", second="mug_b", stone=N
     return t.done()
 
 
+def first_mug_off(compiled, seed=0, *, by=0.0028):
+    """As the reference, but the first mug misses the line by a little less than the instruction allows."""
+    t = Table(compiled, seed)
+    t.pour("mug_a", t.needed("mug_a") + by)
+    t.pour("mug_b")
+    t.bottle_back()
+    t.put_in(t.fitting, "mug_b")
+    return t.done()
+
+
+def shows(scene, by=0.0028) -> bool:
+    """Whether the second mug ends outside the 3 mm when the first is ``by`` too full."""
+    if (stone := layouts.fitting(scene)) is None:
+        return False
+    line = layouts.line_of(scene)
+    rest = layouts.water_of(scene) - line - by
+    return abs(layouts.level_with(rest, [scene[stone].size]) - line) > 0.0033
+
+
+def reads_the_tilt(compiled, seed=0):
+    """Tips the bottle over a mug, sees how far it has to go until water comes, and puts the solid in first."""
+    t = Table(compiled, seed)
+    t.pour("mug_a", 0.0)
+    t.put_in(t.fitting, "mug_a")
+    t.pour("mug_a")
+    t.pour("mug_b")
+    t.bottle_back()
+    return t.done()
+
+
 def solid_before(compiled, seed=0, *, into="mug_a", stone=None):
     """A solid is in one of the mugs from the start, so the water suffices for both lines."""
     t = Table(compiled, seed)
@@ -395,10 +425,9 @@ CASES = [
     Case(
         "empties_the_bottle",
         enough(only_water),
-        "pours all that is left into the second mug although less was needed",
+        "pours all that is left into the second mug although less was needed; if that is little, only the level is off",
         success=False,
-        high=80,
-        axes={"plan": (0.0, 0.0)},
+        high=89,
     ),
     Case(
         "only_water",
@@ -463,6 +492,23 @@ CASES = [
         success=False,
         high=70,
         axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "first_mug_off",
+        partial(common.only_where, shows, PILOT)(first_mug_off),
+        "the right solid, but the first mug is 2.8 mm too full, and the second lacks that water",
+        success=False,
+        low=80,
+        high=84,
+        axes={"plan": (1.0, 1.0), "outcome": (0.85, 0.99)},
+    ),
+    Case(
+        "reads_the_tilt",
+        dry(reads_the_tilt),
+        "tips the bottle over the mug, sees that it is low, puts the solid in before any water has run, then pours",
+        success=True,
+        low=99,
+        equal=True,
     ),
     Case(
         "pours_beside",

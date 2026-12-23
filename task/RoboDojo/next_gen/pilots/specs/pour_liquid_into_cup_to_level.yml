@@ -9,8 +9,8 @@ step_lim: 3200
 instruction: >-
   Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside; up to
   3 mm too high or too low is fine. You may use anything on the table, but use as few pours and no more other objects
-  than it takes. Stopping for a look over a mug and going on does not make a second pour. Do not spill. When you are
-  done, leave the bottle standing and return both arms to where they started.
+  than it takes. Stopping for a look over a mug and going on does not make a second pour; setting the bottle down in
+  between does. Do not spill. When you are done, leave the bottle standing and return both arms to where they started.
 premise: >-
   pour_liquid_into_cup has one mug and checks that at least 97 percent of the liquid ends up in it. How full
   the mug gets is not a question: the amount is fixed and all of it goes in.
@@ -101,11 +101,12 @@ signals:
       as: it
       do: {rises: {value: {and: [{or: [{in: [it, in_a]}, {in: [it, in_b]}]}, {not: {held: it}}]}, gap: 0.5}}
       reduce: sum
+  # What is in the mugs, water and solids together, would stand at both lines if it were shared well.
+  amount_right: {lt: [{abs: {sub: [{sum: [level_a, level_b]}, {mul: [2, $line]}]}}, 0.0066]}
   both_wet: {and: [{gt: [level_a, 0.003]}, {gt: [level_b, 0.003]}]}
-  # What the robot can know of the shortage: nothing before it has poured, all once some water stands in a mug or the
-  # bottle has run dry. How much is in the bottle shows in how far it has to be tipped.
-  ran_dry: {ge: [{sum: [level_a, level_b]}, {sub: [{mul: [2, $line]}, {sum: [$short, 0.004]}]}]}
-  could_know: {max: [ran_dry, {clip: [{div: [{max: [level_a, level_b]}, {mul: [0.25, $line]}]}, 0, 1]}]}
+  # What the robot can know of the shortage: nothing before it tips the bottle, all once it has. How much is in it shows
+  # in how far it has to be tipped until water runs, and for certain when it runs dry.
+  has_tipped: {latch: {or: [over_a, over_b]}}
   extra: {sub: [put_in, $needed]}
   bottle_stands: {and: [{lt: [{tilt: bottle}, 0.2]}, {not: {held: bottle}}, {lt: [{z: bottle}, 0.01]}]}
   base_score: {and: [both_ok, bottle_stands]}
@@ -130,16 +131,18 @@ decisions:
   filler:
     oracle: option_table
     at: end
-    options: {as_few_as_possible: 0, too_many: 1, line_not_reached: null}
+    options: {as_few_as_possible: 0, too_many: 1, wrong_amount: null}
     chosen:
-      as_few_as_possible: {and: [both_ok, {lt: [extra, 0.5]}]}
-      too_many: {and: [both_ok, {gt: [extra, 0.5]}]}
-      line_not_reached: {not: both_ok}
+      as_few_as_possible: {and: [amount_right, both_wet, {lt: [extra, 0.5]}]}
+      too_many: {and: [amount_right, both_wet, {gt: [extra, 0.5]}]}
+      wrong_amount: {not: {and: [amount_right, both_wet]}}
     doc: >-
       What was put into the mugs over the whole episode to get both to the line, against the fewest that can do
       it: nothing where the water suffices, one solid where it does not. A solid that is taken out again counts.
       Where one is needed, a wrong one leaves the two mugs at least 7.6 mm from the line between them, however
-      the water is shared, so one of them misses the 3 mm, and then nothing is earned here.
+      the water is shared, so one of them misses the 3 mm, and nothing is earned here. The right one earns this in
+      full even if a level is missed by a few millimetres, as long as pouring from mug to mug could still put both
+      right: outcome charges the miss.
 
 metrics:
   outcome:
@@ -153,16 +156,15 @@ metrics:
     - id: fewest_solids
       use: regret
       decision: filler
-      doc: both lines are reached with as few solids as the water allows
+      doc: what was put into the mugs is what it takes to reach both lines, and no more
   staging:
     - id: shortage_known
       use: level
-      signal: could_know
+      signal: has_tipped
       at: solid_or_done
       doc: >-
-        when the first solid goes in, the robot could know that the water does not suffice: it had begun to pour, or
-        the bottle had run dry. A solid that goes into a dry mug before any water was poured is a guess. Full marks
-        where no solid is used
+        when the first solid goes in, the robot had tipped the bottle over a mug, so it could know whether the water
+        suffices. A solid that goes in before that is a guess. Full marks where no solid is used
   economy:
     - id: few_pours
       use: count_ratio
