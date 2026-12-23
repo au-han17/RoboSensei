@@ -190,9 +190,72 @@ def gathers_on_table(hands: Hands, scene) -> None:
         hands.home(each)
 
 
+def hangs_over_small_stand(hands: Hands, scene) -> None:
+    """All four on the stand that needs the least lifting, shoulder to shoulder; both ends stick out."""
+    surface = surface_of(scene, "small_stand")
+    waiting = sorted(("big0", "small0"), key=lambda n: surface.local(scene[n].pos)[0])
+    for order in (("big1", *waiting, "small1"), ("small1", *waiting, "big1")):
+        x, row = -sum(EDGE[n] + 0.002 for n in order) / 2, {}
+        for name in order:
+            row[name] = (x + EDGE[name] / 2, 0.0)
+            x += EDGE[name] + 0.002
+        moves = [held_front_and_back(hands, scene, surface, name, row[name]) for name in (*waiting, "big1", "small1")]
+        if all(moves):
+            break
+    else:
+        raise Unreachable("the row cannot be built on the small stand")
+    carry_out(hands, moves)
+    for side in ("left", "right"):
+        hands.home(side)
+    set_aside(hands, scene, push(hands, scene, surface, -0.032, -0.018, 0.0))
+
+
+def held_front_and_back(hands: Hands, scene, surface, name: str, spot):
+    """Like ``plan_moves`` for one block, but no finger goes between neighbours in the row."""
+    position, quaternion = hands.pose(name)
+    start = (position, yaw_of(quaternion))
+    for quarter in SQUARE:
+        goal = (surface.world(*spot), surface.yaw + quarter)
+        closing = (90.0 - quarter, 270.0 - quarter)
+        options = grips(scene[name], EDGE[name] * 0.45, closing, pitches=(90, 80, 70, 60, 50))
+        if picked := choose(("left", "right"), (start, goal), options, high=0.05, above=0.05):
+            return (name, *picked, goal)
+    return None
+
+
+def pushes_blocks_off(hands: Hands, scene) -> None:
+    """Closed fingers push the three blocks over the near edges; they drop 7.8 cm onto the table."""
+    for name in ("big0", "small0", "big1"):
+        stand = surface_of(scene, scene[name].on)
+        along, across = stand.local(hands.pose(name)[0])
+        depth = scene[scene[name].on].size[1] / 2
+        begin, end = stand.world(along, across + EDGE[name] + 0.012), stand.world(along, -depth + 0.012)
+        height = np.array([0.0, 0.0, 0.012])
+        for side in ("left", "right") if begin[0] < 0 else ("right", "left"):
+            for pitch in (90, 75, 60, 50):
+                rotation = arm.down(stand.yaw) if pitch == 90 else arm.hand(pitch, stand.yaw)
+                if all(arm.inverse(side, np.array(p) + height, rotation) is not None for p in (begin, end)):
+                    break
+            else:
+                continue
+            break
+        else:
+            raise Unreachable(f"no hand gets behind {name}")
+        other = "left" if side == "right" else "right"
+        hands.home(other)
+        hands.grip(side, 0.0)
+        hands.swing(side, np.array(begin) + height, rotation, over=LIFT)
+        hands.line(side, np.array(end) + height, rotation, SLOW)
+        hands.up(side, LIFT)
+        hands.home(side)
+        hands.grip(side, arm.OPENING)
+
+
 ACTS = {
     "gathers_on_large_stand": gathers_on_large_stand,
     "gathers_on_table": gathers_on_table,
     "tries_small_stand_first": tries_small_stand_first,
     "pushes_before_gathering": pushes_before_gathering,
+    "hangs_over_small_stand": hangs_over_small_stand,
+    "pushes_blocks_off": pushes_blocks_off,
 }

@@ -4,7 +4,7 @@ kind: upgrade
 base: [align_blocks]
 dimension: planning
 operators: [lift, choice, staging]
-step_lim: 900
+step_lim: 1200
 
 instruction: >-
   Use the set square to push the four blocks into one straight row on a single surface: the table or

@@ -45,7 +45,7 @@ on them, and much of the large stand is out of reach. The set square lies in fro
 across it can only be tilted sideways; the loose block lies behind because a block can be taken from any side.
 
 Reach is computed with the arm's closed-form kinematics (`pilots/arm.py`): the whole reference execution,
-every waypoint of it, is within reach on 400 of 400 seeds and takes at most 615 of the 900 steps
+every waypoint of it, is within reach on 400 of 400 seeds and takes at most 615 of the 1200 steps
 (`python -m task.RoboDojo.next_gen.pilots.dry align_blocks_tri_plane --seeds 400`). That says nothing yet
 about collisions, grasps that hold, or pushes that work.
 
