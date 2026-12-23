@@ -82,6 +82,9 @@ ASSUMPTIONS
   with ``labels={"table": ..., "left_gripper": ..., "right_gripper": ...}`` and every pair then
   comes from the monitor.
 
+  Whose fingers touch an object is also known when the placement monitor watches that object and has
+  ``touchers``; these contacts are then recorded without an impulse.
+
   Until then ``approximate=True`` fills in what it can: a gripper touches an object when that
   arm holds it or when its tool centre is within ``touch_radius`` of the object's origin (no
   impulse; a push with the side of a finger, a hand on a long object or on cloth is missed), and
@@ -311,7 +314,8 @@ class TraceRecorder:
         recorded = {
             pair
             for pair, source in self._pairs.items()
-            if (source == "derived" and self.approximate) or (source == "monitor" and self._watches(*pair))
+            if (source == "derived" and (self.approximate or self._exact_touch(pair)))
+            or (source == "monitor" and self._watches(*pair))
         }
         covered = set(recorded)
         for a, b in self.compiled.requirements.contacts:
@@ -471,6 +475,18 @@ class TraceRecorder:
     def _exact_holders(self) -> bool:
         return callable(getattr(getattr(self.env, "placement_monitor", None), "holders", None))
 
+    def _touching_arms(self, name: str) -> list[str] | None:
+        """The arms whose fingers touch the object, if the placement monitor reports that; None if it does not."""
+        monitor = getattr(self.env, "placement_monitor", None)
+        if not callable(getattr(monitor, "touchers", None)):
+            return None
+        if self.label(name) not in getattr(monitor, "item_supports", {}):
+            return None
+        return [ARM_OF_ROBOT.get(robot, robot) for robot in monitor.touchers(self.env_idx, self.label(name))]
+
+    def _exact_touch(self, pair: tuple[str, str]) -> bool:
+        return self._touching_arms(pair[1] if pair[0] in GRIPPER_BODIES else pair[0]) is not None
+
     def _one_object_per_hand(
         self, held: Mapping[str, list[str] | None], poses: Mapping[str, tuple], grip: Mapping[str, float]
     ) -> dict[str, list[str] | None]:
@@ -539,6 +555,10 @@ class TraceRecorder:
                         impulse += float(np.sum(np.linalg.norm(forces.reshape(len(forces), -1), axis=1))) * step
                 if samples:
                     found[(a, b)] = impulse
+            elif source == "derived" and self._exact_touch((a, b)):
+                gripper, other = (a, b) if a in GRIPPER_BODIES else (b, a)
+                if gripper.removesuffix("_gripper") in self._touching_arms(other):
+                    found[(a, b)] = 0.0
             elif source == "derived" and self.approximate:  # a hold, or the tool centre at the object
                 gripper, other = (a, b) if a in GRIPPER_BODIES else (b, a)
                 arm = gripper.removesuffix("_gripper")

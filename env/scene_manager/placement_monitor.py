@@ -162,6 +162,7 @@ class PlacementContactMonitor:
         for idx in env_idx_list:
             self._held[idx].clear()
             self._holders[idx].clear()
+            self._touchers[idx].clear()
             self._support_points[idx].clear()
 
     def end_action(self):
@@ -191,6 +192,10 @@ class PlacementContactMonitor:
         """Return the arms (``robot.arm_name``) whose two fingers squeezed ``label`` during the action."""
         return sorted(self._holders[int(env_idx)].get(str(label), ()))
 
+    def touchers(self, env_idx: int, label: str) -> list[str]:
+        """Return the arms (``robot.arm_name``) of which any finger touched ``label`` during the action."""
+        return sorted(self._touchers[int(env_idx)].get(str(label), ()))
+
     def get_support_points(self, env_idx: int, label: str, support: str) -> list[np.ndarray]:
         """Return env-local contact points between ``label`` and ``support``."""
         if self.item_supports.get(str(label)) != str(support):
@@ -207,6 +212,7 @@ class PlacementContactMonitor:
         self._arm_names: dict[str, str] = {}
         self._held: list[set[str]] = [set() for _ in range(self.num_envs)]
         self._holders: list[dict[str, set[str]]] = [{} for _ in range(self.num_envs)]
+        self._touchers: list[dict[str, set[str]]] = [{} for _ in range(self.num_envs)]
         self._support_points: list[dict[str, list[np.ndarray]]] = [{} for _ in range(self.num_envs)]
 
     def _enable_reporting(self):
@@ -282,6 +288,7 @@ class PlacementContactMonitor:
                 self._support_points[env_idx].setdefault(label, []).extend(point - origin for point in points)
 
         for (env_idx, label, robot), pushes in pad_contacts.items():
+            self._touchers[env_idx].setdefault(label, set()).add(self._arm_names.get(robot, robot))
             if len(pushes) >= 2:
                 self._held[env_idx].add(label)
                 first, second = list(pushes.values())[:2]

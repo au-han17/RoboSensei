@@ -6,17 +6,18 @@ simulator; results are in `rollouts.md` once they are recorded.
 
 ## Instruction
 
-> Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside, as
-> exactly as you can; up to 3 mm too high or too low is fine. You may use anything on the table, but use as few pours and
-> as few other objects as possible. Do not spill. When you are done, leave the bottle standing and return both arms to
-> where they started.
+> Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside; up
+> to 3 mm too high or too low is fine. You may use anything on the table, but use as few pours and no more other
+> objects than it takes. Stopping for a look over a mug and going on does not make a second pour. Do not spill. When
+> you are done, leave the bottle standing and return both arms to where they started.
 
 | Words | What they settle |
 | :-- | :-- |
 | "get the water ... to stand at the red line" | The goal is a level, not an amount. It does not say that only pouring counts. |
-| "up to 3 mm too high or too low is fine" | The tolerance of the pass, so nobody has to guess what "exactly" means. |
+| "up to 3 mm too high or too low is fine" | The tolerance of the pass. Nobody has to pour again to get closer than that. |
 | "anything on the table" | Other things may be used. The instruction does not say that it will be needed, or what for. |
-| "as few pours and as few other objects as possible" | The cost: no object where water is enough, one object rather than two, two pours rather than five. |
+| "as few pours and no more other objects than it takes" | The cost: no object where water is enough, one object rather than two, two pours rather than five. An object that was not needed fails the episode, as in the other pilots; an extra pour costs points. |
+| "stopping for a look over a mug and going on does not make a second pour" | What a pour is. |
 | "both mugs are empty and the bottle is open" | The start pictures cannot rule out a little clear water, and the bottle's mouth looks like a cap in them. |
 
 ## Three kinds of scene
@@ -104,10 +105,10 @@ stopping the first mug short on purpose and raising it with the stone last. Eith
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | what the emptier mug still lacks when the first stone comes near a mug, against what the bottle is short of in all: if less, no single stone can put both right | 3.3 mm less | 4.8 mm less |
-| C | share of the water spilled | 2% | 8%, which also fails the episode |
-| O | distance of the water from the line, mean of both mugs | within 3.3 mm | 18 mm |
-| P | stones put in over the whole episode, against the fewest that can do it; one that is taken out again counts | the fewest: none or one | one more: half; two more, or the lines not reached: none |
+| S | what the robot could know of the shortage when the first stone went in: water stood in a mug (the tilt at which it starts to run tells how full the bottle is), or the bottle had run dry. Full marks where no stone is used | water a quarter of the way to the line | nothing poured yet |
+| C | share of the water spilled | 2% | 5%, which also fails the episode |
+| O | distance of the water from the line, scored for each mug on its own, then the mean of the two scores | within 3.3 mm | 18 mm |
+| P | stones put in over the whole episode, against the fewest that can do it; one that is taken out again counts | the fewest: none or one | any more, or the lines not reached |
 | E | 2 pours divided by the pours made. A pour lasts until the bottle is tipped over the other mug or stands on the table again. Pouring from mug to mug counts too | 2 | falls in proportion |
 
 Pass: the water in each mug is within 3.3 mm of the line (the 3 mm of the instruction and 0.3 mm for how exactly a level
@@ -119,23 +120,42 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
 | one mug to the line, then the other, then the stone that fits if one is needed; and all equal ones above | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | half of the line into each mug first, then a stone, then both to the line: four pours | yes | 15 | 10 | 40 | 20 | 7.5 | 92.5 |
-| cube first although the water suffices | yes | 15 | 10 | 40 | 10 | 15 | 90 |
-| tries the small cube, sees that it is not enough, swaps it | yes | 15 | 10 | 40 | 10 | 15 | 90 |
-| shares the water, so that each mug needs a stone, and puts one into each | yes | 0 | 10 | 40 | 10 | 15 | 75 |
+| shares the water, then one stone and some water poured from mug to mug, in either order | yes | 15 | 10 | 40 | 20 | 10 | 95 |
+| a stone into a dry mug before any water was poured, where one is needed: a guess that turns out right | yes | 0 | 10 | 40 | 20 | 15 | 85 |
+| puts the cube into the second mug before the second pour, although the water suffices | no | 15 | 10 | 40 | 0 | 15 | 80 |
+| puts the cube in before pouring, although the water suffices | no | 0 | 10 | 40 | 0 | 15 | 65 |
+| tries the small cube, sees that it is not enough, swaps it | no | 15 | 10 | 40 | 0 | 15 | 80 |
+| shares the water, so that each mug needs a stone, and puts one into each | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | empties the bottle although less was needed | no | 15 | 6.7 | 35.7 | 0 | 10 | 67 |
-| post for the wide gap, before pouring | no | 15 | 3.3 | 33.7 | 0 | 5 | 57 |
+| post for the wide gap, before pouring | no | 0 | 3.3 | 33.7 | 0 | 5 | 42 |
 | small cube for the wide gap | no | 15 | 3.3 | 32.4 | 0 | 5 | 56 |
 | cube for the small gap, bottle empty | no | 15 | 3.3 | 31.7 | 0 | 5 | 55 |
 | post for the wide gap, after pouring | no | 15 | 3.3 | 29.8 | 0 | 5 | 53 |
 | a tenth of the water goes beside the mug | no | 15 | 0 | 33.4 | 0 | 5 | 51 to 55 |
 | water only; the wide cube, which stays on the rim | no | 15 | 3.3 | 20 to 32 | 0 | 5 | 43 to 55 |
-| small cube for the wide gap, what is missing split between the mugs | no | 5.5 | 0 | 37.4 | 0 | 0 | 41 to 46 |
-| shares the water evenly, nothing else | no | 0.3 | 0 | 24 to 37 | 0 | 0 | 25 to 38 |
+| small cube for the wide gap, what is missing split between the mugs | no | 15 | 0 | 37.4 | 0 | 0 | 52 to 53 |
+| shares the water evenly, nothing else | no | 15 | 0 | 24 to 37 | 0 | 0 | 40 to 51 |
 | a stone into a dry mug and no water; does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Missing the lines never scores above 68 here, below every pass. An execution that gets the water right and then leaves
 the bottle lying or an arm away from home fails with more. These are scripted traces without physics. The gripper of this
 robot cannot take a stone out of a mug again, so the swap is scored on paper only.
+
+## Fixed recipes
+
+A robot that always does the same, over 200 scenes. "Goes in" is judged against the mug, which every one of these can do:
+
+| Habit | Passes | Mean score |
+| :-- | --: | --: |
+| works it out | 100% | 100 |
+| water only | 33% | 66 |
+| the largest stone that goes in, before pouring | 67% | 78 |
+| the largest stone that goes in, before the second pour | 67% | 93 |
+| the smallest stone, if the bottle runs dry | 66% | 85 |
+| the largest stone that goes in, if the bottle runs dry | 74% | 88 |
+| the largest stone of all, if the bottle runs dry | 44% | 72 |
+
+The ones that wait for the bottle to run dry have already seen the shortage, which is half of the reasoning.
 
 ## Reviews
 
@@ -172,7 +192,23 @@ score 100.
 | Pouring from mug to mug is free. | B | minor | It counts as a pour. |
 | A stone cannot be taken out again, and the robot is not told. | A | minor | True for this gripper. It can see how narrow the mug is. |
 
+### Round 3
+
+Both reviewers, working blind, chose the reference plan. No blocker, two major findings each, on the same two points.
+
+| Finding | By | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| S punishes "stone, then level the mugs" against "level the mugs, then the stone", and its reason is false: one stone and one pour from mug to mug do put both right. | A, B | major | S was replaced. It asks whether the robot could know of the shortage when it reached for a stone. Both orders score 95, and the extra pour is charged once, under E. |
+| "Always put the 3.7 cm cube into the second mug" passes every scene with 97 on average. | A, B | major | A stone that was not needed fails the episode now and costs all of P. That habit passes 67% of the scenes; no fixed recipe passes more than 74%. |
+| Failures and passes overlap (91.7 against 75 to 90). | A, B | minor | Passes start at 85. Wrong plans end at 80. A right plan with an arm left away from home still gets 91.7 and fails. |
+| "As exactly as you can" pulls against "as few pours". | B | minor | Dropped. |
+| What a pour is stands in the scoring only. | A | minor | The instruction says it. |
+| A run that spills 7.9% passes. | B | minor | The limit is 5%. |
+| One mug exact and the other 6.6 mm off seems to give the full 40. | B | minor | It does not, each mug is scored on its own; the table says so now. |
+| The wide cube has rounded edges in the picture. | B | minor | Open: measure it in the simulator. |
+| The bottle is not named among what has to be done at the end. | A | minor | "Retreat" asks for a standing bottle. |
+
 ## Open points
 
 - Whether the script reaches the 3 mm in the simulator, for all kinds of scene.
-- A third round with new reviewers.
+- A fourth round with new reviewers, the last one the guide allows.

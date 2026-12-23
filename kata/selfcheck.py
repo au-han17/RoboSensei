@@ -719,6 +719,21 @@ def test_recorder_refuses_contacts_that_nothing_reports():
     assert _close(direct.total, recorded.total, 0.05)
 
 
+def test_recorder_takes_finger_contacts_from_the_placement_monitor():
+    """A monitor that says whose fingers touch an object makes these contacts recorded facts, without approximation."""
+    compiled = _spec("align_blocks_tri_plane")
+    env = ReplayEnv(compiled, idle_trace(compiled))
+    pair = ("cube0", "left_gripper")
+    recorder = TraceRecorder(env, compiled)
+    recorder.reset()
+    assert pair not in recorder._covered_pairs()
+    env.placement_monitor.item_supports = {"cube0": "table"}
+    env.placement_monitor.touchers = lambda _idx, label: ["left_arm"] if label == "cube0" else []
+    assert pair in recorder._covered_pairs() and ("cube1", "left_gripper") not in recorder._covered_pairs()
+    found = recorder._contacts({}, {})
+    assert pair in found and ("cube0", "right_gripper") not in found
+
+
 def test_recorder_reads_a_joint_in_the_direction_a_spec_expects():
     """Share of the range, its inverse, raw, below the upper limit, or a reader of the task's own."""
     compiled = _spec("store_laptop_and_headphones_blocked")
