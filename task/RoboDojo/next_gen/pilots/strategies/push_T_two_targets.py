@@ -70,6 +70,22 @@ def right_blocks(compiled, seed=0, *, turn="on the way"):
     return common.finish(p.s)
 
 
+def grazes(compiled, seed=0):
+    """The big T brushes the matching block for 2 cm of its way and moves it by 4 mm."""
+    p = Push(compiled, seed)
+    begin, pad = p.s.pos["t_big"][:2].copy(), p.scene["outline_big"]
+    way = np.array(pad.pos[:2]) - begin
+    ahead = way / np.linalg.norm(way)
+    p.slide("t_big", begin + 0.4 * way, yaw=pad.yaw, steps=8)
+    side = np.array([-ahead[1], ahead[0]])
+    side *= np.copysign(1.0, (p.s.pos["t_match"][:2] - begin) @ side)  # away from the big T
+    aside = p.s.pos["t_match"][:2] + 0.004 * side
+    p.slide("t_big", begin + 0.4 * way + 0.02 * ahead, steps=4, also={"t_match": aside})
+    p.big_home()
+    p.match_home()
+    return common.finish(p.s)
+
+
 def big_aside_first(compiled, seed=0):
     """Moves the big T half way, serves the small pad, then finishes the big one."""
     p = Push(compiled, seed)
@@ -198,6 +214,14 @@ CASES = [
         "big_aside_first",
         big_aside_first,
         "clears the pad half way, serves it, then brings the big T home",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "grazes",
+        grazes,
+        "the big T brushes the matching block on its way home and moves it by 4 mm",
         success=True,
         low=99,
         equal=True,

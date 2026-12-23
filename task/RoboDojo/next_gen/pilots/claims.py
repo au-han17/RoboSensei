@@ -210,6 +210,7 @@ def packing(scene: dict) -> dict:
         "better_sets_too_wide_cm": -100 * max(rooms[names][1] for names in rooms if value[names] > best_value),
         "shoe_stays_out": "shoe" not in best,
         "hammer_goes_in": "hammer" in best,
+        "car_goes_in": "car" in best,
         "the_three_lowest": set(best) == {"toothbrush", "hammer", "power_bank"},
         "sticker_prices_mislead": arrives(dearest, values) < best_value,
     }
@@ -459,8 +460,14 @@ SHARES = {
     ],
     "pack_objects_into_box_knapsack": [
         ("shoe_stays_out", 0.4, 0.6, "'no mud in the box' is right only half of the time"),
-        ("the_three_lowest", 0.4, 0.6, "so is 'whatever stays below the walls', which is always the same three"),
-        ("hammer_goes_in", 0.65, 0.85, "the hammer does not always go in"),
+        (
+            "the_three_lowest",
+            0.15,
+            0.35,
+            "'whatever stays below the walls', always the same three, is right in a quarter",
+        ),
+        ("car_goes_in", 0.15, 0.35, "the car goes in when it is worth more than the hammer that would break it"),
+        ("hammer_goes_in", 0.4, 0.6, "the hammer goes in half of the time"),
         ("sticker_prices_mislead", 0.4, 0.6, "the dearest things that fit are not the best load half of the time"),
     ],
     "pour_liquid_into_cup_to_level": [

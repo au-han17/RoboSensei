@@ -356,6 +356,12 @@
    35,
    0
   ],
+  "worth_shoe": 70,
+  "worth_toothbrush": 55,
+  "worth_car": 25,
+  "worth_hammer": 40,
+  "worth_power_bank": 35,
+  "best": 130,
   "n_best": 3,
   "next_best": 115
  }

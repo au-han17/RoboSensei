@@ -109,6 +109,18 @@ def swaps_the_car_late(compiled, seed=0):
     return common.finish(p.s)
 
 
+def packs_across(compiled, seed=0):
+    """The row lies across the box: without the shoe every item is short enough for that."""
+    p = Packing(compiled, seed)
+    p.tape_out()
+    room, widths = layouts.BOX_FLOOR[0], [p.scene[name].size[1] for name in p.best]
+    space, at = (room - sum(widths)) / (len(p.best) + 1), -room / 2
+    for name, width in zip(p.best, widths, strict=True):
+        p.put(name, p.spot(at + space + width / 2, 0.0), p.box.yaw + 90.0)
+        at += space + width
+    return common.finish(p.s)
+
+
 def drops_one(compiled, seed=0):
     p = Packing(compiled, seed)
     p.tape_out()
@@ -131,7 +143,7 @@ def where(*kinds):
     return partial(common.only_where, lambda scene: set(layouts.loads(scene)[0][1]) in wanted, PILOT)
 
 
-no_shoe, bank, hammer, shoe = where(0), where(1), where(2), where(1, 2)
+no_shoe, car, bank, hammer, shoe = where(0), where(1), where(2), where(3), where(2, 3)
 LOWEST = ("toothbrush", "power_bank", "hammer")
 
 CASES = [
@@ -167,12 +179,20 @@ CASES = [
         equal=True,
     ),
     Case(
+        "best_load_across",
+        where(0, 1)(packs_across),
+        "the same load with every item across the box instead of along it",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "adds_the_toothbrush",
         shoe(partial(packs, extra=("toothbrush",))),
         "the best load and the toothbrush, which arrives with mud in its bristles",
         success=False,
-        high=76,
-        axes={"plan": (1.0, 1.0), "outcome": (0.6, 0.7), "economy": (0.4, 0.5)},
+        high=82,
+        axes={"plan": (1.0, 1.0), "outcome": (0.65, 0.85), "economy": (0.4, 0.5)},
     ),
     Case(
         "swaps_the_car_late",
@@ -194,50 +214,50 @@ CASES = [
     ),
     Case(
         "leaves_out_what_does_harm",
-        partial(packs, names=("toothbrush", "power_bank", "car")),
+        where(0, 2, 3)(partial(packs, names=("toothbrush", "power_bank", "car"))),
         "neither mud nor steel: everything arrives, but it is worth less",
         success=False,
-        high=81,
-        axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0)},
+        high=78,
+        axes={"plan": (0.0, 0.01), "outcome": (0.5, 0.92)},
     ),
     Case(
         "leaves_the_shoe",
         shoe(partial(packs, names=LOWEST)),
         "leaves the muddy shoe out although it is worth more than what fits in its place",
         success=False,
-        high=81,
-        axes={"plan": (0.0, 0.01), "outcome": (1.0, 1.0)},
+        high=78,
+        axes={"plan": (0.0, 0.01), "outcome": (0.5, 0.92)},
     ),
     Case(
         "shoe_and_hammer",
-        where(0, 1)(partial(packs, names=("shoe", "hammer"))),
+        where(0, 1, 2)(partial(packs, names=("shoe", "hammer"))),
         "the dearer one of each pair although another load is worth more",
         success=False,
-        high=81,
+        high=78,
         axes={"plan": (0.0, 0.01)},
     ),
     Case(
         "dearest_that_fit",
-        no_shoe(partial(packs, names=("shoe", "toothbrush", "hammer"))),
+        where(0, 1)(partial(packs, names=("shoe", "toothbrush", "hammer"))),
         "goes by the sticker price: the dearest load that fits, but the mud spoils the toothbrush",
         success=False,
         high=67,
-        axes={"plan": (0.0, 0.01), "outcome": (0.6, 0.7)},
+        axes={"plan": (0.0, 0.01), "outcome": (0.5, 0.8)},
     ),
     Case(
         "car_beside_the_hammer",
-        no_shoe(partial(packs, names=("toothbrush", "hammer", "car"))),
+        where(0, 1)(partial(packs, names=("toothbrush", "hammer", "car"))),
         "sees the mud but not the steel: the car breaks",
         success=False,
         high=67,
-        axes={"plan": (0.0, 0.01), "outcome": (0.6, 0.7)},
+        axes={"plan": (0.0, 0.01), "outcome": (0.5, 0.8)},
     ),
     Case(
         "leaves_the_tape",
         no_shoe(leaves_the_tape),
         "pushes the tape aside instead of taking it out, so the power bank has no room",
         success=False,
-        high=81,
+        high=78,
         axes={"plan": (0.0, 0.01)},
     ),
     Case(
@@ -246,7 +266,7 @@ CASES = [
         "the best load, but the last item falls into the box from above its rim",
         success=False,
         high=79,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.45, 0.7)},
+        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.35, 0.85)},
     ),
     Case(
         "packs_on_top_of_the_tape",

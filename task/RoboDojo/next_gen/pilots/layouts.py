@@ -540,9 +540,10 @@ def loads(items: dict[str, Item]) -> list[tuple[int, tuple[str, ...]]]:
 
 
 # The kinds of scene, by what is worth taking. No habit ("shoe out", "the three that lie lowest", "the dearest of
-# each pair") is right in all of them.
+# each pair", "neither mud nor steel") is right in more than half of them.
 LOADS = [
-    (0.5, ("toothbrush", "hammer", "power_bank")),
+    (0.25, ("toothbrush", "hammer", "power_bank")),
+    (0.5, ("toothbrush", "car", "power_bank")),
     (0.75, ("shoe", "power_bank")),
     (1.0, ("shoe", "hammer")),
 ]
@@ -561,6 +562,9 @@ def prices(rng: np.random.Generator, items: dict[str, Item], wanted: tuple[str, 
     need(1.10 <= ranked[0][0] / second <= 1.20)
     # The dearest things that fit, the dearer one of each pair, and all that neither harms nor suffers.
     tempting = [("shoe", "hammer"), ("shoe", "power_bank"), ("toothbrush", "hammer", "power_bank")]
+    if "car" in wanted:  # who forgets that steel breaks the car takes the hammer instead of the power bank
+        need(worth["hammer"] > worth["power_bank"])
+        tempting = [("shoe", "car"), ("toothbrush", "hammer", "power_bank")]
     need(all(ranked[0][0] <= 1.25 * arrives(names, item_values(items)) for names in tempting))
 
 
@@ -933,6 +937,8 @@ def episode_params(items: dict[str, Item]) -> dict:
     if "tape" in items:
         ranked = loads(items)
         params["values"] = [items[name].value for name in GOODS]
+        params |= {f"worth_{name}": items[name].value for name in GOODS if name != "tape"}
+        params["best"] = ranked[0][0]
         params["n_best"] = len(ranked[0][1])
         params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
     if "bottle" in items:

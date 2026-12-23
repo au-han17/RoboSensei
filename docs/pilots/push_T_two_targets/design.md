@@ -80,7 +80,7 @@ way, which the far block needs anyway; pushing with closed fingers or holding a 
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | when a block comes to rest on the smaller pad, the big T has left it, and not because another block shoved it: how far it went, times how far it was shoved | 2 cm away, shoved at most 3 mm | not moved, or shoved 1 cm |
+| S | when the block that matches the smaller pad comes to rest there, the big T has left it, and not because another block shoved it: how far it went, times how far it was shoved. Brushing a block while the hand pushes does not count as being shoved | 2 cm away, shoved at most 3 mm | not moved, shoved 1 cm, or the matching block never comes |
 | C | how far the spare block was moved at most, even if it was put back, or how far another block shoved the matching one, whichever is more | 5 mm | 5 cm |
 | O | how exactly each pad is covered by the block of its size, mean of both; for each block the worse of distance and heading counts | 3 mm and 3 degrees | 20 mm or 20 degrees |
 | P | the first of the two smaller blocks parked on the smaller pad: at rest with its middle within 3 cm of the pad's | the one of its size | the spare, or none |
@@ -97,14 +97,15 @@ Points per measurement, mean over 40 scenes:
 | Execution | Pass | S | C | O | P | E | Score | Original check |
 | :-- | :-- | --: | --: | --: | --: | --: | --: | --: |
 | right blocks, big first, the other one round the spare; three ways of turning | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| the same, but the big T brushes the matching block for 2 cm and moves it by 4 mm | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | clears the pad half way, serves it, finishes the big T | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | far block straight through, shoving the spare | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
-| big T straight home, shoving the right block beside its way by 3 cm | no | 0 | 4.4 | 40 | 20 | 15 | 79 | 100 |
+| big T straight home, shoving the right block beside its way by 3 cm | no | 15 | 4.4 | 40 | 20 | 15 | 94 | 100 |
 | a block shoves the big T off the pad, by as little as possible or more | no | 0 | 0 | 40 | 20 | 15 | 75 | 100 |
 | near block first, then corrected | no | 15 | 0 | 40 | 0 | 15 | 70 | 100 |
 | big T home, nothing else | no | 0 | 3.3 | 20 | 0 | 5 | 28 | 0 |
-| near block on the smaller pad, where the far one fits | no | 15 | 0 | 20 | 0 | 5 | 40 | 100 |
-| far block on the smaller pad, where the near one fits | no | 15 | 0 | 20 | 0 | 4 | 39 | 100 |
+| near block on the smaller pad, where the far one fits | no | 0 | 0 | 20 | 0 | 5 | 25 | 100 |
+| far block on the smaller pad, where the near one fits | no | 0 | 0 | 20 | 0 | 4 | 24 | 100 |
 | does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 These are scripted traces without physics.
@@ -162,3 +163,15 @@ score 100.
 ## Open points
 
 - Whether 1.25 leaves enough room for the corrections that pushing with closed fingers needs.
+
+## Round 4
+
+Both reviewers, working blind, chose the reference plan (100 points). No blocker, two major findings each.
+
+| Finding | By | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| S charges a bump although the hand moved the big T off the pad. | A, B | major | `pushed` counted any way travelled in contact with another block. It counts only what a block travels while no hand touches it. A graze keeps full marks; the bump itself is charged under C. |
+| Stopping after the big T (28) scores less than going on with the wrong block (40). | A | major | S is paid when the matching block arrives, so the wrong block ends at 24 or 25. |
+| A lift of 3 mm voids the score, and the measured point is not named. | B | major | Open until it is measured: a block held by the stem, also with a tilted hand, is run in the simulator. |
+| "Always the near block" passes half of the scenes. | A, B | minor | With two candidates that cannot be avoided. The mean falls from 70 to 62. |
+| The 70% that is visible of the smaller pad leaves out what the big T covers. | A, B | minor | True. The pad is seen in full once the big T has gone, which is before its size matters. |

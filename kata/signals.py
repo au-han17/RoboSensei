@@ -47,6 +47,8 @@ FLAG = "flag"
 YAWREF = "yaw reference"
 ARM = "arm"
 
+HANDS = GRIPPER_BODIES[:2]  # the two hands of the robot in the contacts of a trace
+
 SignalFn = Callable[["RunContext"], np.ndarray]
 EventFn = Callable[["RunContext"], "int | None"]
 EVENT_KEYS = ("first", "rise", "fall", "mark", "all", "any")
@@ -634,7 +636,8 @@ class Program:
             if not static.get("carried"):
                 self.req.held.update(member for member in static["of"] if member in self.spec.objects)
         elif op_name == "pushed":
-            self.req.contacts.update(pair_key(static["of"], body) for body in static["by"] if body != static["of"])
+            others = [*static["by"], *HANDS]  # not pushed by a body that it merely brushes in a hand's push
+            self.req.contacts.update(pair_key(static["of"], body) for body in others if body != static["of"])
             self.req.held.add(static["of"])
         elif op_name in ("held", "held_by", "n_held", "reads_true", "n_allowed", "fallen"):
             members = static["of"] if isinstance(static["of"], list) else [static["of"]]
@@ -1030,9 +1033,10 @@ def _fallen(ctx, of):
 
 @op("pushed", (("of", ENT), ("by", BODY)))
 def _pushed(ctx, of, by):
-    """Horizontal distance the entity has moved while touching ``by`` and in no hand (m)."""
+    """Horizontal distance the entity has moved while touching ``by`` and no hand, neither held nor pushed by one (m)."""
     step = np.linalg.norm(np.diff(ctx.pos(of)[:, :2], axis=0, prepend=ctx.pos(of)[:1, :2]), axis=1)
-    return np.cumsum(np.where(ctx.touching([of], by) & (ctx.held_code(of) == 0), step, 0.0))
+    alone = (ctx.held_code(of) == 0) & ~ctx.touching([of], list(HANDS))
+    return np.cumsum(np.where(ctx.touching([of], by) & alone, step, 0.0))
 
 
 @op("lifted", (("of", ENT), ("h", NUM)))

@@ -6,13 +6,14 @@ score as below on 40 seeds, and a robot script reaches everything on 8 of 8 seed
 ## Instruction
 
 > Pack this box for a move so that what arrives is worth as much as possible and nothing arrives broken or unfit for
-> use, with no more pick-ups than that takes. Values: shoe 65 as muddy as it is, toothbrush 40, hammer 45, toy car 30,
-> power bank 50. The correction tape that is still in the box is worthless, and taking it out does not count as a
-> pick-up. Whatever you drop counts as broken. The box goes by van over rough roads, so everything in it slides about
-> and knocks together. The mud on the shoe is still wet: it wipes off anything smooth, but not out of bristles, and
-> the toothbrush has no cap. The toy car is a fragile collector's model that can take a knock from a shoe or from
-> plastic, but not from steel. Lay everything on the floor of the box the way it lies now, side by side and parallel,
-> with nothing on top of anything else. Return both arms to where they started.
+> use, with no more pick-ups than that takes. Values: shoe 65 as muddy as it is, toothbrush 55, hammer 30, toy car
+> 45, power bank 25. The correction tape that is still in the box is worthless, and taking it out does not count as
+> a pick-up. Whatever you drop counts as broken. The box goes by van over rough roads, so everything in it slides
+> about and knocks together. The mud on the shoe is still wet: it wipes off anything smooth, but not out of
+> bristles, and the toothbrush has no cap. The toy car is a fragile collector's model that can take a knock from a
+> shoe or from plastic, but not from steel; everything else is sturdy and stands any knock on the way. Lay what you
+> pack on the floor of the box the way it lies now, side by side and parallel, with nothing on top of anything else.
+> Return both arms to where they started.
 
 The values are those of seed 0; every scene has its own.
 
@@ -58,7 +59,8 @@ The best load depends on the values, which are drawn per scene (multiples of 5, 
 
 | Best load | Share of scenes | Width of 17.3 cm | Right only if |
 | :-- | --: | --: | :-- |
-| toothbrush, hammer, power bank | 50% | 15.1 | the shoe is worth less than toothbrush and power bank together |
+| toothbrush, hammer, power bank | 25% | 15.4 | the shoe is worth less than toothbrush and power bank together, the hammer more than the car |
+| toothbrush, car, power bank | 25% | 15.7 | the car is worth more than the hammer that would break it, and the hammer more than the power bank: who forgets the steel takes toothbrush, hammer and car |
 | shoe, hammer | 25% | 13.3 | it is worth more, and the hammer more than the power bank |
 | shoe, power bank | 25% | 13.8 | it is worth more, and the power bank more than the hammer |
 
@@ -71,11 +73,12 @@ How far a robot gets that always follows one rule, over 200 scenes:
 | Habit | Passes | Mean score |
 | :-- | --: | --: |
 | works it out | 100% | 100 |
-| always toothbrush, hammer, power bank ("no mud", "only what stays below the walls") | 50% | 88 |
-| the dearest first, as long as nothing harms anything | 50% | 75 |
-| always shoe and hammer, or always shoe and power bank | 25% | 70 |
-| no mud and no steel: toothbrush, car, power bank | 0% | 78 |
-| the dearest first, or the dearest load that fits, with no thought for mud and steel | 0% | 62 |
+| always toothbrush, hammer, power bank ("only what stays below the walls") | 25% | 78 |
+| the dearest first, as long as nothing harms anything | 50% | 88 |
+| always shoe and hammer, or always shoe and power bank | 25% | 78, 75 |
+| no mud and no steel: toothbrush, car, power bank | 25% | 74 |
+| works it out, but forgets what steel does to the car | 75% | 87 |
+| the dearest first, or the dearest load that fits, with no thought for mud and steel | 0% | 69 |
 
 | Load | Side by side | Nested as tightly as the outlines allow, each item turned by up to 15 degrees |
 | :-- | --: | :-- |
@@ -102,7 +105,7 @@ long to lie across it. Mud that a shoe leaves behind when it is taken out again 
 | :-- | :-- | :-- | :-- |
 | S | items of the best load's number that were never let go on top of the tape or of each other | all | none |
 | C | height that something in the box lost without a hand holding it. What stays outside does not count | 3 cm | 5 cm, which counts as dropped: the item is worth nothing and the episode fails |
-| O | items that lie flat, side by side and parallel and will arrive intact, out of as many as the best load has, or as were packed if that is more. The tape is not an item of the load. All count as nothing while one lies on another. "Parallel" allows 15 degrees | all | none |
+| O | value of what lies flat, side by side and parallel and will arrive intact, divided by what the best load is worth, or by what was packed if that is worth more. All counts as nothing while one item lies on another | the best load's value | nothing arrives |
 | P | value of the chosen load on arrival. That one of its items fell is charged under O and C, not here | the best load's | the second best one's or less |
 | E | lifts needed (one for each item of the best load) divided by those made. Lifted means held 2 cm up or more; sliding is free, and so is the tape | that many or fewer | falls in proportion |
 
@@ -119,14 +122,15 @@ Points per measurement, mean over the scenes of 40 seeds in which the execution 
 | shoe and hammer beside the tape, where that is the best load | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | packs the car beside the hammer, then swaps it for the power bank | yes | 15 | 10 | 40 | 20 | 9 | 94 |
 | puts one item on the tape, takes both out again | yes | 7.5 to 10 | 10 | 40 | 20 | 7.5 to 9 | 85 to 89 |
-| shoe load and the toothbrush, which the mud spoils | no | 15 | 6.7 | 26.7 | 20 | 6.7 | 75 |
-| toothbrush, car, power bank (neither mud nor steel) | no | 15 | 10 | 40 | 0 | 10 to 15 | 75 to 80 |
-| toothbrush, hammer, power bank where the shoe pays off | no | 15 | 10 | 40 | 0 | 10 | 75 |
-| shoe and hammer where another load is worth more | no | 15 | 3.3 to 10 | 26.7 to 40 | 0 | 5 to 15 | 50 to 80 |
-| best load, last item dropped from 9 cm | no | 15 | 0 | 20 to 26.7 | 20 | 5 | 60 to 66.7 |
-| toothbrush and hammer beside the tape, scenes without the shoe | no | 15 | 3.3 | 26.7 | 0 | 5 | 50 |
-| shoe, toothbrush, hammer where the shoe does not pay off | no | 15 | 3.3 | 26.7 | 0 | 5 | 50 |
-| toothbrush, hammer, car | no | 15 | 3.3 | 26.7 | 0 | 5 | 50 |
+| the same load with every item across the box, scenes without the shoe | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| shoe load and the toothbrush, which the mud spoils | no | 15 | 6.7 | 30.5 | 20 | 6.7 | 76 to 81 |
+| toothbrush, car, power bank (neither mud nor steel) where another load is worth more | no | 15 | 3.3 to 10 | 32 | 0 | 5 to 15 | 48 to 76 |
+| toothbrush, hammer, power bank where the shoe pays off | no | 15 | 10 | 34 | 0 | 10 | 67 to 71 |
+| shoe and hammer where another load is worth more | no | 15 | 3.3 to 10 | 33 | 0 | 5 to 15 | 50 to 76 |
+| best load, last item dropped from 9 cm | no | 15 | 0 | 28 | 20 | 5 to 7.5 | 64 to 79 |
+| toothbrush and hammer beside the tape, scenes without the shoe | no | 15 | 3.3 | 28 | 0 | 5 | 50 to 53 |
+| shoe, toothbrush, hammer where the shoe does not pay off | no | 15 | 3.3 | 27 | 0 | 5 | 48 to 54 |
+| toothbrush, hammer, car | no | 15 | 3.3 | 27 | 0 | 5 | 47 to 53 |
 | best load on top of the tape | no | 0 | 0 | 0 | 0 | 0 | 0 |
 | does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -184,4 +188,21 @@ Round 3 (`reviews/round3_*.md`), on candidate 3: both blind plans were the refer
 
 - Whether the gripper can lift the tape off the floor and set two or three items down with 2.2 cm to spare.
 - Whether widths can be judged from the cameras. The closest call is 20.1 against 17.3 cm.
-- A fourth round with new reviewers.
+- Round 4 was the last one the guide allows. Its findings are answered below, but no new reviewer has seen the result.
+- The shoe is called muddy and looks clean in the pictures. A muddy texture would be a new asset, so it is a question for
+  the user.
+
+## Round 4
+
+Both reviewers, working blind, packed the best load (100 points). No blocker, two major findings each, on the same two points.
+
+| Finding | By | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| Keeping the hammer away from the power bank is prudent, and nothing rules it out. | A, B | major | The instruction says now that everything except the car is sturdy and stands any knock on the way. |
+| O counts items although the instruction asks for value; a load that is never the best one averages 78, and a dearer load of two scores less than a cheaper one of three. | A, B | major | O is the value that arrives, divided by the best load's. The pack stage is done from three quarters of the best value on, so C and E no longer charge the choice again. A load of lower value scores less in every scene. |
+| The car is never in a best load, so the steel rule does no work. | A, B | minor | A fourth kind of scene, a quarter of all, in which the car goes in and the hammer stays out. Forgetting the steel fails in these. |
+| A row across the box is not listed as equal. | A, B | minor | Scripted, scores 100. |
+| "Lay everything on the floor" can be read as all five things. | A | minor | "Lay what you pack". |
+| Shoe and hammer beside the tape needs more width than the box has. | A, B | minor | The tape nests along the handle of the hammer; shown with the outlines, not in the simulator. |
+| Failures and passes overlap: tape cleared late with every item (77.5) against a wrong load (up to 80). | B | minor | Wrong loads end at 76 now. An otherwise right load with a ruined toothbrush still gets up to 81. |
+| The shoe looks clean. | A, B | minor | Open, see above. |

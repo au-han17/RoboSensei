@@ -74,7 +74,7 @@ signals:
   base_score: {and: [big_fit, {or: [match_fit, spare_fit]}, arms_home]}
 
 events:
-  small_pad_taken: {first: {or: [match_parked, spare_parked]}}
+  small_pad_served: {first: match_parked}
 
 stages:
   - id: big_home
@@ -117,10 +117,11 @@ metrics:
     - id: pad_cleared_first
       use: level
       signal: {mul: [{ramp: [{displacement_xy: t_big}, 0.0, 0.02]}, {ramp: [shoved, 0.01, 0.003]}]}
-      at: small_pad_taken
+      at: small_pad_served
       doc: >-
-        when a block comes to rest on the smaller pad, the big T had been moved off it, and not by the block that
-        came to take its place. No block fits there before the big one has given way by 2 cm
+        when the block that matches the smaller pad comes to rest there, the big T had been moved off it, and not by a
+        block that came to take its place. Brushing another block while the hand pushes the big T home is charged under
+        care only. No block fits there before the big one has given way by 2 cm
   economy:
     - id: pushed_path
       use: path_ratio
