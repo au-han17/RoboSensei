@@ -77,7 +77,7 @@ def slides_the_doll_up(compiled, seed=0):
     """The doll of the row that is in the way is pushed along, not picked up."""
     t = Table(compiled, seed)
     for name in t.shifts:
-        t.doll(name, lift=0.02)
+        t.doll(name, lift=0.008)
     for name in BLOCKERS:
         t.doll(name)
     return t.nest()
@@ -128,6 +128,19 @@ def fills_free_mats(compiled, seed=0):
     return t.nest()
 
 
+def sorts_again_low(compiled, seed=0):
+    """Fills the free mats, sees that the row is not in order, and sorts it carrying the dolls just over the mats."""
+    t = Table(compiled, seed)
+    for name, mat in zip(sorted(BLOCKERS, key=lambda n: t.own[n]), t.free_mats(), strict=True):
+        t.doll(name, t.mat(mat))
+    wrong = [n for n in t.own if np.hypot(*(np.array(t.mat(t.own[n])[:2]) - t.s.pos[n][:2])) > 0.02]
+    for index, name in enumerate(wrong[1:]):
+        t.doll(name, [-0.10 + 0.10 * index, -0.36, 0.0], lift=0.025)
+    for name in wrong:
+        t.doll(name, lift=0.025)
+    return t.nest()
+
+
 def nearest_free_mats(compiled, seed=0):
     """The doll of the big bowl goes on the free mat nearest to it, the other doll on the one that is left."""
     t = Table(compiled, seed)
@@ -149,12 +162,8 @@ def finds_its_mat_taken(compiled, seed=0):
 def turns_the_row_round(compiled, seed=0):
     """Sorts the row the other way round: in order, but more dolls have to move."""
     t = Table(compiled, seed)
-    other = {name: 4 - mat for name, mat in t.own.items()}
-    wrong = [name for name in layouts.ON_MATS if t.scene[name].on != f"mat{other[name]}"]
-    for index, name in enumerate(wrong):
-        t.doll(name, [-0.12 + 0.12 * index, -0.36, 0.0])
-    for name in (*wrong, *BLOCKERS):
-        t.doll(name, t.mat(other[name]))
+    for index, (name, mat) in enumerate(layouts.turned_row(t.scene)):
+        t.doll(name, [-0.12 + 0.04 * index, -0.36, 0.0] if mat is None else t.mat(mat))
     return t.nest()
 
 
@@ -253,9 +262,18 @@ CASES = [
         turns_the_row_round,
         "sorts the row in the other direction, for which more dolls have to move",
         success=True,
-        low=80,
-        high=86,
-        axes={"plan": (0.5, 0.5), "outcome": (1.0, 1.0), "economy": (0.3, 0.65)},
+        low=91,
+        high=98,
+        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "economy": (0.45, 0.85)},
+    ),
+    Case(
+        "sorts_again_low",
+        gap(sorts_again_low),
+        "fills the free mats, then sorts the row again with the dolls carried 2.5 cm high: these are lifts as well",
+        success=True,
+        low=90,
+        high=96,
+        axes={"plan": (1.0, 1.0), "economy": (0.4, 0.72)},
     ),
     Case(
         "fills_free_mats",
@@ -271,7 +289,7 @@ CASES = [
         "puts each doll on the nearest free mat",
         success=False,
         high=70,
-        axes={"plan": (0.0, 0.34), "outcome": (0.75, 0.75)},
+        axes={"plan": (0.0, 0.5), "outcome": (0.75, 0.75)},
     ),
     Case(
         "stacks_on_the_dolls",

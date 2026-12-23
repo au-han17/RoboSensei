@@ -146,12 +146,15 @@ def nests_first(hands: Hands, scene) -> None:
 
 
 def turns_the_row_round(hands: Hands, scene) -> None:
-    own = {name: 4 - mat for name, mat in layouts.own_mats(scene).items()}
-    wrong = [name for name in layouts.ON_MATS if scene[name].on != f"mat{own[name]}"]
-    for name in wrong:
-        set_down(hands, scene, name)
-    for name in (*wrong, *BLOCKERS):
-        doll_to(hands, scene, name, own[name])
+    for name, mat in layouts.turned_row(scene):
+        if mat is None:
+            set_down(hands, scene, name)
+            continue
+        try:
+            doll_to(hands, scene, name, mat)
+        except Unreachable:  # from one end of the row to the other: no arm carries it all the way
+            set_down(hands, scene, name)
+            doll_to(hands, scene, name, mat)
     nest_all(hands, scene)
 
 

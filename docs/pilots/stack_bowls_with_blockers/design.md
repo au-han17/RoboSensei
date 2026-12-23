@@ -1,8 +1,8 @@
 # stack_bowls_with_blockers: design
 
-Status: candidate 3, after two rounds of reviews (no blocker; the major findings are answered below). Scene claims hold
-on 200 seeds, the scripted executions score as below on 40 seeds, and a robot script reaches everything on 10 of 10
-seeds (arm geometry, no physics). Results from the simulator are in `rollouts.md` once they are recorded.
+Status: candidate 4, changed after the third review round. Scene claims hold on 200 seeds, the scripted executions
+score as below on 40 seeds, and a robot script reaches everything on 10 of 10 seeds (arm geometry, no physics). Results
+from the simulator are in `rollouts.md` once they are recorded.
 
 ## Instruction
 
@@ -46,6 +46,13 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 
 The dolls are the five of `sort_nesting_dolls_by_size`, scaled. Both dolls in the bowls stick out over the rim.
 
+The three dolls on the mats start in order. That is a deliberate exception to "nothing in the start scene does part of
+the job": the way the row runs now is what decides in which direction it is completed with the fewest lifts.
+
+The robot gets the instruction and its cameras, not a list of heights. The five heights are 12 to 13% apart, two of the
+dolls stand in bowls nearer to the camera, and one has to compare them to see which mats they need. A solver that is
+handed the heights in centimetres only has to sort five numbers.
+
 ## Which mat is whose
 
 In a complete row the tallest doll stands at one end and so on; the row could run either way. The way for which
@@ -58,13 +65,13 @@ at least one doll more. In 80% of the scenes one standing doll has to move by on
 | :-- | :-- | :-- | :-- |
 | the two free mats, taller doll towards the tall end | right in one scene of five, and no doll of the row has to be touched | a doll would stand between a taller and a smaller one that are the wrong way round | heights differ by 12 to 13% (8 mm or more): 1.4 to 2.7 pixels in the head camera, about 16 from a wrist camera 20 cm away |
 | the nearest free mats | shortest way | right in fewer than one scene of ten | the same |
-| the row turned round | also in order | more dolls have to be picked up | one to three pick-ups |
+| the row turned round | also in order | more dolls have to be picked up | one to four pick-ups |
 
 ## Executions that must score the same
 
 Either doll first. The doll of the row that has to move is lifted, or slid along the table. Either arm. Dolls first or
 one bowl at a time. Small into medium before or after the medium one goes into the big one. Dragging a bowl or the
-nest nearer for the other arm. Handing something from one hand to the other in the air is one lift.
+nest nearer for the other arm. A nested bowl may stand off the middle or a little askew, see "seated" below. Handing something from one hand to the other in the air is one lift.
 
 ## Scoring
 
@@ -73,12 +80,15 @@ nest nearer for the other arm. Handing something from one hand to the other in t
 | S | a bowl is empty before another goes into it | both | neither, or no bowl went into another |
 | C | largest lean of a doll or bowl that nobody holds | 29 degrees | 52 degrees, which also fails the episode |
 | O | four things, a quarter each: medium bowl seated, small bowl seated, the dolls from the bowls stand on mats, the row is in order | all four | none |
-| P | dolls that had to be moved (the two from the bowls, and the one of the row if one is in the way) that stand on the mat where the row is in order with the fewest dolls moved. A row in the other direction counts half | all | none |
-| E | fewest lifts (two dolls, two bowls, and the doll of the row if one is in the way) divided by those made | the fewest | falls in proportion |
+| P | dolls that had to be moved (the two from the bowls, and the one of the row if one is in the way) that stand on the mat they have in a complete row, whichever way it runs | all | none |
+| E | fewest lifts (two dolls, two bowls, and the doll of the row if one is in the way and was not slid) divided by those made. The longer way of a turned row is charged here and only here | the fewest | falls in proportion |
 
-An object counts as lifted when its underside is held more than 3.5 cm up, so dragging, sliding and riding along in a
-bowl are free; dipping and rising again within one grasp is one lift. A doll stands on a mat if its middle is over the mat
-(8 cm wide). Nesting the bowls and sorting the row are independent parts of the job; both need the dolls out of the bowls.
+An object counts as lifted when it is held more than 1.5 cm above the height at which it stood, so dragging, sliding
+over a mat and riding along in a bowl are free; dipping and rising again within one grasp is one lift. A doll stands on
+a mat if its middle is over the mat (8 cm wide). A bowl is seated if its middle is within 4 cm of that of the bowl
+below and its height within 8 mm (medium) or 6 mm (small) of where it rests when it is centred; it need not be exactly
+level or centred. The arms are back when both hands are within 15 cm of where they started, open or closed.
+Nesting the bowls and sorting the row are independent parts of the job; both need the dolls out of the bowls.
 
 Pass: the bowls are seated and empty, five dolls stand in order in either direction, nothing leaned by 52 degrees, both
 arms are empty and at their start pose.
@@ -91,14 +101,16 @@ Points per measurement, mean over 40 scenes:
 | slides the doll of the row, or drags a bowl nearer | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | fetches a doll before its mat is free, has to set it down on the way | yes | 15 | 10 | 40 | 20 | 12.5 | 97.5 | 100 |
 | both dolls on the table first, sorted in at the end | yes | 15 | 10 | 40 | 20 | 10.6 | 95 to 96 | 100 |
-| sorts the row the other way round | yes | 15 | 10 | 40 | 10 | 8.2 | 81 to 84 | 100 |
+| fills the free mats first, then sorts the row again | yes | 15 | 10 | 40 | 20 | 10 | 93 to 96 | 100 |
+| sorts the row the other way round | yes | 15 | 10 | 40 | 20 | 10.8 | 92.5 to 97.5 | 100 |
 | knocks a doll over and stands it up again | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
-| fills the two free mats | no | 15 | 5 | 30 | 0 to 6.7 | 7.5 | 57.5 to 64 | 100 |
+| fills the two free mats, by height or the nearest one first | no | 15 | 5 | 30 | 0 to 10 | 7.5 | 57.5 to 67.5 | 100 |
 | dolls left on the table | no | 15 | 5 | 20 | 0 | 7.5 | 47.5 | 100 |
 | stacks the bowls with the dolls inside | no | 0 | 0 | 0 | 0 | 0 | 0 | 100 |
 | does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Filling the two free mats is right in 20% of the scenes, so that habit passes one time in five.
+Filling the two free mats is right in 20% of the scenes, so that habit passes one time in five. Every failure scores
+below every pass here.
 
 These are scripted traces without physics.
 
@@ -132,6 +144,23 @@ score 100.
 | "Pick-up" is not defined. | B | minor | "Lift things as few times as you can"; the 3.5 cm are stated above and never charge more than the wording does. |
 | Heights are not shown to be readable in the pictures. | B | minor | 8 mm are only 1.4 to 2.7 pixels in the head camera (640 x 480). From a wrist camera 20 cm away they are about 16, and looking from there costs nothing. That a robot has to do so is part of the task. |
 
+Round 3 (`reviews/round3_*.md`), on candidate 3 with new reviewers: both blind plans were the reference execution and
+score 100.
+
+| Finding | From | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| With the heights printed in the object list, the scored choice needs no working out. | B (A: minor) | major | The robot does not get the list. The brief for reviewers says so now, and so does this document. |
+| The turned row is charged under P and under E, and its trace wastes lifts. | A, B | minor | P is full for a row in either direction. The trace makes the fewest lifts possible: 6 to 8 instead of 4 or 5. |
+| A run that knocked a doll over (90) outranks a turned row that passes (81 to 84). | A, B | minor | The turned row scores 92.5 or more now. |
+| Dolls carried less than 3.5 cm high are moved for free. | A, B | minor | A lift counts from 1.5 cm above the height at which the object stood. New case: sorting again with low carries costs 4 to 7 points. |
+| Whoever slides the doll of the row has a lift to waste. | A, B | minor | The fewest lifts are one less then. |
+| "Seated" and "back where they started" have no tolerance. | A, B | minor | Stated above. |
+| Fingers between the rims while nesting; carrying a bowl 14 cm high at 61 cm of reach. | A, B | minor | Needs the simulator; see `rollouts.md`. |
+| Three dolls start in order. | B | minor | Deliberate, and said so above. |
+| Staging separates nothing that outcome does not. | A | minor | True for these executions. The five measurements and their shares are fixed, so it stays. It does tell a bowl that was set on a doll and taken off again. |
+
 ## Open points
+
+- Whether the fingers fit between the rims when the bowls are nested (being tried in the simulator).
 
 - Whether a policy can read a height difference of 12% from the pictures.

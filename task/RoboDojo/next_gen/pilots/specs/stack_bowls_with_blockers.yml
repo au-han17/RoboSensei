@@ -40,11 +40,12 @@ params:
     example: {doll_row0: [slot4], doll_row1: [slot3], doll_row2: [slot1], doll_in_big: [slot2], doll_in_medium: [slot0]}
     doc: "the same for a row in the other direction, for which more dolls have to move"
   heights: {example: [0.105, 0.093, 0.073, 0.0825, 0.065], doc: "heights of the dolls, in the order of the group dolls"}
-  fewest_pickups: {example: 4, doc: "two dolls and two bowls, and one more where a doll of the row has to move up"}
+  fewest_pickups: {example: 4, doc: "two dolls and two bowls, and one more where a doll of the row has to move"}
 
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
   blockers: [doll_in_big, doll_in_medium]
+  row: [doll_row0, doll_row1, doll_row2]
   dolls: [doll_row0, doll_row1, doll_row2, doll_in_big, doll_in_medium]
   things: [bowls, dolls]
 
@@ -89,8 +90,17 @@ signals:
   placed_turned: {clip: [{div: [{sub: [in_turned_place, {initial: in_turned_place}]}, {sub: [5, {initial: in_turned_place}]}]}, 0, 1]}
   in_the_row: {max: [placed_right, placed_turned]}
   leaning: {cummax: {each: {of: things, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
-  # Lifted: held higher than anything stands (a nested bowl stands at 27 mm). Holding a bowl to drag it is free.
-  pickups: {each: {of: things, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.035]}]}, gap: 0.5}}, reduce: sum}}
+  # Lifted: held more than 1.5 cm above the height at which it stood. Dragging and sliding over a mat are free.
+  pickups:
+    each: &lifts
+      of: things
+      as: it
+      do:
+        rises:
+          value: {and: [{held: it}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
+          gap: 0.5
+      reduce: sum
+  row_pickups: {each: {<<: *lifts, of: row}}
   base_score:
     max:
       - {and: [medium_over_big, small_over_medium, arms_home]}
@@ -129,10 +139,10 @@ metrics:
   plan:
     - id: dolls_in_their_own_places
       use: level
-      signal: {max: [placed_right, {mul: [0.5, placed_turned]}]}
+      signal: in_the_row
       doc: >-
         share of the dolls not yet in their places (the two from the bowls and any of the row that is in the way)
-        that end where the row is in order with the fewest dolls moved; a row in the other direction counts half
+        that end where they belong in a complete row, whichever way it runs; economy charges the longer way
   staging:
     - id: emptied_before_nesting
       use: precedence
@@ -142,8 +152,8 @@ metrics:
     - id: pickups
       use: count_ratio
       count: pickups
-      best: $fewest_pickups
-      doc: two dolls and two bowls are picked up once each, and the doll of the row that has to move up
+      best: {signal: {min: [$fewest_pickups, {sum: [4, row_pickups]}]}, at: end}
+      doc: two dolls and two bowls once each, and the doll of the row that has to move unless it was slid
   care:
     - id: nothing_falls_over
       use: peak

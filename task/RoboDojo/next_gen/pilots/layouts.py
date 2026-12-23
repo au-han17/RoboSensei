@@ -711,6 +711,19 @@ def to_shift(items: dict[str, Item]) -> list[str]:
     return [name for name, mat in own_mats(items).items() if name in ON_MATS and items[name].on != f"mat{mat}"]
 
 
+def turned_row(items: dict[str, Item]) -> list[tuple[str, int | None]]:
+    """The fewest moves that sort the row the other way round: which doll goes to which mat, or (None) is put aside."""
+    goal = {name: 4 - mat for name, mat in own_mats(items).items()}
+    at = {name: int(items[name].on[3:]) if name in ON_MATS else None for name in goal}
+    moves = []
+    while wrong := [name for name in goal if at[name] != goal[name]]:
+        free = [name for name in wrong if goal[name] not in at.values()]
+        name = free[0] if free else next(name for name in wrong if at[name] is not None)
+        at[name] = goal[name] if free else None
+        moves.append((name, at[name]))
+    return moves
+
+
 # pour_liquid_into_cup_to_level ----------------------------------------------------------------------------
 
 MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
