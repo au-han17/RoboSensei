@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, List
 
-from env.global_configs import ASSETS_PATH, BENCHMARK
+from env.global_configs import ASSETS_PATH, BENCHMARK, ROOT_DIR
 from utils.load_file import *
 
 
@@ -32,8 +32,15 @@ class SeedManager:
         self.eval_seed = self.config.get("seed", 0)
         layout_dir = Path(ASSETS_PATH, "Eval_Layout", BENCHMARK, self.config_name, str(self.eval_seed))
         pattern = re.compile(rf"{re.escape(self.task_name)}_\d+\.json")
+        # Layouts of tasks that are not part of the released assets are kept with the task code.
+        own_dir = Path(ROOT_DIR, "task", BENCHMARK, "layouts", self.config_name, str(self.eval_seed))
+        found = [
+            [p for p in folder.iterdir() if pattern.fullmatch(p.name)]
+            for folder in (layout_dir, own_dir)
+            if folder.is_dir()
+        ]
         matching_files = sorted(
-            [p for p in layout_dir.iterdir() if pattern.fullmatch(p.name)],
+            next((files for files in found if files), []),
             key=lambda p: int(p.stem.rsplit("_", 1)[-1]),
         )
 

@@ -1,0 +1,98 @@
+"""Tasks whose episodes are scored by KATA while they run.
+
+``ProcessTask`` is a mixin for a ``TaskEnv`` task. It compiles the task's KATA spec, switches on the monitors
+the spec needs, and records a trace from the first action on::
+
+    class my_task(ProcessTask, TaskEnv):
+        process_spec = "path/to/spec.yml"
+
+        def run_reward(self): ...  # the final-state check, as in every other task
+
+
+    env.scorecards()[0]  # the five SCOPE scores of the episode in environment 0
+    env.recorders[0].finish().save(path)  # its trace
+
+The verdict and score of ``run_reward`` and ``get_score`` are computed as before and are not affected.
+"""
+
+from pathlib import Path
+
+from env.reward_manager.reward_manager import RewardManager
+from kata.cli import load_inventory
+from kata.compiler import compile_spec
+from kata.recorder import TraceRecorder
+
+# From the commanded link (link6) of the X5 arm to the middle of its finger pads, along the link's x axis.
+FINGERTIP = 0.145
+
+
+class ProcessTask:
+    process_spec: str | Path
+    process_params: dict = {}
+    process_origin: tuple[float, float] | None = None  # where the spec counts x and y from; None: table centre
+
+    def __init__(self, config, app, **kwargs):
+        super().__init__(config, app, **kwargs)
+        self.reward_manager = RewardManager(self.num_envs)
+        self.compiled = compile_spec(self.process_spec, inventory=load_inventory())
+        self.step_lim = self.compiled.spec.step_lim
+        self.recorders = [
+            TraceRecorder(
+                self,
+                self.compiled,
+                env_idx=idx,
+                tool=FINGERTIP,
+                params=self.process_params,
+                origin=self.process_origin,
+            )
+            for idx in range(self.num_envs)
+        ]
+        self._recording = False
+        wiring = self.recorders[0].wiring()
+        self.scene_manager.set_physics_overrides(
+            {label: {"contact_report": True} for label in wiring["contact_report"]}
+        )
+        if wiring["contact_pairs"]:
+            self.enable_contact_monitor(labels=wiring["contact_labels"], contact_pairs=wiring["contact_pairs"])
+        self.enable_placement_monitor(item_supports=dict.fromkeys(wiring["held_items"], "table"))
+
+    def object_rests(self, env_idx) -> dict:
+        """How each asset is turned at rest and where its origin is then, see ``TraceRecorder``."""
+        return {}
+
+    def _post_setup_scene(self, sim):
+        super()._post_setup_scene(sim)
+        self.reward_manager.initialize(self)
+
+    def reset(self, seed=None, options=None):
+        self._recording = False
+        for recorder in self.recorders:
+            recorder.rests = {}
+        super().reset(seed=seed, options=options)
+        self.reward_manager.reset()
+
+    def sim_step(self, render: bool = True):
+        result = super().sim_step(render=render)
+        if self._recording:
+            for idx, recorder in enumerate(self.recorders):
+                if not self.end_flag[idx]:
+                    recorder.capture()
+        return result
+
+    def locate(self, env_idx):
+        """The recorder of an environment, ready to give object poses in the table frame of the current scene."""
+        recorder = self.recorders[env_idx]
+        recorder.rests = self.object_rests(env_idx)
+        recorder.locate_table()
+        return recorder
+
+    def reward_action_context(self, env_idx_list):
+        if not self._recording:  # the first action of the episode: the scene has settled
+            for idx in range(self.num_envs):
+                self.locate(idx).reset()
+            self._recording = True
+        return super().reward_action_context(env_idx_list)
+
+    def scorecards(self) -> list:
+        """The SCOPE scorecard of every environment for the episode so far."""
+        return [recorder.scorecard() for recorder in self.recorders]

@@ -54,7 +54,8 @@ ASSUMPTIONS
 
 * Frame: env-local coordinates have z up and their x/y axes parallel to the table edges, with
   +x to the robot's right and +y away from it. ``table_yaw`` rotates them if that is not so. The
-  trace origin is the centre of the table top (``layout_manager.table_info``).
+  trace origin is the centre of the table top (``layout_manager.table_info``), or the point of the table
+  top at ``origin`` (env-local x and y) for a spec whose positions are given from there.
 * Quaternions returned by the layout and robot managers are ``w, x, y, z``.
 * A spec speaks of the centre of an object's footprint at the height of its underside, and of a heading that
   is 0 when the object lies as the spec draws it. The scene reports the asset's own origin and axes, which can
@@ -169,6 +170,7 @@ class TraceRecorder:
         tool: float = 0.0,
         approximate: bool = False,
         table_yaw: float = 0.0,
+        origin: tuple[float, float] | None = None,
         hold_radius: float = 0.12,
         touch_radius: float = 0.04,
         closed_below: float = 0.6,
@@ -188,6 +190,7 @@ class TraceRecorder:
         self.tool = float(tool)
         self.approximate = bool(approximate)
         self.table_yaw = float(table_yaw)
+        self.table_origin = None if origin is None else (float(origin[0]), float(origin[1]))
         self.hold_radius = float(hold_radius)
         self.touch_radius = float(touch_radius)
         self.closed_below = float(closed_below)
@@ -326,10 +329,11 @@ class TraceRecorder:
         self._record_frame()
 
     def locate_table(self) -> None:
-        """Take the centre of the table top as the origin of every recorded position."""
+        """Take the centre of the table top, or its point at ``origin``, as the origin of every position."""
         table = self.env.scene_manager.layout_manager.table_info[self.env_idx]
         position = np.asarray(table["pos"], dtype=float).reshape(-1)
-        self._origin = np.array([position[0], position[1], float(table["height"])])
+        x, y = position[:2] if self.table_origin is None else self.table_origin
+        self._origin = np.array([x, y, float(table["height"])])
 
     def mark(self, name: str) -> None:
         """An external event happened at the latest frame (demonstration over, opponent moved)."""

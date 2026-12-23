@@ -4,7 +4,8 @@
 
 * whether a monitored item is pinched between both gripper fingers of any
   target robot on any physics substep (so held objects are not mistaken for
-  released placements);
+  released placements), and which arms pinch it with fingers that press
+  against each other (``holders``: pushing with a closed gripper is no hold);
 * the env-local contact points between each item and its expected support
   surface (including the scene table when ``support == "table"``).
 
@@ -141,6 +142,7 @@ class PlacementContactMonitor:
                     if getattr(robot, "type", None) != "target":
                         continue
                     robot_prim = robot.SceneCfg.prim_path.rsplit("/", 1)[-1]
+                    self._arm_names[robot_prim] = robot.arm_name
                     finger_links = getattr(robot, "gripper_finger_links", ("link7", "link8"))
                     for finger in finger_links:
                         paths[f"{root}/{robot_prim}/{finger}"] = (env_idx, (robot_prim, finger))
@@ -158,6 +160,7 @@ class PlacementContactMonitor:
         }
         for idx in env_idx_list:
             self._held[idx].clear()
+            self._holders[idx].clear()
             self._support_points[idx].clear()
 
     def end_action(self):
@@ -183,6 +186,10 @@ class PlacementContactMonitor:
         """Return whether ``label`` was pinched by a robot gripper during the action."""
         return str(label) in self._held[int(env_idx)]
 
+    def holders(self, env_idx: int, label: str) -> list[str]:
+        """Return the arms (``robot.arm_name``) whose two fingers squeezed ``label`` during the action."""
+        return sorted(self._holders[int(env_idx)].get(str(label), ()))
+
     def get_support_points(self, env_idx: int, label: str, support: str) -> list[np.ndarray]:
         """Return env-local contact points between ``label`` and ``support``."""
         if self.item_supports.get(str(label)) != str(support):
@@ -196,7 +203,9 @@ class PlacementContactMonitor:
         self._active: set[int] = set()
         self._actors: dict[str, tuple] = {}
         self._origins: dict[int, np.ndarray] = {}
+        self._arm_names: dict[str, str] = {}
         self._held: list[set[str]] = [set() for _ in range(self.num_envs)]
+        self._holders: list[dict[str, set[str]]] = [{} for _ in range(self.num_envs)]
         self._support_points: list[dict[str, list[np.ndarray]]] = [{} for _ in range(self.num_envs)]
 
     def _enable_reporting(self):
@@ -218,6 +227,13 @@ class PlacementContactMonitor:
             path = path.rpartition("/")[0]
         return None
 
+    @staticmethod
+    def _push_on(data, header, sign: float) -> np.ndarray:
+        """Summed normal impulse of a contact pair; PhysX gives the one that acts on ``actor0``."""
+        start = header.contact_data_offset
+        contacts = data[start : start + header.num_contact_data]
+        return sign * np.sum([np.asarray(contact.impulse, dtype=float) for contact in contacts], axis=0)
+
     def _contact_points(self, data, header):
         start = header.contact_data_offset
         for contact in data[start : start + header.num_contact_data]:
@@ -235,7 +251,7 @@ class PlacementContactMonitor:
 
         headers, data = get_physx_simulation_interface().get_contact_report()
         # Keep fingertip pairs local to this substep.
-        pad_contacts = defaultdict(set)
+        pad_contacts = defaultdict(dict)
         for header in headers:
             if not header.num_contact_data:
                 continue
@@ -245,10 +261,11 @@ class PlacementContactMonitor:
                 continue
             env_idx, label = first
             other_env, other = second
+            sign = 1.0  # the monitored item is actor0
             if env_idx != other_env or env_idx not in self._active:
                 continue
             if label not in self.item_supports:
-                label, other = other, label
+                label, other, sign = other, label, -1.0
             is_finger = isinstance(other, tuple)
             if label not in self.item_supports or (not is_finger and other != self.item_supports[label]):
                 continue
@@ -257,14 +274,18 @@ class PlacementContactMonitor:
             if is_finger:
                 robot, finger = other
                 if next(points, None) is not None:
-                    pad_contacts[env_idx, label, robot].add(finger)
+                    pushes = pad_contacts[env_idx, label, robot]
+                    pushes[finger] = pushes.get(finger, 0.0) + self._push_on(data, header, sign)
             else:
                 origin = self._origins[env_idx]
                 self._support_points[env_idx].setdefault(label, []).extend(point - origin for point in points)
 
-        for (env_idx, label, _), fingers in pad_contacts.items():
-            if len(fingers) >= 2:
+        for (env_idx, label, robot), pushes in pad_contacts.items():
+            if len(pushes) >= 2:
                 self._held[env_idx].add(label)
+                first, second = list(pushes.values())[:2]
+                if float(first @ second) < 0:
+                    self._holders[env_idx].setdefault(label, set()).add(self._arm_names.get(robot, robot))
 
     def _on_post_physics_step(self):
         previous = self._previous_post_physics_step_callback
