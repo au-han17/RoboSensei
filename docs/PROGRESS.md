@@ -18,8 +18,16 @@ work continues around them.
      Always gathering on the large surface needs no reasoning.
    - *Bowls:* the dolls differ by 12% instead of up to 44% in height, and in four of five scenes a doll of the row
      has to move by one mat before the dolls from the bowls find their places.
-   - *Pack:* hammer and toy car have swapped values (45 and 30). Before, leaving out the muddy shoe and the steel
-     hammer gave the best set without weighing any value against any width.
+   - *Pack:* every scene has its own values, so the best load differs: toothbrush, hammer and power bank in half of
+     the scenes, the shoe with the hammer or the power bank in the others. The tape is worth nothing.
+   - *Pour:* the red line has one of three heights. In a third of the scenes the water suffices, in a third a small
+     block makes up for what is missing, in a third only the large cube does.
+   - *Push T:* whether the small or the medium block fits, and whether it is the near or the far one, varies.
+4. **A failed run can score higher than a passed one** in `push_T_two_targets` and `stack_bowls_with_blockers`. A run
+   that does everything right but knocks a doll over fails and still gets 90, because Care is worth 10%; a run that
+   passes with a poor plan gets about 80. Reviewers brought it up in both rounds. Capping the score of failed runs
+   would settle it, but that changes the framework, so nothing was done. Until you decide, read the verdict first and
+   the score second.
 
 ## Stage 0: repository — done
 
@@ -93,14 +101,14 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 
 | Pilot | Scene and claims | Scoring on scripted traces | Reviews |
 | :-- | :-- | :-- | :-- |
-| align | candidate 2, hold on 200 seeds | as designed on 60 seeds | round 1 done, findings answered |
-| push T | candidate 2, hold on 200 seeds | as designed on 100 seeds | round 1 done, findings answered |
-| pack | candidate 2, hold on 200 seeds | as designed on 40 seeds | round 1 done, findings answered |
-| bowls | candidate 2, hold on 200 seeds | as designed on 40 seeds | round 1 done, findings answered |
-| pour | candidate 1, hold on 300 seeds | as designed on 8 seeds | none yet |
+| align | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
+| push T | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
+| pack | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
+| bowls | candidate 3, hold on 200 seeds | as designed on 40 seeds | round 2 done, findings answered; round 3 running |
+| pour | candidate 2, hold on 200 seeds | as designed on 40 seeds | round 1 done, findings answered; round 2 running |
 
-- No review found a blocker. The major findings and what was done about each are in the table at the end of each
-  `design.md`; the reviews are saved unedited next to it. A second round with new reviewers is next.
+- No review found a blocker so far. The major findings and what was done about each are in the table at the end of each
+  `design.md`; the reviews are saved unedited next to it.
 - Each pilot is described in `docs/pilots/<pilot>/design.md`.
 - Every object is at least 70% visible at the start. This is checked per seed against the outline of the arms in the
   rendered images (`sight.py`), and was looked at in the images of three seeds per pilot (`look.py`).
@@ -108,6 +116,12 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   water. How high it stands beside a block is being measured again with a corrected reading.
 
 ## Stage 4: KATA in the simulator — started
+
+- **Fixed on 23 December:** recorded headings of scaled static shapes were wrong, by up to 32 degrees for the small
+  stand of the align pilot and 24 for the outlines of the push T pilot. RoboDojo reads the rotation off a matrix that
+  still holds the scale. No original task scales such a shape (checked on 2690 saved layouts), so RoboDojo's reader was
+  left as it is and the recorder reads these rotations itself. Align and push T scores from the simulator before this
+  fix do not count.
 
 - The evaluator is the top-level package `kata` and imports without Isaac Sim. `env.process_eval` remains as an
   alias for the draft tasks. 38 of 38 self-checks pass, and 320 scripted episodes of the 56 drafts.

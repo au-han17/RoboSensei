@@ -1104,9 +1104,10 @@ def _group_assignment(program: Program, name: str, cfg: dict[str, Any], where: s
 @oracle(
     "knapsack",
     required=("items", "container", "sizes", "values", "capacity"),
-    optional=("conflicts", "reference"),
+    optional=("conflicts", "reference", "fits"),
     summary="Not everything fits: which objects should go into the container? Optimum = most valuable "
-    "set within capacity (exhaustive search); an overfull container earns nothing. 'conflicts' lists "
+    "set within capacity (exhaustive search); an overfull container earns nothing, unless the signal 'fits' "
+    "says that everything lies in it as it should (shapes may interlock). 'conflicts' lists "
     "[a, b, loser] triples: packed together, the loser is worth nothing. 'reference' is the value that earns "
     "nothing (default 0): what a plan that misses the point still gets.",
 )
@@ -1118,6 +1119,7 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
     values_get = program.values(cfg["values"], f"{where}.values")
     capacity = program.number(cfg["capacity"], f"{where}.capacity")
     reference = program.number(cfg.get("reference", 0.0), f"{where}.reference")
+    fits = program.signal(cfg["fits"], f"{where}.fits") if "fits" in cfg else None
     conflicts: list[tuple[int, int, int]] = []
     for entry in cfg.get("conflicts") or []:
         if not isinstance(entry, list) or len(entry) != 3 or any(member not in items for member in entry):
@@ -1139,7 +1141,8 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
             index for index, item in enumerate(items) if ctx.inside(item, container)[step] and _free(ctx, item, step)
         ]
         used = sum(sizes[i] for i in packed)
-        gained = solvers.surviving_value(packed, values, conflicts) if used <= room + 1e-9 else 0.0
+        roomy = used <= room + 1e-9 or (fits is not None and fits(ctx)[step] > 0.5)
+        gained = solvers.surviving_value(packed, values, conflicts) if roomy else 0.0
         spoiled = [items[loser] for a, b, loser in conflicts if a in packed and b in packed]
         floor = reference(ctx)
         if floor >= optimal:

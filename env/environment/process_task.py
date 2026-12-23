@@ -26,6 +26,23 @@ from kata.recorder import TraceRecorder
 FINGERTIP = 0.145
 
 
+def unscaled_rotation(env, env_idx, label):
+    """Rotation of static geometry with its scale taken out; None for everything else, which reports its own.
+
+    ``GeometryObject.get_state`` extracts the quaternion from a matrix that still holds the scale. For an asset
+    that is scaled by 1.2 and 1.13 along its two sides, that turns it by up to ten degrees.
+    """
+    layout = env.scene_manager.layout_manager
+    name = layout.get_instance_name(env_idx, label)
+    if layout.instance_type_by_env[env_idx].get(name) != "geometry":
+        return None
+    import omni.usd
+
+    matrix = omni.usd.get_world_transform_matrix(layout.get_scene_object(env_idx, name).prim)
+    rotation = matrix.RemoveScaleShear().ExtractRotationQuat()
+    return [rotation.GetReal(), *rotation.GetImaginary()]
+
+
 class ProcessTask:
     process_spec: str | Path
     process_params: dict = {}
@@ -45,6 +62,7 @@ class ProcessTask:
                 params=self.process_params,
                 channels=self.process_channels(),
                 origin=self.process_origin,
+                rotations=unscaled_rotation,
             )
             for idx in range(self.num_envs)
         ]

@@ -148,6 +148,10 @@ class TraceRecorder:
     rests:
         Spec object name -> ``(rotation, origin)``: quaternion of the asset at rest and position of its origin
         relative to the centre of the footprint at the underside (see ASSUMPTIONS above).
+    rotations:
+        ``reader(env, env_idx, scene label) -> quaternion or None``, asked for every object whose pose is read.
+        None keeps the rotation that the layout manager reports. For static geometry that one is wrong once the
+        asset is scaled: RoboDojo reads it off a matrix that still holds the scale.
     tool:
         Distance from the reported arm link to the fingertips, along the link's x axis.
     approximate:
@@ -168,6 +172,7 @@ class TraceRecorder:
         params: Mapping[str, Any] | None = None,
         period: float | None = FRAME_PERIOD,
         rests: Mapping[str, tuple[Any, Any]] | None = None,
+        rotations: Callable[[Any, int, str], Any] | None = None,
         tool: float = 0.0,
         approximate: bool = False,
         table_yaw: float = 0.0,
@@ -188,6 +193,7 @@ class TraceRecorder:
             raise TraceError("period is a positive number of seconds")
         self.period = period
         self.rests = dict(rests or {})
+        self.rotations = rotations
         self.tool = float(tool)
         self.approximate = bool(approximate)
         self.table_yaw = float(table_yaw)
@@ -355,6 +361,8 @@ class TraceRecorder:
         position, quaternion = layout.get_instance_pose(self.env_idx, label=self.label(name), relative=True)
         if position is None:
             raise TraceError(f"{self.compiled.id}: no scene instance labelled {self.label(name)!r} for {name!r}")
+        if self.rotations and (own := self.rotations(self.env, self.env_idx, self.label(name))) is not None:
+            quaternion = own
         position, quaternion = self._at_rest(name, position, quaternion)
         return self._to_table(position), self._rotate_quat(quaternion)
 

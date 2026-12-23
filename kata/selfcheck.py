@@ -845,6 +845,35 @@ def test_recorder_reads_reference_points_through_asset_frames():
             assert np.allclose(np.abs(np.sum(recorded.quat[name] * wanted, axis=1)), 1.0, atol=1e-6), name
 
 
+def test_recorder_prefers_its_own_reader_of_rotations():
+    """Where the layout manager reports a wrong rotation, the reader given for it wins; None keeps the reported one."""
+    compiled = _spec("tower_of_hanoi_bowls")
+    trace = next(c for c in strategies.load_cases("tower_of_hanoi_bowls") if c.name == "eight_moves").build(compiled)
+    wrong, right, *_ = [name for name in trace.pos if name in compiled.spec.objects]
+    quarter = np.array([np.sqrt(0.5), 0.0, 0.0, np.sqrt(0.5)])
+
+    class ScaledScene(ReplayEnv):
+        def get_instance_pose(self, env_idx, label=None, inst_name=None, relative=True):
+            position, quaternion = super().get_instance_pose(env_idx, label=label or inst_name)
+            return position, quat_multiply(quarter, quaternion) if (label or inst_name) == wrong else quaternion
+
+    env = ScaledScene(compiled, trace)
+    recorder = TraceRecorder(
+        env,
+        compiled,
+        labels=EXTENDED_MONITOR,
+        params=trace.params,
+        period=None,
+        rotations=lambda env, env_idx, label: trace.quat[wrong][env.t] if label == wrong else None,
+    )
+    recorder.reset()
+    for env.t in range(1, trace.steps):
+        recorder.capture()
+    recorded = recorder.finish()
+    for name in (wrong, right):
+        assert np.allclose(np.abs(np.sum(recorded.quat[name] * trace.quat[name], axis=1)), 1.0, atol=1e-6), name
+
+
 def _run_one(name: str) -> tuple[str, float, str]:
     begin = time.perf_counter()
     try:
