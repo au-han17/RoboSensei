@@ -20,6 +20,8 @@ UPRIGHT = np.array([1.0, 0.0, 0.0, 0.0])
 TILTED = np.array([math.cos(1.1), math.sin(1.1), 0.0, 0.0])  # 126 degrees about x
 STOPPED = np.array([math.cos(0.5), math.sin(0.5), 0.0, 0.0])  # 57 degrees: over the mug, but nothing runs
 
+SPLASH = 0.36  # share of a pour that goes over the rim off a post: 0.11 to 0.56 in nine runs in the simulator
+
 
 class Table:
     """The scripted episode plus where the water is."""
@@ -59,7 +61,7 @@ class Table:
 
     def pour(self, mug, amount=None, steps=180, spill=0.0, look=False):
         """Pour ``amount``, or what is missing for the line, as slowly as in the simulator; ``look``: stop half way with
-        the bottle over the mug. Off a solid that stands higher than the rim, half of the jet splashes over it."""
+        the bottle over the mug. Off a solid that stands higher than the rim, a share of the jet splashes over it."""
         s = self.s
         grip = {(f"{self.hand}_gripper", "bottle"): 0.02}
         if "bottle" not in s.holding:
@@ -70,8 +72,8 @@ class Table:
         self._mouth(mug)
         amount = min(self.needed(mug) if amount is None else amount, self.left())
         if any(size[2] > layouts.MUG_DEPTH for size in self.solids[mug].values()):
-            amount = min(2 * amount, self.left())
-            spill = amount / 2
+            amount = min(amount / (1 - SPLASH), self.left())
+            spill = SPLASH * amount
         for step in range(steps):
             if look and step == steps // 2:
                 s.quat["bottle"] = STOPPED
@@ -336,7 +338,7 @@ CASES = [
     Case(
         "pours_onto_the_post",
         tall(solid_between),
-        "the same with the post, the right solid but higher than the rim: half of the second pour splashes off it",
+        "the same with the post, the right solid but higher than the rim: a third of the second pour splashes off it",
         success=False,
         high=60,
         axes={"staging": (1.0, 1.0), "plan": (0.0, 0.0), "care": (0.0, 0.0)},
@@ -493,7 +495,7 @@ CASES = [
     Case(
         "post_before",
         where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post")),
-        "puts the post in first and pours then: it stands higher than the rim, and half of the jet splashes off it",
+        "puts the post in first and pours then: it stands higher than the rim, and a third of the jet splashes off it",
         success=False,
         high=70,
         axes={"plan": (0.0, 0.0)},
