@@ -332,19 +332,19 @@ class Hands:
         self.put_right(side, position, yaw, above)
 
     def put_right(self, side: str, position, yaw: float, above: float) -> None:
-        """Move the held object on to where it should be by now, if it has slipped or was held up on the way."""
+        """Move the held object on to where it should be by now, if it has slipped or was held up on the way.
+
+        An object that the arm cannot turn back as well stays where it is: shifted all the same, a bowl that already
+        sat askew in the nest was jammed, and letting go of it flung the nest apart.
+        """
         for _ in range(2):
             at, _ = self.pose(self.holding[side][0])
             if np.linalg.norm((at - position)[:2]) < 0.002:
                 return
-            seat, (tip, now) = self._as_it_sits(side, position, yaw, above), self.tip(side)
-            goal, facing = (seat[0] + (0, 0, above), seat[1]) if seat else (tip, now)
-            if seat is None or not self._can_go(side, goal, facing):
-                # The arm cannot make up for the turn as well, its wrist is at the stop, say: across only.
-                goal, facing = tip + (*(position - at)[:2], 0.0), now
-                if not self._can_go(side, goal, facing):
-                    return
-            self.line(side, goal, facing, SLOW)
+            seat = self._as_it_sits(side, position, yaw, above)
+            if seat is None or not self._can_go(side, seat[0] + (0, 0, above), seat[1]):
+                return
+            self.line(side, seat[0] + (0, 0, above), seat[1], SLOW)
             self.wait(0.12)
 
     def _as_it_sits(self, side: str, position, yaw: float, above: float) -> tuple[np.ndarray, np.ndarray] | None:
