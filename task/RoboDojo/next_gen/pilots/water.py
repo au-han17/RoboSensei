@@ -16,11 +16,7 @@ def tops(points: np.ndarray, solids=()) -> np.ndarray:
     (centre, rotation matrix, size) in the same frame. What lies on top of a solid or under it does not count. Nothing
     is returned until the water covers half of the floor that is free: before that it is a jet, not a surface.
     """
-    free = np.ones(len(points), dtype=bool)
-    for centre, rotation, size in solids:
-        own = np.abs((points - centre) @ rotation)
-        free &= (own[:, :2] > np.asarray(size[:2]) / 2 + PARTICLE).any(axis=1)
-    points = points[free]
+    points = points[_beside(points, solids)]
     if len(points) < FEWEST:
         return np.zeros(0)
     wet, column = np.unique(np.round(points[:, :2] / COLUMN).astype(int), axis=0, return_inverse=True)
@@ -31,16 +27,23 @@ def tops(points: np.ndarray, solids=()) -> np.ndarray:
     return heights + PARTICLE
 
 
+def _beside(points: np.ndarray, solids) -> np.ndarray:
+    """Which points are neither in a solid nor above or below it."""
+    free = np.ones(len(points), dtype=bool)
+    for centre, rotation, size in solids:
+        own = np.abs((points - centre) @ rotation)
+        free &= (own[:, :2] > np.asarray(size[:2]) / 2 + PARTICLE).any(axis=1)
+    return free
+
+
 def _free_columns(solids) -> int:
-    """Number of columns between the walls of a mug that no solid covers."""
+    """Number of columns between the walls of a mug that are free from its floor to its rim."""
     steps = np.arange(-int(layouts.MUG_RADIUS / COLUMN) - 1, int(layouts.MUG_RADIUS / COLUMN) + 2) * COLUMN
     middles = np.stack(np.meshgrid(steps, steps), axis=-1).reshape(-1, 2)
     middles = middles[np.hypot(*middles.T) < layouts.MUG_RADIUS]
     free = np.ones(len(middles), dtype=bool)
-    for centre, rotation, size in solids:
-        for height in np.arange(0.0, layouts.MUG_DEPTH, COLUMN):
-            own = np.abs((np.column_stack([middles, np.full(len(middles), height)]) - centre) @ rotation)
-            free &= (own > np.asarray(size) / 2).any(axis=1)
+    for height in np.arange(0.0, layouts.MUG_DEPTH, COLUMN) if solids else ():
+        free &= _beside(np.column_stack([middles, np.full(len(middles), height)]), solids)
     return int(free.sum())
 
 
