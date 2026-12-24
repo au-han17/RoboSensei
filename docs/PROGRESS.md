@@ -197,6 +197,11 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
 | bowls | 30 rollouts, 24 December | all as on paper, after two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
 | pack, pour, align | queued | |
 
+- **A falling jet read as a full mug.** The level is read from the highest particles, and for one or two steps after the
+  jet reached a dry mug these were the jet's. A run that never got near the line in the second mug was once credited with
+  having reached both lines (63 instead of 54, still a failure). Water counts as a surface now once it covers half of the
+  free floor.
+
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
 be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went

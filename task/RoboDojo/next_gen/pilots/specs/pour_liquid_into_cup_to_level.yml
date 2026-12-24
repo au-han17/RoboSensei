@@ -65,7 +65,7 @@ channels:
   "level/{it}":
     for: mugs
     doc: height of the water surface above the inner floor of the mug (m); 0 while the mug is dry
-    source: median over 5 mm columns of the highest particle inside the cavity, columns under a solid left out
+    source: median over 5 mm columns of the highest particle inside the cavity, columns under a solid left out; 0 until water covers half of the free floor
     example: [0.0, 0.0, 0.02, 0.038]
   "mouth_to/{it}":
     for: mugs
