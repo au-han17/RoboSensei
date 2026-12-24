@@ -2,7 +2,8 @@
 
     python -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane
 
-Reads ``rollouts/<pilot>/<script>/seed<k>/`` as written by ``rollout.py``. Writes to ``docs/pilots/<pilot>/rollouts/``
+Reads ``rollouts/<pilot>/<script>/seed<k>/`` as written by ``rollout.py`` and scores the traces again with the present
+spec, so that a rule that was corrected after a recording counts for it, too. Writes to ``docs/pilots/<pilot>/rollouts/``
 the scorecard and the head-camera video of every rollout and ``manifest.json``, and puts the table into
 ``docs/pilots/<pilot>/rollouts.md`` between its two markers; the text around them is written by hand.
 """
@@ -10,10 +11,10 @@ the scorecard and the head-camera video of every rollout and ``manifest.json``, 
 import argparse
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
+from kata.trace import Trace
 from task.RoboDojo.next_gen.pilots import layouts, run
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -68,16 +69,21 @@ def report(pilot: str) -> int:
         "| Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |",
         "| :-- | --: | :-- | :-- | :-- | --: | --: | :-- |",
     ]
-    manifest = []
+    manifest, compiled = [], run.compile_pilot(pilot)
     for result in found:
         folder, name = result.pop("folder"), f"{result['script']}_seed{result['seed']}"
-        shutil.copyfile(folder / "scorecard.json", target / f"{name}.json")
+        now, then = compiled.evaluate(Trace.load(folder / "trace.npz")), result["total"]
+        (target / f"{name}.json").write_text(json.dumps(now.to_dict(), indent=1))
+        result |= {"kata_success": now.success, "total": now.total, "axes": now.to_dict()["axes"]}
         video = folder / "video_cam_head_all.mp4"
         if video.exists():
             shrink(video, target / f"{name}.mp4")
         card = designed(pilot, result["script"], result["seed"])
         lines.append(row(result, card))
         kept = {key: result[key] for key in KEEP}
+        if abs(now.total - then) > 0.05:
+            print(f"{name}: scored {then} when it was recorded, {now.total:.2f} now")
+            kept["total_when_recorded"] = then
         manifest.append(kept | {"designed_total": round(card.total, 2) if card else None, "video": video.exists()})
     recorded = {script: sum(result["script"] == script for result in found) for script in order}
     lines += [

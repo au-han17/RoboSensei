@@ -57,8 +57,9 @@ class Table:
         for mug in self.water:
             self.s.channel(f"mouth_to/{mug}", 0.008 if mug == over else 0.30)
 
-    def pour(self, mug, amount=None, steps=30, spill=0.0, look=False):
-        """Pour ``amount``, or what is missing for the line; ``look``: stop half way with the bottle over the mug."""
+    def pour(self, mug, amount=None, steps=180, spill=0.0, look=False):
+        """Pour ``amount``, or what is missing for the line, as slowly as in the simulator; ``look``: stop half way with
+        the bottle over the mug."""
         s = self.s
         grip = {(f"{self.hand}_gripper", "bottle"): 0.02}
         if "bottle" not in s.holding:

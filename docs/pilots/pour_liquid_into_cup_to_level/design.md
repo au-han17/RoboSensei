@@ -140,6 +140,11 @@ Pass: the water in each mug is within 3.3 mm of the line (the 3 mm of the instru
 of particles can be read), the bottle stands, less than 5% is spilled, no stone more than needed
 was put in, both arms are home.
 
+KATA scales C and E by the share of the stages that were reached: one mug at the line, both at the line, everything put
+back. A mug has reached the line once its water was there for half a second in all. The films showed why: the front of the
+jet and the splash of a stone read as a level at the line for up to 0.15 s, and three failed runs got 8 to 9 points for
+it (added after round four; no score on paper and no verdict changed).
+
 Points per measurement, over the scenes of 40 seeds in which the execution makes sense:
 
 | Execution | Pass | S | C | O | P | E | Score |

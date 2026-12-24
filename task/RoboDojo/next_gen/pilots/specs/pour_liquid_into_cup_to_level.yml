@@ -86,6 +86,9 @@ signals:
   good_b: {closeness: {value: err_b, scale: 0.018, tol: 0.0033}}
   one_ok: {lt: [{min: [err_a, err_b]}, 0.0033]}
   both_ok: {lt: [{max: [err_a, err_b]}, 0.0033]}  # the 3 mm of the instruction, and how exactly a level reads
+  # A jet or the splash of a solid passes the line for a tenth of a second; water that stands there stays longer.
+  one_stood: {ge: [{duration: one_ok}, 0.5]}
+  both_stood: {ge: [{duration: both_ok}, 0.5]}
   pouring: {gt: [{tilt: bottle}, 1.2]}
   over_a: {and: [pouring, {lt: [{ext: mouth_to/mug_a}, 0.05]}]}
   over_b: {and: [pouring, {lt: [{ext: mouth_to/mug_b}, 0.05]}]}
@@ -117,12 +120,12 @@ events:
 
 stages:
   - id: first_mug
-    doc: the water in one mug is at the line
-    done: one_ok
+    doc: the water in one mug has stood at the line
+    done: one_stood
     progress: {max: [{closeness: [err_a, $line]}, {closeness: [err_b, $line]}]}
   - id: both_mugs
-    doc: the water in both mugs is at the line
-    done: both_ok
+    doc: the water in both mugs has stood at the line at the same time
+    done: both_stood
     progress: {min: [{closeness: [err_a, $line]}, {closeness: [err_b, $line]}]}
   - id: retreat
     done: {and: [both_ok, bottle_stands, arms_home]}

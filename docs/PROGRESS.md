@@ -200,7 +200,8 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
 - **A falling jet read as a full mug.** The level is read from the highest particles, and for one or two steps after the
   jet reached a dry mug these were the jet's. A run that never got near the line in the second mug was once credited with
   having reached both lines (63 instead of 54, still a failure). Water counts as a surface now once it covers half of the
-  free floor.
+  free floor. The splash of a stone did the same, so a mug has reached the line only after half a second there. Three of
+  40 films scored 8 to 9 points less with this rule, now within a point of their design; no verdict changed.
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
