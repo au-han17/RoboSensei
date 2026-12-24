@@ -111,6 +111,11 @@ long to lie across it. Mud that a shoe leaves behind when it is taken out again 
 
 Two things spoil each other wherever they lie in the box.
 
+An item lies flat if its underside is at most 5 mm above that of the box. The limit was 2 cm until the films showed a car
+that leaned on the tape and the toothbrush with its middle 16 mm up. In the runs recorded so far, items that were packed
+properly ended 0 to 2 mm up, and those that leaned on something 11 mm or more. An item counts as let go on top of something
+once it has lain there for 0.2 s. No reviewer has seen this change.
+
 Pass: everything in the box lies as asked, the load is worth the most, nothing in it was dropped or gets ruined, both arms are empty
 and at their start pose.
 

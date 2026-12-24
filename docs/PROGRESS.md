@@ -204,6 +204,10 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
   free floor. The splash of a stone did the same, so a mug has reached the line only after half a second there. Six of
   63 films scored about 8 points less with this rule, now within 5 points of their design; no verdict changed.
 
+- **A leaning item counted as lying flat.** In pack, "flat" allowed 2 cm, and a car that leaned on the tape passed as flat.
+  It is 5 mm now; items that are packed properly end at most 2 mm up, leaning ones 11 mm or more. Two of 50 runs lose 5 and
+  15 points, both failures before and after.
+
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
 be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went

@@ -70,11 +70,12 @@ params:
 
 signals:
   n_packed: {n_in: [goods, box_in]}
+  # Underside of what lies flat in the simulator: 0 to 2 mm above that of the box. Of what leans on something: 11 or more.
   n_flat:
     each: &flat
       of: goods
       as: it
-      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{dz: [it, box]}, 0.02]}]}
+      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{dz: [it, box]}, 0.005]}]}
       reduce: count
   # The load is what lies in the box besides the worthless tape.
   n_load: {n_in: [others, box_in]}
@@ -99,14 +100,15 @@ signals:
       as: it
       do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{speed: it}, 0.02]}]}
       reduce: any
-  # Items that were at some time let go on top of something in the box. One that was dropped counts elsewhere.
+  # Items that at some time lay on top of something in the box for 0.2 s: an item just let go hangs in the air for a
+  # step. One that was dropped counts elsewhere.
   n_stacked:
     each:
       of: others
       as: it
       do:
         and:
-          - {latch: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{speed: it}, 0.02]}, {ge: [{dz: [it, box]}, 0.02]}]}}
+          - {latch: {ge: [{duration: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{speed: it}, 0.02]}, {ge: [{dz: [it, box]}, 0.005]}]}}, 0.2]}}
           - {lt: [{fallen: it}, 0.05]}
       reduce: count
   mud_on_brush: {and: [{in: [shoe, box_in]}, {in: [toothbrush, box_in]}]}
@@ -122,11 +124,11 @@ signals:
   # The value of what lies flat in the box, was not dropped and is not spoiled by its neighbour.
   arriving_worth:
     sum:
-      - {mul: [$worth_shoe, {and: [{in: [shoe, box_in]}, {not: {held: shoe}}, {lt: [{dz: [shoe, box]}, 0.02]}, {lt: [{fallen: shoe}, 0.05]}]}]}
-      - {mul: [$worth_toothbrush, {and: [{in: [toothbrush, box_in]}, {not: {held: toothbrush}}, {lt: [{dz: [toothbrush, box]}, 0.02]}, {lt: [{fallen: toothbrush}, 0.05]}, {not: mud_on_brush}]}]}
-      - {mul: [$worth_car, {and: [{in: [car, box_in]}, {not: {held: car}}, {lt: [{dz: [car, box]}, 0.02]}, {lt: [{fallen: car}, 0.05]}, {not: steel_on_car}]}]}
-      - {mul: [$worth_hammer, {and: [{in: [hammer, box_in]}, {not: {held: hammer}}, {lt: [{dz: [hammer, box]}, 0.02]}, {lt: [{fallen: hammer}, 0.05]}]}]}
-      - {mul: [$worth_power_bank, {and: [{in: [power_bank, box_in]}, {not: {held: power_bank}}, {lt: [{dz: [power_bank, box]}, 0.02]}, {lt: [{fallen: power_bank}, 0.05]}]}]}
+      - {mul: [$worth_shoe, {and: [{in: [shoe, box_in]}, {not: {held: shoe}}, {lt: [{dz: [shoe, box]}, 0.005]}, {lt: [{fallen: shoe}, 0.05]}]}]}
+      - {mul: [$worth_toothbrush, {and: [{in: [toothbrush, box_in]}, {not: {held: toothbrush}}, {lt: [{dz: [toothbrush, box]}, 0.005]}, {lt: [{fallen: toothbrush}, 0.05]}, {not: mud_on_brush}]}]}
+      - {mul: [$worth_car, {and: [{in: [car, box_in]}, {not: {held: car}}, {lt: [{dz: [car, box]}, 0.005]}, {lt: [{fallen: car}, 0.05]}, {not: steel_on_car}]}]}
+      - {mul: [$worth_hammer, {and: [{in: [hammer, box_in]}, {not: {held: hammer}}, {lt: [{dz: [hammer, box]}, 0.005]}, {lt: [{fallen: hammer}, 0.05]}]}]}
+      - {mul: [$worth_power_bank, {and: [{in: [power_bank, box_in]}, {not: {held: power_bank}}, {lt: [{dz: [power_bank, box]}, 0.005]}, {lt: [{fallen: power_bank}, 0.05]}]}]}
   # What is dropped and stays out of the box costs nothing: it adds nothing to the load either way.
   worst_fall: {each: {of: goods, as: it, do: {mul: [{in: [it, box_in]}, {fallen: it}]}, reduce: max}}
   # Lifted: held at least 2 cm up. Holding an item to slide it along is free, and so is the tape.
@@ -144,7 +146,7 @@ events:
 stages:
   - id: clear_floor
     doc: an item lies on the floor of the box, not on the tape
-    done: {gt: [{sub: [n_flat, {and: [{in: [tape, box_in]}, {lt: [{dz: [tape, box]}, 0.02]}]}]}, 0]}
+    done: {gt: [{sub: [n_flat, {and: [{in: [tape, box_in]}, {lt: [{dz: [tape, box]}, 0.005]}]}]}, 0]}
   - id: pack
     doc: >-
       a load worth at least three quarters of the best one lies flat, side by side and parallel, and none of it is
