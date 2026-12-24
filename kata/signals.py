@@ -180,6 +180,8 @@ class RunContext:
             frame = spec.frames[name]
             if frame.offset is not None:
                 return self.pos(frame.parent) + geo.quat_rotate(self.quat(frame.parent), frame.offset)
+        if name in spec.cubes and name in self.trace.quat:
+            return self._stood(name)[0]
         if name in self.trace.pos:
             return np.asarray(self.trace.pos[name], dtype=float)
         if name in spec.points:
@@ -190,6 +192,12 @@ class RunContext:
             return self.region_pose(name)[0]
         raise TraceError(f"trace has no pose for {name!r}")
 
+    def _stood(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+        key = ("stood", name)
+        if key not in self._cache:
+            self._cache[key] = geo.stand_cube(self.trace.pos[name], self.trace.quat[name], self.spec.cubes[name])
+        return self._cache[key]
+
     def quat(self, name: str) -> np.ndarray:
         key = ("quat", name)
         if key not in self._cache:
@@ -198,6 +206,8 @@ class RunContext:
 
     def _quat(self, name: str) -> np.ndarray:
         spec = self.spec
+        if name in spec.cubes and name in self.trace.quat:
+            return self._stood(name)[1]
         if name in self.trace.quat:
             return np.asarray(self.trace.quat[name], dtype=float)
         if name in spec.frames:

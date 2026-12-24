@@ -26,8 +26,8 @@ upgrade: >-
 
 assets:
   ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm ruler with a triangular cross-section of align_blocks"}
-  big: {ref: Rigid/block/7, count: 2, role: target, doc: "4 cm cube, 1.5, 2 or 3 times as heavy as a small one"}
-  small: {ref: Rigid/block/20, count: 2, role: target, doc: "3 cm cube, 0.15 kg"}
+  big: {ref: Rigid/block/7, count: 2, role: target, cube: 0.04, doc: "4 cm cube, 1.5, 2 or 3 times as heavy as a small one"}
+  small: {ref: Rigid/block/20, count: 2, role: target, cube: 0.03, doc: "3 cm cube, 0.15 kg"}
   large_stand: {ref: Geometry/laptop_stand/1, role: support, doc: "30.7 x 12.3 cm top, 7.8 cm high, fixed"}
   small_stand:
     ref: Geometry/laptop_stand/1

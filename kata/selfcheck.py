@@ -440,6 +440,31 @@ def test_falling_pushing_and_sticking_out():
     assert abs(corner[0] - 0.02 * (2**0.5 - 1)) < 1e-9
 
 
+def test_a_cube_is_read_on_whichever_side_it_lies():
+    """Turned onto any side about its middle, a cube keeps its place, its height and its heading modulo 90 degrees."""
+    rng = np.random.default_rng(3)
+    yaw = geo.yaw_to_quat(rng.uniform(-np.pi, np.pi, 24))
+    pos = rng.uniform(-0.3, 0.3, (24, 3))
+    half = (0.0, 0.0, 0.02)
+    quarters = [
+        geo.quat_multiply(a, b) for a in _quarter_turns("x") for b in (*_quarter_turns("y"), *_quarter_turns("z"))
+    ]
+    for turn in quarters:
+        lies = np.array([geo.quat_multiply(q, turn) for q in yaw])
+        moved = pos + geo.quat_rotate(yaw, half) - geo.quat_rotate(lies, half)
+        there, facing = geo.stand_cube(moved, lies, 0.04)
+        assert np.allclose(there, pos)
+        assert np.all(geo.axis_tilt(facing) < 1e-6)
+        assert np.all(np.abs(geo.wrap_angle(geo.quat_yaw(facing) - geo.quat_yaw(yaw), np.pi / 2)) < 1e-6)
+
+
+def _quarter_turns(axis: str) -> list[np.ndarray]:
+    index = "xyz".index(axis) + 1
+    turns = np.zeros((4, 4))
+    turns[:, 0], turns[:, index] = np.cos(np.pi / 4 * np.arange(4)), np.sin(np.pi / 4 * np.arange(4))
+    return list(turns)
+
+
 def test_region_size_from_the_episode():
     """A surface may differ in size from episode to episode; the trace then has to say how large it is."""
     raw = load_yaml(_spec("align_blocks_tri_plane").spec.path)

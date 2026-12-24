@@ -199,6 +199,7 @@ class AssetEntry:
     role: str
     doc: str
     members: tuple[str, ...]
+    cube: float | None = None  # edge length of a cube, which is read as standing on whichever side is down
 
 
 @dataclass(frozen=True)
@@ -255,6 +256,7 @@ class ProcessSpec:
     assets: dict[str, AssetEntry] = field(default_factory=dict)
     new_assets: list[dict[str, Any]] = field(default_factory=list)
     objects: set[str] = field(default_factory=set)
+    cubes: dict[str, float] = field(default_factory=dict)  # edge length of the objects that are cubes
     groups: dict[str, list[str]] = field(default_factory=dict)
     points: dict[str, Any] = field(default_factory=dict)
     frames: dict[str, Frame] = field(default_factory=dict)
@@ -436,7 +438,7 @@ def _load_assets(spec: ProcessSpec, where: str) -> None:
         _check_name(label, here)
         if not isinstance(entry, dict) or "ref" not in entry:
             raise SpecError("an asset needs a 'ref: Kind/category/index'", where=here)
-        extra = set(entry) - {"ref", "count", "role", "doc"}
+        extra = set(entry) - {"ref", "count", "role", "doc", "cube"}
         if extra:
             raise SpecError(f"unknown asset keys {sorted(extra)}", where=here)
         count = entry.get("count")
@@ -445,6 +447,9 @@ def _load_assets(spec: ProcessSpec, where: str) -> None:
         role = entry.get("role", "target")
         if role not in ASSET_ROLES:
             raise SpecError(f"role must be one of {ASSET_ROLES}", where=here)
+        cube = entry.get("cube")
+        if cube is not None and (not isinstance(cube, int | float) or isinstance(cube, bool) or cube <= 0):
+            raise SpecError("cube is the edge length of a cube (m)", where=here)
         members = (label,) if count is None else tuple(f"{label}{i}" for i in range(count))
         spec.assets[label] = AssetEntry(
             label=label,
@@ -453,8 +458,11 @@ def _load_assets(spec: ProcessSpec, where: str) -> None:
             role=role,
             doc=str(entry.get("doc", "")),
             members=members,
+            cube=None if cube is None else float(cube),
         )
         for member in members:
+            if cube is not None:
+                spec.cubes[member] = float(cube)
             if member in spec.objects:
                 raise SpecError(f"object label {member!r} is defined twice", where=here)
             spec.objects.add(member)

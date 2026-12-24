@@ -136,6 +136,9 @@ more weight was moved between surfaces than that takes, the ruler pushed every b
 empty and back within 15 cm of where they started. The ruler pushes a block when it moves against its side while all four
 are gathered; how far the block goes does not matter, because one that was set down exactly has nowhere to go.
 
+Which side of a block is down makes no difference: its place is the middle of its footprint, its heading that of its sides.
+Until 24 December a block on another side failed a perfect row (54 or 85 points); no reviewer has seen the correction.
+
 Points per measurement, mean over 40 scenes. "Original check" is the final-state check of `align_blocks`:
 
 | Execution | Pass | S | C | O | P | E | Score | Original check |

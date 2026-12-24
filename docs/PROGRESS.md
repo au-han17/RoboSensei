@@ -208,6 +208,12 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
   It is 5 mm now; items that are packed properly end at most 2 mm up, leaning ones 11 mm or more. Two of 50 runs lose 5 and
   15 points, both failures before and after.
 
+- **A cube on another side failed a perfect row.** In align, KATA read place and heading in the frame of the block, whose
+  origin is the middle of one side. A block set down on another side, which the instruction does not forbid, turned 100
+  points into 54 or 85 and a failure. KATA reads a cube now as standing on whichever side is down (`cube` in the assets
+  of a spec). None of the 45 recorded runs changes, no paper score does, and pour was never affected. RoboDojo's own check
+  takes any side for the heading, but the place from the origin of the block, up to 2 cm off its middle; left as it is.
+
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
 be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went

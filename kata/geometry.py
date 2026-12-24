@@ -71,6 +71,37 @@ def axis_tilt(quat: np.ndarray, axis: str = "z") -> np.ndarray:
     return np.arccos(np.clip(world[..., 2], -1.0, 1.0))
 
 
+_HALF = float(np.sqrt(0.5))
+# For each side of a cube that can point up (+x, +y, +z, -x, -y, -z): the turn that makes that side the top.
+_TOPS = np.array(
+    [
+        [_HALF, 0.0, _HALF, 0.0],
+        [_HALF, -_HALF, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0],
+        [_HALF, 0.0, -_HALF, 0.0],
+        [_HALF, _HALF, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+    ]
+)
+
+
+def stand_cube(pos: np.ndarray, quat: np.ndarray, edge: float) -> tuple[np.ndarray, np.ndarray]:
+    """Pose of a cube as if the side that points up were its top; ``pos`` is the middle of the side opposite the top.
+
+    A cube looks the same on every side, but its origin and its heading belong to one of them.
+    """
+    pos, quat = np.asarray(pos, dtype=float), np.asarray(quat, dtype=float)
+    ups = np.stack([quat_rotate(quat, _AXES[axis])[..., 2] for axis in "xyz"], axis=-1)
+    side = np.argmax(np.abs(ups), axis=-1)
+    side = side + 3 * (np.take_along_axis(ups, side[..., None], axis=-1)[..., 0] < 0)
+    turn = _TOPS[side]
+    w, u = quat[..., :1], quat[..., 1:]
+    a, v = turn[..., :1], turn[..., 1:]
+    stood = np.concatenate([w * a - np.sum(u * v, axis=-1, keepdims=True), w * v + a * u + np.cross(u, v)], axis=-1)
+    half = (0.0, 0.0, edge / 2)
+    return pos + quat_rotate(quat, half) - quat_rotate(stood, half), stood
+
+
 def cumulative_path(pos: np.ndarray) -> np.ndarray:
     """Cumulative path length of a ``[T, d]`` track (first element is 0)."""
     pos = np.asarray(pos, dtype=float)
