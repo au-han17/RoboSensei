@@ -176,7 +176,7 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 
 | Pilot | Reference in the simulator |
 | :-- | :-- |
-| push T | passes with 100 on 4 of 4 seeds, and so do its equals: big T aside first, on 4 of 4, and pushing with a hand that leans by 25 degrees, on 4 of 4 |
+| push T | passes with 100 on 14 of 14 seeds (0 to 3, and 10 to 19 added on 24 December), and so do its equals: big T aside first, on 4 of 4, and pushing with a hand that leans by 25 degrees, on 4 of 4 |
 | bowls | passes with 100 on 10 of 10 seeds |
 | align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers. Repeated on 24 December after the stands were made level: 10 of 10 again |
 | pack | passes with 100 on 10 of 10 seeds. Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand. Its first film failed all the same, on seed 0: wherever three items go in, a finger pressed up to 1.4 mm into the wall of the box, which the rehearsal let pass, and the box tipped. The fingers keep 2 mm off it now. Repeated on 24 December: 10 of 10, and the box moves by 1 mm at most |

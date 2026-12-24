@@ -49,7 +49,8 @@ Fewer than three rollouts: `turns_before_the_way` (0), `turns_on_the_pad` (0), `
 
 ## Confirmed in the simulator
 
-- The reference and its equals (a leaning hand, clearing the pad half way first) pass with 100.
+- The reference and its equals (a leaning hand, clearing the pad half way first) pass with 100. Without cameras the
+  reference did so on 14 of 14 seeds.
 - Taking the wrong small block fails with 24 to 25 points, whether it is the near or the far one, although the original
   check accepts it with 100.
 - Correcting that mistake earns about 70. This needed a change in how an episode ends, see `design.md`.
