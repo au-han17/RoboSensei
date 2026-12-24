@@ -128,7 +128,7 @@ Points per measurement, mean over the scenes of 40 seeds in which the execution 
 | toothbrush, car, power bank (neither mud nor steel) where another load is worth more | no | 15 | 3.3 to 10 | 32 | 0 | 5 to 15 | 48 to 76 |
 | toothbrush, hammer, power bank where the shoe pays off | no | 15 | 10 | 34 | 0 | 10 | 67 to 71 |
 | shoe and hammer where another load is worth more | no | 15 | 3.3 to 10 | 33 | 0 | 5 to 15 | 50 to 76 |
-| best load, last item dropped from 9 cm | no | 15 | 0 | 28 | 20 | 5 to 7.5 | 64 to 79 |
+| best load, last item dropped from 9 cm: the highest one, which the robot packs last (64 to 79 with a cheaper one) | no | 15 | 0 | 20 | 20 | 5 | 52 to 69 |
 | toothbrush and hammer beside the tape, scenes without the shoe | no | 15 | 3.3 | 28 | 0 | 5 | 50 to 53 |
 | shoe, toothbrush, hammer where the shoe does not pay off | no | 15 | 3.3 | 27 | 0 | 5 | 48 to 54 |
 | toothbrush, hammer, car | no | 15 | 3.3 | 27 | 0 | 5 | 47 to 53 |
@@ -162,7 +162,7 @@ Round 2 (`reviews/round2_*.md`), on candidate 2: both blind plans were the refer
 | The best load is the same in every scene, and always what lies lowest. | A, B | major | Values differ per scene; three kinds of best load, none in more than half of the scenes. |
 | "Whatever arrives dirty is worth nothing" makes the muddy shoe worthless. | A, B | major | "shoe 75 as muddy as it is"; what counts is "broken or no longer fit for use". |
 | Value or few pick-ups first? | A, B | minor | "use no more pick-ups than that takes". |
-| The dropped item still counts for P. | A, B | minor | P scores the choice, and says so. The fall costs 23 to 30 points under O, C and E. |
+| The dropped item still counts for P. | A, B | minor | P scores the choice, and says so. The fall costs 21 to 48 points under O, C and E, by what the item is worth. |
 | "Flat" does not say on which side. | B | minor | "on its broadest side". |
 | Sizes differ between the object list and the scoring. | A, B | minor | One number, 18.0 x 17.6 cm. |
 | No row for doing nothing. | B | minor | Added; it scores 0. |

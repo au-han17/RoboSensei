@@ -126,7 +126,7 @@ def packs_across(compiled, seed=0):
 def drops_one(compiled, seed=0):
     p = Packing(compiled, seed)
     p.tape_out()
-    *others, last = p.best
+    *others, last = sorted(p.best, key=lambda name: p.scene[name].size[2])  # the highest goes in last
     spots = p.lanes(p.best)
     for name in others:
         p.put(name, [*spots[name][:2], layouts.BOX_BASE], p.box.yaw)
@@ -275,8 +275,8 @@ CASES = [
         drops_one,
         "the best load, but the last item falls into the box from above its rim",
         success=False,
-        high=79,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.35, 0.85)},
+        high=71,
+        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.29, 0.75)},
     ),
     Case(
         "packs_on_top_of_the_tape",
