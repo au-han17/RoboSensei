@@ -44,6 +44,8 @@ def best(scene) -> tuple[str, ...]:
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
     """Fingers on the long sides of an item, at one of the given fingertip heights above its underside."""
     width, shifts = item.size[1] + 2 * OPENED, (0.0, 0.02, -0.02, 0.04, -0.04)
+    if item.name == "car":
+        shifts = (0.0, 0.006, -0.006, 0.012, -0.012)  # held 2 cm beside its middle, it hung at 40 degrees
     if item.name == "hammer":
         width, shifts, heights = HANDLE + 0.014, (BALANCE, BALANCE + 0.008, BALANCE - 0.008), (HANDLE_THICK - HELD,)
     for height in heights:
@@ -55,11 +57,11 @@ def across(item, heights, pitches=(90, 80, 70, 60, 50)):
                     yield Grip(offset, rotation, min(width, arm.OPENING))
 
 
-def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> None:
+def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), wary=WARY) -> None:
     """Like ``bring``; where no grasp serves both ends, the item is first set down in front to change the grip."""
     options, goals = list(options), list(goals)
     try:
-        bring(hands, scene, name, goals, options, drops=drops)
+        bring(hands, scene, name, goals, options, drops=drops, wary=wary)
     except Unreachable:
         lies = hands.pose(name)[0][:2]
         if not isinstance(hands.world, Paper) and any(np.linalg.norm(lies - goal[:2]) < 0.015 for goal, _ in goals):
@@ -67,8 +69,8 @@ def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> 
         front = sorted(free_spots(scene, scene[name]), key=lambda spot: abs(spot[0][0]) + 2 * abs(spot[0][1] + 0.24))
         for spot in front[:40]:
             if any(way(hands, scene, name, spot, goals, options)):
-                bring(hands, scene, name, [spot], options)
-                bring(hands, scene, name, goals, options, drops=drops)
+                bring(hands, scene, name, [spot], options, wary=wary)
+                bring(hands, scene, name, goals, options, drops=drops, wary=wary)
                 return
         raise
 
@@ -84,7 +86,7 @@ def way(hands: Hands, scene, name, spot, goals, options):
                     yield reaches(side, grip, *goal, above=0.05, high=high, among=among) is not None
 
 
-def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> None:
+def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), wary=WARY) -> None:
     """One pick and one place, at the first of ``goals`` (position, yaw) an arm can serve. At the end that lies in the box, the hand has to rise over the walls."""
     position, quaternion = hands.pose(name)
     yaw = yaw_of(quaternion)
@@ -120,7 +122,7 @@ def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> 
             yield from others
 
     hands.careful(PACE.get(name, 1.0), SPARE_HEIGHT)
-    if not hands.first_clean(scene, attempts(), tries=36, wary=WARY):
+    if not hands.first_clean(scene, attempts(), tries=36, wary=wary):
         raise Unreachable(f"{name} from {np.round(position[:2], 2).tolist()}, {len(options)} grasps")
 
 
@@ -198,6 +200,20 @@ def lanes(scene, names) -> dict[str, float]:
     return found
 
 
+def apart(scene, names, name: str) -> dict[str, float]:
+    """As :func:`lanes`, with all the room that is left on both sides of ``name``, for it has to come out again: next
+    to a wall the fingers go down behind it, but above a neighbour as low as the toothbrush or the hammer they pass."""
+    width = {n: scene[n].size[1] for n in names}
+    spare = layouts.BOX_FLOOR[1] - sum(width.values()) - CLOSE * (len(names) - 1)
+    at, edge = names.index(name), layouts.BOX_FLOOR_AT[1] - layouts.BOX_FLOOR[1] / 2
+    ahead = {0: spare - CLOSE, len(names) - 1: CLOSE}.get(at, spare / 2)
+    found, edge = {}, edge + ahead
+    for n in names:
+        found[n] = edge + width[n] / 2
+        edge += width[n] + CLOSE
+    return found
+
+
 def upwards(scene, spots: dict[str, float]):
     """The items from the lowest to the highest: the fingers pass above what lies there already."""
     return sorted(spots.items(), key=lambda pair: scene[pair[0]].size[2])
@@ -266,9 +282,9 @@ def packs_on_top_of_the_tape(hands: Hands, scene) -> None:
 
 
 def clears_the_tape_late(hands: Hands, scene) -> None:
-    names = best(scene)
-    first = scene[names[0]]
-    lay(hands, scene, first.name, lanes(scene, names)[first.name], floor=FLOOR + scene["tape"].size[2])
+    """The first item goes onto the middle of the box, where the tape lies: beside the middle it would tip off."""
+    first = scene[best(scene)[0]]
+    lay(hands, scene, first.name, 0.0, floor=FLOOR + scene["tape"].size[2])
     carry(hands, scene, first.name, free_spots(scene, first), across(first, (first.size[2] * 0.5,)))
     packs(hands, scene)
 
@@ -277,10 +293,12 @@ def swaps_the_car_late(hands: Hands, scene) -> None:
     car = scene["car"]
 
     def fill(hands: Hands, names) -> None:
-        spots = lanes(scene, names)
+        spots = apart(scene, names, "car")
         for name, middle in upwards(scene, spots):
             lay(hands, scene, name, middle)
-        carry(hands, scene, "car", free_spots(scene, car), across(car, (car.size[2] * 0.5,)))
+        # At half its height, clear of what lies beside it: higher up the cab slopes and slips out of the fingers.
+        beside = WARY | {"toothbrush": 0.006, "hammer": 0.006}
+        carry(hands, scene, "car", free_spots(scene, car), across(car, (car.size[2] * 0.5,)), wary=beside)
         lay(hands, scene, "power_bank", spots["car"])
 
     tape_out(hands, scene)

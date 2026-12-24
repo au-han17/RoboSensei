@@ -196,7 +196,8 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
 | push T | 34 rollouts, 24 December | 32 as on paper. Two of the paper versions had to be corrected first; `shoves_the_big_one` costs more than designed on two of four seeds (`docs/pilots/push_T_two_targets/rollouts.md`) |
 | bowls | 30 rollouts, 24 December | all as on paper, after two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
 | pour | 63 rollouts, 24 December | 59 as on paper. The jet and splashes had been taken for standing water, which is corrected. Water splashes off the post, so with it the stone is safer in last (`docs/pilots/pour_liquid_into_cup_to_level/rollouts.md`) |
-| pack, align | queued | |
+| pack | 42 rollouts, 24 December | 40 as on paper, two failures differ in their points. "Flat" had to be stricter, and the paper versions now pack in the robot's order (`docs/pilots/pack_objects_into_box_knapsack/rollouts.md`) |
+| align | 31 rollouts, 24 December | 28 as on paper. A block fell off a stand that is too short, and twice the script could not go on after the blocks had been pushed off (`docs/pilots/align_blocks_tri_plane/rollouts.md`) |
 
 - **A falling jet read as a full mug.** The level is read from the highest particles, and for one or two steps after the
   jet reached a dry mug these were the jet's. A run that never got near the line in the second mug was once credited with
@@ -218,4 +219,6 @@ What the simulator taught about the scripts: a bottle has to be held round its b
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
 be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went
 unnoticed. A shoe slides out of a hand that swings at 0.8 m/s. A hand turned the other way round closes more slowly, so
-it has to look whether its fingers stand still before it lifts.
+it has to look whether its fingers stand still before it lifts. What is let go falls the last millimetres: in rehearsal it
+had stayed hanging, so a finger seemed to pass over the wall of the box that it came down on, and points on the surface of
+a finger missed a wall 3 mm thick. Both are corrected, and every script of the five pilots was rehearsed again.

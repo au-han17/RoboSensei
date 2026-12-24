@@ -1,7 +1,8 @@
 # pack_objects_into_box_knapsack: design
 
 Status: candidate 4, changed after the third review round. Scene claims hold on 200 seeds, the scripted executions
-score as below on 40 seeds, and a robot script reaches everything on 8 of 8 seeds (arm geometry, no physics).
+score as below on 40 seeds, and a robot script reaches everything on 24 of 24 seeds (arm geometry, no physics). The
+results from the simulator are in `rollouts.md`.
 
 ## Instruction
 

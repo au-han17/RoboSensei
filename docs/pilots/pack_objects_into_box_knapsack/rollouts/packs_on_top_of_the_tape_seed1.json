@@ -1,0 +1,104 @@
+{
+ "task": "pack_objects_into_box_knapsack",
+ "success": false,
+ "total": 0.0,
+ "success_weighted": 0.0,
+ "axes": {
+  "outcome": 0.0,
+  "plan": 0.0,
+  "staging": 0.0,
+  "economy": 0.0,
+  "care": 0.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "metrics": [
+  {
+   "id": "arrives_in_order",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "value_of_the_load",
+   "axis": "plan",
+   "use": "regret",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "floor_cleared_first",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "pickups",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "nothing_dropped",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 0.0
+  }
+ ],
+ "decisions": [
+  {
+   "id": "load",
+   "oracle": "knapsack",
+   "quality": 0.0,
+   "regret": 1.0,
+   "progress": 1.0,
+   "optimal_cost": -150.0,
+   "observed_cost": -0.0,
+   "reference_cost": -135.0,
+   "choice": [
+    "shoe",
+    "hammer",
+    "tape"
+   ],
+   "optimal_choice": [
+    "shoe",
+    "hammer"
+   ],
+   "committed_at": 339,
+   "detail": {
+    "used": 0.2115,
+    "capacity": 0.173,
+    "spoiled": []
+   }
+  }
+ ],
+ "rules": [],
+ "stages": [
+  {
+   "id": "clear_floor",
+   "started_at": 0,
+   "done_at": null
+  },
+  {
+   "id": "pack",
+   "started_at": null,
+   "done_at": null
+  },
+  {
+   "id": "retreat",
+   "started_at": null,
+   "done_at": null
+  }
+ ],
+ "steps": 340,
+ "seconds": 16.32
+}

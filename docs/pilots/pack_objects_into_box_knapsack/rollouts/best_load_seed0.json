@@ -1,0 +1,105 @@
+{
+ "task": "pack_objects_into_box_knapsack",
+ "success": true,
+ "total": 100.0,
+ "success_weighted": 100.0,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 1.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "metrics": [
+  {
+   "id": "arrives_in_order",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "value_of_the_load",
+   "axis": "plan",
+   "use": "regret",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "floor_cleared_first",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "pickups",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "nothing_dropped",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 1.0
+  }
+ ],
+ "decisions": [
+  {
+   "id": "load",
+   "oracle": "knapsack",
+   "quality": 1.0,
+   "regret": 0.0,
+   "progress": 1.0,
+   "optimal_cost": -125.0,
+   "observed_cost": -125.0,
+   "reference_cost": -110.0,
+   "choice": [
+    "toothbrush",
+    "car",
+    "power_bank"
+   ],
+   "optimal_choice": [
+    "toothbrush",
+    "car",
+    "power_bank"
+   ],
+   "committed_at": 475,
+   "detail": {
+    "used": 0.1575,
+    "capacity": 0.173,
+    "spoiled": []
+   }
+  }
+ ],
+ "rules": [],
+ "stages": [
+  {
+   "id": "clear_floor",
+   "started_at": 0,
+   "done_at": 198
+  },
+  {
+   "id": "pack",
+   "started_at": 198,
+   "done_at": 442
+  },
+  {
+   "id": "retreat",
+   "started_at": 442,
+   "done_at": 471
+  }
+ ],
+ "steps": 476,
+ "seconds": 22.848
+}
