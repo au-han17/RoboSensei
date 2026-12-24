@@ -3,8 +3,7 @@
 Status: candidate 4, **clean**: the fourth review round, with two new reviewers, found no blocker and no major point. One
 rule has been made stricter since then (a doll that lies does not count, see below).
 Scene claims hold on 200 seeds, the scripted executions score as below on 40 seeds. In the simulator the reference passes
-with 100 on seven of eight seeds; on the eighth the script brought a bowl in too low, which has been changed. Results are
-in `rollouts.md` once they are recorded.
+with 100 on 20 of 20 seeds. The results are in `rollouts.md`.
 
 ## Instruction
 

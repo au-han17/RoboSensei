@@ -45,7 +45,9 @@ Fewer than three rollouts: `slides_the_doll_up` (0), `drags_small_bowl_nearer` (
 
 ## Confirmed in the simulator
 
-- The reference passes with 100, with either doll first. Without cameras it did so on 10 of 10 seeds.
+- The reference passes with 100, with either doll first. Without cameras it did so on 20 of 20 seeds, once
+  the scenes were corrected: before that, seed 14 was rejected at the reset because a doll tipped over by itself, and on
+  seed 18 the wrist turned full circle with a bowl in the hand (70 and 65 points).
 - Taking detours (setting a doll down on the way, nesting first, turning the row round) passes with 94 to 98.
 - Filling the two free mats fails with 57 to 64 points although the original check accepts it with 100, and so does
   leaving the dolls on the table, with 47.5.
