@@ -195,13 +195,14 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
 | :-- | :-- | :-- |
 | push T | 34 rollouts, 24 December | 32 as on paper. Two of the paper versions had to be corrected first; `shoves_the_big_one` costs more than designed on two of four seeds (`docs/pilots/push_T_two_targets/rollouts.md`) |
 | bowls | 30 rollouts, 24 December | all as on paper, after two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
-| pack, pour, align | queued | |
+| pour | 63 rollouts, 24 December | 59 as on paper. The jet and splashes had been taken for standing water, which is corrected. Water splashes off the post, so with it the stone is safer in last (`docs/pilots/pour_liquid_into_cup_to_level/rollouts.md`) |
+| pack, align | queued | |
 
 - **A falling jet read as a full mug.** The level is read from the highest particles, and for one or two steps after the
   jet reached a dry mug these were the jet's. A run that never got near the line in the second mug was once credited with
   having reached both lines (63 instead of 54, still a failure). Water counts as a surface now once it covers half of the
-  free floor. The splash of a stone did the same, so a mug has reached the line only after half a second there. Three of
-  40 films scored 8 to 9 points less with this rule, now within a point of their design; no verdict changed.
+  free floor. The splash of a stone did the same, so a mug has reached the line only after half a second there. Six of
+  63 films scored about 8 points less with this rule, now within 5 points of their design; no verdict changed.
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to

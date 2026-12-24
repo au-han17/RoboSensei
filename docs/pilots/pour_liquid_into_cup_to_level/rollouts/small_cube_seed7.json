@@ -1,0 +1,99 @@
+{
+ "task": "pour_liquid_into_cup_to_level",
+ "success": false,
+ "total": 54.767,
+ "success_weighted": 0.0,
+ "axes": {
+  "outcome": 0.7858,
+  "plan": 0.0,
+  "staging": 1.0,
+  "economy": 0.3333,
+  "care": 0.3333
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "metrics": [
+  {
+   "id": "mugs_at_the_line",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.7858
+  },
+  {
+   "id": "fewest_solids",
+   "axis": "plan",
+   "use": "regret",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "shortage_known",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "few_pours",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 0.3333
+  },
+  {
+   "id": "nothing_spilled",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 0.3333
+  }
+ ],
+ "decisions": [
+  {
+   "id": "filler",
+   "oracle": "option_table",
+   "quality": 0.0,
+   "regret": 1.0,
+   "progress": 0.0,
+   "optimal_cost": 0.0,
+   "observed_cost": null,
+   "reference_cost": 1.0,
+   "choice": "wrong_amount",
+   "optimal_choice": "as_few_as_possible",
+   "committed_at": 1245,
+   "detail": {
+    "costs": {
+     "as_few_as_possible": 0.0,
+     "too_many": 1.0,
+     "wrong_amount": null
+    }
+   }
+  }
+ ],
+ "rules": [],
+ "stages": [
+  {
+   "id": "first_mug",
+   "started_at": 0,
+   "done_at": 415
+  },
+  {
+   "id": "both_mugs",
+   "started_at": 415,
+   "done_at": null
+  },
+  {
+   "id": "retreat",
+   "started_at": null,
+   "done_at": null
+  }
+ ],
+ "steps": 1246,
+ "seconds": 59.808
+}

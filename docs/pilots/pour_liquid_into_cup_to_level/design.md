@@ -3,8 +3,8 @@
 Status: candidate 6. Candidate 4 went through the fourth and last round of reviews: no blocker, three major findings,
 answered below, but no new reviewer has seen the answers. Candidate 6 corrects what the simulator showed: the bottle held
 less water than designed, and the wide cube was not too wide. Scene claims hold on 200 seeds, the scripted executions
-score as below on 40 seeds, and the reference passes with 100 on ten of ten seeds in the simulator. Rollouts are in
-`rollouts.md` once they are recorded.
+score as below on 60 seeds, and the reference passes with 99 to 100 on 20 of 20 seeds in the simulator. 63 filmed
+rollouts are in `rollouts.md`. They led to two corrections of how the level is read, which no reviewer has seen either.
 
 ## Instruction
 
