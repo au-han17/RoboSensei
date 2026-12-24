@@ -1,6 +1,7 @@
 # stack_bowls_with_blockers: design
 
-Status: candidate 4, **clean**: the fourth review round, with two new reviewers, found no blocker and no major point.
+Status: candidate 4, **clean**: the fourth review round, with two new reviewers, found no blocker and no major point. One
+rule has been made stricter since then (a doll that lies does not count, see below).
 Scene claims hold on 200 seeds, the scripted executions score as below on 40 seeds. In the simulator the reference passes
 with 100 on seven of eight seeds; on the eighth the script brought a bowl in too low, which has been changed. Results are
 in `rollouts.md` once they are recorded.
@@ -86,7 +87,7 @@ nest nearer for the other arm. A nested bowl may stand off the middle or a littl
 
 An object counts as lifted when it is held more than 1.5 cm above the height at which it stood, so dragging, sliding
 over a mat and riding along in a bowl are free; dipping and rising again within one grasp is one lift. A doll stands on
-a mat if its middle is over the mat (8 cm wide). A bowl is seated if its middle is within 4 cm of that of the bowl
+a mat if its middle is over the mat (8 cm wide) and it leans by less than 29 degrees. A bowl is seated if its middle is within 4 cm of that of the bowl
 below and its height within 8 mm (medium) or 6 mm (small) of where it rests when it is centred; it need not be exactly
 level or centred. The arms are back when both hands are within 15 cm of where they started, open or closed.
 Nesting the bowls and sorting the row are independent parts of the job; both need the dolls out of the bowls.
@@ -105,6 +106,7 @@ Points per measurement, mean over 40 scenes:
 | fills the free mats first, then sorts the row again | yes | 15 | 10 | 40 | 20 | 10 | 93 to 96 | 100 |
 | sorts the row the other way round | yes | 15 | 10 | 40 | 20 | 10.8 | 92.5 to 97.5 | 100 |
 | knocks a doll over and stands it up again | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
+| knocks a doll over and leaves it lying across its mat | no | 15 | 0 | 30 | 20 | 11.2 | 76 | 100 |
 | fills the two free mats, by height or the nearest one first | no | 15 | 5 | 30 | 0 to 10 | 7.5 | 57.5 to 67.5 | 100 |
 | dolls left on the table | no | 15 | 5 | 20 | 0 | 7.5 | 47.5 | 100 |
 | stacks the bowls with the dolls inside | no | 0 | 0 | 0 | 0 | 0 | 0 | 100 |
@@ -116,6 +118,11 @@ knocks a doll over and stands it up again fails with 90, more than some slow pas
 
 These are scripted traces without physics. On paper the bowls stay stacked on top of the dolls, and the original check
 would accept that. In the simulator they toppled on seeds 0, 1 and 2, so there the original check gives 0 as well.
+
+Until 24 December the row counted as in order as soon as every doll had its middle over a mat. A film showed a doll lying
+across its mat, and that run got full marks for the outcome (it failed only because something had fallen). Now a doll has
+to stand, as the instruction says. All 45 rollouts recorded until then were scored again: the two with a fallen doll go
+from 90 to 76, the other 43 keep their score. No reviewer has seen this change; it was made after the clean round.
 
 ## Reviews
 

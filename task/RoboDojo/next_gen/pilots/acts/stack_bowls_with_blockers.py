@@ -190,8 +190,8 @@ def dolls_put_aside(hands: Hands, scene) -> None:
     nest_all(hands, scene)
 
 
-def knocks_a_doll_over(hands: Hands, scene) -> None:
-    """On the way back from the row a closed hand tips a standing doll over, away from the robot."""
+def leaves_a_doll_lying(hands: Hands, scene) -> None:
+    """On the way back from the row a closed hand tips a standing doll over, away from the robot. It stays there."""
     doll = scene[next(name for name in layouts.ON_MATS if name not in layouts.to_shift(scene))]
     sort_dolls(hands, scene)
     near = np.array(doll.pos) + (0.0, -0.07, 0.75 * doll.size[2])
@@ -225,5 +225,5 @@ ACTS = {
     "turns_the_row_round": turns_the_row_round,
     "stacks_on_the_dolls": stacks_on_the_dolls,
     "dolls_put_aside": dolls_put_aside,
-    "knocks_a_doll_over": knocks_a_doll_over,
+    "leaves_a_doll_lying": leaves_a_doll_lying,
 }

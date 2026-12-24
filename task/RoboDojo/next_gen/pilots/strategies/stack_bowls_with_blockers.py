@@ -184,6 +184,17 @@ def dolls_put_aside(compiled, seed=0):
     return t.nest()
 
 
+def leaves_a_doll_lying(compiled, seed=0):
+    """A doll of the row falls over behind its mat, its middle still over it, as it did in the simulator."""
+    t = Table(compiled, seed)
+    victim = next(name for name in layouts.ON_MATS if name not in t.shifts)
+    t.dolls()
+    t.s.quat[victim] = np.array([np.cos(0.8), np.sin(0.8), 0.0, 0.0])
+    t.s.pos[victim] = t.s.pos[victim] + (0.0, 0.03, 0.02)
+    t.s.step(6)
+    return t.nest()
+
+
 def knocks_a_doll_over(compiled, seed=0):
     t = Table(compiled, seed)
     s, victim = t.s, next(name for name in layouts.ON_MATS if name not in t.shifts)
@@ -314,5 +325,13 @@ CASES = [
         success=False,
         high=90,
         axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "economy": (0.7, 1.0)},
+    ),
+    Case(
+        "leaves_a_doll_lying",
+        leaves_a_doll_lying,
+        "the right plan, but a doll of the row is knocked over and stays where it fell, across its mat",
+        success=False,
+        high=80,
+        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.75, 0.75)},
     ),
 ]

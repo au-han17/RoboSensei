@@ -80,10 +80,12 @@ signals:
   medium_seated: {and: [medium_over_big, {near: [{dz: [bowl_medium, bowl_big]}, 0.0194, 0.008]}]}
   small_seated: {and: [small_over_medium, {near: [{dz: [bowl_small, bowl_medium]}, 0.0072, 0.006]}]}
   nested: {and: [medium_seated, small_seated]}
-  on_a_mat: {n_allowed: {of: blockers, slots: slot, allowed: {}}}
+  # A doll that has fallen over does not stand on a mat, even if it lies across one.
+  on_a_mat: {each: {of: blockers, as: it, do: {mul: [{n_allowed: {of: [it], slots: slot, allowed: {}}}, {lt: [{tilt: it}, 0.5]}]}, reduce: sum}}
+  standing: {each: {of: dolls, as: it, do: {lt: [{tilt: it}, 0.5]}, reduce: all}}
   one_to_a_mat: {each: {of: slot, as: m, do: {near: [{n_in: [dolls, "{m}"]}, 1, 0.1]}, reduce: all}}
   disorder: {order_error: {of: dolls, axis: x, keys: $heights}}
-  sorted: {and: [one_to_a_mat, {or: [{lt: [disorder, 0.01]}, {gt: [disorder, 0.99]}]}]}
+  sorted: {and: [one_to_a_mat, standing, {or: [{lt: [disorder, 0.01]}, {gt: [disorder, 0.99]}]}]}
   in_own_place: {n_allowed: {of: dolls, slots: slot, allowed: $own_mats}}
   placed_right: {clip: [{div: [{sub: [in_own_place, {initial: in_own_place}]}, {sub: [5, {initial: in_own_place}]}]}, 0, 1]}
   in_turned_place: {n_allowed: {of: dolls, slots: slot, allowed: $turned_mats}}
