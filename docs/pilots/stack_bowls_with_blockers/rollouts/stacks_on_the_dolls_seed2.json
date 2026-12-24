@@ -1,0 +1,83 @@
+{
+ "task": "stack_bowls_with_blockers",
+ "success": false,
+ "total": 0.0,
+ "success_weighted": 0.0,
+ "axes": {
+  "outcome": 0.0,
+  "plan": 0.0,
+  "staging": 0.0,
+  "economy": 0.0,
+  "care": 0.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "metrics": [
+  {
+   "id": "nest_and_row",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "dolls_in_their_own_places",
+   "axis": "plan",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "emptied_before_nesting",
+   "axis": "staging",
+   "use": "precedence",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "pickups",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "nothing_falls_over",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 0.0
+  }
+ ],
+ "decisions": [],
+ "rules": [],
+ "stages": [
+  {
+   "id": "clear",
+   "started_at": 0,
+   "done_at": null
+  },
+  {
+   "id": "nest",
+   "started_at": null,
+   "done_at": null
+  },
+  {
+   "id": "sort",
+   "started_at": null,
+   "done_at": null
+  },
+  {
+   "id": "retreat",
+   "started_at": null,
+   "done_at": null
+  }
+ ],
+ "steps": 481,
+ "seconds": 23.088
+}

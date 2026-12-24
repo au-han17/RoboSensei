@@ -11,6 +11,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 from task.RoboDojo.next_gen.pilots import layouts, run
@@ -46,6 +47,13 @@ def row(result: dict, card) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
+def shrink(video: Path, copy: Path) -> None:
+    """These go into git: three quarters of the width and stronger compression, a quarter of the size."""
+    ffmpeg = Path(sys.executable).with_name("ffmpeg")
+    options = ["-vf", "scale=480:-2", "-c:v", "libx264", "-crf", "30", "-preset", "slow", "-pix_fmt", "yuv420p"]
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-i", video, *options, copy], check=True)
+
+
 def report(pilot: str) -> int:
     source, docs = ROOT / "rollouts" / pilot, ROOT / "docs/pilots" / pilot
     order = [case.name for case in run.cases_of(pilot)]
@@ -66,7 +74,7 @@ def report(pilot: str) -> int:
         shutil.copyfile(folder / "scorecard.json", target / f"{name}.json")
         video = folder / "video_cam_head_all.mp4"
         if video.exists():
-            shutil.copyfile(video, target / f"{name}.mp4")
+            shrink(video, target / f"{name}.mp4")
         card = designed(pilot, result["script"], result["seed"])
         lines.append(row(result, card))
         kept = {key: result[key] for key in KEEP}
