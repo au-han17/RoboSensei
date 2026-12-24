@@ -58,7 +58,7 @@ Fewer than three rollouts: `nests_beside_the_tape` (0), `best_load_across` (0), 
 ## Confirmed in the simulator
 
 - The reference passes with 100, in either order across the box, and with the tape dropped beside the box. Without cameras
-  it passed on 10 of 10 seeds, and the box moved by 1 mm at most.
+  it passed on 20 of 20 seeds, and the box moved by 1 mm at most.
 - Late corrections pass with fewer points, as designed: the car taken out again for the power bank (94), the tape cleared
   only after the first item lay on it (85 with two items in the best load, 89 with three).
 - Every wrong load fails within a point of its design, from 48 for the dearest three to 75 for a load that avoids every
