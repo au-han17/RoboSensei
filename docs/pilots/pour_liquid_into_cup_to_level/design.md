@@ -126,6 +126,11 @@ gap; the cube before the second pour there, which leaves water in the bottle; wi
 after the mugs are levelled; stopping over a mug to look, however long;
 stopping the first mug short on purpose and raising it with the stone last. Either arm.
 
+One order is not free, which the simulator showed: the post stands higher than the rim, so a robot that puts it into a mug
+and pours over it afterwards splashes half of that pour onto the table. The post is the right stone in one scene of ten.
+There it has to go in after the water, as in the reference, or the robot has to pour past it. Nothing is scored for the
+order itself; the water on the table is.
+
 ## Scoring
 
 | | Measurement | Full marks | None |
@@ -162,6 +167,7 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | empties the bottle although less was needed | no | 15 | 6.7 | 36.4 | 0, or 20 where so little was left that it could have been shared | 10 | 67 to 89 |
 | small cube for the wide gap | no | 15 | 3.3 | 31.0 | 0 | 5 | 54 |
 | cube for the small gap, bottle empty | no | 15 | 3.3 | 30.4 | 0 | 5 | 53 to 54 |
+| the post where it is the right stone, but put in before the second pour: half of that splashes off it | no | 15 | 0 | 20.7 | 0 | 5 | 40 to 41 |
 | post for the wide gap, after pouring | no | 15 | 3.3 | 29.5 | 0 | 5 | 53 |
 | post for the wide gap, before pouring: it stands higher than the rim, and half of the second pour splashes off it | no | 0 | 0 | 20.0 | 0 | 5 | 25 |
 | a tenth of the water goes beside the mug | no | 15 | 0 | 31.0 | 0 | 5 | 48 to 54 |

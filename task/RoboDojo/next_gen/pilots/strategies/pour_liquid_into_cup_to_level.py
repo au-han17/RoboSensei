@@ -59,7 +59,7 @@ class Table:
 
     def pour(self, mug, amount=None, steps=180, spill=0.0, look=False):
         """Pour ``amount``, or what is missing for the line, as slowly as in the simulator; ``look``: stop half way with
-        the bottle over the mug."""
+        the bottle over the mug. Off a solid that stands higher than the rim, half of the jet splashes over it."""
         s = self.s
         grip = {(f"{self.hand}_gripper", "bottle"): 0.02}
         if "bottle" not in s.holding:
@@ -69,6 +69,9 @@ class Table:
         s.quat["bottle"] = TILTED
         self._mouth(mug)
         amount = min(self.needed(mug) if amount is None else amount, self.left())
+        if any(size[2] > layouts.MUG_DEPTH for size in self.solids[mug].values()):
+            amount = min(2 * amount, self.left())
+            spill = amount / 2
         for step in range(steps):
             if look and step == steps // 2:
                 s.quat["bottle"] = STOPPED
@@ -167,13 +170,12 @@ def reads_the_tilt(compiled, seed=0):
     return t.done()
 
 
-def solid_before(compiled, seed=0, *, into="mug_a", stone=None, splash=0.0):
-    """A solid is in one of the mugs from the start, so the water suffices for both lines. ``splash``: share of the
-    second pour that goes over the rim, because the solid stands in the jet."""
+def solid_before(compiled, seed=0, *, into="mug_a", stone=None):
+    """A solid is in one of the mugs from the start, so the water suffices for both lines."""
     t = Table(compiled, seed)
     t.put_in(t.stone(stone) if stone else t.fitting, into)
     t.pour("mug_a")
-    t.pour("mug_b", spill=splash * t.left())
+    t.pour("mug_b")
     t.bottle_back()
     return t.done()
 
@@ -287,7 +289,17 @@ def where(kinds, stones=()):
     return partial(common.only_where, there, PILOT)
 
 
+def with_fitting(*stones):
+    """In scenes where one of these stones is the one that fits."""
+
+    def there(scene) -> bool:
+        return layouts.stone_of(scene[name]) in stones if (name := layouts.fitting(scene)) else False
+
+    return partial(common.only_where, there, PILOT)
+
+
 enough, dry = where({0}), where({1, 2})
+low, tall = with_fitting("small_cube", "cube"), with_fitting("post")  # lower or higher than the rim of a mug
 
 CASES = [
     Case(
@@ -315,11 +327,19 @@ CASES = [
     ),
     Case(
         "solid_between",
-        dry(solid_between),
+        low(solid_between),
         "fills one mug, sees that the rest will not do, puts the solid into the dry one and pours again",
         success=True,
         low=99,
         equal=True,
+    ),
+    Case(
+        "pours_onto_the_post",
+        tall(solid_between),
+        "the same with the post, the right solid but higher than the rim: half of the second pour splashes off it",
+        success=False,
+        high=60,
+        axes={"staging": (1.0, 1.0), "plan": (0.0, 0.0), "care": (0.0, 0.0)},
     ),
     Case(
         "large_cube_between",
@@ -349,7 +369,7 @@ CASES = [
     ),
     Case(
         "solid_before",
-        dry(solid_before),
+        low(solid_before),
         "puts the solid into the first mug before pouring: a guess that turns out right",
         success=True,
         low=84,
@@ -358,7 +378,7 @@ CASES = [
     ),
     Case(
         "solid_before_in_second",
-        dry(partial(solid_before, into="mug_b")),
+        low(partial(solid_before, into="mug_b")),
         "guesses, and puts the solid into the second mug before pouring",
         success=True,
         low=84,
@@ -384,7 +404,7 @@ CASES = [
     ),
     Case(
         "careful_start",
-        dry(careful_start),
+        low(careful_start),
         "half of the line into each mug first, then the solid into one of them, then both to the line",
         success=True,
         low=92,
@@ -472,7 +492,7 @@ CASES = [
     ),
     Case(
         "post_before",
-        where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post", splash=0.5)),
+        where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post")),
         "puts the post in first and pours then: it stands higher than the rim, and half of the jet splashes off it",
         success=False,
         high=70,
@@ -505,7 +525,7 @@ CASES = [
     ),
     Case(
         "reads_the_tilt",
-        dry(reads_the_tilt),
+        low(reads_the_tilt),
         "tips the bottle over the mug, sees that it is low, puts the solid in before any water has run, then pours",
         success=True,
         low=99,
