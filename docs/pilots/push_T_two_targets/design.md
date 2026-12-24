@@ -2,7 +2,7 @@
 
 Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, two major findings from
 each reviewer, answered below, but no new reviewer has seen the answers. Scene claims hold on 200 seeds and the scripted
-executions score as below on 40 seeds. Results from the simulator are in `rollouts.md` once they are recorded.
+executions score as below on 40 seeds. The results from the simulator are in `rollouts.md`.
 
 ## Instruction
 

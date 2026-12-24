@@ -3,7 +3,8 @@
 Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, one major finding, the
 same from both reviewers. It is answered below, but no new reviewer has seen the answer. Scene claims hold on 200 seeds
 and the scripted executions score as below on 40 seeds. The robot scripts reach everything on 10 of 10 seeds (arm
-geometry, no physics). Results from the simulator are in `rollouts.md` once they are recorded.
+geometry, no physics). The results from the simulator
+are in `rollouts.md`.
 
 ## Instruction
 

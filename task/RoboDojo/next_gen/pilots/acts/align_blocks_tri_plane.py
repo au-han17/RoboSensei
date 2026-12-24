@@ -16,6 +16,7 @@ from task.RoboDojo.next_gen.pilots.moves import (
     SLOW,
     Grip,
     Hands,
+    Paper,
     Unreachable,
     around,
     choose,
@@ -39,6 +40,7 @@ CLEAR = 0.046  # the least that will do to lift it off behind the row
 OFF_THE_GROUND = 0.002  # a block that is slid along does not rub on the stand, or it stays behind in the fingers
 PUSH = 0.024  # from the corner of the standing block on; 22 degrees off, it needs some 14 mm to come round
 ASKEW, FURTHER = 3.0, 0.006  # a block that is turned further than this after the push is pushed on by so much
+WARY = dict.fromkeys(ALL, 0.004)  # hands keep 2 mm off the blocks in a tight row (a rehearsal lets 2 mm pass)
 LIFT = 0.16  # height of the fingertips when a block travels: its underside passes over the blocks on the stands
 
 
@@ -344,7 +346,7 @@ def gathers_on_small_stand(hands: Hands, scene, pushing=True) -> None:
         for lifts in permutations(others)
         for slides in permutations(waiting)
     )
-    if not hands.first_clean(scene, ways, fine=0.001):
+    if not hands.first_clean(scene, ways, fine=0.001, tries=48, wary=WARY):
         raise Unreachable("the row cannot be built on the small stand")
     for side in ("left", "right"):
         hands.home(side)
@@ -358,6 +360,9 @@ def row_on_small_stand(hands: Hands, scene, surface, order, slides, lifts, gap=0
     for name in order:
         row[name] = (x + (EDGE[name] + gap) / 2, 0.0)
         x += EDGE[name] + gap
+    if 2 * x > scene["small_stand"].size[0]:  # both ends stick out equally far, or a small block at one of them falls
+        aside = (row[order[0]][0] + row[order[-1]][0]) / 2
+        row = {name: (along - aside, across) for name, (along, across) in row.items()}
     for name in (*slides, *lifts):
         places = {n: hands.pose(n) for n in scene}
         if (move := held_front_and_back(scene, places, surface, name, row[name], name in slides)) is None:
@@ -402,7 +407,7 @@ def held_front_and_back(scene, places, surface, name: str, spot, sliding=False):
 
 
 def pushes_blocks_off(hands: Hands, scene) -> None:
-    """Closed fingers push the three blocks over the near edges; they drop 7.8 cm onto the table."""
+    """Closed fingers push the blocks over the near edges, 7.8 cm down onto the table, where the row is made."""
     for name in (name for name in ALL if scene[name].on != "table"):
         stand = surface_of(scene, scene[name].on)
         along, across = stand.local(hands.pose(name)[0])
@@ -427,6 +432,15 @@ def pushes_blocks_off(hands: Hands, scene) -> None:
         hands.up(side, LIFT)
         hands.home(side)
         hands.grip(side, arm.OPENING)
+        if isinstance(hands.world, Paper):  # where nothing falls, it has to be put there
+            hands.world.at[name] = (np.array([*stand.world(along, -depth - 0.03)[:2], 0.0]), hands.pose(name)[1])
+    hands.wait(0.4)
+    lies = {name: hands.pose(name) for name in ALL}
+    down = {
+        name: replace(scene[name], pos=(*position[:2], 0.0), yaw=yaw_of(quaternion), on="table")
+        for name, (position, quaternion) in lies.items()
+    }
+    gathers_on_table(hands, scene | down)
 
 
 def lines_up_by_hand(hands: Hands, scene) -> None:

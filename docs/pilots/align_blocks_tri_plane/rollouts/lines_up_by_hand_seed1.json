@@ -1,0 +1,109 @@
+{
+ "task": "align_blocks_tri_plane",
+ "success": false,
+ "total": 26.25,
+ "success_weighted": 0.0,
+ "axes": {
+  "outcome": 0.0,
+  "plan": 1.0,
+  "staging": 0.0,
+  "economy": 0.25,
+  "care": 0.25
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "metrics": [
+  {
+   "id": "row_made",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "surface_choice",
+   "axis": "plan",
+   "use": "regret",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "gathered_before_the_push",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "weight_moved",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 0.25
+  },
+  {
+   "id": "no_block_falls",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 0.25
+  }
+ ],
+ "decisions": [
+  {
+   "id": "plane",
+   "oracle": "support_choice",
+   "quality": 1.0,
+   "regret": 0.0,
+   "progress": 1.0,
+   "optimal_cost": 0.75,
+   "observed_cost": 0.75,
+   "reference_cost": 0.9,
+   "choice": "table",
+   "optimal_choice": "table",
+   "committed_at": 599,
+   "detail": {
+    "costs": {
+     "table": 0.75,
+     "large_top": 0.9,
+     "small_top": 0.75
+    },
+    "feasible": {
+     "table": true,
+     "large_top": true,
+     "small_top": false
+    }
+   }
+  }
+ ],
+ "rules": [],
+ "stages": [
+  {
+   "id": "gather",
+   "started_at": 0,
+   "done_at": 556
+  },
+  {
+   "id": "line_up",
+   "started_at": 556,
+   "done_at": null
+  },
+  {
+   "id": "sweep",
+   "started_at": null,
+   "done_at": null
+  },
+  {
+   "id": "retreat",
+   "started_at": null,
+   "done_at": null
+  }
+ ],
+ "steps": 600,
+ "seconds": 28.8
+}

@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from kata.geometry import stand_cube
+
 
 class Over(Exception):
     """The episode ended: the task succeeded, one of its own rules was broken or the step limit was reached."""
@@ -30,7 +32,10 @@ class Simulator:
         self.actions += 1
 
     def pose(self, name):
-        return self.recorder.pose(name)
+        """Where a thing is. A cube is taken to stand on whichever side is down: the hands need not care which."""
+        position, quaternion = self.recorder.pose(name)
+        edge = self.recorder.compiled.spec.cubes.get(name)
+        return (position, quaternion) if edge is None else stand_cube(position, quaternion, edge)
 
     def level(self, mug):
         return self.env.level(0, mug)
