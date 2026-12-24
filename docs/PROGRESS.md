@@ -197,7 +197,7 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
 | bowls | 30 rollouts, 24 December | all as on paper, after two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
 | pour | 63 rollouts, 24 December | 59 as on paper. The jet and splashes had been taken for standing water, which is corrected. Water splashes off the post, so with it the stone is safer in last (`docs/pilots/pour_liquid_into_cup_to_level/rollouts.md`) |
 | pack | 42 rollouts, 24 December | 40 as on paper, two failures differ in their points. "Flat" had to be stricter, and the paper versions now pack in the robot's order (`docs/pilots/pack_objects_into_box_knapsack/rollouts.md`) |
-| align | 31 rollouts, 24 December | 28 as on paper. A block fell off a stand that is too short, and twice the script could not go on after the blocks had been pushed off (`docs/pilots/align_blocks_tri_plane/rollouts.md`) |
+| align | 32 rollouts, 24 December | 29 as on paper. A block fell off a stand that is too short, and twice the script could not go on after the blocks had been pushed off (`docs/pilots/align_blocks_tri_plane/rollouts.md`) |
 
 - **A falling jet read as a full mug.** The level is read from the highest particles, and for one or two steps after the
   jet reached a dry mug these were the jet's. A run that never got near the line in the second mug was once credited with

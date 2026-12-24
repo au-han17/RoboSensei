@@ -32,6 +32,7 @@ and what it scores, not that it is easy to see. "Designed" is the score of the s
 | `hangs_over_small_stand` | 3 | fail 27 | fail 8 | S50 C0 O0 P0 E0 | 0 | 691 | differs |
 | `tries_small_stand_first` | 1 | fail 98 | fail 98 | S100 C100 O100 P100 E83 | 100 | 1062 |  |
 | `tries_small_stand_first` | 3 | fail 97 | fail 97 | S100 C100 O100 P100 E78 | 100 | 863 |  |
+| `tries_small_stand_first` | 5 | fail 97 | fail 97 | S100 C100 O100 P100 E80 | 100 | 938 |  |
 | `lines_up_by_hand` | 0 | fail 26 | fail 26 | S0 C25 O0 P100 E25 | 0 | 657 |  |
 | `lines_up_by_hand` | 1 | fail 26 | fail 26 | S0 C25 O0 P100 E25 | 0 | 719 |  |
 | `lines_up_by_hand` | 2 | fail 26 | fail 26 | S0 C25 O0 P100 E25 | 0 | 476 |  |
@@ -41,7 +42,7 @@ and what it scores, not that it is easy to see. "Designed" is the score of the s
 | `pushes_blocks_off` | 3 | fail 68 | fail 3 | S0 C0 O0 P0 E22 | 0 | 476 | stopped: no row of blocks both arms can build |
 | `pushes_blocks_off` | 4 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 1323 |  |
 
-Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_small_stand_first` (2), `tries_all_on_small_stand_first` (0).
+Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_all_on_small_stand_first` (0).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -52,7 +53,7 @@ Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_smal
   allowed. Up to 2.5 mm of that is the difference in size of blocks that lie flush.
 - Orders that the design calls equal do score the same: the blocks in another order with gaps between them (100), and some
   blocks straightened before the others are there (100).
-- Trying the small stand first costs only economy (97.5 and 96.7), but it fails, because more weight was moved than needed.
+- Trying the small stand first costs only economy (97 to 98), but it fails, because more weight was moved than needed.
 - The wrong surface fails with 74 to 78, though the row on it is perfect. RoboDojo's own check gives 100 to all of these.
 - A row set down by hand, without the ruler, fails with 26.
 - The small stand holds the row where it is long enough, and choosing it for that reason alone fails with 76 to 78.
@@ -80,4 +81,4 @@ Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_smal
 ## Not confirmed
 
 - `tries_all_on_small_stand_first`, `hands_over` and `makes_room_first` exist on paper only.
-- `tries_small_stand_first` cannot set the third block on seed 0; seeds 1 and 3 are filmed.
+- `tries_small_stand_first` cannot set the third block on seed 0; seeds 1, 3 and 5 are filmed.

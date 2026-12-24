@@ -525,6 +525,28 @@
   "video": true
  },
  {
+  "script": "tries_small_stand_first",
+  "seed": 5,
+  "commit": "b40afe121e8bf1d3a21b0bac682c3456d03200d0",
+  "actions": 938,
+  "kata_success": false,
+  "total": 97.00000000000001,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 0.8,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "designed_total": 97.0,
+  "video": true
+ },
+ {
   "script": "lines_up_by_hand",
   "seed": 0,
   "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
