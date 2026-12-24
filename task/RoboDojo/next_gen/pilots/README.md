@@ -39,6 +39,7 @@ One simulator at a time; each of these waits for the one before it.
 | File | What it is |
 | :-- | :-- |
 | `look.py` | Pictures of the start scenes from the three cameras. |
+| `settle.py` | Resets many seeds and names every object that moves before the robot does. Run it after `layouts.py`. |
 | `rollout.py` | Plays robot scripts, scores them with KATA and with the original final-state check, and records videos. |
 | `film.py` | Lays the recorded poses over the video, to see whether the scorecard tells what happened. |
 | `report.py` | Compares rollouts with the design and stores what belongs into git. |

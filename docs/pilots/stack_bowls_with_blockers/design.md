@@ -48,6 +48,13 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 
 The dolls are the five of `sort_nesting_dolls_by_size`, scaled. Both dolls in the bowls stick out over the rim.
 
+The flat floor of a bowl ends 18 mm from its middle, and the feet of the three tallest dolls are wider than that, so they
+stand on the rising wall, 0.1 to 1.3 mm above the floor. Until 24 December every doll started at the height of the floor,
+and with that inside the wall. The simulator threw it out: on seeds 14, 23 and 25 the tallest doll tipped by 27 to 31
+degrees before the robot had moved, and RoboDojo rejected seed 14 as unstable. Now each doll starts 0.3 mm above the
+height at which it rests. All 50 scenes come to rest after the reset (`pilots/settle.py`): no doll turns by more than 5
+degrees, except one by 13 on seed 11, where 29 are free. Nothing else in the scenes has changed.
+
 The three dolls on the mats start in order. That is a deliberate exception to "nothing in the start scene does part of
 the job": the way the row runs now is what decides in which direction it is completed with the fewest lifts.
 

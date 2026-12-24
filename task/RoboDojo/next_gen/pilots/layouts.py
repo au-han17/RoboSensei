@@ -625,6 +625,14 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
 BOWL_ASSET = {"bowl_big": "Rigid/bowl/11", "bowl_medium": "Rigid/bowl/2", "bowl_small": "Rigid/bowl/1"}
 BOWL_FLOOR = {"bowl_big": 0.0166, "bowl_medium": 0.0065, "bowl_small": 0.0065}  # inner floor above the underside
 DOLL_HEIGHT = (0.105, 0.093, 0.0825, 0.073, 0.065)  # tallest first: neighbours differ by 12 to 13 percent
+# How high the foot of each doll, tallest first, stands above the underside of the bowl. Measured on the meshes: the wall
+# starts to rise 18 mm from the middle, and the feet have radii of 28 to 18 mm. A doll that starts lower is inside the
+# wall, and the simulator throws it out; at some headings it tipped over.
+DOLL_STANDS = {
+    "bowl_big": (0.0178, 0.0172, 0.0168, 0.0167, 0.0167),
+    "bowl_medium": (0.0078, 0.0072, 0.0066, 0.0065, 0.0065),
+}
+DOLL_DROP = 0.0003  # above that at the start; from 1 mm one of 18 dolls fell over, from 0.5 mm none
 ON_MATS = ("doll_row0", "doll_row1", "doll_row2")
 IN_BOWLS = {"doll_in_big": "bowl_big", "doll_in_medium": "bowl_medium"}
 DOLLS = (*ON_MATS, *IN_BOWLS)
@@ -692,7 +700,8 @@ def bowls(rng: np.random.Generator, share: float) -> list[Item]:
     loose = rng.permutation([rank for rank in range(5) if rank not in standing]).tolist()
     for (name, bowl), rank in zip(IN_BOWLS.items(), loose, strict=True):
         here = next(b for b in stack if b.name == bowl)
-        held.append(doll(name, rank, (*here.pos[:2], BOWL_FLOOR[bowl]), bowl))
+        height = round(DOLL_STANDS[bowl][rank] + DOLL_DROP, 4)
+        held.append(doll(name, rank, (*here.pos[:2], height), bowl))
     items = {item.name: item for item in [*mats, *row, *stack, *held]}
     need(all(one_arm(*ends) <= CARRY for ends in doll_carries(items)))
     return list(items.values())

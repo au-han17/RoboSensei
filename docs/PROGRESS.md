@@ -215,6 +215,15 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
   of a spec). None of the 45 recorded runs changes, no paper score does, and pour was never affected. RoboDojo's own check
   takes any side for the heading, but the place from the origin of the block, up to 2 cm off its middle; left as it is.
 
+- **A push high on a block did not count.** In align, the ruler had to be lower than 20 mm on a block. On seed 19 it was at
+  20.9 mm, moved all four and left a perfect row: 57.5 points and a failure. The limit is 28 mm now, just below the top of
+  the small blocks. Of 58 recorded runs only this one changes, to 100.
+- **Dolls started inside the wall of their bowl.** In bowls, the three tallest dolls do not fit onto the flat floor, but
+  they started at its height, up to 1.3 mm inside the wall. The simulator threw them out, and on three of 50 seeds the
+  tallest one tipped by 27 to 31 degrees before the robot had moved; RoboDojo rejected one of these scenes. All 50 have
+  been written again with the dolls at the height at which they rest. A new check, `settle.py`, resets all 250 saved
+  scenes of the pilots: none is rejected any more.
+
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
 be rehearsed in its real shape: as one box as wide as its head, every grasp looked like a collision and the real one went
