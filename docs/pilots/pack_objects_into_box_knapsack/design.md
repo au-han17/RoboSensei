@@ -123,7 +123,8 @@ Points per measurement, mean over the scenes of 40 seeds in which the execution 
 | packs the car beside the hammer, then swaps it for the power bank | yes | 15 | 10 | 40 | 20 | 9 | 94 |
 | puts one item on the tape, takes both out again | yes | 7.5 to 10 | 10 | 40 | 20 | 7.5 to 9 | 85 to 89 |
 | the same load with every item across the box, scenes without the shoe | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| shoe load and the toothbrush, which the mud spoils | no | 15 | 6.7 | 30.5 | 20 | 6.7 | 76 to 81 |
+| shoe load and the toothbrush, which the mud spoils | no | 15 | 3.3 | 30.5 | 20 | 3.3 | 70 to 74 |
+| the same, but the load was right until the toothbrush went in last | no | 15 | 6.7 | 30.5 | 20 | 6.7 | 76 to 81 |
 | toothbrush, car, power bank (neither mud nor steel) where another load is worth more | no | 15 | 3.3 to 10 | 32 | 0 | 5 to 15 | 48 to 76 |
 | toothbrush, hammer, power bank where the shoe pays off | no | 15 | 10 | 34 | 0 | 10 | 67 to 71 |
 | shoe and hammer where another load is worth more | no | 15 | 3.3 to 10 | 33 | 0 | 5 to 15 | 50 to 76 |

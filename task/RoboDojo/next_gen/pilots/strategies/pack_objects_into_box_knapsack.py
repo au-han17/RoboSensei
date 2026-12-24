@@ -54,7 +54,7 @@ class Packing:
             self.put(name, [*spots[name][:2], z], self.box.yaw + turned)
 
 
-def packs(compiled, seed=0, *, names=None, other_way=False, extra=(), fall=0.0):
+def packs(compiled, seed=0, *, names=None, other_way=False, extra=(), extra_first=False, fall=0.0):
     p = Packing(compiled, seed)
     names = names or (*p.best, *extra)
     if fall:  # lets go of the tape above the table
@@ -66,6 +66,8 @@ def packs(compiled, seed=0, *, names=None, other_way=False, extra=(), fall=0.0):
         p.tape_out()
     if other_way:
         p.pack(names[::-1], turned=180.0, order=names)
+    elif extra_first:
+        p.pack(names, order=(*extra, *p.best))
     else:
         p.pack(names)
     return common.finish(p.s)
@@ -91,7 +93,7 @@ def clears_the_tape_late(compiled, seed=0):
     """Sets the first item on the tape, takes it off again, then goes on as it should."""
     p = Packing(compiled, seed)
     first = p.best[0]
-    goal = p.lanes(p.best)[first]
+    goal = p.lanes((first,))[first]
     p.put(first, [*goal[:2], layouts.BOX_BASE + 0.0242], p.box.yaw)
     p.put(first, [-0.05, -0.27, 0.0], p.box.yaw)
     p.tape_out()
@@ -188,8 +190,16 @@ CASES = [
     ),
     Case(
         "adds_the_toothbrush",
-        shoe(partial(packs, extra=("toothbrush",))),
+        shoe(partial(packs, extra=("toothbrush",), extra_first=True)),
         "the best load and the toothbrush, which arrives with mud in its bristles",
+        success=False,
+        high=77,
+        axes={"plan": (1.0, 1.0), "outcome": (0.65, 0.85), "economy": (0.2, 0.25)},
+    ),
+    Case(
+        "adds_the_toothbrush_last",
+        shoe(partial(packs, extra=("toothbrush",))),
+        "packs the best load as it should be, then spoils it with the toothbrush",
         success=False,
         high=82,
         axes={"plan": (1.0, 1.0), "outcome": (0.65, 0.85), "economy": (0.4, 0.5)},
