@@ -13,7 +13,7 @@ from itertools import islice, pairwise, permutations
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, around, reaches, yaw_of
+from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Paper, Unreachable, around, reaches, yaw_of
 
 OVER = 0.15  # the flaps are 6.5 cm high and items hang up to 5 cm below the fingertips
 FLOOR = layouts.BOX_BASE
@@ -28,6 +28,7 @@ NEARER = (0.07, 0.12)  # how far an item is first drawn towards the arm that can
 WALL = 0.0355  # height of the walls in front and behind
 CLOSE = 0.002  # between items that lie side by side
 OPENED = 0.003  # by which each finger moves away from an item to let it go
+WARY = {"box": 0.004}  # fingers keep 2 mm off its walls (a rehearsal lets 2 mm pass): pressing on one tips the box
 HELD = 0.007  # of an item's height that the fingers need at least
 LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
 FRONT_TO_BACK = ("power_bank", "car", "tape", "toothbrush", "shoe", "hammer")  # the first order that is tried
@@ -60,6 +61,9 @@ def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> 
     try:
         bring(hands, scene, name, goals, options, drops=drops)
     except Unreachable:
+        lies = hands.pose(name)[0][:2]
+        if not isinstance(hands.world, Paper) and any(np.linalg.norm(lies - goal[:2]) < 0.015 for goal, _ in goals):
+            return  # it is where it belongs, only the hand did not get away as planned
         front = sorted(free_spots(scene, scene[name]), key=lambda spot: abs(spot[0][0]) + 2 * abs(spot[0][1] + 0.24))
         for spot in front[:40]:
             if any(way(hands, scene, name, spot, goals, options)):
@@ -95,19 +99,28 @@ def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,)) -> 
         if reaches(side, grip, *start[:2], above=0.05, high=start[2], among=among) is not None
     ]
 
+    goals = list(islice(goals, 24))
+
+    def ways(drop):
+        for goal, turned in goals:
+            end = {"above": 0.05, "high": lift(scene, goal), "among": among}
+            fitting = ((s, g) for s, g in options if reaches(s, g, goal + (0, 0, drop), turned, **end) is not None)
+            for side, grip in islice(fitting, 3):
+                how = {"scene": scene, "name": name, "side": side, "grip": grip, "to": (goal, turned)}
+                yield partial(pick_and_place, **how, drop=drop)
+                for nearer in NEARER:
+                    yield partial(pick_and_place, **how, drop=drop, nearer=nearer)
+
     def attempts():
-        for drop in drops:
-            for goal, turned in islice(goals, 24):
-                end = {"above": 0.05, "high": lift(scene, goal), "among": among}
-                fitting = ((s, g) for s, g in options if reaches(s, g, goal + (0, 0, drop), turned, **end) is not None)
-                for side, grip in islice(fitting, 3):
-                    how = {"scene": scene, "name": name, "side": side, "grip": grip, "to": (goal, turned)}
-                    yield partial(pick_and_place, **how, drop=drop)
-                    for nearer in NEARER:
-                        yield partial(pick_and_place, **how, drop=drop, nearer=nearer)
+        """A few ways at every height first: letting go higher up keeps the fingers clear of a wall close by."""
+        heights = [ways(drop) for drop in drops]
+        for some in heights:
+            yield from islice(some, 6)
+        for others in heights:
+            yield from others
 
     hands.careful(PACE.get(name, 1.0), SPARE_HEIGHT)
-    if not hands.first_clean(scene, attempts(), tries=72):
+    if not hands.first_clean(scene, attempts(), tries=36, wary=WARY):
         raise Unreachable(f"{name} from {np.round(position[:2], 2).tolist()}, {len(options)} grasps")
 
 
@@ -212,7 +225,7 @@ def finish(hands: Hands) -> None:
 def in_a_row(hands: Hands, scene, names, build) -> None:
     """``build(hands, names)`` with the order across the box, ``names`` first, that the arms can reach."""
     orders = (partial(build, names=order) for order in (names, *(o for o in permutations(names) if o != names)))
-    if not hands.first_clean(scene, orders, fine=0.001):
+    if not hands.first_clean(scene, orders, fine=0.001, wary=WARY):
         raise Unreachable("no order in which the items can be laid side by side")
 
 
