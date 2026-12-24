@@ -47,6 +47,22 @@ def shapes() -> dict:
     return {kind: {name: np.array(values) for name, values in found[kind].items()} for kind in kinds}
 
 
+@lru_cache(maxsize=1)
+def insides() -> dict[str, np.ndarray]:
+    """Points inside the lower half of the fingers. The walls of the box are 3 mm thick and slip between those on the
+    surface: a finger that comes down on top of a wall seemed to touch nothing."""
+    found = {}
+    for name, way in SLIDING.items():
+        points = shapes()["hand"][name]
+        low = points[points[:, 0] > arm.TIP - 0.045]
+        face = way * float((way * low[:, 1]).min())  # the flat side that faces the other finger
+        layers = [
+            np.column_stack([low[:, 0], face + part * (low[:, 1] - face), low[:, 2]]) for part in np.arange(8) / 8
+        ]
+        found[name] = np.concatenate(layers)
+    return found
+
+
 def body(side: str, joints, opening: float) -> dict[str, np.ndarray]:
     """Points on the surface of the hand's parts in the frame of the pilots; ``opening`` is the gripper command."""
     origin, rotation, _ = arm.forward(side, joints, reach=0.0)
@@ -55,6 +71,13 @@ def body(side: str, joints, opening: float) -> dict[str, np.ndarray]:
         slide = SLIDING.get(name, 0.0) * arm.slide(opening)
         parts[name] = origin + (points + (0.0, slide, 0.0)) @ rotation.T
     return parts
+
+
+def fingers(side: str, joints, opening: float) -> np.ndarray:
+    """Points inside the lower half of both fingers, in the frame of the pilots."""
+    origin, rotation, _ = arm.forward(side, joints, reach=0.0)
+    slides = {name: (0.0, way * arm.slide(opening), 0.0) for name, way in SLIDING.items()}
+    return np.concatenate([origin + (insides()[name] + slide) @ rotation.T for name, slide in slides.items()])
 
 
 def forearm(side: str, joints) -> np.ndarray:
@@ -170,7 +193,8 @@ def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002, w
     ``table``. ``wary`` names objects that count as that much thicker: a mug falls over when it is only grazed."""
     wary = wary or {}
     found: dict[str, float] = {}
-    for points in (np.concatenate(list(body(side, joints, opening).values())), forearm(side, joints)):
+    hand = np.concatenate(list(body(side, joints, opening).values()))
+    for points in (hand, forearm(side, joints)):
         if (below := wary.get("table", 0.0) - float(points[:, 2].min())) > tolerance + 0.001:
             found["table"] = max(below, found.get("table", 0.0))
         low, high = points.min(axis=0), points.max(axis=0)
@@ -180,7 +204,10 @@ def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002, w
             reach = math.hypot(*item.size)
             if np.any(np.asarray(position) - reach > high) or np.any(np.asarray(position) + reach < low):
                 continue
-            deepest = float(depths(item, position, rotation, points).max()) + wary.get(name, 0.0)
+            solid = (
+                np.concatenate([points, fingers(side, joints, opening)]) if name == "box" and points is hand else points
+            )
+            deepest = float(depths(item, position, rotation, solid).max()) + wary.get(name, 0.0)
             if deepest > tolerance:
                 found[name] = max(deepest, found.get(name, 0.0))
     return found

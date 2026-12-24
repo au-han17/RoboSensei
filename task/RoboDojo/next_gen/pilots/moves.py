@@ -306,7 +306,7 @@ class Hands:
     ) -> None:
         """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``."""
         self.bring(side, position, yaw, over=over, above=drop)
-        self.release(side, leave, width)
+        self.release(side, leave, width, falls=drop)
 
     def bring(self, side: str, position, yaw: float, *, over: float, above: float = 0.0) -> None:
         point, facing = self.hand_for(side, position, yaw)
@@ -349,11 +349,13 @@ class Hands:
         turned = about_z(yaw)
         return np.asarray(position, dtype=float) + turned @ grip.offset, turned @ grip.rotation
 
-    def release(self, side: str, leave: float = 0.06, width: float | None = None) -> None:
+    def release(self, side: str, leave: float = 0.06, width: float | None = None, falls: float = 0.0) -> None:
         """Let go and back off. The fingers open to ``width``, or as far as they did before the grasp."""
         name, grip = self.holding.pop(side)
         self.grip(side, min(arm.OPENING, width or grip.width))
         self.world.released(side, name)
+        if isinstance(self.world, Paper) and falls <= 0.02:
+            self.world.settle(name, falls)
         self.wait(0.08)
         self.back(side, leave, least=min(leave, 0.05))
 
@@ -595,6 +597,12 @@ class Paper:
             # Nothing falls on paper, but this has to get out of the way.
             goes_in = layouts.goes_in(self.scene[name].size)
             self.at[name][0][2] = layouts.MUG_FLOOR + (0.0 if goes_in else layouts.MUG_DEPTH)
+
+    def settle(self, name: str, falls: float) -> None:
+        """What is let go a little above its place comes to rest on it. Left hanging, a car in the box seemed to be
+        8 mm higher than it was, and a finger beside it to pass over the wall."""
+        position, quaternion = self.at[name]
+        self.at[name] = (position - (0.0, 0.0, falls), quaternion)
 
     def over(self, name: str, mug: str) -> bool:
         middle = self.at[mug][0][:2] + rotation_of(self.at[mug][1])[:2, :2] @ layouts.MUG_AXIS
