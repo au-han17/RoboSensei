@@ -42,6 +42,13 @@ work continues around them.
      that fits into the second mug" passes two thirds of the scenes and averages 93 points. Two thirds is the least that
      is possible with three kinds of scene. Is that good enough, or should a needless stone cost more than the 20 points
      of the plan? That would change KATA's shares.
+
+   The recordings in the simulator then led to corrections that no reviewer has seen. None of them changes an instruction,
+   a measurement or a share. What each one fixed is under stage 5:
+   - *Bowls:* the dolls in the bowls start about 1 mm higher, so that none tips over by itself.
+   - *Align:* a block may lie on any of its sides, and a push counts up to 28 mm above the foot of a block, not 20.
+   - *Pack:* an item lies flat if it is at most 5 mm up, not 20.
+   - *Pour:* the level counts as reached only after half a second, and not while water is still falling.
 6. **Pack: the muddy shoe does not look muddy.** The instruction says it, the picture does not show it. A muddy texture
    would be a new asset. Do you want one?
 
@@ -128,7 +135,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | Pilot | Scene and claims | Scoring on scripted traces | Last round of reviews (blocker / major) |
 | :-- | :-- | :-- | :-- |
 | bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 4: 0/0 and 0/0, **clean**; one rule stricter since (question 5) |
-| align | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/1, answered, not reviewed again |
+| align | candidate 5, hold on 200 seeds | as designed on 60 seeds | round 4: 0/1 and 0/1, answered, not reviewed again |
 | pack | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
 | push T | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
 | pour | candidate 6, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/3, answered, not reviewed again |
@@ -155,7 +162,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   fix do not count.
 
 - The evaluator is the top-level package `kata` and imports without Isaac Sim. `env.process_eval` remains as an
-  alias for the draft tasks. 41 of 41 self-checks pass, and 320 scripted episodes of the 56 drafts.
+  alias for the draft tasks. 42 of 42 self-checks pass, and 320 scripted episodes of the 56 drafts.
 - `env/environment/process_task.py` lets KATA score a running episode.
 - **Test on an existing task, passed.** `push_T` was recorded with a script that solves it, one that stops short and
   one that lifts the block (`recorder_test.py`, spec in `specs_base/`). KATA and RoboDojo's own check gave the same
