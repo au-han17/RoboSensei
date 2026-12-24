@@ -266,6 +266,10 @@ class Hands:
         """How high the water stands in a mug, for the pour pilot."""
         return self.world.level(mug)
 
+    def spilled(self) -> float:
+        """Share of the water that is on the table, for the pour pilot."""
+        return self.world.spilled()
+
     def take(
         self, side: str, name: str, grip: Grip, *, above: float = 0.06, over: float = 0.0, squeeze: float = 0.0
     ) -> None:
@@ -540,6 +544,9 @@ class Paper:
         solids = layouts.solids_of(self.scene).items()
         inside = [size for name, size in solids if layouts.goes_in(size) and self.over(name, mug)]
         return layouts.level_with(self.water.get(mug, 0.0), inside)
+
+    def spilled(self) -> float:
+        return 1.0 - sum(self.water.values()) / layouts.water_of(self.scene)
 
     def feel(self, action, before) -> None:
         """Note what the hands and their loads run into; ``before`` is where the loads were one command ago."""

@@ -27,7 +27,8 @@ LIP = 0.0154  # radius of the mouth
 RIM = 0.0762  # height of a mug
 LIP_ABOVE, LIP_SHORT = 0.016, 0.008  # of the lip: above the rim, and short of the middle of the mug
 READY, LAST = 72.0, 150.0  # degrees at which the bottle does not run yet, and at which it runs dry
-BESIDE = 96.0  # how far the bottle tips when it pours beside the mug
+BESIDE = 0.025  # share of the water on the table at which the bottle that pours beside a mug is tipped back
+SHORT = (0.07, 0.06, -0.07, -0.06)  # of the middle of the mug, or past it, when it pours beside
 # For the hand and the forearm to leave: a grazed mug falls over, and a hand that turns with the bottle dips.
 WARY = {"mug_a": 0.008, "mug_b": 0.008, "table": 0.01}
 ROOM = 0.012  # to leave between the bottle and the mug it does not pour into
@@ -140,13 +141,28 @@ class Bottle:
         hands.line(side, self.above(mug), self.pose(mug, READY)[1], speed=0.2)
         hands.line(side, self.above(mug), self.facing, speed=0.2)
 
-    def can(self, mugs) -> bool:
+    def misses(self, mug: str) -> float | None:
+        """How far from the middle of the mug the arm can tip a full bottle until it runs."""
+        for before in SHORT:
+            self.before = before
+            able = self.can([mug], last=120)
+            self.before = 0.0
+            if able:
+                return before
+        return None
+
+    def can(self, mugs, last: float = LAST) -> bool:
+        """Whether the arm gets to the bottle and over the mugs, and tips it all the way: 15 degrees at a time first,
+        then 1, as there are bands of a few degrees that it cannot pass."""
+        return self._can(mugs, last, 15) and self._can(mugs, last, 1)
+
+    def _can(self, mugs, last: float, step: float) -> bool:
         joints = arm.inverse(self.side, self.hands.pose("bottle")[0] - self.facing @ self.sits[0], self.facing)
         if joints is None:
             return False
         for mug in mugs:
             near = arm.inverse(self.side, self.above(mug), self.facing, joints)
-            for tilt in np.arange(0, LAST + 1, 15):
+            for tilt in np.arange(0, last + 1, step):
                 point, facing = self.pose(mug, max(tilt, 30))
                 if near is None:
                     return False
@@ -217,9 +233,13 @@ class Bottle:
 
     def beside(self, mug: str) -> None:
         """Start to pour too early, so that a gush lands on the table before the mug."""
-        hands, self.before = self.hands, 0.07
+        hands, self.before = self.hands, self.misses(mug)
         self.over(mug)
-        for tilt in (*np.arange(READY, BESIDE, 1.0), *np.arange(BESIDE, READY - 1, -4.0)):
+        tilt = READY
+        while tilt < LAST and hands.spilled() < BESIDE and self.tip(mug, tilt):
+            tilt += 1.0 if tilt < 95 else 0.4
+        while tilt > READY:
+            tilt = max(READY, tilt - 4)
             self.tip(mug, tilt)
         hands.wait(0.4)
         self.away(mug)
@@ -272,6 +292,8 @@ def pours(hands: Hands, scene, plan, *, beside=False) -> None:
         tight = []
         for way in ways(hands, scene, mugs):
             bottle = Bottle(hands, scene, *way)
+            if beside and bottle.misses(mugs[0]) is None:
+                continue
             room = bottle.room(mugs)
             if room < ROOM:
                 tight.append((-room, way))
@@ -303,19 +325,23 @@ def move_solid(hands: Hands, scene, name: str, goal) -> None:
     yaw, options = yaw_of(quaternion), list(from_above(scene[name]))
     sides = ("left", "right") if position[0] + goal[0] < 0 else ("right", "left")
 
-    def carry(twin: Hands, side, grip, turn) -> None:
+    def carry(twin: Hands, side, grip, turn, over, first_home) -> None:
         twin.make_way(side, position, goal)
-        twin.take(side, name, grip, above=0.08)
+        if first_home:
+            twin.home(side)
+        twin.take(side, name, grip, above=0.08, over=over)
         twin.up(side, 0.20)
         twin.put(side, goal, yaw + turn, over=0.20, drop=0.0)
         twin.up(side, 0.20)
 
     def attempts():
-        for turn in (0, 30, -30, 60, -60, 90, -90):
-            for grip in options:
-                for side in sides:
-                    if choose((side,), ((position, yaw), (goal, yaw + turn)), (grip,)):
-                        yield partial(carry, side=side, grip=grip, turn=turn)
+        """Straight to the solid first; if the bottle is in the way every time, past it from home or above it."""
+        for over, first_home in ((0.0, False), (0.0, True), (0.26, False), (0.26, True)):
+            for turn in (0, 30, -30, 60, -60, 90, -90):
+                for grip in options:
+                    for side in sides:
+                        if choose((side,), ((position, yaw), (goal, yaw + turn)), (grip,)):
+                            yield partial(carry, side=side, grip=grip, turn=turn, over=over, first_home=first_home)
 
     if not hands.first_clean(scene, attempts(), tries=1000):  # beside the standing bottle few of them are clean
         raise Unreachable(f"{name} cannot be taken to {np.round(goal, 2).tolist()}")
@@ -372,6 +398,14 @@ def displaced(scene, name: str) -> float:
     return layouts.pushed_aside(scene[name].size, layouts.line_of(scene)) / layouts.MUG_AREA
 
 
+def solid_between(hands: Hands, scene) -> None:
+    line = layouts.line_of(scene)
+    pours(hands, scene, (("mug_a", line),))
+    put_in(hands, scene, layouts.fitting(scene), "mug_b")
+    pours(hands, scene, (("mug_b", line),))
+    finish(hands)
+
+
 def leaves_room(hands: Hands, scene) -> None:
     line, solid = layouts.line_of(scene), layouts.fitting(scene)
     pours(hands, scene, (("mug_a", line - displaced(scene, solid)), ("mug_b", line)))
@@ -424,6 +458,8 @@ ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out o
     "other_mug_first": partial(water_then, first="mug_b", second="mug_a"),
     "solid_before": solid_before,
     "solid_before_in_second": partial(solid_before, into="mug_b"),
+    "solid_between": solid_between,
+    "pours_onto_the_post": solid_between,
     "leaves_room": leaves_room,
     "careful_start": careful_start,
     "large_cube_before": partial(solid_before, into="mug_b", stone="cube"),

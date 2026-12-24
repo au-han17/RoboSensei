@@ -35,6 +35,9 @@ class Simulator:
     def level(self, mug):
         return self.env.level(0, mug)
 
+    def spilled(self) -> float:
+        return self.env.spilled(0)
+
     def closing(self, side, name, width) -> None:
         pass
 

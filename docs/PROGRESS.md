@@ -180,7 +180,7 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 | bowls | passes with 100 on 10 of 10 seeds |
 | align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers. Repeated on 24 December after the stands were made level: 10 of 10 again |
 | pack | passes with 100 on 10 of 10 seeds. Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand |
-| pour | passes with 100 on 10 of 10 seeds, at most 2.1 mm from the line where 3.3 are allowed. Before that, two faults of the scene had to go: the cube that is too wide for a mug was not, and up to 10% of the water started outside the bottle, so that it held up to 6 mm less than designed (candidate 6) |
+| pour | passes with 99 to 100 on 20 of 20 seeds. On seeds 0 to 9 the water ended at most 2.1 mm from the line where 3.3 are allowed. Seeds 10 to 19 were added on 24 December, and seed 10 failed at first: the arm could not tip the bottle past a band of a few degrees, and after that was solved the other hand knocked the standing bottle over. The script now checks its reach for every degree and has ways round and above the bottle. Before that, two faults of the scene had to go: the cube that is too wide for a mug was not, and up to 10% of the water started outside the bottle, so that it held up to 6 mm less than designed (candidate 6) |
 
 Three filmed rollouts of every script of every pilot are being recorded since 24 December. For most lures it is the first
 time in the simulator, and they showed two faults of the pilots, not of the lures:
