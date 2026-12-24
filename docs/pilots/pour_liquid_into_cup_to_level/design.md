@@ -163,7 +163,7 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | small cube for the wide gap | no | 15 | 3.3 | 31.0 | 0 | 5 | 54 |
 | cube for the small gap, bottle empty | no | 15 | 3.3 | 30.4 | 0 | 5 | 53 to 54 |
 | post for the wide gap, after pouring | no | 15 | 3.3 | 29.5 | 0 | 5 | 53 |
-| post for the wide gap, before pouring | no | 0 | 3.3 | 29.5 | 0 | 5 | 38 |
+| post for the wide gap, before pouring: it stands higher than the rim, and half of the second pour splashes off it | no | 0 | 0 | 20.0 | 0 | 5 | 25 |
 | a tenth of the water goes beside the mug | no | 15 | 0 | 31.0 | 0 | 5 | 48 to 54 |
 | water only; the wide cube, which stays on the rim | no | 15 | 3.3 | 20 to 32 | 0 | 5 | 43 to 55 |
 | small cube for the wide gap, what is missing split between the mugs | no | 15 | 0 | 38.0 | 0 | 0 | 53 |

@@ -167,12 +167,13 @@ def reads_the_tilt(compiled, seed=0):
     return t.done()
 
 
-def solid_before(compiled, seed=0, *, into="mug_a", stone=None):
-    """A solid is in one of the mugs from the start, so the water suffices for both lines."""
+def solid_before(compiled, seed=0, *, into="mug_a", stone=None, splash=0.0):
+    """A solid is in one of the mugs from the start, so the water suffices for both lines. ``splash``: share of the
+    second pour that goes over the rim, because the solid stands in the jet."""
     t = Table(compiled, seed)
     t.put_in(t.stone(stone) if stone else t.fitting, into)
     t.pour("mug_a")
-    t.pour("mug_b")
+    t.pour("mug_b", spill=splash * t.left())
     t.bottle_back()
     return t.done()
 
@@ -471,8 +472,8 @@ CASES = [
     ),
     Case(
         "post_before",
-        where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post")),
-        "puts the post in first and pours then: the bottle still runs dry before the second line",
+        where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post", splash=0.5)),
+        "puts the post in first and pours then: it stands higher than the rim, and half of the jet splashes off it",
         success=False,
         high=70,
         axes={"plan": (0.0, 0.0)},
