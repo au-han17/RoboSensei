@@ -91,11 +91,13 @@ signals:
       - {and: [{ge: [{n_on: [blocks, large_top]}, 4]}, {gt: [over_large, 0.003]}]}
       - {and: [{ge: [{n_on: [blocks, small_top]}, 4]}, {gt: [over_small, 0.003]}]}
   aligned: {and: [gathered, straight, {not: sticks_out}]}
-  touched: # pushed: the ruler moved against the side of the block, all four gathered, even if it had little way to go
+  # Pushed: the ruler moved against the side of the block, all four gathered, even if it had little way to go. Its
+  # underside is below the top of the small blocks (30 mm); passing over the tops does not count.
+  touched:
     each:
       of: blocks
       as: it
-      do: {latch: {and: [{contact: [it, ruler]}, {gt: [{speed: ruler}, 0.01]}, {lt: [{dz: [ruler, it]}, 0.02]}, gathered]}}
+      do: {latch: {and: [{contact: [it, ruler]}, {gt: [{speed: ruler}, 0.01]}, {lt: [{dz: [ruler, it]}, 0.028]}, gathered]}}
       reduce: mean
   all_touched: {ge: [touched, 1]}
   pushing: {and: [{contact: [ruler, blocks]}, {gt: [{displacement: ruler}, 0.01]}]}

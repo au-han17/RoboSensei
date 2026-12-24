@@ -2,9 +2,8 @@
 
 Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, one major finding, the
 same from both reviewers. It is answered below, but no new reviewer has seen the answer. Scene claims hold on 200 seeds
-and the scripted executions score as below on 40 seeds. The robot scripts reach everything on 10 of 10 seeds (arm
-geometry, no physics). The results from the simulator
-are in `rollouts.md`.
+and the scripted executions score as below on 60 seeds. The results from the simulator are in `rollouts.md`; two rules
+were corrected because of them, see "Pass".
 
 ## Instruction
 
@@ -135,7 +134,10 @@ pushing again when all are.
 Pass: the row is straight within 8 mm and 8 degrees and fully on the best surface (3 mm over the edge are allowed), no
 more weight was moved between surfaces than that takes, the ruler pushed every block, nothing fell 5 cm, both arms are
 empty and back within 15 cm of where they started. The ruler pushes a block when it moves against its side while all four
-are gathered; how far the block goes does not matter, because one that was set down exactly has nowhere to go.
+are gathered; how far the block goes does not matter, because one that was set down exactly has nowhere to go. Against
+the side means that the underside of the ruler is less than 28 mm above that of the block; the small blocks are 30 mm
+high, and passing over the tops counts for nothing. Until 24 December the limit was 20 mm. On scene 19 the ruler came at
+20.9 mm, moved every block and left a perfect row, and got 57.5 points. No reviewer has seen the correction.
 
 Which side of a block is down makes no difference: its place is the middle of its footprint, its heading that of its sides.
 Until 24 December a block on another side failed a perfect row (54 or 85 points); no reviewer has seen the correction.

@@ -47,8 +47,10 @@ Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_all_
 
 ## Confirmed in the simulator
 
-- The reference passes with 100, on the table and on the large stand. Without cameras it passed on 10 of 10 seeds, each
-  time with 100, and moved exactly the least weight the scene allows.
+- The reference passes with 100, on the table and on the large stand. Without cameras it passed on 20 of 20 seeds, each
+  time with 100, and moved exactly the least weight the scene allows. Seed 19 first got 57.5, because the scoring took a
+  push high on the blocks for none; the rule was wrong and has been corrected (see `design.md`). Of 58 recorded runs no
+  other changes its score.
 - The ruler makes a straight row: 1.5 to 3.1 mm off one line where 8 are allowed, and 0.2 degrees at most where 8 are
   allowed. Up to 2.5 mm of that is the difference in size of blocks that lie flush.
 - Orders that the design calls equal do score the same: the blocks in another order with gaps between them (100), and some
