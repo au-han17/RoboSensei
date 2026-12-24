@@ -32,6 +32,8 @@ work continues around them.
    and the score second.
 5. **Four rounds of reviews are over, and only bowls ended clean.** The other four were changed after their last round, and
    nobody new has looked at the changes. Should another round be run for them? What the last round found, and the answer:
+   - *Bowls:* clean, but one rule became stricter afterwards: a doll lying across its mat used to count as standing. The
+     films showed it, not a reviewer.
    - *Align:* the weights never had to be added up. They have to be now: a rule of thumb passes 71% of the scenes at most.
    - *Pack:* a fixed trio of items was right too often. Four kinds of scene now, and the best rule of thumb passes 75%.
    - *Push T:* staging took points for a harmless touch and paid for parking the wrong block. Both are fixed.
@@ -125,7 +127,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 
 | Pilot | Scene and claims | Scoring on scripted traces | Last round of reviews (blocker / major) |
 | :-- | :-- | :-- | :-- |
-| bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 4: 0/0 and 0/0, **clean** |
+| bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 4: 0/0 and 0/0, **clean**; one rule stricter since (question 5) |
 | align | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/1, answered, not reviewed again |
 | pack | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
 | push T | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
