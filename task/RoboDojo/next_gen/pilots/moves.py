@@ -132,12 +132,23 @@ class Hands:
             speed = max(SLOW, self.pace * speed)
         count = max(1, math.ceil(max(np.linalg.norm(target - start) / (speed * STEP), angle / TURN)))
         for ease in _course(count, careful):
-            goal = arm.inverse(
-                side, start + ease * (target - start), _about(axis, ease * angle) @ facing, self.joints[side]
-            )
+            point, turned = start + ease * (target - start), _about(axis, ease * angle) @ facing
+            goal = _onward(side, point, turned, self.joints[side])
+            if goal is None and not isinstance(self.world, Paper):
+                goal = self._tilted_a_little(side, point, turned)
             if goal is None:
                 raise Unreachable(f"{side} hand at {np.round(start + ease * (target - start), 3).tolist()} on a line")
             self._to(side, goal)
+
+    def _tilted_a_little(self, side: str, point: np.ndarray, rotation: np.ndarray) -> np.ndarray | None:
+        """Joints for a place at the edge of the reach, where a few millimetres between the rehearsal and the real
+        scene decide. The rehearsal itself has to do without this."""
+        now = self.joints[side]
+        for tilt, sign, axis in product((2, 4, 6, 8), (1, -1), (0, 1, 2)):
+            turned = _about(rotation[:, axis], math.radians(sign * tilt)) @ rotation
+            if (goal := _onward(side, point, turned, now)) is not None:
+                return goal
+        return None
 
     def _careful(self) -> bool:
         return bool(self.holding) and self.pace < 1.0
@@ -313,7 +324,7 @@ class Hands:
         high = above > 0.05  # let go from here: nothing to approach
         self.swing(side, point + (0, 0, above if high else above + 0.05), facing, over=over)
         self.wait(0.12)
-        point, facing = self._as_it_sits(side, position, yaw, above)
+        point, facing = self._as_it_sits(side, position, yaw, above) or (point, facing)
         if not high:
             self.line(side, point + (0, 0, 0.03 + above), facing)
         self.line(side, point + (0, 0, above), facing, SLOW)
@@ -326,22 +337,28 @@ class Hands:
             at, _ = self.pose(self.holding[side][0])
             if np.linalg.norm((at - position)[:2]) < 0.002:
                 return
-            point, facing = self._as_it_sits(side, position, yaw, above)
-            self.line(side, point + (0, 0, above), facing, SLOW)
+            seat, (tip, now) = self._as_it_sits(side, position, yaw, above), self.tip(side)
+            goal, facing = (seat[0] + (0, 0, above), seat[1]) if seat else (tip, now)
+            if seat is None or not self._can_go(side, goal, facing):
+                # The arm cannot make up for the turn as well, its wrist is at the stop, say: across only.
+                goal, facing = tip + (*(position - at)[:2], 0.0), now
+                if not self._can_go(side, goal, facing):
+                    return
+            self.line(side, goal, facing, SLOW)
             self.wait(0.12)
 
-    def _as_it_sits(self, side: str, position, yaw: float, above: float) -> tuple[np.ndarray, np.ndarray]:
-        """``hand_for`` with the object as it has come to sit in the hand, if the arm can make up for that."""
-        planned, (name, grip) = self.hand_for(side, position, yaw), self.holding[side]
+    def _as_it_sits(self, side: str, position, yaw: float, above: float) -> tuple[np.ndarray, np.ndarray] | None:
+        """``hand_for`` with the object as it has come to sit in the hand, or None if the arm cannot make up for it."""
+        name, grip = self.holding[side]
         (tip, facing), (at, quaternion) = self.tip(side), self.pose(name)
         turned = rotation_of(quaternion)
         self.holding[side] = name, Grip(turned.T @ (tip - at), turned.T @ facing, grip.width)
         point, hand = self.hand_for(side, position, yaw)
         heights = (above, above + 0.03) if above <= 0.05 else (above,)
-        if all(arm.inverse(side, point + (0, 0, z), hand, self.joints[side]) is not None for z in heights):
+        if all(_onward(side, point + (0, 0, z), hand, self.joints[side]) is not None for z in heights):
             return point, hand
         self.holding[side] = name, grip
-        return planned
+        return None
 
     def hand_for(self, side: str, position, yaw: float) -> tuple[np.ndarray, np.ndarray]:
         """Where the hand has to be for the object it holds to stand at ``position`` with heading ``yaw``."""
@@ -420,7 +437,7 @@ class Hands:
         axis, angle = _between(facing, rotation)
         near = self.joints[side]
         for share in np.arange(1, steps + 1) / steps:
-            near = arm.inverse(side, start + share * (target - start), _about(axis, share * angle) @ facing, near)
+            near = _onward(side, start + share * (target - start), _about(axis, share * angle) @ facing, near)
             if near is None:
                 return False
         return True
@@ -431,11 +448,18 @@ class Hands:
         near, gone = self.joints[side], 0.0
         while gone < distance:
             step = min(distance, gone + 0.01)
-            near = arm.inverse(side, position + step * direction, facing, near)
+            near = _onward(side, position + step * direction, facing, near)
             if near is None:
                 break
             gone = step
         return gone
+
+
+def _onward(side: str, point, rotation: np.ndarray, near: np.ndarray) -> np.ndarray | None:
+    """Joints for the next place on a way. A wrist at its stop finds the same place again by turning all the way round;
+    on a way that does not count, since it would swing whatever the hand holds in a circle."""
+    joints = arm.inverse(side, point, rotation, near)
+    return None if joints is None or abs(joints[5] - near[5]) > math.pi else joints
 
 
 def grips(item: layouts.Item, height: float, closing: Iterable[float], *, pitches=(90, 75, 60, 50), width=None):
