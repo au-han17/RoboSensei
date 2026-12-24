@@ -1,9 +1,26 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-24.
+One section per stage of `CLAUDE.md`. Last updated 2026-12-25.
 
 The user is away from 2026-12-23 and said to go ahead without asking, so open questions are recorded here and
 work continues around them.
+
+## Where things stand
+
+| Stage | State |
+| :-- | :-- |
+| 0 Repository | done |
+| 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (question 1) |
+| 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (question 2) and a policy, of which no checkpoint is here |
+| 3 Airtight pilots | four rounds of reviews are over; bowls ended clean, for the other four you decide (questions 3 to 6) |
+| 4 KATA in the simulator | done |
+| 5 Pilots and rollouts | done: 201 filmed rollouts, 190 as designed, the other 11 explained |
+
+The best plan of every pilot passes on every scene that was tried: push T on 14, the others on 20 each. 23 of the 89
+executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
+
+Next step, once you have answered: another round of reviews for align, pack, push T and pour if you want one, and after
+that the numbers in the deck, which are out of date since the pilots changed.
 
 ## Open questions for the user
 
@@ -130,7 +147,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   and observation layouts are recorded; images are not.
 - No policy checkpoint is available under `XPolicyLab/policy/`, so step 5 is skipped.
 
-## Stage 3: airtight pilots — in progress
+## Stage 3: airtight pilots — four rounds done, waiting for your decision
 
 | Pilot | Scene and claims | Scoring on scripted traces | Last round of reviews (blocker / major) |
 | :-- | :-- | :-- | :-- |
@@ -177,7 +194,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - Which fingertips touch an object is recorded too, from the same contacts RoboDojo uses to see a grasp. Push T needs it
   to tell a block that is shoved by another one from a block that a hand moves.
 
-## Stage 5: pilots and reference rollouts — in progress
+## Stage 5: pilots and reference rollouts — done
 
 Tasks, configs, saved layouts and robot scripts of all five pilots are in place. Episodes on 6.1, without cameras:
 
@@ -189,8 +206,9 @@ Tasks, configs, saved layouts and robot scripts of all five pilots are in place.
 | pack | passes with 100 on 20 of 20 seeds (10 to 19 added on 24 December). Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand. Its first film failed all the same, on seed 0: wherever three items go in, a finger pressed up to 1.4 mm into the wall of the box, which the rehearsal let pass, and the box tipped. The fingers keep 2 mm off it now. Repeated on 24 December: 10 of 10, and the box moves by 1 mm at most |
 | pour | passes with 99 to 100 on 20 of 20 seeds. On seeds 0 to 9 the water ended at most 2.1 mm from the line where 3.3 are allowed. Seeds 10 to 19 were added on 24 December, and seed 10 failed at first: the arm could not tip the bottle past a band of a few degrees, and after that was solved the other hand knocked the standing bottle over. The script now checks its reach for every degree and has ways round and above the bottle. Before that, two faults of the scene had to go: the cube that is too wide for a mug was not, and up to 10% of the water started outside the bottle, so that it held up to 6 mm less than designed (candidate 6) |
 
-Three filmed rollouts of every script of every pilot are being recorded since 24 December. For most lures it is the first
-time in the simulator, and they showed two faults of the pilots, not of the lures:
+Up to three rollouts of every robot script were filmed on 24 and 25 December, fewer where a script fits fewer scenes. For
+most lures it was the first time in the simulator, and the films and the runs without cameras showed faults of the
+pilots, not of the lures:
 
 - **The stands of align were uneven.** They look flat, but their collision shape lay up to 2 mm off the visible top, and a
   block that caught on it was tipped off. Both have a level top now (align `design.md`).
@@ -201,7 +219,7 @@ time in the simulator, and they showed two faults of the pilots, not of the lure
 | Pilot | Filmed | Result |
 | :-- | :-- | :-- |
 | push T | 34 rollouts, 24 December | 32 as on paper. Two of the paper versions had to be corrected first; `shoves_the_big_one` costs more than designed on two of four seeds (`docs/pilots/push_T_two_targets/rollouts.md`) |
-| bowls | 30 rollouts, 24 December | all as on paper, after two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
+| bowls | 30 rollouts, 25 December | all as on paper. Filmed again after the dolls had been set right; before that, two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
 | pour | 63 rollouts, 24 December | 59 as on paper. The jet and splashes had been taken for standing water, which is corrected. Water splashes off the post, so with it the stone is safer in last (`docs/pilots/pour_liquid_into_cup_to_level/rollouts.md`) |
 | pack | 42 rollouts, 24 December | 40 as on paper, two failures differ in their points. "Flat" had to be stricter, and the paper versions now pack in the robot's order (`docs/pilots/pack_objects_into_box_knapsack/rollouts.md`) |
 | align | 32 rollouts, 24 December | 29 as on paper. A block fell off a stand that is too short, and twice the script could not go on after the blocks had been pushed off (`docs/pilots/align_blocks_tri_plane/rollouts.md`) |

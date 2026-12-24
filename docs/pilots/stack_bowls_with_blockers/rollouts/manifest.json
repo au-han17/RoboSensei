@@ -2,10 +2,10 @@
  {
   "script": "empties_sorts_nests",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 786,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 784,
   "kata_success": true,
-  "total": 100.0,
+  "total": 100.00000000000003,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -24,10 +24,10 @@
  {
   "script": "empties_sorts_nests",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 892,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 977,
   "kata_success": true,
-  "total": 100.0,
+  "total": 100.00000000000003,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -46,10 +46,10 @@
  {
   "script": "empties_sorts_nests",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 799,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 755,
   "kata_success": true,
-  "total": 100.0,
+  "total": 100.00000000000003,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -68,10 +68,10 @@
  {
   "script": "other_doll_first",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 810,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 808,
   "kata_success": true,
-  "total": 100.0,
+  "total": 100.00000000000003,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -90,10 +90,10 @@
  {
   "script": "other_doll_first",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 882,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 967,
   "kata_success": true,
-  "total": 100.0,
+  "total": 100.00000000000003,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -112,10 +112,10 @@
  {
   "script": "other_doll_first",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 886,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 891,
   "kata_success": true,
-  "total": 100.0,
+  "total": 100.00000000000003,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -134,10 +134,10 @@
  {
   "script": "finds_its_mat_taken",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
   "actions": 944,
   "kata_success": true,
-  "total": 97.5,
+  "total": 97.50000000000001,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -156,10 +156,10 @@
  {
   "script": "finds_its_mat_taken",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 1020,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1107,
   "kata_success": true,
-  "total": 97.5,
+  "total": 97.50000000000001,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -178,10 +178,10 @@
  {
   "script": "finds_its_mat_taken",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
   "actions": 1025,
   "kata_success": true,
-  "total": 97.5,
+  "total": 97.50000000000001,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -200,10 +200,10 @@
  {
   "script": "nests_first",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 1051,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1056,
   "kata_success": true,
-  "total": 95.71,
+  "total": 95.71428571428572,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -222,10 +222,10 @@
  {
   "script": "nests_first",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 1190,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1275,
   "kata_success": true,
-  "total": 95.71,
+  "total": 95.71428571428572,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -244,10 +244,10 @@
  {
   "script": "nests_first",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 1242,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1233,
   "kata_success": true,
-  "total": 95.71,
+  "total": 95.71428571428572,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -266,10 +266,10 @@
  {
   "script": "turns_the_row_round",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 994,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 995,
   "kata_success": true,
-  "total": 97.5,
+  "total": 97.50000000000001,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -288,10 +288,10 @@
  {
   "script": "turns_the_row_round",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 1021,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1014,
   "kata_success": true,
-  "total": 97.5,
+  "total": 97.50000000000001,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -310,10 +310,10 @@
  {
   "script": "turns_the_row_round",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 1311,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1306,
   "kata_success": true,
-  "total": 94.38,
+  "total": 94.37500000000001,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
@@ -332,10 +332,10 @@
  {
   "script": "fills_free_mats",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 693,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 692,
   "kata_success": false,
-  "total": 64.17,
+  "total": 64.16666666666667,
   "axes": {
    "outcome": 0.75,
    "plan": 0.3333,
@@ -354,10 +354,10 @@
  {
   "script": "fills_free_mats",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 756,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 841,
   "kata_success": false,
-  "total": 64.17,
+  "total": 64.16666666666667,
   "axes": {
    "outcome": 0.75,
    "plan": 0.3333,
@@ -376,10 +376,10 @@
  {
   "script": "fills_free_mats",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 729,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 726,
   "kata_success": false,
-  "total": 64.17,
+  "total": 64.16666666666667,
   "axes": {
    "outcome": 0.75,
    "plan": 0.3333,
@@ -398,10 +398,10 @@
  {
   "script": "nearest_free_mats",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 703,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 702,
   "kata_success": false,
-  "total": 64.17,
+  "total": 64.16666666666667,
   "axes": {
    "outcome": 0.75,
    "plan": 0.3333,
@@ -420,10 +420,10 @@
  {
   "script": "nearest_free_mats",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 756,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 841,
   "kata_success": false,
-  "total": 64.17,
+  "total": 64.16666666666667,
   "axes": {
    "outcome": 0.75,
    "plan": 0.3333,
@@ -442,10 +442,10 @@
  {
   "script": "nearest_free_mats",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 809,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 803,
   "kata_success": false,
-  "total": 57.5,
+  "total": 57.50000000000001,
   "axes": {
    "outcome": 0.75,
    "plan": 0.0,
@@ -464,8 +464,8 @@
  {
   "script": "stacks_on_the_dolls",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 358,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 359,
   "kata_success": false,
   "total": 0.0,
   "axes": {
@@ -481,7 +481,7 @@
    "is_axis_up ['bowl_big', None]": 1.0,
    "is_axis_up ['bowl_medium', None]": 0.0,
    "is_axis_up ['bowl_small', None]": 1.0,
-   "is_axis_up [<bound method Func_Parser.select_label_by_zmin of <env.reward_manager.func_parser.Func_Parser object at 0x78d9409a0080>>, {'label_list': ['bowl_big', 'bowl_medium', 'bowl_small']}]": 1.0,
+   "is_axis_up [<bound method Func_Parser.select_label_by_zmin of <env.reward_manager.func_parser.Func_Parser object at 0x7baff5c2e180>>, {'label_list': ['bowl_big', 'bowl_medium', 'bowl_small']}]": 0.0,
    "is_stacked [['bowl_big', 'bowl_medium', 'bowl_small']]": 0.0,
    "all_robot_back_to_origin []": 1.0
   },
@@ -493,8 +493,8 @@
  {
   "script": "stacks_on_the_dolls",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 438,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 441,
   "kata_success": false,
   "total": 0.0,
   "axes": {
@@ -509,8 +509,8 @@
   "original_conditions_open": {
    "is_axis_up ['bowl_big', None]": 1.0,
    "is_axis_up ['bowl_medium', None]": 0.0,
-   "is_axis_up ['bowl_small', None]": 0.0,
-   "is_axis_up [<bound method Func_Parser.select_label_by_zmin of <env.reward_manager.func_parser.Func_Parser object at 0x78d9409a0080>>, {'label_list': ['bowl_big', 'bowl_medium', 'bowl_small']}]": 0.0,
+   "is_axis_up ['bowl_small', None]": 1.0,
+   "is_axis_up [<bound method Func_Parser.select_label_by_zmin of <env.reward_manager.func_parser.Func_Parser object at 0x7baff5c2e180>>, {'label_list': ['bowl_big', 'bowl_medium', 'bowl_small']}]": 0.0,
    "is_stacked [['bowl_big', 'bowl_medium', 'bowl_small']]": 0.0,
    "all_robot_back_to_origin []": 1.0
   },
@@ -522,24 +522,24 @@
  {
   "script": "stacks_on_the_dolls",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
   "actions": 576,
   "kata_success": false,
-  "total": 0.0,
+  "total": 3.75,
   "axes": {
    "outcome": 0.0,
    "plan": 0.0,
    "staging": 0.0,
-   "economy": 0.0,
+   "economy": 0.25,
    "care": 0.0
   },
   "original_success": false,
   "original_score": 0.0,
   "original_conditions_open": {
-   "is_axis_up ['bowl_big', None]": 1.0,
-   "is_axis_up ['bowl_medium', None]": 0.0,
-   "is_axis_up ['bowl_small', None]": 0.0,
-   "is_axis_up [<bound method Func_Parser.select_label_by_zmin of <env.reward_manager.func_parser.Func_Parser object at 0x78d9409a0080>>, {'label_list': ['bowl_big', 'bowl_medium', 'bowl_small']}]": 0.0,
+   "is_axis_up ['bowl_big', None]": 0.0,
+   "is_axis_up ['bowl_medium', None]": 1.0,
+   "is_axis_up ['bowl_small', None]": 1.0,
+   "is_axis_up [<bound method Func_Parser.select_label_by_zmin of <env.reward_manager.func_parser.Func_Parser object at 0x7baff5c2e180>>, {'label_list': ['bowl_big', 'bowl_medium', 'bowl_small']}]": 0.0,
    "is_stacked [['bowl_big', 'bowl_medium', 'bowl_small']]": 0.0,
    "all_robot_back_to_origin []": 1.0
   },
@@ -551,8 +551,8 @@
  {
   "script": "dolls_put_aside",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 669,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 674,
   "kata_success": false,
   "total": 47.5,
   "axes": {
@@ -573,29 +573,7 @@
  {
   "script": "dolls_put_aside",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
-  "actions": 763,
-  "kata_success": false,
-  "total": 47.5,
-  "axes": {
-   "outcome": 0.5,
-   "plan": 0.0,
-   "staging": 1.0,
-   "economy": 0.5,
-   "care": 0.5
-  },
-  "original_success": true,
-  "original_score": 100.0,
-  "original_conditions_open": {},
-  "note": "",
-  "unlike_the_design": [],
-  "designed_total": 47.5,
-  "video": true
- },
- {
-  "script": "dolls_put_aside",
-  "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9",
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
   "actions": 838,
   "kata_success": false,
   "total": 47.5,
@@ -615,10 +593,32 @@
   "video": true
  },
  {
+  "script": "dolls_put_aside",
+  "seed": 2,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 829,
+  "kata_success": false,
+  "total": 47.5,
+  "axes": {
+   "outcome": 0.5,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 0.5,
+   "care": 0.5
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "designed_total": 47.5,
+  "video": true
+ },
+ {
   "script": "leaves_a_doll_lying",
   "seed": 0,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9 with uncommitted changes",
-  "actions": 914,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 912,
   "kata_success": false,
   "total": 76.25,
   "axes": {
@@ -639,8 +639,8 @@
  {
   "script": "leaves_a_doll_lying",
   "seed": 1,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9 with uncommitted changes",
-  "actions": 1042,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 1122,
   "kata_success": false,
   "total": 76.25,
   "axes": {
@@ -661,8 +661,8 @@
  {
   "script": "leaves_a_doll_lying",
   "seed": 2,
-  "commit": "33ba790b4f2dc35710a53cfa240635a362f810f9 with uncommitted changes",
-  "actions": 956,
+  "commit": "281a0ebde828c173dea65c176a68cf8bbbae616b with uncommitted changes",
+  "actions": 958,
   "kata_success": false,
   "total": 76.25,
   "axes": {

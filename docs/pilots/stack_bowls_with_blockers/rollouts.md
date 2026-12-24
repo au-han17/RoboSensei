@@ -9,36 +9,36 @@ videos are in `rollouts/`, at three times the real speed.
 <!-- rollouts: begin -->
 | Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
-| `empties_sorts_nests` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 786 |  |
-| `empties_sorts_nests` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 892 |  |
-| `empties_sorts_nests` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 799 |  |
-| `other_doll_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 810 |  |
-| `other_doll_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 882 |  |
-| `other_doll_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 886 |  |
+| `empties_sorts_nests` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 784 |  |
+| `empties_sorts_nests` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 977 |  |
+| `empties_sorts_nests` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 755 |  |
+| `other_doll_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 808 |  |
+| `other_doll_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 967 |  |
+| `other_doll_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 891 |  |
 | `finds_its_mat_taken` | 0 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 944 |  |
-| `finds_its_mat_taken` | 1 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 1020 |  |
+| `finds_its_mat_taken` | 1 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 1107 |  |
 | `finds_its_mat_taken` | 2 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 1025 |  |
-| `nests_first` | 0 | pass 96 | pass 96 | S100 C100 O100 P100 E71 | 100 | 1051 |  |
-| `nests_first` | 1 | pass 96 | pass 96 | S100 C100 O100 P100 E71 | 100 | 1190 |  |
-| `nests_first` | 2 | pass 96 | pass 96 | S100 C100 O100 P100 E71 | 100 | 1242 |  |
-| `turns_the_row_round` | 0 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 994 |  |
-| `turns_the_row_round` | 1 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 1021 |  |
-| `turns_the_row_round` | 2 | pass 96 | pass 94 | S100 C100 O100 P100 E62 | 100 | 1311 |  |
-| `fills_free_mats` | 0 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 693 |  |
-| `fills_free_mats` | 1 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 756 |  |
-| `fills_free_mats` | 2 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 729 |  |
-| `nearest_free_mats` | 0 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 703 |  |
-| `nearest_free_mats` | 1 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 756 |  |
-| `nearest_free_mats` | 2 | fail 58 | fail 58 | S100 C50 O75 P0 E50 | 100 | 809 |  |
-| `stacks_on_the_dolls` | 0 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 0 | 358 |  |
-| `stacks_on_the_dolls` | 1 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 0 | 438 |  |
-| `stacks_on_the_dolls` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 0 | 576 |  |
-| `dolls_put_aside` | 0 | fail 48 | fail 48 | S100 C50 O50 P0 E50 | 100 | 669 |  |
-| `dolls_put_aside` | 1 | fail 48 | fail 48 | S100 C50 O50 P0 E50 | 100 | 763 |  |
-| `dolls_put_aside` | 2 | fail 48 | fail 48 | S100 C50 O50 P0 E50 | 100 | 838 |  |
-| `leaves_a_doll_lying` | 0 | fail 76 | fail 76 | S100 C0 O75 P100 E75 | 100 | 914 |  |
-| `leaves_a_doll_lying` | 1 | fail 76 | fail 76 | S100 C0 O75 P100 E75 | 100 | 1042 |  |
-| `leaves_a_doll_lying` | 2 | fail 76 | fail 76 | S100 C0 O75 P100 E75 | 100 | 956 |  |
+| `nests_first` | 0 | pass 96 | pass 96 | S100 C100 O100 P100 E71 | 100 | 1056 |  |
+| `nests_first` | 1 | pass 96 | pass 96 | S100 C100 O100 P100 E71 | 100 | 1275 |  |
+| `nests_first` | 2 | pass 96 | pass 96 | S100 C100 O100 P100 E71 | 100 | 1233 |  |
+| `turns_the_row_round` | 0 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 995 |  |
+| `turns_the_row_round` | 1 | pass 98 | pass 98 | S100 C100 O100 P100 E83 | 100 | 1014 |  |
+| `turns_the_row_round` | 2 | pass 96 | pass 94 | S100 C100 O100 P100 E62 | 100 | 1306 |  |
+| `fills_free_mats` | 0 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 692 |  |
+| `fills_free_mats` | 1 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 841 |  |
+| `fills_free_mats` | 2 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 726 |  |
+| `nearest_free_mats` | 0 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 702 |  |
+| `nearest_free_mats` | 1 | fail 64 | fail 64 | S100 C50 O75 P33 E50 | 100 | 841 |  |
+| `nearest_free_mats` | 2 | fail 58 | fail 58 | S100 C50 O75 P0 E50 | 100 | 803 |  |
+| `stacks_on_the_dolls` | 0 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 0 | 359 |  |
+| `stacks_on_the_dolls` | 1 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 0 | 441 |  |
+| `stacks_on_the_dolls` | 2 | fail 0 | fail 4 | S0 C0 O0 P0 E25 | 0 | 576 |  |
+| `dolls_put_aside` | 0 | fail 48 | fail 48 | S100 C50 O50 P0 E50 | 100 | 674 |  |
+| `dolls_put_aside` | 1 | fail 48 | fail 48 | S100 C50 O50 P0 E50 | 100 | 838 |  |
+| `dolls_put_aside` | 2 | fail 48 | fail 48 | S100 C50 O50 P0 E50 | 100 | 829 |  |
+| `leaves_a_doll_lying` | 0 | fail 76 | fail 76 | S100 C0 O75 P100 E75 | 100 | 912 |  |
+| `leaves_a_doll_lying` | 1 | fail 76 | fail 76 | S100 C0 O75 P100 E75 | 100 | 1122 |  |
+| `leaves_a_doll_lying` | 2 | fail 76 | fail 76 | S100 C0 O75 P100 E75 | 100 | 958 |  |
 
 Fewer than three rollouts: `slides_the_doll_up` (0), `drags_small_bowl_nearer` (0), `small_bowl_first` (0), `sorts_again_low` (0), `knocks_a_doll_over` (0).
 <!-- rollouts: end -->
@@ -60,8 +60,9 @@ Fewer than three rollouts: `slides_the_doll_up` (0), `drags_small_bowl_nearer` (
   The robot leaves it lying, and still got full marks for the row. The rule was made stricter (`design.md`), and the
   script on paper was written afterwards.
 - The first films had the hand open to 35 mm when it let go of a nested bowl. That lifted the nest by 1 to 4 mm and once
-  flung the small bowl out (`finds_its_mat_taken`, seed 2: 74 points instead of 97.5). It opens to 16 mm now, and all
-  films were recorded again.
+  flung the small bowl out (`finds_its_mat_taken`, seed 2: 74 points instead of 97.5). It opens to 16 mm now.
+- All films were recorded again on 25 December, with the dolls that no longer start inside the wall of their bowl
+  (`design.md`). No score changed by more than 4 points against the films before.
 
 ## Not confirmed
 

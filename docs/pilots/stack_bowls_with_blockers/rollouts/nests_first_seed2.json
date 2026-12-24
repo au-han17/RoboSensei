@@ -65,19 +65,19 @@
   {
    "id": "nest",
    "started_at": 247,
-   "done_at": 639
+   "done_at": 636
   },
   {
    "id": "sort",
    "started_at": 247,
-   "done_at": 988
+   "done_at": 980
   },
   {
    "id": "retreat",
-   "started_at": 988,
-   "done_at": 1031
+   "started_at": 980,
+   "done_at": 1024
   }
  ],
- "steps": 1036,
- "seconds": 49.728
+ "steps": 1028,
+ "seconds": 49.344
 }

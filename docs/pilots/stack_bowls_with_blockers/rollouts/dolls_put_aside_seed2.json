@@ -65,7 +65,7 @@
   {
    "id": "nest",
    "started_at": 247,
-   "done_at": 639
+   "done_at": 636
   },
   {
    "id": "sort",
@@ -78,6 +78,6 @@
    "done_at": null
   }
  ],
- "steps": 699,
- "seconds": 33.552
+ "steps": 691,
+ "seconds": 33.168
 }

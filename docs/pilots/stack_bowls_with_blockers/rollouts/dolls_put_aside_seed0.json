@@ -60,16 +60,16 @@
   {
    "id": "clear",
    "started_at": 0,
-   "done_at": 169
+   "done_at": 170
   },
   {
    "id": "nest",
-   "started_at": 169,
-   "done_at": 517
+   "started_at": 170,
+   "done_at": 521
   },
   {
    "id": "sort",
-   "started_at": 169,
+   "started_at": 170,
    "done_at": null
   },
   {
@@ -78,6 +78,6 @@
    "done_at": null
   }
  ],
- "steps": 558,
- "seconds": 26.784
+ "steps": 562,
+ "seconds": 26.976
 }

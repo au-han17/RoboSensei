@@ -60,24 +60,24 @@
   {
    "id": "clear",
    "started_at": 0,
-   "done_at": 267
+   "done_at": 270
   },
   {
    "id": "nest",
-   "started_at": 267,
-   "done_at": 741
+   "started_at": 270,
+   "done_at": 744
   },
   {
    "id": "sort",
-   "started_at": 267,
-   "done_at": 292
+   "started_at": 270,
+   "done_at": 297
   },
   {
    "id": "retreat",
-   "started_at": 741,
+   "started_at": 744,
    "done_at": null
   }
  ],
- "steps": 797,
- "seconds": 38.256
+ "steps": 799,
+ "seconds": 38.352
 }
