@@ -1,4 +1,4 @@
-"""Isaac Sim 5.1 in NVIDIA's container: start without a window, render a picture of a cube, save it as /out/render.png."""
+"""Isaac Sim 5.1 in the container of NVIDIA: start without a window, save a picture of a cube as /out/render.png."""
 
 from isaacsim import SimulationApp
 
