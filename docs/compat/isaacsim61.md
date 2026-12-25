@@ -1,6 +1,6 @@
 # RoboDojo on Isaac Sim 6.1 compared with 5.1
 
-Status 2026-12-24: reset and observation compared for all 54 configs, replays of identical commands for all 42 base
+Status 2026-12-26: reset and observation compared for all 54 configs, replays of identical commands for all 42 base
 tasks.
 
 **Short answer.** With the same saved layout, 6.1 builds the same scene as 5.1: same objects, sizes, masses, friction,
@@ -16,7 +16,25 @@ episode, in every task without liquid or cloth. A policy evaluated before that f
 first row of the table of differences.
 
 What this does not cover: a comparison of the pictures themselves. Isaac Sim 5.1 crashes as soon as it renders on this machine (driver
-595.112.07), so 5.1 ran without images. No trained policy was run either.
+595.112.07), in a container as well, so 5.1 ran without images. No trained policy was run either.
+
+### Isaac Sim 5.1 in Docker: tried on 26 December 2026, crashes the same way
+
+A script that renders one picture of a cube was started in NVIDIA's image `nvcr.io/nvidia/isaac-sim:5.1.0`, with the GPU
+passed through:
+
+```bash
+contrib/isaacsim61/docker51/test.sh
+```
+
+It ends with a segmentation fault in `librtx.scenedb.plugin.so` while it starts, at the same place as without Docker. A
+container brings its own Isaac Sim but uses the driver of the machine, so the fault stays: `nvidia-smi` inside shows
+595.112.07. The fault is known for drivers of the 595 series ([discussion 648](https://github.com/isaac-sim/IsaacSim/discussions/648),
+and [issue 619](https://github.com/isaac-sim/IsaacSim/issues/619) inside the official container). NVIDIA tested 5.1 with
+580.65.06 and 6.1 with 595.58.03, so going back to 580 for 5.1 may break 6.1 on the same machine; that was not tried.
+
+What is left: a second machine with driver 580 for the pictures of 5.1, or doing without them. Without rendering 5.1 runs
+here without Docker, which is how everything below was measured.
 
 ## How it was measured
 

@@ -26,9 +26,11 @@ that the numbers in the deck, which are out of date since the pilots changed.
 
 1. **Mail settings for the quota alert.** No email can be sent until this file exists. Copy the example,
    then fill it in: `install -D -m 600 tools/quota_alert.env.example ~/.config/robosensei/alert.env`
-2. **Camera images on 5.1.** Isaac Sim 5.1 crashes as soon as it renders on this machine (driver
-   595.112.07). Comparing images needs another driver, for example 580, which NVIDIA tested 5.1 with.
-   Whether to change the driver is the user's decision. Everything else is compared without it.
+2. **Camera images on 5.1.** Isaac Sim 5.1 crashes as soon as it renders on this machine (driver 595.112.07). You asked
+   whether Docker helps: tried on 26 December with NVIDIA's own image, and it crashes at the same place, because a
+   container uses the driver of the machine (`docs/compat/isaacsim61.md`). It takes a machine with driver 580. Changing
+   the driver here may break 6.1. Do you have a second machine, or shall the pictures of 5.1 stay uncompared? Everything
+   else is compared without them.
 3. **Changes that go beyond what you described for the pilots**, made because both reviewers found the choice
    solved at a glance. Work goes on with them; say if you want any of them back.
    - *Align:* which blocks start on which surface varies, so does the length of the small raised surface, and a big block

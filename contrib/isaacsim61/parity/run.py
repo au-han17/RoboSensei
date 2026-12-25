@@ -57,6 +57,20 @@ VERSIONS = {
 }
 
 
+def other_simulators() -> list[int]:
+    """Processes on the GPU that have Isaac Sim loaded, whoever started them."""
+    query = ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"]
+    found = []
+    for pid in subprocess.run(query, capture_output=True, text=True).stdout.split():
+        try:
+            loaded = Path(f"/proc/{pid}/maps").read_text()
+        except OSError:  # it has ended, or belongs to somebody else
+            continue
+        if "isaacsim" in loaded:
+            found.append(int(pid))
+    return found
+
+
 def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="parity"):
     """Run a script that starts the simulator, with the flags and environment an evaluation has."""
     setup = VERSIONS[version]
@@ -92,6 +106,10 @@ def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="p
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     with open(cache / "simulator.lock", "w") as turn, open(log, "w") as out:
         fcntl.flock(turn, fcntl.LOCK_EX)  # one simulator at a time on this machine; others wait here
+        if others := other_simulators():  # started by another project, which does not know this lock
+            print(f"waiting for the simulator of process {others[0]} to end", file=sys.stderr, flush=True)
+            while other_simulators():
+                time.sleep(5)
         process = subprocess.Popen(
             command, cwd=setup["root"], env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True
         )
