@@ -24,10 +24,11 @@ def inside() -> None:
         case = kit.EPISODES[index]
         env.locate(0)
         env.run_reward()
-        env.get_score()
-        hands, clock = Hands(Simulator(env, 0)), env.recorders[0]
+        world, clock = Simulator(env, 0), env.recorders[0]
+        hands = Hands(world)
         acts_of(PILOT)["right_blocks"](hands, layouts.sample(PILOT, SEED))
         result = {"case": case, "passed_when_home": bool(clock.scorecard().success)}
+        result["clock_over_commands"] = round(clock.seconds / (0.04 * world.actions), 3)  # a command lasts 0.04 s
         begin = clock.seconds
         try:
             if case == "moves":

@@ -20,6 +20,7 @@ def inside() -> None:
     out = Path(kit.args.out)
 
     def play(env, index: int) -> None:
+        env.locate(0)
         env.obs_manager.render_for_capture()
         views = env.obs_manager.get_obs(env_idx_list=[0])[0]["vision"]
         images = {name: Image.fromarray(np.ascontiguousarray(data["color"])) for name, data in views.items()}

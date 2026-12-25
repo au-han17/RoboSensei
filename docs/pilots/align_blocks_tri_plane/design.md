@@ -234,7 +234,7 @@ score 100.
 | Closing the last block by hand against the ruler gives a perfect row, but fails. | A | minor | The instruction says "against all four" now. |
 | Four blocks set down exactly by hand and then dabbed with the ruler one by one pass. | A, B | minor | Kept. Whoever does that has done what was asked. The task does not show that the ruler was needed. |
 | Shoving blocks off the stands fails but scores up to 90, more than careful work on the wrong surface. | A | minor | Question 4 in `docs/PROGRESS.md`. |
-| The black top of a stand cannot be told from its black front. | B | minor | The tops are grey now: a sheet of colour that nothing collides with. |
+| The black top of a stand cannot be told from its black front. | B | minor | The tops are grey now: a sheet of colour that nothing collides with. Looked at in all three cameras on three scenes. |
 | Reach and collisions on 10 seeds only. | A, B | minor | The arms reach everything the reference needs on 100 of 100 scenes; on seed 44 one hand has to hold the ruler nearer to its middle, which the script had not tried. In the simulator it passes on 20 of 20, with the tops still black. |
 | The sheet for reviewers lacks the section on which block starts where. | B | minor | It is "The choice of surface" above. The sheet had left it out. |
 | A habit passes 71% of the scenes with a mean of 93. | A, B | minor | Kept. Report how many scenes pass first, the mean second. |

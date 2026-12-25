@@ -16,7 +16,7 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-26.
 Before the fifth round the best plan of every pilot passed on every scene that was tried: push T on 14, the others on 20
 each. The new scenes of pack, pour, push T and bowls are being played in the simulator now. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
-Next step: finish the replays and films of the new scenes. Once you have answered, a sixth round of reviews if you want one,
+Next step: finish the replays and films of the new scenes, and film align again, whose stands have grey tops now. Once you have answered, a sixth round of reviews if you want one,
 and after that the numbers in the deck, which are out of date since the pilots changed.
 
 ## Open questions for the user

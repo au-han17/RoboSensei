@@ -3,7 +3,8 @@
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.into_bottle --seeds 0,3
 
 Writes ``rollouts/look/into_bottle/seed<k>_<n>.png``: straight down from 9 and 20 cm above the mouth, and leaning by
-25 degrees from 12 cm. A camera at the wrist can be brought to all three places.
+25 degrees from 12 cm. A camera at the wrist can be brought to all three places. ``seed<k>_mug.png`` is the check that
+water would be seen: half of it is put into a mug and looked at from above.
 """
 
 import argparse
@@ -23,25 +24,30 @@ def inside() -> None:
     from PIL import Image
     from pxr import Gf, Usd, UsdGeom
 
+    from task.RoboDojo.next_gen.pilots import layouts
+    from task.RoboDojo.next_gen.pilots.liquid import PARTICLE
+    from task.RoboDojo.next_gen.pilots.moves import rotation_of
     from task.RoboDojo.tasks.pour_liquid_into_cup_to_level import MOUTH
 
     out = Path(kit.args.out)
 
+    def settle(env, steps: int) -> None:
+        for _ in range(steps):
+            env.sim_step(render=False)
+
     def play(env, index: int) -> None:
-        manager = env.scene_manager
+        seed = kit.EPISODES[index]
+        settle(env, 250)
+        env.locate(0)
+        full = env.where_the_water_is(0)
         bottle, _ = env.recorders[0].pose("bottle")
-        origin = np.asarray(manager.env_origins[0].cpu()) if hasattr(manager, "env_origins") else np.zeros(3)
-        mouth = np.asarray(bottle, dtype=float) + (0, 0, MOUTH)
-        env.obs_manager.render_for_capture()
-        names = [name for name in env.obs_manager.get_obs(env_idx_list=[0])[0]["vision"]]
         camera = next(c for c in env.camera_manager.cameras[0] if "head" in c.prim_path)
-        print(f"[rollout] cameras {names}, bottle's mouth at {mouth.round(3)}, origin {origin.round(3)}", flush=True)
-        prim = camera.prim
-        parent = UsdGeom.Xformable(prim.GetParent()).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
-        for number, (distance, lean) in enumerate(VIEWS):
+        parent = UsdGeom.Xformable(camera.prim.GetParent()).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+
+        def picture(name, target, distance, lean) -> None:
             turn = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), lean))  # a camera looks along its own -z
             away = turn.TransformDir(Gf.Vec3d(0, 0, distance))
-            place = turn * Gf.Matrix4d().SetTranslate(Gf.Vec3d(*mouth.tolist()) + away)
+            place = turn * Gf.Matrix4d().SetTranslate(Gf.Vec3d(*np.asarray(target, dtype=float).tolist()) + away)
             local = (place * parent.GetInverse()).RemoveScaleShear()
             quaternion = local.ExtractRotationQuat()
             camera.set_local_pose(
@@ -53,10 +59,28 @@ def inside() -> None:
                 env.render()
             env.obs_manager.render_for_capture()
             view = env.obs_manager.get_obs(env_idx_list=[0])[0]["vision"]["cam_head"]["color"]
-            Image.fromarray(np.ascontiguousarray(view)).save(out / f"seed{kit.EPISODES[index]}_{number}.png")
-        print(
-            f"[rollout] looked into the bottle of seed {kit.EPISODES[index]}: {env.where_the_water_is(0)}", flush=True
-        )
+            Image.fromarray(np.ascontiguousarray(view)).save(out / f"seed{seed}_{name}.png")
+
+        table = np.array([0.0, 0.0, layouts.TABLE_TOP])  # poses are measured from it
+        for number, (distance, lean) in enumerate(VIEWS):
+            picture(number, bottle + table + (0, 0, MOUTH), distance, lean)
+        after = env.where_the_water_is(0)
+        fluid = next(iter(env.scene_manager._fluid_objects[0].values()))
+        points = np.asarray(fluid.get_particle_positions()[0], dtype=float)
+        frame = np.asarray(fluid.point_instancer.ComputeLocalToWorldTransform(0), dtype=float)
+        mug, quaternion = env.recorders[0].pose("mug_a")
+        pitch, half = PARTICLE ** (1 / 3), len(points) // 2
+        grid = np.arange(-0.0255, 0.0256, pitch)
+        rows = [(x, y) for x in grid for y in grid if np.hypot(x, y) < 0.0262]
+        local = [(x, y, 0.003 + k * pitch) for k in range(60) for x, y in rows][:half]
+        world = (np.array(local) + (*layouts.MUG_AXIS, layouts.MUG_FLOOR)) @ rotation_of(quaternion).T + mug + table
+        inverse = np.linalg.inv(frame)
+        points[: len(world)] = world @ inverse[:3, :3] + inverse[3, :3]
+        fluid.set_particle_positions(points.astype(np.float32))
+        settle(env, 500)
+        picture("mug", mug + table + (0, 0, 0.09), 0.12, 0.0)
+        found = {"before": full, "after": after, "with_a_mug_filled": env.where_the_water_is(0)}
+        print(f"[rollout] water of seed {seed}: {found}", flush=True)
 
     kit.run(play, [int(seed) for seed in kit.EPISODES])
 
