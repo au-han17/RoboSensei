@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "doll_row0",
     "default_pos": [
-     -0.206349,
-     -0.01236,
+     -0.232571,
+     -0.051126,
      0.822556
     ],
     "default_ori": [
-     0.38103795,
+     0.72993661,
      0.0,
      0.0,
-     0.9245594
+     0.68351484
     ],
     "scale": [
      0.804598,
@@ -35,7 +35,7 @@
    },
    {
     "category": "matryoshka_dolls",
-    "category_idx": 1,
+    "category_idx": 2,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
@@ -44,20 +44,20 @@
     "need_check_stable": true,
     "label": "doll_row1",
     "default_pos": [
-     0.01237,
-     -0.036675,
-     0.816555
+     -0.123628,
+     -0.036595,
+     0.8113
     ],
     "default_ori": [
-     0.90320514,
+     -0.05200034,
      0.0,
      0.0,
-     0.42920913
+     0.99864707
     ],
     "scale": [
-     0.842926,
-     0.842926,
-     0.842926
+     0.91352,
+     0.91352,
+     0.91352
     ],
     "physics": {
      "type": "rigid",
@@ -76,20 +76,52 @@
     "need_check_stable": true,
     "label": "doll_row2",
     "default_pos": [
-     0.230964,
-     -0.060898,
+     0.203503,
+     0.006967,
      0.802539
     ],
     "default_ori": [
-     0.30689802,
+     -0.84847913,
      0.0,
      0.0,
-     0.95174241
+     0.52922885
     ],
     "scale": [
      1.296887,
      1.296887,
      1.296887
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.05
+    },
+    "visual": {}
+   },
+   {
+    "category": "matryoshka_dolls",
+    "category_idx": 1,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "doll_in_big",
+    "default_pos": [
+     0.046564,
+     -0.247769,
+     0.829055
+    ],
+    "default_ori": [
+     -0.99922296,
+     0.0,
+     0.0,
+     0.03941417
+    ],
+    "scale": [
+     0.842926,
+     0.842926,
+     0.842926
     ],
     "physics": {
      "type": "rigid",
@@ -106,54 +138,22 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "doll_in_big",
+    "label": "doll_in_medium",
     "default_pos": [
-     0.042279,
-     -0.261138,
-     0.818547
+     0.242228,
+     -0.222425,
+     0.808347
     ],
     "default_ori": [
-     -0.33577426,
+     0.75953488,
      0.0,
      0.0,
-     0.94194249
+     0.65046658
     ],
     "scale": [
      1.038555,
      1.038555,
      1.038555
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.05
-    },
-    "visual": {}
-   },
-   {
-    "category": "matryoshka_dolls",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "doll_in_medium",
-    "default_pos": [
-     -0.25812,
-     -0.228004,
-     0.8132
-    ],
-    "default_ori": [
-     0.25635093,
-     0.0,
-     0.0,
-     0.96658378
-    ],
-    "scale": [
-     0.91352,
-     0.91352,
-     0.91352
     ],
     "physics": {
      "type": "rigid",
@@ -174,15 +174,15 @@
     "need_check_stable": true,
     "label": "bowl_big",
     "default_pos": [
-     0.042323,
-     -0.261143,
+     0.046525,
+     -0.247724,
      0.805
     ],
     "default_ori": [
-     0.98008507,
+     -0.1461016,
      0.0,
      0.0,
-     0.19857807
+     0.98926959
     ],
     "scale": [
      1.0,
@@ -206,15 +206,15 @@
     "need_check_stable": true,
     "label": "bowl_medium",
     "default_pos": [
-     -0.2582,
-     -0.228054,
+     0.24217,
+     -0.222359,
      0.79507
     ],
     "default_ori": [
-     -0.27488558,
+     0.37683176,
      0.0,
      0.0,
-     0.96147695
+     0.92628172
     ],
     "scale": [
      1.0,
@@ -238,15 +238,15 @@
     "need_check_stable": true,
     "label": "bowl_small",
     "default_pos": [
-     0.240694,
-     -0.251444,
+     -0.241037,
+     -0.229224,
      0.79507
     ],
     "default_ori": [
-     -0.99489088,
+     -0.81010931,
      0.0,
      0.0,
-     0.10095616
+     0.58627887
     ],
     "scale": [
      1.0,
@@ -274,15 +274,15 @@
     "need_check_stable": true,
     "label": "mat0",
     "default_pos": [
-     -0.206349,
-     -0.012429,
+     -0.232623,
+     -0.051171,
      0.7675
     ],
     "default_ori": [
-     0.99878392,
+     0.99157536,
      0.0,
      0.0,
-     0.049302
+     0.12953107
     ],
     "scale": [
      1.0,
@@ -306,15 +306,15 @@
     "need_check_stable": true,
     "label": "mat1",
     "default_pos": [
-     -0.097019,
-     -0.024555,
+     -0.123588,
+     -0.036628,
      0.7675
     ],
     "default_ori": [
-     -0.97659119,
+     -0.99563792,
      0.0,
      0.0,
-     0.2151038
+     0.09330126
     ],
     "scale": [
      1.0,
@@ -338,15 +338,15 @@
     "need_check_stable": true,
     "label": "mat2",
     "default_pos": [
-     0.01231,
-     -0.036681,
+     -0.014554,
+     -0.022085,
      0.7675
     ],
     "default_ori": [
-     0.99845606,
+     0.97322577,
      0.0,
      0.0,
-     0.05554726
+     0.22985124
     ],
     "scale": [
      1.0,
@@ -370,15 +370,15 @@
     "need_check_stable": true,
     "label": "mat3",
     "default_pos": [
-     0.12164,
-     -0.048808,
+     0.094481,
+     -0.007542,
      0.7675
     ],
     "default_ori": [
-     0.99908063,
+     0.97841729,
      0.0,
      0.0,
-     0.04287069
+     0.20663884
     ],
     "scale": [
      1.0,
@@ -402,15 +402,15 @@
     "need_check_stable": true,
     "label": "mat4",
     "default_pos": [
-     0.23097,
-     -0.060934,
+     0.203515,
+     0.007002,
      0.7675
     ],
     "default_ori": [
-     0.99444127,
+     0.97494314,
      0.0,
      0.0,
-     0.10529277
+     0.22245421
     ],
     "scale": [
      1.0,
@@ -530,13 +530,13 @@
    "doll_row0": [
     "slot0"
    ],
-   "doll_row1": [
+   "doll_in_big": [
     "slot1"
    ],
-   "doll_in_medium": [
+   "doll_row1": [
     "slot2"
    ],
-   "doll_in_big": [
+   "doll_in_medium": [
     "slot3"
    ],
    "doll_row2": [
@@ -547,13 +547,13 @@
    "doll_row0": [
     "slot4"
    ],
-   "doll_row1": [
+   "doll_in_big": [
     "slot3"
    ],
-   "doll_in_medium": [
+   "doll_row1": [
     "slot2"
    ],
-   "doll_in_big": [
+   "doll_in_medium": [
     "slot1"
    ],
    "doll_row2": [
@@ -562,10 +562,10 @@
   },
   "heights": [
    0.105,
-   0.093,
+   0.0825,
    0.065,
-   0.073,
-   0.0825
+   0.093,
+   0.073
   ],
   "fewest_pickups": 5
  }

@@ -148,15 +148,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     -0.280996,
-     -0.2022,
+     -0.251363,
+     -0.252805,
      0.79243
     ],
     "default_ori": [
-     -0.65546573,
+     -0.91269404,
      0.0,
      0.0,
-     0.75522492
+     0.40864359
     ],
     "scale": [
      1.08,
@@ -216,15 +216,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     -0.104144,
-     -0.275801,
+     -0.016731,
+     -0.279877,
      0.80215
     ],
     "default_ori": [
-     0.98835914,
+     -0.05201384,
      0.0,
      0.0,
-     0.15213876
+     0.99864636
     ],
     "scale": [
      1.0,
@@ -349,20 +349,20 @@
  },
  "Process": {
   "values": [
-   90,
-   40,
-   25,
-   30,
-   50,
+   95,
+   35,
+   65,
+   70,
+   15,
    0
   ],
-  "worth_shoe": 90,
-  "worth_toothbrush": 40,
-  "worth_car": 25,
-  "worth_hammer": 30,
-  "worth_power_bank": 50,
-  "best": 140,
+  "worth_shoe": 95,
+  "worth_toothbrush": 35,
+  "worth_car": 65,
+  "worth_hammer": 70,
+  "worth_power_bank": 15,
+  "best": 165,
   "n_best": 2,
-  "next_best": 120
+  "next_best": 160
  }
 }

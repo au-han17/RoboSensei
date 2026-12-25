@@ -1108,11 +1108,12 @@ def _group_assignment(program: Program, name: str, cfg: dict[str, Any], where: s
 @oracle(
     "knapsack",
     required=("items", "container", "sizes", "values", "capacity"),
-    optional=("conflicts", "reference", "fits"),
+    optional=("conflicts", "spoiled_load", "reference", "fits"),
     summary="Not everything fits: which objects should go into the container? Optimum = most valuable "
     "set within capacity (exhaustive search); an overfull container earns nothing, unless the signal 'fits' "
     "says that everything lies in it as it should (shapes may interlock). 'conflicts' lists "
-    "[a, b, loser] triples: packed together, the loser is worth nothing. 'reference' is the value that earns "
+    "[a, b, loser] triples: packed together, the loser is worth nothing; with 'spoiled_load: void' such a load as a whole earns nothing. "
+    "'reference' is the value that earns "
     "nothing (default 0): what a plan that misses the point still gets.",
 )
 def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
@@ -1131,6 +1132,9 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         if entry[2] not in entry[:2]:
             raise SpecError("the loser of a conflict is one of its two items", where=f"{where}.conflicts")
         conflicts.append((items.index(entry[0]), items.index(entry[1]), items.index(entry[2])))
+    if cfg.get("spoiled_load", "counts") not in ("counts", "void"):
+        raise SpecError("spoiled_load is 'counts' or 'void'", where=f"{where}.spoiled_load")
+    void = cfg.get("spoiled_load") == "void"
     commit = _commit(program, cfg, where)
 
     def evaluate(ctx: RunContext, when: int | None) -> DecisionResult:
@@ -1146,8 +1150,8 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         ]
         used = sum(sizes[i] for i in packed)
         roomy = used <= room + 1e-9 or (fits is not None and fits(ctx)[step] > 0.5)
-        gained = solvers.surviving_value(packed, values, conflicts) if roomy else 0.0
         spoiled = [items[loser] for a, b, loser in conflicts if a in packed and b in packed]
+        gained = solvers.surviving_value(packed, values, conflicts) if roomy and not (void and spoiled) else 0.0
         floor = reference(ctx)
         if floor >= optimal:
             raise TraceError(f"decision {name}: the reference {floor:g} is no less than the best value {optimal:g}")

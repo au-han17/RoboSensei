@@ -222,15 +222,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     0.27047,
-     -0.218143,
+     0.23666,
+     -0.244359,
      0.79243
     ],
     "default_ori": [
-     -0.31797444,
+     -0.99889283,
      0.0,
      0.0,
-     0.94809929
+     0.04704382
     ],
     "scale": [
      1.08,
@@ -349,20 +349,20 @@
  },
  "Process": {
   "values": [
-   75,
-   50,
-   30,
-   55,
+   80,
    45,
+   65,
+   70,
+   40,
    0
   ],
-  "worth_shoe": 75,
-  "worth_toothbrush": 50,
-  "worth_car": 30,
-  "worth_hammer": 55,
-  "worth_power_bank": 45,
-  "best": 150,
+  "worth_shoe": 80,
+  "worth_toothbrush": 45,
+  "worth_car": 65,
+  "worth_hammer": 70,
+  "worth_power_bank": 40,
+  "best": 155,
   "n_best": 3,
-  "next_best": 130
+  "next_best": 150
  }
 }

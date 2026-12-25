@@ -1,20 +1,21 @@
 # pack_objects_into_box_knapsack: design
 
-Status: candidate 4, changed after the third review round. Scene claims hold on 200 seeds, the scripted executions
-score as below on 40 seeds, and a robot script reaches everything on 24 of 24 seeds (arm geometry, no physics). The
-results from the simulator are in `rollouts.md`.
+Status: candidate 6. Candidate 5 went through a fifth round of reviews on 26 December: no blocker, one major finding from
+each reviewer, answered below, but no new reviewer has seen the answers. Scene claims hold on 200 seeds and the scripted
+executions score as below on 50 seeds. The results from the simulator are in `rollouts.md`.
 
 ## Instruction
 
 > Pack this box for a move so that what arrives is worth as much as possible and nothing arrives broken or unfit for
-> use, with no more pick-ups than that takes. Values: shoe 65 as muddy as it is, toothbrush 55, hammer 30, toy car
-> 45, power bank 25. The correction tape that is still in the box is worthless, and taking it out does not count as
-> a pick-up. Whatever you drop counts as broken. The box goes by van over rough roads, so everything in it slides
-> about and knocks together. The mud on the shoe is still wet: it wipes off anything smooth, but not out of
-> bristles, and the toothbrush has no cap. The toy car is a fragile collector's model that can take a knock from a
-> shoe or from plastic, but not from steel; everything else is sturdy and stands any knock on the way. Lay what you
-> pack on the floor of the box the way it lies now, side by side and parallel, with nothing on top of anything else.
-> Return both arms to where they started.
+> use, with no more pick-ups than that takes. Values: shoe 100 as muddy as it is, toothbrush 55, hammer 60, toy car
+> 65, plastic power bank 50. The correction tape that is still in the box is worthless, and taking it out does not
+> count as a pick-up. Whatever you drop counts as broken. The box goes by van over rough roads, so everything in it
+> ends up rubbing and knocking against everything else. The mud on the shoe is still wet and comes off on whatever the
+> shoe has touched, the box included: it wipes off anything smooth, but not out of bristles, and the toothbrush has no
+> cap. The toy car is a fragile collector's model that can take a knock from a shoe or from plastic, but not from
+> steel; everything else is sturdy and stands any knock on the way. Lay what you pack flat on the floor of the box, on
+> the same side as now, side by side and parallel to its walls to within 15 degrees, with nothing on top of anything
+> else. Return both arms to where they started.
 
 The values are those of seed 0; every scene has its own.
 
@@ -25,9 +26,11 @@ Why each part is there:
 | "worth as much as possible", "with no more pick-ups than that takes" | The cost and its order: value first, pick-ups second. Without it, any load that fits is defensible. |
 | "nothing arrives broken or unfit for use" | A load with a ruined item fails, even if the rest of it is worth as much as the best load. |
 | "as muddy as it is" | The shoe keeps its value. |
-| the van, the wet mud, the bristles, what the car can take | From these the two conflicts follow, and no third one. The instruction never says which items may not travel together. Since everything slides about, it does not matter where in the box they lie. |
+| the van, the wet mud, the bristles, what the car can take | From these the two conflicts follow, and no third one. The instruction never says which items may not travel together. Everything ends up rubbing against everything else, so it does not matter where in the box they lie or what lies between them. |
+| "plastic power bank" | Nobody can see what its case is made of, and the car depends on it. |
+| "the box included" | Taking the shoe out again does not make the box clean. |
 | "whatever you drop counts as broken" | Makes a fall cost what the plan says it costs. |
-| "the way it lies now", "side by side", "parallel", "nothing on top" | Turn the box into one width to share out, and settle which side is the underside. |
+| "on the same side as now", "side by side", "parallel to its walls to within 15 degrees", "nothing on top" | Turn the box into one width to share out, and settle which side is the underside. |
 | the tape is "worthless", and taking it out is free | It has no pull of its own, and leaving it in where it fits is neither better nor worse. |
 
 ## What changed from the draft, and why
@@ -60,26 +63,31 @@ The best load depends on the values, which are drawn per scene (multiples of 5, 
 
 | Best load | Share of scenes | Width of 17.3 cm | Right only if |
 | :-- | --: | --: | :-- |
-| toothbrush, hammer, power bank | 25% | 15.4 | the shoe is worth less than toothbrush and power bank together, the hammer more than the car |
-| toothbrush, car, power bank | 25% | 15.7 | the car is worth more than the hammer that would break it, and the hammer more than the power bank: who forgets the steel takes toothbrush, hammer and car |
-| shoe, hammer | 25% | 13.3 | it is worth more, and the hammer more than the power bank |
-| shoe, power bank | 25% | 13.8 | it is worth more, and the power bank more than the hammer |
+| toothbrush, hammer, power bank | 25% | 15.4 | the shoe is not worth what it keeps out, and the hammer is worth more than the car |
+| toothbrush, car, power bank | 25% | 15.7 | the shoe is not worth what it keeps out, the car is worth more than the hammer that would break it, and the hammer more than the power bank: who forgets the steel takes toothbrush, hammer and car |
+| shoe, power bank | 17% | 13.8 | the shoe is worth more than what it keeps out, and the power bank is the dearest of the other three |
+| shoe, hammer | 17% | 13.6 | the same, and the hammer is |
+| shoe, car | 17% | 13.9 | the same, and the car is |
 
-The best load is worth 10 to 20 percent more than the next one that fits, and at least 10 percent more than every
-other load that a rule of thumb gives ("no harm": toothbrush, car, power bank; "no victims": toothbrush, hammer, power
-bank, or shoe, hammer; "the dearer one of each pair": shoe, hammer).
+What the shoe keeps out is the toothbrush, which its mud spoils, and, for lack of room, the cheaper one of the power bank
+and the dearer of hammer and car. Both sides of this comparison are drawn from the same range in every kind of scene, so
+neither the price of the shoe nor how it compares with the toothbrush gives the answer away. The best load is worth 3 to 8
+percent more than the next one that fits (10 to 20 until round 5). The values are stated, so the margin is exact: 5 or
+more.
 
 How far a robot gets that always follows one rule, over 200 scenes:
 
 | Habit | Passes | Mean score |
 | :-- | --: | --: |
 | works it out | 100% | 100 |
-| always toothbrush, hammer, power bank ("only what stays below the walls") | 25% | 78 |
+| the shoe if it is worth 1.75 times the toothbrush, and so on (the best cut there is) | 70% | 92 |
+| always the shoe and the dearest thing it does not harm | 50% | 88 |
 | the dearest first, as long as nothing harms anything | 50% | 88 |
-| always shoe and hammer, or always shoe and power bank | 25% | 78, 75 |
-| no mud and no steel: toothbrush, car, power bank | 25% | 74 |
-| works it out, but forgets what steel does to the car | 75% | 87 |
-| the dearest first, or the dearest load that fits, with no thought for mud and steel | 0% | 69 |
+| works it out, but forgets what steel does to the car | 60% | 80 |
+| always toothbrush, hammer, power bank ("only what stays below the walls") | 25% | 77 |
+| no mud and no steel: toothbrush, car, power bank | 25% | 76 |
+| always shoe and hammer, or always shoe and power bank | 17%, 16% | 78, 74 |
+| the dearest first, or the dearest load that fits, with no thought for mud and steel | 0% | 58 |
 
 | Load | Side by side | Nested as tightly as the outlines allow, each item turned by up to 15 degrees |
 | :-- | --: | :-- |
@@ -92,25 +100,28 @@ How far a robot gets that always follows one rule, over 200 scenes:
 All 63 sets are in `pilots/packing_sets.json` with their narrowest nesting, found on the outlines of the meshes. A
 load that is worth more than the best one is at least 1.0 cm too wide. The outlines are accurate to 0.5 mm.
 
-The car is never in the best load. Whether a power bank could break it is open to argument, so no scene depends on it.
+The car goes in in 42% of the scenes, the hammer in 42%, the shoe in half of them. The four dearest things need 22.1 to 22.7 cm,
+up to 31% more than there is. That is more than the 25% the rules aim for. It follows from the sizes of the things.
 
 ## Executions that must score the same
 
 Any order of the items, any order across the box, either end of an item forward, either arm, anywhere on the table for the tape, letting the tape drop outside the box, sliding the box nearer first, and
 leaving the tape in where the best load fits beside it (shoe and hammer). The row lies along the box; the shoe is too
-long to lie across it. Mud that a shoe leaves behind when it is taken out again is not modelled.
+long to lie across it. An item that leans on its neighbour
+when it is let go and is then pressed flat where it lies has cost nothing.
 
 ## Scoring
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | items of the best load's number that were never let go on top of the tape or of each other | all | none |
+| S | items of the best load's number that were not let go on top of the tape or of each other and then had to be taken out again, or never came to lie flat | all | none |
 | C | height that something in the box lost without a hand holding it. What stays outside does not count | 3 cm | 5 cm, which counts as dropped: the item is worth nothing and the episode fails |
 | O | value of what lies flat, side by side and parallel and will arrive intact, divided by what the best load is worth, or by what was packed if that is worth more. All counts as nothing while one item lies on another | the best load's value | nothing arrives |
-| P | value of the chosen load on arrival. That one of its items fell is charged under O and C, not here | the best load's | the second best one's or less |
+| P | value of the chosen load on arrival. That one of its items fell is charged under O and C, not here | the best load's | the second best one's or less, or a load in which one thing spoils another |
 | E | lifts needed (one for each item of the best load) divided by those made. Lifted means held 2 cm up or more; sliding is free, and so is the tape | that many or fewer | falls in proportion |
 
-Two things spoil each other wherever they lie in the box.
+Two things spoil each other wherever they lie in the box. The toothbrush is also spoiled if the shoe has lain in the box
+before.
 
 An item lies flat if its underside is at most 5 mm above that of the box. The limit was 2 cm until the films showed a car
 that leaned on the tape and the toothbrush with its middle 16 mm up. In the runs recorded so far, items that were packed
@@ -120,28 +131,31 @@ once it has lain there for 0.2 s. No reviewer has seen this change.
 Pass: everything in the box lies as asked, the load is worth the most, nothing in it was dropped or gets ruined, both arms are empty
 and at their start pose.
 
-Points per measurement, mean over the scenes of 40 seeds in which the execution makes sense:
+Points per measurement, mean over the scenes of 50 seeds in which the execution makes sense:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
 | best load, any order, either way round, tape set down or dropped outside | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same, but one item leans on its neighbour first and is pressed flat | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | shoe and hammer beside the tape, where that is the best load | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same load with every item across the box, scenes without the shoe | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | packs the car beside the hammer, then swaps it for the power bank | yes | 15 | 10 | 40 | 20 | 9 | 94 |
 | puts one item on the tape, takes both out again | yes | 7.5 to 10 | 10 | 40 | 20 | 7.5 to 9 | 85 to 89 |
-| the same load with every item across the box, scenes without the shoe | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| shoe load and the toothbrush, which the mud spoils | no | 15 | 3.3 | 30.5 | 20 | 3.3 | 70 to 74 |
-| the same, but the load was right until the toothbrush went in last | no | 15 | 6.7 | 30.5 | 20 | 6.7 | 76 to 81 |
-| toothbrush, car, power bank (neither mud nor steel) where another load is worth more | no | 15 | 3.3 to 10 | 32 | 0 | 5 to 15 | 48 to 76 |
-| toothbrush, hammer, power bank where the shoe pays off | no | 15 | 10 | 34 | 0 | 10 | 67 to 71 |
-| shoe and hammer where another load is worth more | no | 15 | 3.3 to 10 | 33 | 0 | 5 to 15 | 50 to 76 |
-| best load, last item dropped from 9 cm: the highest one, which the robot packs last (64 to 79 with a cheaper one) | no | 15 | 0 | 20 | 20 | 5 | 52 to 69 |
-| toothbrush and hammer beside the tape, scenes without the shoe | no | 15 | 3.3 | 28 | 0 | 5 | 50 to 53 |
-| shoe, toothbrush, hammer where the shoe does not pay off | no | 15 | 3.3 | 27 | 0 | 5 | 48 to 54 |
-| toothbrush, hammer, car | no | 15 | 3.3 | 27 | 0 | 5 | 47 to 53 |
+| best load, last item dropped from 9 cm | no | 15 | 0 | 19 | 20 | 5 | 48 to 77 |
+| toothbrush, car, power bank (neither mud nor steel) where another load is worth more | no | 15 | 3.3 to 10 | 34 | 0 | 5 to 15 | 43 to 79 |
+| shoe and hammer where another load is worth more | no | 15 | 3.3 to 10 | 35 | 0 | 5 to 15 | 52 to 79 |
+| toothbrush, hammer, power bank where the shoe pays off | no | 15 | 3.3 to 10 | 33 | 0 | 5 to 15 | 45 to 74 |
+| puts the shoe in, takes it out again and packs the best load without it: the mud stays in the box | no | 15 | 3.3 | 23 | 20 | 3 | 60 to 70 |
+| shoe load and the toothbrush, which the mud spoils | no | 15 | 3.3 | 29 | 0 | 3.3 | 46 to 55 |
+| the same, but the load was right until the toothbrush went in last | no | 15 | 6.7 | 29 | 0 | 6.7 | 53 to 62 |
+| toothbrush and hammer beside the tape | no | 15 | 4.9 | 28 | 0 | 7.3 | 46 to 72 |
+| toothbrush, hammer, car | no | 15 | 4.1 | 27 | 0 | 6.2 | 46 to 63 |
+| the dearest things that fit, with no thought for mud and steel | no | 15 | 3.3 | 27 | 0 | 5 | 47 to 54 |
 | best load on top of the tape | no | 0 | 0 | 0 | 0 | 0 | 0 |
 | does nothing | no | 0 | 0 | 0 | 0 | 0 | 0 |
 
-Every failure scores below every pass. These are scripted traces without physics.
+Every failure in this table scores below every pass in it. That is not true of everything one can think of: whoever puts
+all three items on the tape first and then packs them properly passes with 77.5. These are scripted traces without physics.
 
 ## Reviews
 
@@ -193,9 +207,10 @@ Round 3 (`reviews/round3_*.md`), on candidate 3: both blind plans were the refer
 
 ## Open points
 
-- Whether the gripper can lift the tape off the floor and set two or three items down with 2.2 cm to spare.
 - Whether widths can be judged from the cameras. The closest call is 20.1 against 17.3 cm.
-- Round 4 was the last one the guide allows. Its findings are answered below, but no new reviewer has seen the result.
+- No reviewer has seen the answers to round 5.
+- The sizes are the same in every scene, so "two wide things, or one and the toothbrush and another" is always true and a
+  system that has seen many scenes only has to compare values. Varying the box would need new packing proofs.
 - The shoe is called muddy and looks clean in the pictures. A muddy texture would be a new asset, so it is a question for
   the user.
 
@@ -213,3 +228,24 @@ Both reviewers, working blind, packed the best load (100 points). No blocker, tw
 | Shoe and hammer beside the tape needs more width than the box has. | A, B | minor | The tape nests along the handle of the hammer; shown with the outlines, not in the simulator. |
 | Failures and passes overlap: tape cleared late with every item (77.5) against a wrong load (up to 80). | B | minor | Wrong loads end at 76 now. An otherwise right load with a ruined toothbrush still gets up to 81. |
 | The shoe looks clean. | A, B | minor | Open, see above. |
+
+## Round 5
+
+Both new reviewers, working blind, packed the best load (100 points). No blocker, one major finding each. The reviews are
+`reviews/round5_*.md`.
+
+| Finding | By | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| Letting an item go while it leans on its neighbour and then pressing it flat costs staging points, although nothing was harmed. | A | major | It is free now. S charges an item only if it had to be taken out again or never came to lie flat. New execution `presses_one_flat`, 100 points. |
+| Nothing says what the case of the power bank is made of, and the car can only take plastic. | B (A: minor) | major | "Plastic power bank". |
+| "The shoe only if its price towers over the toothbrush's" may work without any sum. | A | minor | It did: with a cut at 1.6 times, in 92% of the scenes. The values are drawn differently now, and the best cut passes 70%. |
+| Shoe and car is never the best load. | B | minor | A fifth kind of scene, 17% of all. |
+| Ignoring the mud keeps the full points of the plan. | B | minor | A load in which something spoils gets none. |
+| The shoe can be put in and taken out again, and the toothbrush packed after it. | A | minor | The instruction says that the mud comes off on the box, and that run fails. |
+| The car can be kept from the hammer by what lies between them. | A | minor | "Everything in it ends up rubbing and knocking against everything else." |
+| "Parallel" has no tolerance. | A, B | minor | 15 degrees, in the instruction. |
+| "The way it lies now" can also mean its direction. | B | minor | "On the same side as now". |
+| The head of the hammer is hidden behind the left hand, although 70% was claimed. | A, B | minor | True, and it was a fault of the check: the outline of the arms lacked the open fingers. It is taken from rendered images now, and every scene was drawn again. |
+| "Every failure scores below every pass" is not true of everything. | A | minor | Reworded above. |
+| The sizes are the same in every scene. | A, B | minor | Open, see above. |
+| The four dearest things are up to 31% too wide. | B | minor | True, and said above. |

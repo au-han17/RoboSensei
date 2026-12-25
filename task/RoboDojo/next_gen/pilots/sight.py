@@ -4,8 +4,9 @@
 
 The head camera looks down between the arms, which hide a part of the table at the start of an episode. Object
 outlines are projected into each camera and compared with ``arms_at_rest.png``: head, left and right wrist side by
-side, white where the start images show something other than the table (``--mask`` makes it from the images of a
-rollout). What one object hides of another is not counted.
+side, white where the start images show something other than the table. ``--mask rollouts/look`` makes it from the images of
+``look.py``: the median of many scenes shows the arms without the objects. What one object hides of another is not
+counted.
 """
 
 from __future__ import annotations
@@ -75,7 +76,10 @@ def make_mask(folder: Path) -> None:
 
     whole = Image.new("1", (SIZE[0] * len(CAMERAS), SIZE[1]))
     for i, camera in enumerate(CAMERAS):
-        pixels = np.asarray(Image.open(folder / f"start_{camera}.png").convert("RGB")).astype(int)
+        images = [np.asarray(Image.open(path).convert("RGB")) for path in sorted(folder.glob(f"*/seed*_{camera}.png"))]
+        if len(images) < 20:
+            raise SystemExit(f"{folder}: {len(images)} images of {camera}, too few to tell the arms from the objects")
+        pixels = np.median(images, axis=0).astype(int)
         grey = pixels.max(axis=2) - pixels.min(axis=2) < 28  # the table is brown; arms, floor and walls are grey
         mask = ndimage.binary_closing(ndimage.binary_opening(np.pad(grey, 8, mode="edge")), iterations=4)[8:-8, 8:-8]
         whole.paste(Image.fromarray(mask), (i * SIZE[0], 0))
@@ -86,7 +90,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilots", nargs="*", default=sorted(layouts.PILOTS))
     parser.add_argument("--seeds", type=int, default=100)
-    parser.add_argument("--mask", type=Path, help="folder with start images to make the mask from")
+    parser.add_argument("--mask", type=Path, help="folder of look.py to make the mask from")
     args = parser.parse_args()
     if args.mask:
         make_mask(args.mask)

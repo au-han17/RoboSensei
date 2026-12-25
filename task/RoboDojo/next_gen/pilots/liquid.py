@@ -21,9 +21,9 @@ CASES = {f"water_{mm}": (mm / 1000, (), max(layouts.WATER)) for mm in (15, 20, 2
 CASES |= {f"half_{layers}": (None, (), layers) for layers in layouts.WATER}
 CASES |= {  # what the second mug gets in every scene that is short of water, once the first is at the line
     f"line_{1000 * line:.1f}_{layers}_{stone}": (layouts.WATER[layers] - line, (layouts.STONES[stone],), 33)
-    for kind in layouts.KINDS[1:]
-    for line, layers in kind
-    for stone in ("small_cube", "post", "cube")
+    for _, line, layers in layouts.KINDS
+    if 2 * line > layouts.WATER[layers]
+    for stone in ("small_cube", "cube")
 }
 SHALLOW, PER_THOUSAND = 0.0020, 0.00687  # n thousand particles stand SHALLOW + n x PER_THOUSAND high in a mug (m)
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)

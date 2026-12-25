@@ -390,6 +390,15 @@ def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5
 PUSH_KINDS = [(0.25, "small", False), (0.5, "medium", False), (0.75, "small", True), (1.0, "medium", True)]
 
 
+SEEN = 0.7  # share of every object that some camera shows while the arms are still at rest
+
+
+def in_sight(item: Item) -> bool:
+    from task.RoboDojo.next_gen.pilots import sight
+
+    return max(sight.shown(item).values()) >= SEEN
+
+
 def push_t(rng: np.random.Generator, share: float) -> list[Item]:
     size, near = next((size, near) for upto, size, near in PUSH_KINDS if share < upto)
     other = {"small": "medium", "medium": "small"}[size]
@@ -421,15 +430,16 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         need(0.11 <= covered(block, small_pad) <= 0.32)
         need(turn(block.yaw, small_pad.yaw) >= 8)
         need(must_give_way(block, small_pad, size) >= 0.020)
-        need(clear(block, big_pad) >= 0.03)
+        need(clear(block, big_pad) >= 0.03 and in_sight(block))
         return block
 
     big = draw(big_t, 500)
 
     def far_t() -> Item:
         kind, name = (other, "t_spare") if near else (size, "t_match")
-        block = tee(kind, name, *around(-0.32, -0.21, 0.03, 0.04), turned(small_pad.yaw))
-        need(clear(block, big_pad) >= 0.03)
+        # Beside the hand, not under it: at 0.30 to 0.40 the hand at rest hides a block from the head camera.
+        block = tee(kind, name, *around(-0.255, -0.205, 0.025, 0.045), turned(small_pad.yaw))
+        need(clear(block, big_pad) >= 0.03 and in_sight(block))
         need(min(turn(block.yaw, thing.yaw) for thing in (big, big_pad)) >= 8)
         return block
 
@@ -443,7 +453,7 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         need(min(turn(yaw, thing.yaw) for thing in (big, big_pad, far)) >= 8)
         kind, name = (size, "t_match") if near else (other, "t_spare")
         block = tee(kind, name, x, y, yaw)
-        need(min(clear(block, thing) for thing in (small_pad, big_pad, big, far)) >= 0.025)
+        need(min(clear(block, thing) for thing in (small_pad, big_pad, big, far)) >= 0.025 and in_sight(block))
         start, goal, middle = (np.array(item.pos[:2]) for item in (far, small_pad, block))
         need(_segment_distance(middle, start, goal) <= 0.035)  # it stands in the way of the far one
         match, spare = (block, far) if near else (far, block)
@@ -551,34 +561,54 @@ def loads(items: dict[str, Item]) -> list[tuple[int, tuple[str, ...]]]:
 # The kinds of scene, by what is worth taking. No habit ("shoe out", "the three that lie lowest", "the dearest of
 # each pair", "neither mud nor steel") is right in more than half of them.
 LOADS = [
-    (0.25, ("toothbrush", "hammer", "power_bank")),
-    (0.5, ("toothbrush", "car", "power_bank")),
-    (0.75, ("shoe", "power_bank")),
-    (1.0, ("shoe", "hammer")),
+    (1 / 4, ("toothbrush", "hammer", "power_bank")),
+    (1 / 2, ("toothbrush", "car", "power_bank")),
+    (2 / 3, ("shoe", "power_bank")),
+    (5 / 6, ("shoe", "hammer")),
+    (1.0, ("shoe", "car")),
 ]
+LEAD = (1.03, 1.08)  # the best load over the second best one
+
+
+@lru_cache(1)
+def price_lists() -> dict[tuple[str, ...], np.ndarray]:
+    """For each kind of scene every list of values that makes it the best load by ``LEAD``, in the order of ``GOODS``."""
+    ranges = [range(35, 125, 5), range(30, 85, 5), range(15, 75, 5), range(15, 75, 5), range(10, 75, 5)]
+    lists = np.array(np.meshgrid(*ranges, indexing="ij")).reshape(5, -1).T
+    ordered = np.sort(lists, axis=1)
+    lists = lists[(np.diff(ordered, axis=1) > 0).all(axis=1) & (lists[:, 0] == ordered[:, -1])]
+    column = {name: lists[:, i] for i, name in enumerate(list(GOODS)[:5])}
+    wanted = [names for _, names in LOADS]
+    worth = np.stack([sum(column[name] for name in names) for names in wanted], axis=1)
+    lead = np.sort(worth, axis=1)[:, -1] / np.sort(worth, axis=1)[:, -2]
+    close = (LEAD[0] <= lead) & (lead <= LEAD[1])
+    found = {names: close & (worth.argmax(axis=1) == i) for i, names in enumerate(wanted)}
+    # Who forgets that steel breaks the car takes the hammer instead of the power bank.
+    found["toothbrush", "car", "power_bank"] &= column["hammer"] > column["power_bank"]
+    return {names: lists[chosen] for names, chosen in found.items()}
+
+
+def shoe_against_the_rest(lists: np.ndarray) -> np.ndarray:
+    """What the shoe is worth more than the toothbrush, plus what else would have to stay out for the shoe: the lesser
+    of the power bank and the dearer one of car and hammer; as a share of the shoe's value. The first has to outweigh
+    the second for the shoe to pay off."""
+    shoe, toothbrush, car, hammer, power_bank = lists.T
+    return (shoe - toothbrush + np.minimum(power_bank, np.maximum(car, hammer))) / shoe
 
 
 def prices(rng: np.random.Generator, items: dict[str, Item], wanted: tuple[str, ...]) -> None:
-    """Values with which ``wanted`` is the best load, by a tenth to a quarter over the ones that tempt."""
-    worth = dict(zip(GOODS, (5 * rng.integers([9, 7, 5, 5, 4], [22, 13, 12, 12, 12])).tolist(), strict=False))
-    need(len(set(worth.values())) == len(worth) and worth["shoe"] == max(worth.values()))
-    need("shoe" not in wanted or worth[wanted[1]] >= max(worth["hammer"], worth["power_bank"], worth["car"]))
+    """Values with which ``wanted`` is the best load. The two sides of the sum are drawn from the same range for every
+    kind of scene, so that neither of them, nor a glance at one price, tells the kind."""
+    lists = price_lists()[wanted]
+    away = np.abs(shoe_against_the_rest(lists) - rng.uniform(0.4, 1.0))
+    alike = lists[away <= max(0.03, away.min())]
+    worth = dict(zip(GOODS, alike[rng.integers(len(alike))].tolist(), strict=False))
     for name, item in items.items():
         item.value = 0 if name == "tape" else worth.get(name)
     ranked = loads(items)
     need(all(set(wanted) <= set(names) for value, names in ranked if value == ranked[0][0]))  # no ties
     second = next(value for value, _ in ranked if value < ranked[0][0])
-    need(1.10 <= ranked[0][0] / second <= 1.20)
-    # The dearest things that fit, the dearer one of each pair, and all that neither harms nor suffers.
-    tempting = [("shoe", "hammer"), ("shoe", "power_bank"), ("toothbrush", "hammer", "power_bank")]
-    if "car" in wanted:  # who forgets that steel breaks the car takes the hammer instead of the power bank
-        need(worth["hammer"] > worth["power_bank"])
-        tempting = [("shoe", "car"), ("toothbrush", "hammer", "power_bank")]
-    need(all(ranked[0][0] <= 1.25 * arrives(names, item_values(items)) for names in tempting))
-
-
-def item_values(items: dict[str, Item]) -> dict[str, int]:
-    return {name: items[name].value for name in GOODS}
+    need(LEAD[0] <= ranked[0][0] / second <= LEAD[1])
 
 
 def pack(rng: np.random.Generator, share: float) -> list[Item]:
@@ -610,6 +640,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         need(all(clear(item, other) >= 0.025 for other in placed))
         need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
+        need(in_sight(item))
         return item
 
     for name in rng.permutation(["shoe", "toothbrush", "hammer", "car", "power_bank"]):
@@ -754,22 +785,27 @@ MUG_AREA = math.pi * MUG_RADIUS**2
 # What the bottle holds, in layers of particles, and the levels in both mugs added up once it is empty (m). Measured
 # with ``liquid.py``, less the 0.5 mm that stay behind in the bottle.
 WATER = {25: 0.0539, 26: 0.0560, 27: 0.0580, 30: 0.0641, 31: 0.0662, 33: 0.0702}
-# (height of the red line above the inner floor, what the bottle holds). Nothing but water is needed; the bottle is
-# about 10 mm short for both mugs; or about 18 mm. No line belongs to one kind only.
+# (up to which share of the scenes, height of the red line above the inner floor, what the bottle holds). In a quarter
+# of the scenes nothing but water is needed; in 40 percent the bottle is about 9 mm short for both mugs, in 35 about
+# 17 mm. A low line does not promise that the water suffices, and a high one does not tell which gap it will be.
 KINDS = (
-    ((0.0316, 33), (0.0326, 33)),
-    ((0.0316, 25), (0.0326, 26), (0.0369, 30), (0.0381, 31)),
-    ((0.0369, 26), (0.0381, 27)),
+    (0.125, 0.0316, 33),
+    (0.250, 0.0326, 33),
+    (0.300, 0.0316, 25),
+    (0.350, 0.0326, 26),
+    (0.500, 0.0367, 30),
+    (0.650, 0.0377, 31),
+    (0.825, 0.0367, 26),
+    (1.000, 0.0377, 27),
 )
 STONES = {
     "cube": (0.037, 0.037, 0.037),  # one of 3.8 cm stays on a cushion of water, leaning, and lifts 2 to 4 mm less
-    "small_cube": (0.0295, 0.0295, 0.0295),
-    "post": (0.028, 0.028, 0.080),
+    "small_cube": (0.0285, 0.0285, 0.0285),
     "wide_cube": (0.048, 0.048, 0.048),  # narrower than a mug, but its corners do not go in
 }
 ROUNDED = 0.92  # how far a stone's corners are apart, as a share of what sharp ones would be; measured on the mesh
 STONE_ASSET = {name: "Rigid/block/20" if name == "small_cube" else "Rigid/block/7" for name in STONES}
-SOLIDS = ("solid_1", "solid_2", "solid_3")  # every scene has three of the stones, dealt out anew
+SOLIDS = ("solid_1", "solid_2", "solid_3")  # the three stones, dealt out anew in every scene
 SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
 
 
@@ -851,19 +887,16 @@ def off_with(items: dict[str, Item], name: str) -> float:
 
 
 def fitting(items: dict[str, Item]) -> str | None:
-    """The solid that closes the gap best once one mug is at the line and the other holds the rest of the water."""
+    """The smallest solid that makes up for the water that is missing, if any is."""
     if lacks(items) <= 0:
         return None
-    return min(
-        (name for name, size in solids_of(items).items() if goes_in(size)), key=lambda name: abs(off_with(items, name))
-    )
+    return min((name for name in SOLIDS if closes_gap(items, name)), key=lambda name: math.prod(items[name].size))
 
 
 def pour(rng: np.random.Generator, share: float) -> list[Item]:
     """Two mugs in the middle, the bottle on one side; the solids lie anywhere around them."""
     side = float(rng.choice([-1.0, 1.0]))
-    kind = int(3 * share)
-    above, layers = KINDS[kind][int(len(KINDS[kind]) * (3 * share % 1))]
+    above, layers = next(kind[1:] for kind in KINDS if share < kind[0])
     height = round(above + MUG_FLOOR - MUG_ORIGIN, 5)
     line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": height}
 
@@ -882,12 +915,6 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
     placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), **look))
     need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
 
-    # Of the four stones one stays away. Where one is needed, the cube is there, right for the wide gap and too much for
-    # the narrow one, and so is at least one of the two small ones; with the lowest line the small cube, as too little
-    # of the post is under it then.
-    stays = {0: (), 1: ("cube", "small_cube") if above == KINDS[1][0][0] else ("cube",), 2: ("cube",)}[kind]
-    absent = str(rng.choice([name for name in STONES if name not in stays]))
-
     def solid(name: str, stone: str) -> Item:
         size, asset = STONES[stone], STONE_ASSET[stone]
         scale = tuple(round(v / own, 6) for v, own in zip(size, FRAMES[asset]["size"], strict=True))
@@ -896,10 +923,10 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
         item = lying(name, asset, spot, rng.uniform(0, 90), scale=scale, mass=mass, visual={"color": STONE})
         need(all(clear(item, other) >= 0.05 for other in placed))
         need(all(turn(item.yaw, other.yaw) >= 5 for other in placed if other.name in SOLIDS) and turn(item.yaw) >= 5)
+        need(in_sight(item))
         return item
 
-    dealt = rng.permutation([name for name in STONES if name != absent])
-    for name, stone in zip(SOLIDS, dealt, strict=True):
+    for name, stone in zip(SOLIDS, rng.permutation(list(STONES)), strict=True):
         placed.append(draw(lambda name=name, stone=str(stone): solid(name, stone)))
     return placed
 
@@ -942,20 +969,15 @@ def sample(pilot: str, seed: int) -> dict[str, Item]:
     return deepcopy(_sample(pilot, seed))
 
 
-SEEN = 0.7  # share of every object that some camera shows while the arms are still at rest
-
-
 @lru_cache(maxsize=8)
 def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
     rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed])
     # Where scenes come in kinds, this decides the kind: spread evenly, so ten seeds in a row hold every kind.
     share = (0.35 + seed * (math.sqrt(5) - 1) / 2) % 1
-    from task.RoboDojo.next_gen.pilots import sight
-
     for _ in range(attempts):
         try:
             items = PILOTS[pilot](rng, share)
-            need(all(max(sight.shown(item).values()) >= SEEN for item in items))
+            need(all(in_sight(item) for item in items))
             return {item.name: item for item in items}
         except Retry:
             continue
@@ -997,7 +1019,9 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
     if "bottle" in items:
         params["line"] = line_of(items)
-        params["needed"] = int(lacks(items) > 0)
+        bulk = {name: round(1e6 * math.prod(items[name].size), 1) for name in SOLIDS}
+        params |= {f"bulk_{name}": ml for name, ml in bulk.items()}
+        params["needed"] = bulk[solid] if (solid := fitting(items)) else 0.0
         params["short"] = round(max(0.0, lacks(items)), 4)
         params["solid_sizes"] = [list(items[name].size) for name in SOLIDS]
     return params

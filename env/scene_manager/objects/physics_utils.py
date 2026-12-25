@@ -16,10 +16,11 @@ Supported ``physics`` keys:
                     the convex pieces the asset asks for only below it.  The
                     pieces are cut from voxels, so where they form the top it
                     is up to two millimetres uneven although it looks flat.
+                    A colour (r, g, b) instead of ``True`` also paints the top.
 """
 
 import numpy as np
-from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 
 def get_or_apply_api(prim, api_cls):
@@ -41,11 +42,12 @@ def enable_collision_tree(root_prim):
         UsdPhysics.CollisionAPI(prim).CreateCollisionEnabledAttr().Set(True)
 
 
-def flatten_top(root_prim, sunk=0.006, thickness=0.010):
+def flatten_top(root_prim, sunk=0.006, thickness=0.010, color=None):
     """Give every mesh collider below ``root_prim`` a level top where the mesh itself has one.
 
     An invisible box, ``thickness`` metres high, fills the outline of the highest points.  The mesh collider is cut off
-    ``sunk`` metres below them, so that its uneven pieces end inside the box.
+    ``sunk`` metres below them, so that its uneven pieces end inside the box.  With a ``color``, a sheet that nothing
+    collides with, 0.2 mm high, shows where the top is.
     """
     for prim in list(iter_collider_prims(root_prim)):
         plate_path = prim.GetPath().GetParentPath().AppendChild("flat_top")
@@ -65,6 +67,27 @@ def flatten_top(root_prim, sunk=0.006, thickness=0.010):
         place.SetScale(Gf.Vec3f(*(high - low).tolist(), thickness))
         plate.MakeInvisible()
         UsdPhysics.CollisionAPI.Apply(plate.GetPrim()).CreateCollisionEnabledAttr().Set(True)
+        if color is not None:
+            # Not beside the mesh: what assets collide with lies in a group that is hidden as a whole.
+            sheet = UsdGeom.Cube.Define(prim.GetStage(), root_prim.GetPath().AppendChild("painted_top"))
+            sheet.CreateSizeAttr(1.0)
+            size = Gf.Matrix4d().SetScale(Gf.Vec3d(*(high - low).tolist(), 0.0002))
+            place = Gf.Matrix4d().SetTranslate(Gf.Vec3d(*((low + high) / 2).tolist(), float(top) + 0.0001))
+            to_root, _ = UsdGeom.XformCache().ComputeRelativeTransform(prim.GetParent(), root_prim)
+            sheet.AddTransformOp().Set(size * place * to_root)
+            _paint(sheet.GetPrim(), color)
+
+
+def _paint(prim, color):
+    """Bind a plain matt material of its own to ``prim``."""
+    stage, path = prim.GetStage(), prim.GetPath().AppendChild("paint")
+    material = UsdShade.Material.Define(stage, path)
+    shader = UsdShade.Shader.Define(stage, path.AppendChild("surface"))
+    shader.CreateIdAttr("UsdPreviewSurface")
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+    shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.8)
+    material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    UsdShade.MaterialBindingAPI.Apply(prim).Bind(material, UsdShade.Tokens.strongerThanDescendants)
 
 
 def disable_nested_rigid_bodies(root_prim):

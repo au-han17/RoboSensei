@@ -289,6 +289,18 @@ def clears_the_tape_late(hands: Hands, scene) -> None:
     packs(hands, scene)
 
 
+def shoe_first_then_not(hands: Hands, scene) -> None:
+    """The shoe lies in the box for a moment and leaves its mud there; then the load without it is packed."""
+    shoe = scene["shoe"]
+    tape_out(hands, scene)
+    lay(hands, scene, "shoe", layouts.BOX_FLOOR_AT[1])
+    position, quaternion = hands.pose("tape")
+    now = scene | {"tape": replace(scene["tape"], pos=tuple(position), yaw=yaw_of(quaternion))}
+    carry(hands, scene, "shoe", free_spots(now, shoe), across(shoe, (shoe.size[2] * 0.5,)))
+    in_a_row(hands, scene, best(scene), partial(fill_box, scene=scene))
+    finish(hands)
+
+
 def swaps_the_car_late(hands: Hands, scene) -> None:
     car = scene["car"]
 
@@ -338,6 +350,7 @@ ACTS = {
     "drops_the_tape_outside": tape_beside,
     "swaps_the_car_late": swaps_the_car_late,
     "clears_the_tape_late": clears_the_tape_late,
+    "shoe_first_then_not": shoe_first_then_not,
     "leaves_out_what_does_harm": partial(packs, names=("power_bank", "toothbrush", "car")),
     "leaves_the_shoe": partial(packs, names=("power_bank", "toothbrush", "hammer")),
     "shoe_and_hammer": partial(packs, names=("hammer", "shoe")),

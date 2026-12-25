@@ -349,20 +349,20 @@
  },
  "Process": {
   "values": [
-   75,
-   40,
+   85,
+   60,
+   15,
+   65,
    35,
-   55,
-   50,
    0
   ],
-  "worth_shoe": 75,
-  "worth_toothbrush": 40,
-  "worth_car": 35,
-  "worth_hammer": 55,
-  "worth_power_bank": 50,
-  "best": 145,
+  "worth_shoe": 85,
+  "worth_toothbrush": 60,
+  "worth_car": 15,
+  "worth_hammer": 65,
+  "worth_power_bank": 35,
+  "best": 160,
   "n_best": 3,
-  "next_best": 130
+  "next_best": 150
  }
 }

@@ -1,17 +1,17 @@
 # align_blocks_tri_plane: design
 
-Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, one major finding, the
-same from both reviewers. It is answered below, but no new reviewer has seen the answer. Scene claims hold on 200 seeds
-and the scripted executions score as below on 60 seeds. The results from the simulator are in `rollouts.md`; two rules
+Status: candidate 6. Candidate 5 went through a fifth round of reviews on 26 December: no blocker, one major finding from
+one reviewer, about a word in the instruction. It is answered below, but no new reviewer has seen the answer. The scenes
+are those of candidate 5. Scene claims hold on 200 seeds and the scripted executions score as below on 60 seeds. The results from the simulator are in `rollouts.md`; two rules
 were corrected because of them, see "Pass".
 
 ## Instruction
 
 > Gather the four blocks on one surface, the table or one of the two fixed stands, and then push the long three-
-> sided ruler against them so that they form one straight row, all turned the same way and each sitting fully on
-> that surface. A big block weighs twice as much as a small one. Use the surface to which the least weight has to be
-> moved, and move no more weight from one surface to another than that takes; a stop on a third surface counts too.
-> Do not let a block fall. The ruler may stay where it ends, but return both arms to where they started.
+> sided ruler against all four so that they form one straight row, all turned the same way and each sitting fully on
+> that surface. A big block weighs twice as much as a small one. Use the surface to which the least block weight has
+> to be moved, and move no more block weight from one surface to another than that takes; a stop on a third surface
+> counts too, the ruler does not. Do not let a block fall. The ruler may stay where it ends, but return both arms to where they started.
 
 "Twice" is "one and a half times" or "three times" in other scenes.
 
@@ -20,13 +20,13 @@ Why each part is there:
 | Words | What they settle |
 | :-- | :-- |
 | "gather ... and then push" | The order in which the scene is prepared. |
-| "push the ruler against them" | The ruler moves. Holding it still as a straight edge and pushing the blocks against it is something else. |
+| "push the ruler against all four" | The ruler moves, and it touches every block. Holding it still as a straight edge and pushing the blocks against it is something else. |
 | "one straight row", "sitting fully on that surface" | A row that hangs over the small stand does not count, so its length decides. |
 | "all turned the same way" | The blocks have to be square to the row, not only their middles in line. Quarter turns are the same. |
 | "fixed stands" | Otherwise the small stand could be slid against the large one. |
-| "the surface to which the least weight has to be moved" | The table has the most room and no edge, the large stand is the obvious place for a row. Without a stated cost each is a choice a careful person could defend. |
+| "the surface to which the least block weight has to be moved" | The table has the most room and no edge, the large stand is the obvious place for a row. Without a stated cost each is a choice a careful person could defend. |
 | "a big block weighs twice as much" | The sum has to be done with weights, not with the number of blocks. How much heavier a big block is differs from scene to scene, because two small blocks outweigh a big one in some and not in others. |
-| "no more weight ... than that takes; a stop on a third surface counts too" | Trying a surface first and moving on is a waste that can be avoided by looking. Parking a block on another surface is the same. |
+| "no more block weight ... than that takes; a stop on a third surface counts too, the ruler does not" | Trying a surface first and moving on is a waste that can be avoided by looking. Parking a block on another surface is the same. |
 | "the ruler may stay where it ends" | Nobody has to look for a place for a 55 cm ruler. |
 | "do not let a block fall" | Otherwise blocks could be pushed off the stands. |
 
@@ -221,13 +221,27 @@ were the reference execution and score 100.
 | Where the ruler may end is open. | B | minor | "The ruler may stay where it ends". |
 | The blocks can be bumped with the ruler and then straightened by hand. | A | minor | Kept: straightening them by hand before the push is allowed as well, so nothing is gained. |
 | The score separates weakly, the verdict well. | A, B | minor | The shares of the five measurements are fixed. Habits are listed by pass rate first. |
-| The top of the black stand is hard to tell from its side in the wrist picture. | B | minor | Open: a lighter top would be a recoloured asset. |
+| The top of the black stand is hard to tell from its side in the wrist picture. | B | minor | Painted grey after round 5. |
 | The ruler does not turn blocks that start far askew. | B | minor | On the large stand one block starts at most 22 degrees off, which the ruler can do; the others are carried and set down straight. |
 | Reach and collisions on 10 seeds only. | A, B | minor | Seeds 0 to 9 are run in the simulator with the new scenes. |
 
+Round 5 (`reviews/round5_*.md`), on candidate 5 with new reviewers: both blind plans were the reference execution and
+score 100.
+
+| Finding | From | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| "Least weight" does not say whether the ruler counts. It has to be lifted onto a stand but not onto the table, and nobody can see how heavy it is. | A, B | major, minor | "Block weight", and "the ruler does not" count. |
+| Closing the last block by hand against the ruler gives a perfect row, but fails. | A | minor | The instruction says "against all four" now. |
+| Four blocks set down exactly by hand and then dabbed with the ruler one by one pass. | A, B | minor | Kept. Whoever does that has done what was asked. The task does not show that the ruler was needed. |
+| Shoving blocks off the stands fails but scores up to 90, more than careful work on the wrong surface. | A | minor | Question 4 in `docs/PROGRESS.md`. |
+| The black top of a stand cannot be told from its black front. | B | minor | The tops are grey now: a sheet of colour that nothing collides with. |
+| Reach and collisions on 10 seeds only. | A, B | minor | The arms reach everything the reference needs on 100 of 100 scenes; on seed 44 one hand has to hold the ruler nearer to its middle, which the script had not tried. In the simulator it passes on 20 of 20, with the tops still black. |
+| The sheet for reviewers lacks the section on which block starts where. | B | minor | It is "The choice of surface" above. The sheet had left it out. |
+| A habit passes 71% of the scenes with a mean of 93. | A, B | minor | Kept. Report how many scenes pass first, the mean second. |
+
 ## Open points
 
-- Candidate 5 has not been seen by a reviewer. The guide stops after four rounds, so this is for the user.
+- No reviewer has seen the answers to round 5.
 
 - Whether the length of the small stand can be judged in the head camera. The claims compute how much of it is visible,
   not how well a policy can measure it.

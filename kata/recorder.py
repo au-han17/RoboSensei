@@ -346,6 +346,11 @@ class TraceRecorder:
         x, y = position[:2] if self.table_origin is None else self.table_origin
         self._origin = np.array([x, y, float(table["height"])])
 
+    @property
+    def seconds(self) -> float:
+        """Simulated time since the episode started."""
+        return self._calls * float(self.env.dt)
+
     def mark(self, name: str) -> None:
         """An external event happened at the latest frame (demonstration over, opponent moved)."""
         self._require_builder().mark(name)

@@ -1,9 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-25.
-
-The user is away from 2026-12-23 and said to go ahead without asking, so open questions are recorded here and
-work continues around them.
+One section per stage of `CLAUDE.md`. Last updated 2026-12-26.
 
 ## Where things stand
 
@@ -12,15 +9,15 @@ work continues around them.
 | 0 Repository | done |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (question 1) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (question 2) and a policy, of which no checkpoint is here |
-| 3 Airtight pilots | four rounds of reviews are over; bowls ended clean, for the other four you decide (questions 3 to 6) |
+| 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers (question 5) |
 | 4 KATA in the simulator | done |
-| 5 Pilots and rollouts | done: 201 filmed rollouts, 190 as designed, the other 11 explained |
+| 5 Pilots and rollouts | being repeated: the 201 films of 25 December show the scenes before the fifth round, which only align still has |
 
-The best plan of every pilot passes on every scene that was tried: push T on 14, the others on 20 each. 23 of the 89
-executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
+Before the fifth round the best plan of every pilot passed on every scene that was tried: push T on 14, the others on 20
+each. The new scenes of pack, pour, push T and bowls are being played in the simulator now. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
-Next step, once you have answered: another round of reviews for align, pack, push T and pour if you want one, and after
-that the numbers in the deck, which are out of date since the pilots changed.
+Next step: finish the replays and films of the new scenes. Once you have answered, a sixth round of reviews if you want one,
+and after that the numbers in the deck, which are out of date since the pilots changed.
 
 ## Open questions for the user
 
@@ -39,35 +36,32 @@ that the numbers in the deck, which are out of date since the pilots changed.
      surface" is right without any reasoning.
    - *Bowls:* the dolls differ by 12% instead of up to 44% in height, and in four of five scenes a doll of the row
      has to move by one mat before the dolls from the bowls find their places.
-   - *Pack:* every scene has its own values, so the best load differs between four kinds of scene, a quarter each:
-     toothbrush, hammer and power bank; toothbrush, car and power bank; shoe and power bank; shoe and hammer.
-   - *Pour:* the amount of water and the height of the line vary. In a third of the scenes the water suffices, in a third
-     a small stone makes up for what is missing, in a third only the 3.7 cm cube does. Three of four stones are on the
-     table; one of the four is too wide for the mugs.
+   - *Pack:* every scene has its own values, so the best load differs between five kinds of scene: toothbrush, hammer and
+     power bank; toothbrush, car and power bank (a quarter each); shoe with power bank, hammer or car (a sixth each).
+   - *Pour:* the amount of water and the height of the line vary. In a quarter of the scenes the water suffices, in 40% the
+     smallest of three stone cubes makes up for what is missing, in 35% the middle one does. The largest does not go into a
+     mug. The instruction asks for the smallest object that does it.
    - *Push T:* whether the small or the medium block fits, and whether it is the near or the far one, varies.
 4. **A failed run can score higher than a passed one**, in `align_blocks_tri_plane` for example: a run that moves one
-   block more than necessary fails and still gets 97. Reviewers brought it up in every round. Capping the score of failed
-   runs would settle it, but that changes the framework, so nothing was done. Until you decide, read the verdict first
-   and the score second.
-5. **Four rounds of reviews are over, and only bowls ended clean.** The other four were changed after their last round, and
-   nobody new has looked at the changes. Should another round be run for them? What the last round found, and the answer:
-   - *Bowls:* clean, but one rule became stricter afterwards: a doll lying across its mat used to count as standing. The
-     films showed it, not a reviewer.
-   - *Align:* the weights never had to be added up. They have to be now: a rule of thumb passes 71% of the scenes at most.
-   - *Pack:* a fixed trio of items was right too often. Four kinds of scene now, and the best rule of thumb passes 75%.
-   - *Push T:* staging took points for a harmless touch and paid for parking the wrong block. Both are fixed.
-   - *Pour:* a level missed by half a millimetre cost the points for the right choice, and staging asked for water in a mug
-     where the tilt of the bottle tells enough. Both are fixed. One finding stays: the habit "always put the largest stone
-     that fits into the second mug" passes two thirds of the scenes and averages 93 points. Two thirds is the least that
-     is possible with three kinds of scene. Is that good enough, or should a needless stone cost more than the 20 points
-     of the plan? That would change KATA's shares.
+   block more than necessary fails and still gets 97. Reviewers brought it up in every round, in the fifth as a major
+   finding for push T: a run that shoves a block aside fails with 90, and a clean but inexact one passes with 91. Capping
+   the score of failed runs, say at 60, would settle it, but that changes the framework, so nothing was done. Until you
+   decide, read the verdict first and the score second.
+5. **Should a sixth round of reviews look at the answers to the fifth?** You asked for the fifth on 26 December: two new
+   reviewers for each of align, pack, push T and pour, who first planned blind and then attacked the scoring. All eight
+   blind plans are the reference plan and score 100. No blocker. The major points and the answers:
+   - *Align:* "the least weight" did not say whether the ruler counts. It says "block weight" now.
+   - *Pack:* an item that leaned and was then pressed flat lost points; it does not any more. Nobody could know that the case
+     of the power bank is plastic; the instruction says it.
+   - *Push T:* the episode could end while the hand was about to correct a block. It ends now once both hands have rested for
+     three seconds. The other point is question 4.
+   - *Pour:* the instruction did not say that going to the other mug starts a new pour. And the largest stone that goes in was
+     always good enough; now the smallest one that does it is asked for, and that habit passes 35% of the scenes instead of
+     67%.
 
-   The recordings in the simulator then led to corrections that no reviewer has seen. None of them changes an instruction,
-   a measurement or a share. What each one fixed is under stage 5:
-   - *Bowls:* the dolls in the bowls start about 1 mm higher, so that none tips over by itself.
-   - *Align:* a block may lie on any of its sides, and a push counts up to 28 mm above the foot of a block, not 20.
-   - *Pack:* an item lies flat if it is at most 5 mm up, not 20.
-   - *Pour:* the level counts as reached only after half a second, and not while water is still falling.
+   Three reviewers also saw what four rounds and my own check had missed: hands at rest hid objects of which 70% was claimed
+   to be visible. The outline of the arms that the check used lacked the open fingers. In 121 of 250 scenes something was
+   hidden too much. All scenes of pack, pour, push T and bowls were drawn again with a correct outline.
 6. **Pack: the muddy shoe does not look muddy.** The instruction says it, the picture does not show it. A muddy texture
    would be a new asset. Do you want one?
 
@@ -149,18 +143,19 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   and observation layouts are recorded; images are not.
 - No policy checkpoint is available under `XPolicyLab/policy/`, so step 5 is skipped.
 
-## Stage 3: airtight pilots — four rounds done, waiting for your decision
+## Stage 3: airtight pilots — five rounds done, waiting for your decision
 
 | Pilot | Scene and claims | Scoring on scripted traces | Last round of reviews (blocker / major) |
 | :-- | :-- | :-- | :-- |
-| bowls | candidate 4, hold on 200 seeds | as designed on 40 seeds | round 4: 0/0 and 0/0, **clean**; one rule stricter since (question 5) |
-| align | candidate 5, hold on 200 seeds | as designed on 60 seeds | round 4: 0/1 and 0/1, answered, not reviewed again |
-| pack | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
-| push T | candidate 5, hold on 200 seeds | as designed on 40 seeds | round 4: 0/2 and 0/2, answered, not reviewed again |
-| pour | candidate 6, hold on 200 seeds | as designed on 40 seeds | round 4: 0/1 and 0/3, answered, not reviewed again |
+| bowls | candidate 4, new scenes, hold on 200 seeds | as designed on 50 seeds | round 4: 0/0 and 0/0, **clean**; one rule stricter and all scenes drawn again since |
+| align | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/0, answered, not reviewed again |
+| pack | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/1, answered, not reviewed again |
+| push T | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/1, one answered, the other is question 4 |
+| pour | candidate 7, hold on 200 seeds | as designed on 40 seeds | round 5: 0/2 and 0/2, answered, not reviewed again |
 
-- All ten reviewers of the last round, working blind, chose the reference plan, and all ten plans score 100.
-- The guide asks to stop after four rounds and put the rest to you: questions 4 to 6 above.
+- All ten reviewers of the fourth round and all eight of the fifth, working blind, chose the reference plan, and all these
+  plans score 100.
+- The guide asks to stop after four rounds and put the rest to you. You asked for the fifth.
 - Every pilot has 50 saved scenes, about as many as an original task.
 - No review found a blocker. The major findings and what was done about each are in the table at the end of each
   `design.md`; the reviews are saved unedited next to it.
@@ -168,7 +163,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - One finding of round 3 showed a real hole in a proof: in pack, shoe, hammer and power bank did fit into the box when
   they were turned by 6 degrees. Two items are longer now, and the proof turns every item.
 - Every object is at least 70% visible at the start. This is checked per seed against the outline of the arms in the
-  rendered images (`sight.py`), and was looked at in the images of three seeds per pilot (`look.py`).
+  rendered images (`sight.py`). Until 26 December that outline lacked the open fingers, see question 5.
 - The simulated water rises 6.9 mm per 1000 particles in a mug and none is lost, so levels can be computed like those of
   water.
 
@@ -196,7 +191,9 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - Which fingertips touch an object is recorded too, from the same contacts RoboDojo uses to see a grasp. Push T needs it
   to tell a block that is shoved by another one from a block that a hand moves.
 
-## Stage 5: pilots and reference rollouts — done
+## Stage 5: pilots and reference rollouts — being repeated for the scenes of the fifth round
+
+Everything below this line up to the end was recorded up to 25 December, on the scenes before the fifth round.
 
 Tasks, configs, saved layouts and robot scripts of all five pilots are in place. Episodes on 6.1, without cameras:
 

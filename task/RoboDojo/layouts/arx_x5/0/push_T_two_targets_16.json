@@ -50,15 +50,15 @@
     "need_check_stable": true,
     "label": "t_spare",
     "default_pos": [
-     0.055351,
-     -0.233721,
+     0.056001,
+     -0.200751,
      0.7725
     ],
     "default_ori": [
-     -0.96716188,
+     0.23181804,
      0.0,
      0.0,
-     0.25416117
+     0.97275917
     ],
     "scale": [
      1.2,
@@ -88,8 +88,8 @@
     "need_check_stable": true,
     "label": "t_match",
     "default_pos": [
-     -0.348034,
-     -0.193945,
+     -0.278362,
+     -0.186938,
      0.7725
     ],
     "default_ori": [

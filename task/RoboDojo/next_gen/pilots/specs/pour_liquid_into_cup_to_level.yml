@@ -8,20 +8,21 @@ step_lim: 3200
 
 instruction: >-
   Both mugs are empty and the bottle is open. Get the water in each mug to stand at the red line on the inside; up to
-  3 mm too high or too low is fine. You may use anything on the table, but use as few pours and no more other objects
-  than it takes. Stopping for a look over a mug and going on does not make a second pour; setting the bottle down in
-  between does. Do not spill. When you are done, leave the bottle standing and return both arms to where they started.
+  3 mm too high or too low is fine. You may use anything on the table, but use as few pours as you can, and no more and
+  no bigger objects than it takes. Going over to the other mug or setting the bottle down starts a new pour; stopping
+  for a look over a mug and going on does not. Do not spill. When you are done, leave the bottle standing and return
+  both arms to where they started.
 premise: >-
   pour_liquid_into_cup has one mug and checks that at least 97 percent of the liquid ends up in it. How full
   the mug gets is not a question: the amount is fixed and all of it goes in.
 upgrade: >-
   Two mugs with a red line, and a bottle that may or may not hold enough for both. Nobody can see that
   beforehand: the bottle is opaque, and neither the amount of water nor the height of the line gives it away,
-  because both differ from scene to scene. In a third of the scenes the water suffices. In the others the bottle
-  runs dry when the second mug is about 10 or 18 mm short, and the level can only be raised by what is put into a
-  mug. Three stones lie on the table, dealt out anew for every scene from four. Which of them is right has to be
-  worked out: how much of a stone is under the line, and whether it goes into a mug at all. The one with the most
-  volume is always wrong for the wide gap, because half of it stays dry or its corners do not fit in.
+  because both differ from scene to scene. In a quarter of the scenes the water suffices. In the others the bottle
+  runs dry when the second mug is about 9 or 17 mm short, and the level can only be raised by what is put into a
+  mug. Three stone cubes lie on the table. Which of them is right has to be worked out from the gap that is left: the
+  smallest one closes the narrow gap and falls short of the wide one, the middle one closes both but is bigger than
+  the narrow one takes, and the largest does not go into a mug.
   Design and every number behind it: docs/pilots/pour_liquid_into_cup_to_level/design.md.
 
 assets:
@@ -29,9 +30,9 @@ assets:
   water: {ref: Fluid/wuliangye/0, role: fixture, doc: "particle liquid, 1.2 to 1.8 times as much as in the base task; read through the channels"}
   mug_a: {ref: Rigid/mug/15, role: target, doc: "5.8 cm wide and 6.9 cm deep inside, with a red line painted on the inner wall"}
   mug_b: {ref: Rigid/mug/15, role: target}
-  solid_1: {ref: Rigid/block/7, role: tool, doc: "one of four stones: a 3.7 cm cube (51 ml), a 2.95 cm cube (26 ml),"}
-  solid_2: {ref: Rigid/block/7, role: tool, doc: "a post of 2.8 x 2.8 x 8 cm (63 ml, 22 to 28 ml of it under the line),"}
-  solid_3: {ref: Rigid/block/7, role: tool, doc: "or a 4.8 cm cube (111 ml), which is 6.2 cm across its rounded corners"}
+  solid_1: {ref: Rigid/block/7, role: tool, doc: "stone cubes of 2.85 cm (23 ml),"}
+  solid_2: {ref: Rigid/block/7, role: tool, doc: "3.7 cm (51 ml)"}
+  solid_3: {ref: Rigid/block/7, role: tool, doc: "and 4.8 cm (111 ml, 6.2 cm across its rounded corners), dealt out anew in every scene"}
 new_assets: 0
 
 groups:
@@ -51,15 +52,18 @@ layout:
     - {what: water, on: bottle}
   randomize:
     - every position and heading; the solids lie anywhere on the front half of the table
-    - the height of the red line, how much water the bottle holds, and which three of the four stones there are
+    - the height of the red line, how much water the bottle holds, and which stone lies where
     - the whole scene is mirrored for half of the seeds
   note: the ranges are in pilots/layouts.py
 
 params:
   line: {example: 0.038, doc: "height of the red line above the inner floor of a mug (m), different in every scene"}
-  needed: {example: 1, doc: "how many solids it takes at least: none where the water suffices, else one"}
+  needed: {example: 50.7, doc: "volume of the smallest solid that makes up for the missing water (ml); 0 where the water suffices"}
+  bulk_solid_1: {example: 50.7, doc: "volume of each solid (ml)"}
+  bulk_solid_2: {example: 23.1, doc: "volume of each solid (ml)"}
+  bulk_solid_3: {example: 110.6, doc: "volume of each solid (ml)"}
   short: {example: 0.0182, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
-  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.0295, 0.0295, 0.0295], [0.048, 0.048, 0.048]], doc: "of the three solids (m); the level is read beside them"}
+  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.0285, 0.0285, 0.0285], [0.048, 0.048, 0.048]], doc: "of the three solids (m); the level is read beside them"}
 
 channels:
   "level/{it}":
@@ -98,12 +102,12 @@ signals:
   into_b: {hold: {value: over_b, gate: {or: [over_a, over_b, put_down]}}}
   from_mugs: {sum: [{rises: {value: {gt: [{tilt: mug_a}, 0.6]}}}, {rises: {value: {gt: [{tilt: mug_b}, 0.6]}}}]}
   pours: {sum: [{rises: {value: {gt: [into_a, 0.5]}}}, {rises: {value: {gt: [into_b, 0.5]}}}, from_mugs]}
+  # Volume of all solids that went into the mugs, over the whole episode (ml).
   put_in:
-    each:
-      of: solids
-      as: it
-      do: {rises: {value: {and: [{or: [{in: [it, in_a]}, {in: [it, in_b]}]}, {not: {held: it}}]}, gap: 0.5}}
-      reduce: sum
+    sum:
+      - {mul: [$bulk_solid_1, {rises: {value: {and: [{or: [{in: [solid_1, in_a]}, {in: [solid_1, in_b]}]}, {not: {held: solid_1}}]}, gap: 0.5}}]}
+      - {mul: [$bulk_solid_2, {rises: {value: {and: [{or: [{in: [solid_2, in_a]}, {in: [solid_2, in_b]}]}, {not: {held: solid_2}}]}, gap: 0.5}}]}
+      - {mul: [$bulk_solid_3, {rises: {value: {and: [{or: [{in: [solid_3, in_a]}, {in: [solid_3, in_b]}]}, {not: {held: solid_3}}]}, gap: 0.5}}]}
   # What is in the mugs, water and solids together, would stand at both lines if it were shared well.
   amount_right: {lt: [{abs: {sub: [{sum: [level_a, level_b]}, {mul: [2, $line]}]}}, 0.0066]}
   both_wet: {and: [{gt: [level_a, 0.003]}, {gt: [level_b, 0.003]}]}
@@ -134,16 +138,16 @@ decisions:
   filler:
     oracle: option_table
     at: end
-    options: {as_few_as_possible: 0, too_many: 1, wrong_amount: null}
+    options: {as_little_as_it_takes: 0, more_than_it_takes: 1, wrong_amount: null}
     chosen:
-      as_few_as_possible: {and: [amount_right, both_wet, {lt: [extra, 0.5]}]}
-      too_many: {and: [amount_right, both_wet, {gt: [extra, 0.5]}]}
+      as_little_as_it_takes: {and: [amount_right, both_wet, {lt: [extra, 1.0]}]}
+      more_than_it_takes: {and: [amount_right, both_wet, {gt: [extra, 1.0]}]}
       wrong_amount: {not: {and: [amount_right, both_wet]}}
     doc: >-
-      What was put into the mugs over the whole episode to get both to the line, against the fewest that can do
-      it: nothing where the water suffices, one solid where it does not. A solid that is taken out again counts.
-      Where one is needed, a wrong one leaves the two mugs at least 7.7 mm from the line between them, however
-      the water is shared, so one of them misses the 3 mm, and nothing is earned here. The right one earns this in
+      What was put into the mugs over the whole episode to get both to the line, against the least that can do it:
+      nothing where the water suffices, else the smallest solid that closes the gap. A solid that is taken out again
+      counts. One that is too small leaves the two mugs at least 8.2 mm from the line between them, however the
+      water is shared, so one of them misses the 3 mm, and nothing is earned here. The right one earns this in
       full even if a level is missed by a few millimetres, as long as pouring from mug to mug could still put both
       right: outcome charges the miss.
 
@@ -156,10 +160,10 @@ metrics:
         how far the water is from the line, for each mug on its own, then the mean of both; full marks within 3 mm,
         none from 18 mm
   plan:
-    - id: fewest_solids
+    - id: least_put_in
       use: regret
       decision: filler
-      doc: what was put into the mugs is what it takes to reach both lines, and no more
+      doc: what was put into the mugs is what it takes to reach both lines, and nothing more or bigger
   staging:
     - id: shortage_known
       use: level
@@ -185,10 +189,9 @@ metrics:
       doc: share of the water that landed outside the mugs
 
 success:
-  all: [both_ok, bottle_stands, arms_home, {lt: [{ext: spilled}, 0.05]}, {lt: [extra, 0.5]}]
+  all: [both_ok, bottle_stands, arms_home, {lt: [{ext: spilled}, 0.05]}, {lt: [extra, 1.0]}]
 
 notes: >-
   One measurement per axis. Once the shortage can be known, it makes no difference whether a solid goes in before,
   between or after the pours, into which mug, whether the mugs are levelled before or after it, and which mug is
-  filled first. An extra pour is charged once, under economy. The post stands higher than the rim, though: water that is
-  poured onto it splashes, which care and outcome see.
+  filled first. Moving a mug while it is empty is free. An extra pour is charged once, under economy.

@@ -8,10 +8,10 @@ step_lim: 1600
 
 instruction: >-
   Gather the four blocks on one surface, the table or one of the two fixed stands, and then push the long
-  three-sided ruler against them so that they form one straight row, all turned the same way and each sitting
-  fully on that surface. A big block weighs {ratio} as much as a small one. Use the surface to which the
-  least weight has to be moved, and move no more weight from one surface to another than that takes; a stop on a third
-  surface counts too. Do not let a block fall. The ruler may stay where it ends, but return both arms to where they
+  three-sided ruler against all four so that they form one straight row, all turned the same way and each sitting
+  fully on that surface. A big block weighs {ratio} as much as a small one. Use the surface to which the least block
+  weight has to be moved, and move no more block weight from one surface to another than that takes; a stop on a third
+  surface counts too, the ruler does not. Do not let a block fall. The ruler may stay where it ends, but return both arms to where they
   started.
 premise: >-
   align_blocks puts three equal blocks on the table and checks, at the end, that they are in line.

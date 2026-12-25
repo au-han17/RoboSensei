@@ -134,8 +134,8 @@ class GeometryObject(SingleGeometryPrim):
         """
         if collision:
             enable_collision_tree(prim)
-        if self.physics_config.get("flat_top", False):
-            flatten_top(prim)
+        if flat_top := self.physics_config.get("flat_top", False):
+            flatten_top(prim, color=None if flat_top is True else flat_top)
         if self.physics_config.get("kinematic", False):
             set_kinematic_body(prim)
         if self.physics_config.get("contact_report", False):

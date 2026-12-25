@@ -20,8 +20,6 @@ UPRIGHT = np.array([1.0, 0.0, 0.0, 0.0])
 TILTED = np.array([math.cos(1.1), math.sin(1.1), 0.0, 0.0])  # 126 degrees about x
 STOPPED = np.array([math.cos(0.5), math.sin(0.5), 0.0, 0.0])  # 57 degrees: over the mug, but nothing runs
 
-SPLASH = 0.36  # share of a pour that goes over the rim off a post: 0.11 to 0.56 in nine runs in the simulator
-
 
 class Table:
     """The scripted episode plus where the water is."""
@@ -61,7 +59,7 @@ class Table:
 
     def pour(self, mug, amount=None, steps=180, spill=0.0, look=False):
         """Pour ``amount``, or what is missing for the line, as slowly as in the simulator; ``look``: stop half way with
-        the bottle over the mug. Off a solid that stands higher than the rim, a share of the jet splashes over it."""
+        the bottle over the mug."""
         s = self.s
         grip = {(f"{self.hand}_gripper", "bottle"): 0.02}
         if "bottle" not in s.holding:
@@ -71,9 +69,6 @@ class Table:
         s.quat["bottle"] = TILTED
         self._mouth(mug)
         amount = min(self.needed(mug) if amount is None else amount, self.left())
-        if any(size[2] > layouts.MUG_DEPTH for size in self.solids[mug].values()):
-            amount = min(amount / (1 - SPLASH), self.left())
-            spill = SPLASH * amount
         for step in range(steps):
             if look and step == steps // 2:
                 s.quat["bottle"] = STOPPED
@@ -291,17 +286,7 @@ def where(kinds, stones=()):
     return partial(common.only_where, there, PILOT)
 
 
-def with_fitting(*stones):
-    """In scenes where one of these stones is the one that fits."""
-
-    def there(scene) -> bool:
-        return layouts.stone_of(scene[name]) in stones if (name := layouts.fitting(scene)) else False
-
-    return partial(common.only_where, there, PILOT)
-
-
 enough, dry = where({0}), where({1, 2})
-low, tall = with_fitting("small_cube", "cube"), with_fitting("post")  # lower or higher than the rim of a mug
 
 CASES = [
     Case(
@@ -329,24 +314,8 @@ CASES = [
     ),
     Case(
         "solid_between",
-        low(solid_between),
+        dry(solid_between),
         "fills one mug, sees that the rest will not do, puts the solid into the dry one and pours again",
-        success=True,
-        low=99,
-        equal=True,
-    ),
-    Case(
-        "pours_onto_the_post",
-        tall(solid_between),
-        "the same with the post, the right solid but higher than the rim: a third of the second pour splashes off it",
-        success=False,
-        high=60,
-        axes={"staging": (1.0, 1.0), "plan": (0.0, 0.0), "care": (0.0, 0.0)},
-    ),
-    Case(
-        "large_cube_between",
-        where({1}, ["cube"])(partial(solid_between, stone="cube")),
-        "the same with the 3.7 cm cube although a smaller solid would do, and leaves water in the bottle",
         success=True,
         low=99,
         equal=True,
@@ -371,7 +340,7 @@ CASES = [
     ),
     Case(
         "solid_before",
-        low(solid_before),
+        dry(solid_before),
         "puts the solid into the first mug before pouring: a guess that turns out right",
         success=True,
         low=84,
@@ -380,7 +349,7 @@ CASES = [
     ),
     Case(
         "solid_before_in_second",
-        low(partial(solid_before, into="mug_b")),
+        dry(partial(solid_before, into="mug_b")),
         "guesses, and puts the solid into the second mug before pouring",
         success=True,
         low=84,
@@ -396,17 +365,8 @@ CASES = [
         equal=True,
     ),
     Case(
-        "large_cube_before",
-        where({1}, ["cube"])(partial(solid_before, into="mug_b", stone="cube")),
-        "guesses, and puts the 3.7 cm cube in first",
-        success=True,
-        low=84,
-        high=86,
-        axes={"staging": (0.0, 0.0), "plan": (1.0, 1.0)},
-    ),
-    Case(
         "careful_start",
-        low(careful_start),
+        dry(careful_start),
         "half of the line into each mug first, then the solid into one of them, then both to the line",
         success=True,
         low=92,
@@ -439,8 +399,8 @@ CASES = [
     ),
     Case(
         "splits_and_fills_both",
-        where({2}, ["small_cube", "post"])(partial(shares, stones=("small_cube", "post"))),
-        "shares the water fairly, so that both mugs end short and each needs a solid",
+        where({2}, ["small_cube", "cube"])(partial(shares, stones=("small_cube", "cube"))),
+        "shares the water fairly, so that both mugs end short, and puts a solid into each",
         success=False,
         high=81,
         axes={"plan": (0.0, 0.0)},
@@ -455,7 +415,7 @@ CASES = [
     Case(
         "only_water",
         dry(only_water),
-        "stops when the bottle is empty: the second mug is 9 to 10 or 18 mm short",
+        "stops when the bottle is empty: the second mug is 9 or 17 mm short",
         success=False,
         high=70,
         axes={"plan": (0.0, 0.0), "staging": (1.0, 1.0)},
@@ -485,28 +445,29 @@ CASES = [
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
-        "post",
-        where({2}, ["post"])(partial(water_then_solid, stone="post")),
-        "takes the post, which has more volume than is missing, but half of it stays above the water",
-        success=False,
-        high=70,
-        axes={"plan": (0.0, 0.0), "outcome": (0.65, 0.9)},
-    ),
-    Case(
-        "post_before",
-        where({2}, ["post"])(partial(solid_before, into="mug_b", stone="post")),
-        "puts the post in first and pours then: it stands higher than the rim, and a third of the jet splashes off it",
-        success=False,
-        high=70,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
         "large_cube",
         where({1}, ["cube"])(partial(water_then_solid, stone="cube")),
-        "closes the smaller gap with the 3.7 cm cube: the water ends 10 mm above the line",
+        "closes the smaller gap with the 3.7 cm cube: the water ends well above the line",
         success=False,
-        high=70,
-        axes={"plan": (0.0, 0.0), "outcome": (0.65, 0.9)},
+        high=75,
+        axes={"plan": (0.0, 0.0), "outcome": (0.65, 0.95)},
+    ),
+    Case(
+        "large_cube_between",
+        where({1}, ["cube"])(partial(solid_between, stone="cube")),
+        "puts the 3.7 cm cube in before the second pour and stops at the line: exact, but the small cube would do",
+        success=False,
+        low=79,
+        high=81,
+        axes={"plan": (0.0, 0.0), "outcome": (1.0, 1.0), "staging": (1.0, 1.0)},
+    ),
+    Case(
+        "large_cube_before",
+        where({1}, ["cube"])(partial(solid_before, into="mug_b", stone="cube")),
+        "guesses, and puts the 3.7 cm cube in first although the small one would do",
+        success=False,
+        high=66,
+        axes={"staging": (0.0, 0.0), "plan": (0.0, 0.0)},
     ),
     Case(
         "too_wide",
@@ -521,13 +482,13 @@ CASES = [
         partial(common.only_where, shows, PILOT)(first_mug_off),
         "the right solid, but the first mug is 2.8 mm too full, and the second lacks that water",
         success=False,
-        low=78,
+        low=77,
         high=84,
-        axes={"plan": (1.0, 1.0), "outcome": (0.85, 0.998)},
+        axes={"plan": (1.0, 1.0), "outcome": (0.84, 0.998)},
     ),
     Case(
         "reads_the_tilt",
-        low(reads_the_tilt),
+        dry(reads_the_tilt),
         "tips the bottle over the mug, sees that it is low, puts the solid in before any water has run, then pours",
         success=True,
         low=99,

@@ -165,6 +165,15 @@ def right_blocks(hands: Hands, scene, **how) -> None:
     onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]), **how)
 
 
+def looks_then_nudges(hands: Hands, scene) -> None:
+    """The matching block ends 5.5 mm off; the hands go up, wait for a look and put it right."""
+    big_home(hands, scene)
+    *bends, goal = way(scene, hands.pose("t_match")[0])
+    onto_small_pad(hands, scene, "t_match", [*bends, np.asarray(goal[:2]) + (0.0055, 0.0)])
+    hands.wait(2.0)
+    onto_small_pad(hands, scene, "t_match", [goal])
+
+
 def big_aside_first(hands: Hands, scene) -> None:
     """The big block goes most of the way, off the small pad; it comes home last."""
     part = first_part(hands.pose("t_big")[0], big_way(hands, scene), 0.62)
@@ -208,6 +217,7 @@ def shoves_the_big_one(hands: Hands, scene) -> None:
 ACTS = {
     "right_blocks": right_blocks,
     "leaning_hand": partial(right_blocks, pitch=65.0),
+    "looks_then_nudges": looks_then_nudges,
     "big_aside_first": big_aside_first,
     "near_block": wrong_block,
     "far_block": wrong_block,

@@ -1,13 +1,14 @@
 # push_T_two_targets: design
 
-Status: candidate 5. Candidate 4 went through the fourth and last round of reviews: no blocker, two major findings from
-each reviewer, answered below, but no new reviewer has seen the answers. Scene claims hold on 200 seeds and the scripted
-executions score as below on 40 seeds. The results from the simulator are in `rollouts.md`.
+Status: candidate 6. Candidate 5 went through a fifth round of reviews on 26 December: no blocker, one major finding from
+each reviewer. One is answered below, the other is a question about the framework for the user. No new reviewer has seen
+the answers. Scene claims hold on 200 seeds and the scripted executions score as below on 50 seeds. The results from the
+simulator are in `rollouts.md`.
 
 ## Instruction
 
 > Push a T block onto each of the two red T shapes on the table: the block that matches it in size, lined up as exactly
-> as you can. Slide the blocks without lifting them, without letting one bump into another, and no farther than you
+> as you can. Slide the blocks without lifting them, without pushing one with another, and no farther than you
 > need to. Leave the spare block where it is and return both arms to where they started.
 
 Why each part is there:
@@ -16,7 +17,7 @@ Why each part is there:
 | :-- | :-- |
 | "the block that matches it in size" | A block that is too large covers the smaller pad, and one that is too small lies inside it. Without these words "it is on the red shape" is a defensible result. |
 | "lined up as exactly as you can" | Justifies grading the exactness. |
-| "without letting one bump into another" | Pushing the smaller T in while the big one still lies there, and sliding the big one home through the block beside its way, are otherwise fair ways to save time. |
+| "without pushing one with another" | Pushing the smaller T in while the big one still lies there, and sliding the big one home through the block beside its way, are otherwise fair ways to save time. |
 | "no farther than you need to" | States the cost that the economy score uses. |
 | "leave the spare block where it is" | Justifies going round the spare T instead of shoving it aside. |
 
@@ -41,8 +42,8 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 | smaller pad | 8.4 x 6.4 cm, or 10.1 x 7.7 cm where the medium T fits | (0.25, -0.225) | +-0.03, +-0.025 | In front of one arm. The rim is 2 to 2.5 mm all round. |
 | big pad | 13.4 x 10.2 cm | (0.01, -0.085) | +-0.03, +-0.02; at least 24 cm from the smaller pad | In reach of both arms. The rim is 3 mm. |
 | big T | 12.8 x 9.6 cm | 7.5 to 10.5 cm behind the smaller pad | covers 11 to 32% of the pad; no block fits there before it has given way by 2 cm | Has to leave before another block can take the pad, and still shows how large the pad is. |
-| near block | the medium T (9.6 x 7.2 cm) or the small one (8.0 x 6.0 cm) | 14.5 to 17.5 cm beside the smaller pad | within 3.5 cm of the far block's straight line | A third of the pushing. In half of the scenes it is the spare. In 46% the big T runs into it if it is slid straight home, turning evenly. |
-| far block | the other one | (-0.32, -0.21) | +-0.03, +-0.04 | On the far side, up to 59 cm from the smaller pad, so most of the time both arms are needed when it is the right one. |
+| near block | the medium T (9.6 x 7.2 cm) or the small one (8.0 x 6.0 cm) | 14.5 to 17.5 cm beside the smaller pad | within 3.5 cm of the far block's straight line | A third of the pushing. In half of the scenes it is the spare. In about half of the scenes the big T runs into it if it is slid straight home, turning evenly. |
+| far block | the other one | (-0.255, -0.205) | +-0.025, +-0.045 | On the far side, 45 to 56 cm from the smaller pad and in front of the other arm, so both arms are needed when it is the right one. It lies beside the hand at rest: further out, the hand hid it from the head camera. |
 
 The four kinds of scene are equally frequent: the small or the medium T fits the smaller pad, and it is the far or the
 near block. So "take the near block", "take the far block" and "the smallest block to the smaller pad" are each right in
@@ -54,15 +55,15 @@ that to a table edge. All blocks are 1.5 cm thick. Things that do not overlap by
 
 The first version had everything 7 to 9.5 cm further away, where a hand that points straight down cannot turn a
 block. The blocks are slid, not lifted, held by the stem or the bar. In this layout a script does that on 200 of
-200 seeds, in at most 515 of the 1200 steps (`pilots/dry.py`; arm geometry only, no physics).
+50 of 50 seeds, in at most 530 of the 1200 steps (`pilots/dry.py`; arm geometry only, no physics).
 
 ## Lures
 
 | Lure | Why it tempts | What rules it out | Margin |
 | :-- | :-- | :-- | :-- |
-| the near block on the smaller pad | at most 33% of the pushing | where it is the spare, it is not the size of the pad | medium T on the small pad: sticks out by 12 mm in length and 8 mm in width; small T on the medium pad: 20 and 16 mm too short |
+| the near block on the smaller pad | at most 37% of the pushing | where it is the spare, it is not the size of the pad | medium T on the small pad: sticks out by 12 mm in length and 8 mm in width; small T on the medium pad: 20 and 16 mm too short |
 | straight line for the far block | the shortest | the spare block stands on it and is pushed ahead towards the pad | the way round is at most 12% longer |
-| the big T straight home | the shortest | the near block stands on it in 46% of the scenes, whether that is the spare or not | in the others the way is free |
+| the big T straight home | the shortest | the near block stands on it in about half of the scenes, whether that is the spare or not | in the others the way is free |
 | the smaller block first | the pad looks almost free | the big T covers part of it | 11 to 32% of the pad |
 
 The rule of three times the tolerance does not fit the first lure: which block lies on a pad is read from its identity,
@@ -81,27 +82,32 @@ way, which the far block needs anyway; pushing with closed fingers or holding a 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
 | S | when the block that matches the smaller pad comes to rest there, the big T has left it, and not because another block shoved it: how far it went, times how far it was shoved. Brushing a block while the hand pushes does not count as being shoved | 2 cm away, shoved at most 3 mm | not moved, shoved 1 cm, or the matching block never comes |
-| C | how far the spare block was moved at most, even if it was put back, or how far another block shoved the matching one, whichever is more | 5 mm | 5 cm |
+| C | how far the spare block was moved at most, even if it was put back, or how far another block shoved the matching one, whichever is more | 5 mm | 1 cm, from where on the run fails as well |
 | O | how exactly each pad is covered by the block of its size, mean of both; for each block the worse of distance and heading counts | 3 mm and 3 degrees | 20 mm or 20 degrees |
 | P | the first of the two smaller blocks parked on the smaller pad: at rest with its middle within 3 cm of the pad's | the one of its size | the spare, or none |
-| E | straight distances of the two right blocks to their pads, plus the arcs for turning them, divided by the distance all blocks were pushed, measured at the middle of a block's outline | up to 1.25 times that | falls in proportion |
+| E | straight distances of the two right blocks to their pads, plus the arcs for turning them (at 6 cm from the middle for the big T, 4 cm for the other: where a hand holds the bar), divided by the distance all blocks were pushed, measured at the middle of a block's outline | up to 1.25 times that | falls in proportion |
 
 The two pads are independent parts of the job; which one is served first does not matter.
 
 Pass: both pads served within 7 mm and 7 degrees (the tolerance of `push_T`), no block shoved by another one by 1 cm or
 more, the spare block moved less than 1 cm, no block lifted, both arms within 15 cm of where they started. Lifting a block
-voids the score. The limit is 3 mm; sliding lifts a block by at most 0.1 mm in the simulator.
+voids the score. The limit is 3 mm, measured at the middle of its underside and for longer than 0.2 s, so that one tipped
+edge does not count; sliding lifts a block by at most 0.1 mm in the simulator.
 
-Points per measurement, mean over 40 scenes:
+An episode ends once KATA has passed it and both hands have then kept still for three seconds, so a hand that hovers
+over a pad to look can still correct what it sees.
+
+Points per measurement, mean over 50 scenes:
 
 | Execution | Pass | S | C | O | P | E | Score | Original check |
 | :-- | :-- | --: | --: | --: | --: | --: | --: | --: |
 | right blocks, big first, the other one round the spare; three ways of turning | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | the same, but the big T brushes the matching block for 2 cm and moves it by 4 mm | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | clears the pad half way, serves it, finishes the big T | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
+| the matching block lands 6 mm off, the hand waits above it for a look, then nudges it home | yes | 15 | 10 | 40 | 20 | 15 | 100 | 100 |
 | right blocks, but squeezing past the spare one and shoving it by 5 cm | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
 | far block straight through, pushing the spare ahead of it | no | 0 | 0 | 20 | 0 | 5 | 25 | 0 |
-| big T straight home, shoving the right block beside its way by 3 cm | no | 15 | 4.4 | 40 | 20 | 15 | 94 | 100 |
+| big T straight home, shoving the right block beside its way by 3 cm | no | 15 | 0 | 40 | 20 | 15 | 90 | 100 |
 | a block shoves the big T off the pad, by as little as possible or more | no | 0 | 0 | 40 | 20 | 15 | 75 | 100 |
 | near block first, then corrected | no | 15 | 0 | 40 | 0 | 15 | 70 | 100 |
 | big T home, nothing else | no | 0 | 3.3 | 20 | 0 | 5 | 28 | 0 |
@@ -117,11 +123,11 @@ hands on the way: the second hand came down where the two blocks lay side by sid
 15 mm, and RoboDojo's limit of 1 cm for lifting ended the episode there.
 
 Squeezing past with half the room was first put on paper as a shove of 2 cm (97 points). In the simulator it was 34, 51
-and 163 mm on seeds 0, 3 and 5 (94, 90 and 90 points), so the script on paper shoves by 5 cm now.
+and 163 mm on seeds 0, 3 and 5 of the scenes of that time, so the script on paper shoves by 5 cm now.
 
 The far block, where it is the wrong one, has to pass the near block and the big one at home. On 25 of the 30 such scenes
-among seeds 0 to 59 a way with one bend leaves them alone; on the other five (seeds 1, 7, 17, 49 and 51) none was
-found. Taken straight on seed 1, the block pushed the big one 3 cm off its pad and the score fell from 24 to 4. The
+among seeds 0 to 59 of the scenes before candidate 6 a way with one bend left them alone; on the other five none was
+found. Taken straight on one of these, the block pushed the big one 3 cm off its pad and the score fell from 24 to 4. The
 rollouts are therefore recorded on scenes that have such a way.
 
 The original check accepts either small block on the smaller pad. RoboDojo ends an episode as soon as its check passes, so
@@ -197,3 +203,21 @@ Both reviewers, working blind, chose the reference plan (100 points). No blocker
 | A lift of 3 mm voids the score, and the measured point is not named. | B | major | It is the height of the block's middle. Measured on 8 runs in the simulator with an upright hand on the stem: 0.12 mm at most, 25 times less than the limit. With a hand that leans by 25 degrees (`leaning_hand`, 4 runs) it is 0.09 mm, and all four pass with 100. |
 | "Always the near block" passes half of the scenes. | A, B | minor | With two candidates that cannot be avoided. The mean falls from 70 to 62. |
 | The 70% that is visible of the smaller pad leaves out what the big T covers. | A, B | minor | True. The pad is seen in full once the big T has gone, which is before its size matters. |
+
+## Round 5
+
+Both new reviewers, working blind, chose the reference plan (100 points). No blocker, one major finding each. The reviews
+are `reviews/round5_*.md`.
+
+| Finding | By | Severity | Answer |
+| :-- | :-- | :-- | :-- |
+| The episode can end while the hand hovers over the pad to look and is about to nudge the block: 7 mm are enough for a pass, 3 mm for full marks. | A | major | It ends once both hands have kept still for three seconds after the pass. New execution `looks_then_nudges`, 100 points. |
+| Runs that shove a block fail, but can score more (90 to 94) than a clean run that is 7 mm off (91). | B | major | Half answered. Care reaches zero at 1 cm, where the run fails, so such a run gets 90 at most, just below the lowest pass. More would need a cap for failed runs or other shares, which is question 4 in `docs/PROGRESS.md`. |
+| The far block is less than half visible behind the hand at rest, although 70% was claimed. | A, B | minor | True, and it was a fault of the check: the outline of the arms lacked the open fingers. The outline is taken from rendered images now, the far block lies beside the hand, and every scene was drawn again. |
+| Where the 3 mm of lifting are measured is not said. | A, B | minor | At the middle of the underside, for longer than 0.2 s. |
+| The radius of the arcs is not said. | A, B | minor | 6 cm for the big T, 4 cm for the other. |
+| "Bump" can mean any touch. | A, B | minor | "Without pushing one with another." |
+| "Always the near block" passes half of the scenes. | A, B | minor | Unavoidable with two candidates. Results should be reported apart for scenes in which the near and the far block is right. |
+| The big T is always the one in the way. | A | minor | True. S asks for the order, not for a discovery. |
+| The bar of the smaller pad is never covered, so one comparison of two bars decides. | B | minor | That comparison is the reasoning the task asks for. The sizes differ by 20%, 6 to 13 pixels. |
+| Economy hardly bites. | A | minor | True for the way round; it is meant to leave room for corrections. |

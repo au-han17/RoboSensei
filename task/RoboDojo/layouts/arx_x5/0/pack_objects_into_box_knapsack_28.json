@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     -0.008492,
-     -0.087572,
+     -0.005129,
+     -0.100995,
      0.765
     ],
     "default_ori": [
-     0.63273486,
+     0.64544001,
      0.0,
      0.0,
-     0.77436851
+     0.76381097
     ],
     "scale": [
      1.085,
@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     -0.00828,
-     -0.086827,
+     -0.004268,
+     -0.102673,
      0.77836
     ],
     "default_ori": [
-     0.89516107,
+     0.88641419,
      0.0,
      0.0,
-     0.44574282
+     0.46289295
     ],
     "scale": [
      1.0,
@@ -68,36 +68,36 @@
     "visual": {}
    }
   ],
-  "car": [
+  "hammer": [
    {
-    "category": "car",
-    "category_idx": 0,
+    "category": "hammer",
+    "category_idx": 2,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "car",
+    "label": "hammer",
     "default_pos": [
-     0.35841,
-     -0.071039,
-     0.79243
+     0.290886,
+     -0.114886,
+     0.77562
     ],
     "default_ori": [
-     0.85247143,
+     -0.97830982,
      0.0,
      0.0,
-     0.52277382
+     0.20714701
     ],
     "scale": [
-     1.08,
+     1.0,
      1.0,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.45
+     "mass": 0.35
     },
     "visual": {}
    }
@@ -114,15 +114,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     0.240604,
-     -0.245694,
+     -0.394228,
+     -0.171504,
      0.80215
     ],
     "default_ori": [
-     -0.85184668,
+     0.51079018,
      0.0,
      0.0,
-     0.52379122
+     0.85970541
     ],
     "scale": [
      1.0,
@@ -142,40 +142,6 @@
     }
    }
   ],
-  "hammer": [
-   {
-    "category": "hammer",
-    "category_idx": 2,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "hammer",
-    "default_pos": [
-     -0.225718,
-     -0.099027,
-     0.77562
-    ],
-    "default_ori": [
-     -0.14758381,
-     0.0,
-     0.0,
-     0.98904955
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.35
-    },
-    "visual": {}
-   }
-  ],
   "electric_toothbrush": [
    {
     "category": "electric_toothbrush",
@@ -188,15 +154,15 @@
     "need_check_stable": true,
     "label": "toothbrush",
     "default_pos": [
-     0.234825,
-     -0.030133,
+     -0.116575,
+     -0.286542,
      0.77526
     ],
     "default_ori": [
-     0.07440787,
-     -0.07440787,
-     -0.70318096,
-     0.70318096
+     -0.59151278,
+     0.59151278,
+     -0.38744372,
+     0.38744372
     ],
     "scale": [
      1.0,
@@ -222,15 +188,15 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     -0.386968,
-     -0.117804,
+     -0.259722,
+     -0.033891,
      0.77943
     ],
     "default_ori": [
-     -0.30919112,
+     0.14827086,
      0.0,
      0.0,
-     0.95099992
+     0.98894679
     ],
     "scale": [
      1.0,
@@ -240,6 +206,40 @@
     "physics": {
      "type": "rigid",
      "mass": 0.22
+    },
+    "visual": {}
+   }
+  ],
+  "car": [
+   {
+    "category": "car",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "car",
+    "default_pos": [
+     -0.248503,
+     -0.246448,
+     0.79243
+    ],
+    "default_ori": [
+     -0.38124947,
+     0.0,
+     0.0,
+     0.9244722
+    ],
+    "scale": [
+     1.08,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.45
     },
     "visual": {}
    }
@@ -349,19 +349,19 @@
  },
  "Process": {
   "values": [
-   100,
-   55,
-   25,
-   30,
-   50,
+   105,
+   75,
+   15,
+   20,
+   40,
    0
   ],
-  "worth_shoe": 100,
-  "worth_toothbrush": 55,
-  "worth_car": 25,
-  "worth_hammer": 30,
-  "worth_power_bank": 50,
-  "best": 150,
+  "worth_shoe": 105,
+  "worth_toothbrush": 75,
+  "worth_car": 15,
+  "worth_hammer": 20,
+  "worth_power_bank": 40,
+  "best": 145,
   "n_best": 2,
   "next_best": 135
  }

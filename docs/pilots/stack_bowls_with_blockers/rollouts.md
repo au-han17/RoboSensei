@@ -1,5 +1,7 @@
 # stack_bowls_with_blockers: rollouts
 
+**Out of date:** recorded before 26 December, when the scenes were drawn again. New rollouts are being recorded.
+
 Recorded in Isaac Sim 6.1 with the scripts in `task/RoboDojo/next_gen/pilots/acts/stack_bowls_with_blockers.py`. The
 scripts read the poses of the things from the simulator, which a policy cannot do: a rollout shows that an execution is
 possible and what it scores, not that it is easy to see. "Designed" is the score of the same execution on paper, on the

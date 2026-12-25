@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     0.001596,
-     -0.097973,
+     0.007071,
+     -0.099098,
      0.765
     ],
     "default_ori": [
-     -0.81114294,
+     0.61348664,
      0.0,
      0.0,
-     -0.58484795
+     0.7897051
     ],
     "scale": [
      1.085,
@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     0.00332,
-     -0.095587,
+     0.004736,
+     -0.099502,
      0.77836
     ],
     "default_ori": [
-     -0.85414397,
+     -0.97602587,
      0.0,
      0.0,
-     0.52003662
+     0.21765453
     ],
     "scale": [
      1.0,
@@ -80,15 +80,15 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     0.282398,
-     -0.254539,
+     -0.229189,
+     -0.04099,
      0.79243
     ],
     "default_ori": [
-     0.92533996,
+     -0.84379306,
      0.0,
      0.0,
-     0.37913844
+     0.53666867
     ],
     "scale": [
      1.08,
@@ -100,6 +100,46 @@
      "mass": 0.45
     },
     "visual": {}
+   }
+  ],
+  "shoe": [
+   {
+    "category": "shoe",
+    "category_idx": 6,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "shoe",
+    "default_pos": [
+     0.360582,
+     -0.140509,
+     0.80215
+    ],
+    "default_ori": [
+     -0.57639509,
+     0.0,
+     0.0,
+     0.81717116
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.32
+    },
+    "visual": {
+     "color": [
+      0.045,
+      0.022,
+      0.008
+     ]
+    }
    }
   ],
   "hammer": [
@@ -114,15 +154,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     -0.301107,
-     -0.252422,
+     -0.269306,
+     -0.24542,
      0.77562
     ],
     "default_ori": [
-     0.59694252,
+     -0.89497755,
      0.0,
      0.0,
-     0.802284
+     0.44611118
     ],
     "scale": [
      1.0,
@@ -148,15 +188,15 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     0.260653,
-     -0.087513,
+     0.230812,
+     -0.254759,
      0.77943
     ],
     "default_ori": [
-     0.34017104,
+     -0.93123024,
      0.0,
      0.0,
-     0.94036358
+     -0.36443138
     ],
     "scale": [
      1.0,
@@ -182,15 +222,15 @@
     "need_check_stable": true,
     "label": "toothbrush",
     "default_pos": [
-     -0.356028,
-     -0.060323,
+     -0.337784,
+     -0.051011,
      0.77526
     ],
     "default_ori": [
-     -0.53963865,
-     0.53963865,
-     -0.45693559,
-     0.45693559
+     -0.29156855,
+     0.29156855,
+     -0.64419545,
+     0.64419545
     ],
     "scale": [
      1.0,
@@ -202,46 +242,6 @@
      "mass": 0.08
     },
     "visual": {}
-   }
-  ],
-  "shoe": [
-   {
-    "category": "shoe",
-    "category_idx": 6,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "shoe",
-    "default_pos": [
-     -0.014845,
-     -0.286153,
-     0.80215
-    ],
-    "default_ori": [
-     0.11344632,
-     0.0,
-     0.0,
-     0.99354413
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.32
-    },
-    "visual": {
-     "color": [
-      0.045,
-      0.022,
-      0.008
-     ]
-    }
    }
   ]
  },
@@ -349,20 +349,20 @@
  },
  "Process": {
   "values": [
-   95,
-   40,
-   35,
-   55,
+   110,
+   60,
+   30,
+   20,
    25,
    0
   ],
-  "worth_shoe": 95,
-  "worth_toothbrush": 40,
-  "worth_car": 35,
-  "worth_hammer": 55,
+  "worth_shoe": 110,
+  "worth_toothbrush": 60,
+  "worth_car": 30,
+  "worth_hammer": 20,
   "worth_power_bank": 25,
-  "best": 150,
+  "best": 140,
   "n_best": 2,
-  "next_best": 130
+  "next_best": 135
  }
 }

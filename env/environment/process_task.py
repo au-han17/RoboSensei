@@ -13,11 +13,14 @@ the spec needs, and records a trace from the first action on::
     env.recorders[0].finish().save(path)  # its trace
 
 The verdict and score of ``run_reward`` and ``get_score`` are computed as before. Only the end of the episode differs:
-other tasks end when ``run_reward`` is satisfied, these go on until KATA passes the episode as well, or to the step
-limit. ``run_reward`` may accept a scene that is not finished yet, and nobody should be stopped before finishing it.
+other tasks end when ``run_reward`` is satisfied, these go on until KATA passes the episode as well and both hands
+have rested for ``PatientRewardManager.REST`` seconds, or to the step limit. ``run_reward`` may accept a scene that is
+not finished yet, and nobody should be stopped before a last correction.
 """
 
 from pathlib import Path
+
+import numpy as np
 
 from env.reward_manager.reward_manager import RewardManager
 from kata.cli import load_inventory
@@ -46,16 +49,17 @@ def unscaled_rotation(env, env_idx, label):
 
 
 class PatientRewardManager(RewardManager):
-    """Holds the reward back while the task's own check is satisfied but the KATA spec is not."""
+    """Holds the reward back while the task's own check is satisfied but the KATA spec is not, or a hand still moves."""
 
     EVERY = 5  # actions between two looks: each scores the whole episode so far
+    REST, STILL = 3.0, 0.01  # seconds that both hands have to stay within so many metres once the episode passes
 
     def __init__(self, num_envs):
         super().__init__(num_envs)
-        self._looked = {}
+        self._looked, self._rested = {}, {}
 
     def reset(self, *args, **kwargs):
-        self._looked = {}
+        self._looked, self._rested = {}, {}
         return super().reset(*args, **kwargs)
 
     def get_reward(self, final_check=True, env_idx_list=None):
@@ -69,7 +73,21 @@ class PatientRewardManager(RewardManager):
         if now - self._looked.get(env_idx, -self.EVERY) < self.EVERY:
             return False
         self._looked[env_idx] = now
-        return bool(self.env.recorders[env_idx].scorecard().success)
+        recorder = self.env.recorders[env_idx]
+        if not recorder.scorecard().success:
+            self._rested.pop(env_idx, None)
+            return False
+        hands, seconds = self._hands(env_idx), recorder.seconds
+        since, place = self._rested.setdefault(env_idx, (seconds, hands))
+        if np.linalg.norm(hands - place, axis=1).max() > self.STILL:
+            self._rested[env_idx] = (seconds, hands)
+            return False
+        return seconds - since >= self.REST
+
+    def _hands(self, env_idx) -> np.ndarray:
+        manager = self.env.robot_manager
+        poses = [manager.get_delta_endpose(robot, [env_idx])[env_idx] for robot in manager.robot_list]
+        return np.array([np.asarray(pose, dtype=float)[:3] for pose in poses])
 
 
 class ProcessTask:

@@ -1,7 +1,8 @@
 # stack_bowls_with_blockers: design
 
 Status: candidate 4, **clean**: the fourth review round, with two new reviewers, found no blocker and no major point. One
-rule has been made stricter since then (a doll that lies does not count, see below).
+rule has been made stricter since then (a doll that lies does not count, see below), and on 26 December every scene was
+drawn again, because in 44 of 50 the hand at rest hid more than 30% of a bowl or doll (see "Layout").
 Scene claims hold on 200 seeds, the scripted executions score as below on 40 seeds. In the simulator the reference passes
 with 100 on 20 of 20 seeds. The results are in `rollouts.md`.
 
@@ -53,6 +54,10 @@ and with that inside the wall. The simulator threw it out: on seeds 14, 23 and 2
 degrees before the robot had moved, and RoboDojo rejected seed 14 as unstable. Now each doll starts 0.3 mm above the
 height at which it rests. All 50 scenes come to rest after the reset (`pilots/settle.py`): no doll turns by more than 5
 degrees, except one by 13 on seed 11, where 29 are free. Nothing else in the scenes has changed.
+
+At least 70% of everything can be seen in one of the start pictures. Until 26 December this was checked against an outline
+of the arms that lacked the open fingers, as reviewers of three other pilots noticed. The outline comes from rendered
+pictures now (`sight.py`). The ranges in the table are the same; scenes that fail the check are not drawn any more.
 
 The three dolls on the mats start in order. That is a deliberate exception to "nothing in the start scene does part of
 the job": the way the row runs now is what decides in which direction it is completed with the fewest lifts.

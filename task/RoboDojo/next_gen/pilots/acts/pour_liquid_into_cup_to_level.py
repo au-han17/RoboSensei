@@ -369,12 +369,14 @@ def named(scene, stone: str) -> str:
 
 
 def filler(hands: Hands, scene, mug: str) -> str | None:
-    """The solid that brings the water in ``mug`` closest to the line, seen from where it stands now."""
+    """The smallest solid that brings the water in ``mug`` to the line, seen from where it stands now."""
     line, water = layouts.line_of(scene), hands.level(mug)
     if line - water < CLOSE:
         return None
     sizes = {name: size for name, size in layouts.solids_of(scene).items() if layouts.goes_in(size)}
-    return min(sizes, key=lambda name: abs(layouts.level_with(water, [sizes[name]]) - line))
+    lifts = {name: layouts.level_with(water, [size]) - line for name, size in sizes.items()}
+    enough = [name for name in sizes if lifts[name] >= -CLOSE]
+    return min(enough, key=lifts.get) if enough else max(lifts, key=lifts.get)
 
 
 def water_then(hands: Hands, scene, *, first="mug_a", second="mug_b", stone="fits") -> None:
@@ -398,10 +400,10 @@ def displaced(scene, name: str) -> float:
     return layouts.pushed_aside(scene[name].size, layouts.line_of(scene)) / layouts.MUG_AREA
 
 
-def solid_between(hands: Hands, scene) -> None:
+def solid_between(hands: Hands, scene, *, stone=None) -> None:
     line = layouts.line_of(scene)
     pours(hands, scene, (("mug_a", line),))
-    put_in(hands, scene, layouts.fitting(scene), "mug_b")
+    put_in(hands, scene, named(scene, stone) if stone else layouts.fitting(scene), "mug_b")
     pours(hands, scene, (("mug_b", line),))
     finish(hands)
 
@@ -459,19 +461,17 @@ ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out o
     "solid_before": solid_before,
     "solid_before_in_second": partial(solid_before, into="mug_b"),
     "solid_between": solid_between,
-    "pours_onto_the_post": solid_between,
     "leaves_room": leaves_room,
     "careful_start": careful_start,
     "large_cube_before": partial(solid_before, into="mug_b", stone="cube"),
     "cube_for_nothing": partial(solid_before, into="mug_b", stone="cube"),
-    "splits_and_fills_both": partial(even_split, stones=("small_cube", "post")),
+    "large_cube_between": partial(solid_between, stone="cube"),
+    "splits_and_fills_both": partial(even_split, stones=("small_cube", "cube")),
     "empties_the_bottle": empties_the_bottle,
     "only_water": partial(water_then, stone=None),
     "even_split": even_split,
     "small_cube": partial(water_then, stone="small_cube"),
     "small_cube_and_shares": small_cube_and_shares,
-    "post": partial(water_then, stone="post"),
-    "post_before": partial(solid_before, into="mug_b", stone="post"),
     "large_cube": partial(water_then, stone="cube"),
     "too_wide": partial(water_then, stone="wide_cube"),
     "pours_beside": pours_beside,

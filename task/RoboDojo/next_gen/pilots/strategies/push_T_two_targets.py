@@ -72,6 +72,19 @@ def right_blocks(compiled, seed=0, *, turn="on the way"):
     return common.finish(p.s)
 
 
+def looks_then_nudges(compiled, seed=0):
+    """The matching T ends 6 mm off; the hand goes up over the pad for a look and nudges it onto the pad."""
+    p = Push(compiled, seed)
+    p.big_home()
+    p.match_home()
+    pad = p.scene["outline_small"]
+    p.s.pos["t_match"][:2] += (0.006, 0.0)
+    p.s.step(30)
+    p.slide("t_match", pad.pos[:2], yaw=pad.yaw, steps=4)
+    p.s.step(4)
+    return common.finish(p.s)
+
+
 def grazes(compiled, seed=0):
     """The big T brushes the matching block for 2 cm of its way and moves it by 4 mm."""
     p = Push(compiled, seed)
@@ -242,6 +255,14 @@ CASES = [
         equal=True,
     ),
     Case(
+        "looks_then_nudges",
+        looks_then_nudges,
+        "the matching T lands 6 mm off, the hand waits above it for a look and then nudges it onto the pad",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "big_aside_first",
         big_aside_first,
         "clears the pad half way, serves it, then brings the big T home",
@@ -294,16 +315,16 @@ CASES = [
         spare_in_the_way(squeezes_past),
         "right blocks, but the matching T goes round the spare one too closely and shoves it aside",
         success=False,
-        high=95,
-        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "care": (0.0, 0.5)},
+        high=90,
+        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "care": (0.0, 0.0)},
     ),
     Case(
         "big_straight_through",
         right_one_in_the_way(big_straight_through),
         "right blocks, but the big T goes straight home and shoves the matching one beside its way by 3 cm",
         success=False,
-        high=96,
-        axes={"plan": (1.0, 1.0), "care": (0.0, 0.5)},
+        high=90,
+        axes={"plan": (1.0, 1.0), "care": (0.0, 0.0)},
     ),
     Case(
         "shoves_the_big_one",

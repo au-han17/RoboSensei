@@ -1,5 +1,7 @@
 # push_T_two_targets: rollouts
 
+**Out of date:** recorded before 26 December, when the scenes were drawn again. New rollouts are being recorded.
+
 Recorded in Isaac Sim 6.1 with the scripts in `task/RoboDojo/next_gen/pilots/acts/push_T_two_targets.py`. The scripts read
 the poses of the blocks from the simulator, which a policy cannot do: a rollout shows that an execution is possible and
 what it scores, not that it is easy to see. "Designed" is the score of the same execution on paper, on the same scene.

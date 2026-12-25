@@ -41,6 +41,9 @@ OFF_THE_GROUND = 0.002  # a block that is slid along does not rub on the stand, 
 PUSH = 0.024  # from the corner of the standing block on; 22 degrees off, it needs some 14 mm to come round
 ASKEW, FURTHER = 3.0, 0.006  # a block that is turned further than this after the push is pushed on by so much
 WARY = dict.fromkeys(ALL, 0.004)  # hands keep 2 mm off the blocks in a tight row (a rehearsal lets 2 mm pass)
+APART = (0.13, 0.145, 0.16, 0.175, 0.19, 0.21, 0.115)  # how far from the middle of the ruler a hand holds it
+CLOSER = (*APART, 0.10, 0.085, 0.07)  # where one arm does not reach that far, as on scene 44
+BESIDE = 0.11  # and how far from the middle of the row, so that the fingers pass its last block
 LIFT = 0.16  # height of the fingertips when a block travels: its underside passes over the blocks on the stands
 
 
@@ -121,10 +124,11 @@ def carry_out(hands: Hands, moves) -> None:
         hands.put(side, position, yaw, over=LIFT, leave=0.05)
 
 
-def hold_ruler(hands: Hands, scene, surface, start: float, end: float, middle: float, spare: float = 0.0):
+def hold_ruler(hands: Hands, scene, surface, start: float, end: float, middle: float, spare: float = 0.0, closer=None):
     """A grasp per hand near the ends of the set square, clear of the row, that carry it from ``start`` to ``end``.
 
     ``spare`` is how much further than that both arms have to reach: the edge is led by eye and never quite there.
+    ``closer`` is how far ``middle`` lies from that of the row where the hands may hold the ruler nearer to its middle.
     """
     position, quaternion = hands.pose("ruler")
     now = yaw_of(quaternion)
@@ -136,7 +140,8 @@ def hold_ruler(hands: Hands, scene, surface, start: float, end: float, middle: f
     ]
     objects, found = around(scene, {name: hands.pose(name) for name in scene}, "ruler"), {}
     for side, sign in (("right", 1), ("left", -1)):
-        shifts = [sign * s if flip == 0.0 else -sign * s for s in (0.13, 0.145, 0.16, 0.175, 0.19, 0.21, 0.115)]
+        apart = APART if closer is None else [s for s in CLOSER if abs(closer + sign * s) >= BESIDE]
+        shifts = [sign * s if flip == 0.0 else -sign * s for s in apart]
         if (picked := choose((side,), poses, ruler_grips(scene, shifts), among=objects)) is None:
             raise Unreachable(f"the {side} hand cannot push its end of the set square")
         found[side] = picked[1]
@@ -162,9 +167,10 @@ def push(hands: Hands, scene, surface, first: float, last: float, middle: float,
     """
     start, end = first - RULER_HALF, last - RULER_HALF
     shifts = (0.0, 0.03, -0.03, 0.06, -0.06, 0.09, -0.09, 0.12, -0.12)  # the set square is four rows long
-    for spare, shift in product((0.02, 0.0), shifts):
+    for closer, spare, shift in product((False, True), (0.02, 0.0), shifts):
         try:
-            found, flip = hold_ruler(hands, scene, surface, start, end, middle + shift, spare)
+            off = shift if closer else None
+            found, flip = hold_ruler(hands, scene, surface, start, end, middle + shift, spare, off)
         except Unreachable:
             continue
         middle += shift

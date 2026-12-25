@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "mug_a",
     "default_pos": [
-     -0.071894,
-     -0.133482,
+     -0.061859,
+     -0.129166,
      0.8031
     ],
     "default_ori": [
-     -0.10786393,
+     -0.82397422,
      0.0,
      0.0,
-     0.99416567
+     0.56662729
     ],
     "scale": [
      1.0,
@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0059
+      "height": 0.0055
      }
     }
    },
@@ -53,15 +53,15 @@
     "need_check_stable": true,
     "label": "mug_b",
     "default_pos": [
-     0.084153,
-     -0.153028,
+     0.093722,
+     -0.140165,
      0.8031
     ],
     "default_ori": [
-     -0.80960898,
+     -0.93428546,
      0.0,
      0.0,
-     0.58696959
+     0.35652585
     ],
     "scale": [
      1.0,
@@ -79,7 +79,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0059
+      "height": 0.0055
      }
     }
    }
@@ -96,15 +96,15 @@
     "need_check_stable": true,
     "label": "bottle",
     "default_pos": [
-     -0.253771,
-     -0.104222,
+     -0.304425,
+     -0.130289,
      0.8247
     ],
     "default_ori": [
-     -0.97127998,
+     0.47217437,
      0.0,
      0.0,
-     0.23793947
+     0.88150517
     ],
     "scale": [
      1.0,
@@ -132,53 +132,15 @@
     "need_check_stable": true,
     "label": "solid_1",
     "default_pos": [
-     -0.177264,
-     -0.23263,
-     0.789
-    ],
-    "default_ori": [
-     0.82764713,
-     0.0,
-     0.0,
-     0.56124881
-    ],
-    "scale": [
-     1.2,
-     1.2,
-     1.2
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.2654
-    },
-    "visual": {
-     "color": [
-      0.05,
-      0.05,
-      0.048
-     ]
-    }
-   },
-   {
-    "category": "block",
-    "category_idx": 7,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "solid_2",
-    "default_pos": [
-     0.282797,
-     -0.039913,
+     -0.057392,
+     -0.280529,
      0.7835
     ],
     "default_ori": [
-     0.99245177,
+     0.89466627,
      0.0,
      0.0,
-     0.1226356
+     0.44673512
     ],
     "scale": [
      0.925,
@@ -206,26 +168,64 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_3",
+    "label": "solid_2",
     "default_pos": [
-     0.201973,
-     -0.238206,
-     0.77975
+     -0.249256,
+     -0.280698,
+     0.77925
     ],
     "default_ori": [
-     0.95482156,
+     0.99528359,
      0.0,
      0.0,
-     0.29717971
+     0.09700813
     ],
     "scale": [
-     0.983333,
-     0.983333,
-     0.983333
+     0.95,
+     0.95,
+     0.95
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0616
+     "mass": 0.0556
+    },
+    "visual": {
+     "color": [
+      0.05,
+      0.05,
+      0.048
+     ]
+    }
+   },
+   {
+    "category": "block",
+    "category_idx": 7,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "solid_3",
+    "default_pos": [
+     0.248195,
+     -0.194598,
+     0.789
+    ],
+    "default_ori": [
+     0.86548912,
+     0.0,
+     0.0,
+     0.50092773
+    ],
+    "scale": [
+     1.2,
+     1.2,
+     1.2
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.2654
     },
     "visual": {
      "color": [
@@ -306,8 +306,8 @@
     "need_check_stable": true,
     "label": "wine",
     "default_pos": [
-     -0.253771,
-     -0.104222,
+     -0.304425,
+     -0.130289,
      0.8105
     ],
     "default_ori": [
@@ -433,24 +433,27 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.0381,
-  "needed": 1,
-  "short": 0.0182,
+  "line": 0.0377,
+  "bulk_solid_1": 50.7,
+  "bulk_solid_2": 23.1,
+  "bulk_solid_3": 110.6,
+  "needed": 50.7,
+  "short": 0.0174,
   "solid_sizes": [
-   [
-    0.048,
-    0.048,
-    0.048
-   ],
    [
     0.037000000000000005,
     0.037000000000000005,
     0.037000000000000005
    ],
    [
-    0.02949999,
-    0.02949999,
-    0.02949999
+    0.028499999999999998,
+    0.028499999999999998,
+    0.028499999999999998
+   ],
+   [
+    0.048,
+    0.048,
+    0.048
    ]
   ]
  }
