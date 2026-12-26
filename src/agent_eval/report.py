@@ -1,0 +1,43 @@
+"""A table of what the agents did: ``rollouts/agents/summary.md``.
+
+~/anaconda3/envs/dojo6/bin/python -m src.agent_eval.report
+"""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+AXES = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
+HEAD = ["Pilot", "Agent", "Scene", "KATA", *AXES.values(), "Original check", "Calls", "Robot time", "Minutes", "Ended"]
+
+
+def row(path: Path) -> list[str]:
+    r = json.loads(path.read_text())
+    verdict = f"{'pass' if r['kata_success'] else 'fail'} {r['total']:.0f}"
+    name = " ".join(filter(None, (r["agent"], r["model"], r["effort"])))
+    ended = r["ended"] if r["valid"] else f"**not valid:** {r.get('agent_error') or r.get('other_tools') or r['ended']}"
+    return [r["pilot"], name, path.parent.name, verdict, *(f"{100 * r['axes'][axis]:.0f}" for axis in AXES)] + [
+        f"{r['original_score']:.0f}",
+        str(r["calls"]),
+        f"{r['robot_seconds']:.0f} of {r['robot_seconds_allowed']:.0f} s",
+        str(r["agent_minutes"]),
+        ended.replace("|", "/").replace("\n", " "),
+    ]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", default=str(ROOT / "rollouts/agents"))
+    out = Path(parser.parse_args().out)
+    rows = [row(path) for path in sorted(out.glob("*/*/seed*/result.json"))]
+    lines = ["| " + " | ".join(cells) + " |" for cells in [HEAD, [":--"] * len(HEAD), *rows]]
+    if rows:
+        (out / "summary.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines) if rows else f"no results in {out}")
+    return int(not rows)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

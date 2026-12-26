@@ -33,6 +33,7 @@ OPENING = 2 * SCALE[1]  # largest distance between the pads
 # The URDF allows several turns. These keep the arm in the postures it can take without folding into itself.
 LOW = np.array([-2.0, 0.0, 0.0, -1.7, -1.6, -3.1])
 HIGH = np.array([2.0, 3.6, 3.2, 1.7, 1.6, 3.1])
+EDGE = 1e-6
 HOME = np.zeros(6)
 ASIDE = {side: np.array([turn, 0.0, 0.0, 0.0, 0.0, 0.0]) for side, turn in (("left", 1.2), ("right", -1.2))}
 
@@ -166,7 +167,8 @@ def inverse(side: str, target, rotation, near=None, reach: float = GRASP):
         for other in (sixth - 2 * math.pi, sixth + 2 * math.pi):
             if LOW[5] <= other <= HIGH[5] and abs(other - near[5]) < abs(joints[5] - near[5]):
                 joints[5] = other
-    return joints if (joints >= LOW).all() and (joints <= HIGH).all() else None
+    # A folded elbow is exactly at its limit, as at home, and rounding must not put it beyond.
+    return np.clip(joints, LOW, HIGH) if (joints > LOW - EDGE).all() and (joints < HIGH + EDGE).all() else None
 
 
 def check() -> None:

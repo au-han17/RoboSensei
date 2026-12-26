@@ -388,11 +388,7 @@ class TraceRecorder:
             arm = ARM_OF_ROBOT.get(getattr(robot, "arm_name", ""))
             if arm not in self._arms:
                 continue
-            pose = np.asarray(
-                self.env.robot_manager.get_delta_endpose(robot, [self.env_idx])[self.env_idx], dtype=float
-            )
-            tip = pose[:3] + quat_rotate(pose[3:7], (self.tool, 0.0, 0.0))
-            poses[f"{arm}_ee"] = (self._to_table(tip), self._rotate_quat(pose[3:7]))
+            poses[f"{arm}_ee"] = self._hand(robot)
             grip[arm] = self._opening(arm, robot)
 
         for name in self._tag_frames:
@@ -408,10 +404,22 @@ class TraceRecorder:
         channels = {name: float(self.channel_readers[name](self.env, self.env_idx)) for name in sorted(req.channels)}
         builder.add_frame(poses, contacts=contacts, held=held, joints=joints, channels=channels, grip=grip)
 
+    def _robot(self, arm: str):
+        robots = self.env.robot_manager.robot_list
+        return next(r for r in robots if ARM_OF_ROBOT.get(getattr(r, "arm_name", "")) == arm)
+
+    def hand(self, arm: str) -> tuple[np.ndarray, np.ndarray]:
+        """Where the point between the fingertips of an arm is now, measured, and the rotation of the hand."""
+        return self._hand(self._robot(arm))
+
+    def _hand(self, robot) -> tuple[np.ndarray, np.ndarray]:
+        pose = np.asarray(self.env.robot_manager.get_delta_endpose(robot, [self.env_idx])[self.env_idx], dtype=float)
+        tip = pose[:3] + quat_rotate(pose[3:7], (self.tool, 0.0, 0.0))
+        return self._to_table(tip), self._rotate_quat(pose[3:7])
+
     def opening(self, arm: str) -> float:
         """How far the fingers of an arm are open now, 1 as at the start of the episode."""
-        robots = self.env.robot_manager.robot_list
-        return self._opening(arm, next(r for r in robots if ARM_OF_ROBOT.get(getattr(r, "arm_name", "")) == arm))
+        return self._opening(arm, self._robot(arm))
 
     def _opening(self, arm: str, robot) -> float:
         measured = self.env.robot_manager.get_end_effector_real_val(robot, [self.env_idx])[self.env_idx]

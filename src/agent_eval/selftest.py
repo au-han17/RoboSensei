@@ -1,0 +1,224 @@
+"""Checks the tools, the server and the log without a simulator, a model or the network.
+
+    PYTHONPATH=. OMP_NUM_THREADS=1 ~/anaconda3/envs/dojo6/bin/python -m src.agent_eval.selftest
+    ... -m src.agent_eval.selftest --scripts push_T_two_targets,pack_objects_into_box_knapsack
+
+The robot stands on paper (``moves.Paper``). The last checks carry out a whole reference script through the server and
+compare where the hands went with where the script wanted them.
+"""
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+import json
+from pathlib import Path
+import sys
+import tempfile
+import threading
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import numpy as np
+
+from src.agent_eval.episode import attend
+from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation
+from src.agent_eval.scripted import SCRIPTS, Client, play
+from src.agent_eval.server import Server
+from task.RoboDojo.next_gen.pilots import arm, sight
+from task.RoboDojo.next_gen.pilots.moves import STEP, Hands, Paper
+from task.RoboDojo.next_gen.pilots.world import Over
+
+
+class PaperSenses:
+    def __init__(self, hands: Hands, limit: float = 1e9):
+        self.hands, self.limit = hands, limit
+
+    def pictures(self, names):
+        return dict.fromkeys(names, b"picture")
+
+    def camera(self, name):
+        focal, position, below = sight.CAMERAS[CAMERAS[name]]
+        lean = np.radians(90 - below)
+        pose = np.eye(4)
+        pose[:3, :3] = [[1, 0, 0], [0, np.cos(lean), -np.sin(lean)], [0, np.sin(lean), np.cos(lean)]]
+        pose[:3, 3] = position
+        return focal, pose
+
+    def tip(self, side):
+        return self.hands.tip(side)[0]
+
+    def opening(self, side):
+        return self.hands.opening[side]
+
+    def clock(self):
+        if self.hands.steps * STEP > self.limit:
+            raise Over
+        return self.hands.steps * STEP, self.limit
+
+
+class Table:
+    """A served episode on paper."""
+
+    def __init__(self, most_calls: int = 100000, limit: float = 1e9):
+        self.hands, self.end = Hands(Paper({})), {}
+        self.robot, self.most_calls = Robot(self.hands, PaperSenses(self.hands, limit)), most_calls
+        self.server = Server(TOOLS, OVER)
+        self.url = f"http://127.0.0.1:{self.server.port}"
+        self.temporary = tempfile.TemporaryDirectory()
+        self.folder = Path(self.temporary.name)
+        self.server.open(0)
+        self.thread = threading.Thread(target=self.serve, daemon=True)
+        self.thread.start()
+        self.client = Client(self.url + "/mcp")
+
+    def serve(self) -> None:
+        self.end = attend(self.server, self.robot, self.folder, self.most_calls)
+
+    def log(self) -> list[dict]:
+        return [json.loads(line) for line in (self.folder / "calls.jsonl").read_text().splitlines()]
+
+    def over(self) -> dict:
+        self.thread.join(5)
+        assert not self.thread.is_alive(), "the episode is still open"
+        return self.end
+
+
+def refused(client: Client, tool: str, **arguments) -> str:
+    try:
+        client.call(tool, **arguments)
+    except RuntimeError as error:
+        return str(error)
+    raise AssertionError(f"{tool} {arguments} was not refused")
+
+
+def angles_come_back() -> None:
+    rng = np.random.default_rng(0)
+    for tilt, yaw, roll in zip(rng.uniform(2, 170, 500), *rng.uniform(-179, 179, (2, 500)), strict=True):
+        turned = rotation(tilt, yaw, roll)
+        assert np.allclose(rotation(*angles(turned)), turned, atol=1e-6)
+    for yaw in (-170, -45, 0, 90):
+        assert np.allclose(angles(rotation(0, yaw, 0)), (0, yaw, 0), atol=1e-6)
+    assert np.allclose(rotation(90, 0, 0)[:, 0], (0, 1, 0)), "tilted, yaw 0 points away from the robot"
+    assert np.allclose(rotation(90, 90, 0)[:, 0], (-1, 0, 0)), "tilted, yaw 90 points to its left"
+    assert np.allclose(np.abs(rotation(0, 0, 0)[:, 1]), (1, 0, 0)), "straight down, yaw 0 closes along x"
+
+
+def moves_go_where_they_say() -> None:
+    table = Table()
+    text, pictures = table.client.call("move", left={"x": -20, "y": -5, "z": 10, "tilt": 0, "yaw": 30}, speed=25)
+    assert pictures == 1 and "left hand: x -20.0, y -5.0, z 10.0 cm; tilt 0, yaw 30, roll 0" in text, text
+    text, pictures = table.client.call("move", left={"z": 4}, right={"y": -12, "tilt": 20}, pictures=[])
+    assert pictures == 0 and "x -20.0, y -5.0, z 4.0 cm; tilt 0, yaw 30" in text and "y -12.0" in text, text
+    text, _ = table.client.call("grip", hand="right", width=3)
+    assert "fingers 3.0 cm apart" in text, text
+    text, pictures = table.client.call("look")
+    assert pictures == 3
+    table.client.call("go_home")
+    assert all(map(table.hands.at_home, arm.BASE))
+    assert len(table.log()) == 5 and table.log()[0]["tool"] == "move"
+
+
+def nonsense_moves_nothing() -> None:
+    table = Table()
+    before = table.hands.steps
+    assert "cannot reach" in refused(table.client, "move", left={"x": 60, "y": 40, "z": 5, "tilt": 0})
+    assert "whatever the tilt" in refused(table.client, "move", left={"x": 200, "y": 40, "z": 5})
+    assert "Give a pose" in refused(table.client, "move")
+    assert "does not know" in refused(table.client, "move", lift=3)
+    assert "is an object" in refused(table.client, "move", left={"height": 3})
+    assert "has to be a number" in refused(table.client, "move", left={"x": "3"})
+    assert "has to be a number" in refused(table.client, "wait", seconds=True)
+    assert "speed" in refused(table.client, "move", left={"z": 14}, speed=500)
+    assert "needs" in refused(table.client, "grip", hand="left")
+    assert "left or right" in refused(table.client, "grip", hand="middle", width=2)
+    assert "cameras are" in refused(table.client, "look", cameras=["ceiling"])
+    assert "no tool" in refused(table.client, "score")
+    assert table.hands.steps == before
+    assert all(entry["refused"] for entry in table.log())
+
+
+def pixels_become_points() -> None:
+    table = Table()
+    for camera, spot in (("head", (0.12, 0.03, 0.04)), ("left_wrist", (-0.25, 0.1, 0.0))):
+        u, v = sight.project(CAMERAS[camera], np.array([spot]))[0]
+        text, _ = table.client.call("pixel_to_point", camera=camera, u=float(u), v=float(v), z=100 * spot[2])
+        assert f"x {100 * spot[0]:.1f}, y {100 * spot[1]:.1f} cm" in text, (camera, text)
+    assert "shows nothing" in refused(table.client, "pixel_to_point", camera="left_wrist", u=320, v=0)
+
+
+def episodes_end() -> None:
+    table = Table()
+    assert OVER in table.client.call("done", report="finished")[0]
+    assert table.over() == {"ended": "done", "report": "finished", "calls": 1, "refused": 0}
+    assert OVER in table.client.call("look")[0]
+    table = Table(most_calls=2)
+    table.client.call("wait", seconds=1)
+    assert OVER in table.client.call("wait", seconds=1)[0]
+    assert table.over()["ended"] == "too many calls"
+    table = Table(limit=1.0)
+    assert OVER in table.client.call("wait", seconds=2)[0]
+    assert table.over()["ended"] == "the episode ended"
+    table = Table()
+    urlopen(Request(table.url + "/finish", b"", method="POST")).read()
+    assert table.over()["ended"] == "the agent stopped without calling done"
+
+
+def the_server_speaks_mcp() -> None:
+    table = Table()
+    listed = table.client.ask("tools/list")["tools"]
+    assert [tool["name"] for tool in listed] == [tool["name"] for tool in TOOLS]
+    assert table.client.ask("ping") == {}
+    assert table.client.send({"jsonrpc": "2.0", "method": "notifications/cancelled"}) == b""
+    assert json.loads(urlopen(table.url + "/status").read())["open"] is True
+    for head in ({"Origin": "http://example.com"}, {"Host": "example.com"}):
+        try:
+            urlopen(Request(table.url + "/mcp", b"{}", head))
+        except HTTPError as error:
+            assert error.code == 403
+        else:
+            raise AssertionError(f"a request with {head} was let in")
+
+
+def script_through_the_tools(pilot: str) -> None:
+    table = Table()
+    script = play(table.url + "/mcp", pilot, 0)
+    end = table.over()
+    assert end["ended"] == "done" and not end["refused"], end
+    assert all(map(table.hands.at_home, arm.BASE))
+    direct, served = (np.array([[p["left"], p["right"]] for p in h.world.log]) for h in (script, table.hands))
+    for side in range(2):
+        for place in direct[::25, side]:  # where the script has a hand once a second
+            gap = np.linalg.norm(served[:, side] - place, axis=1).min()
+            assert gap < 0.02, f"the hand never came within {100 * gap:.1f} cm of {place.round(3)}"
+
+
+CHECKS = [angles_come_back, moves_go_where_they_say, nonsense_moves_nothing, pixels_become_points, episodes_end]
+CHECKS += [the_server_speaks_mcp]
+
+
+def attempt(job) -> tuple[str, str]:
+    check, arguments = job
+    name = " ".join([check.__name__, *arguments])
+    try:
+        check(*arguments)
+    except Exception as error:
+        return name, f"{type(error).__name__}: {error}"
+    return name, ""
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--scripts", default="align_blocks_tri_plane,push_T_two_targets", help="pilots, or all")
+    args = parser.parse_args()
+    pilots = list(SCRIPTS) if args.scripts == "all" else args.scripts.split(",")
+    jobs = [(check, ()) for check in CHECKS] + [(script_through_the_tools, (pilot,)) for pilot in pilots]
+    failed = 0
+    with ProcessPoolExecutor(6) as pool:
+        for name, problem in pool.map(attempt, jobs):
+            failed += bool(problem)
+            print(f"{'FAIL' if problem else 'ok  '} {name} {problem}", flush=True)
+    print(f"{len(jobs) - failed} of {len(jobs)} checks passed")
+    return int(failed > 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

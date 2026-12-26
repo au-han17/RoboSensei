@@ -12,6 +12,7 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-26.
 | 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers (question 5) |
 | 4 KATA in the simulator | done |
 | 5 Pilots and rollouts | being repeated: the 201 films of 25 December show the scenes before the fifth round, which only align still has |
+| Coding agents on the pilots | asked for on 26 December; built in `src/agent_eval`, works on paper, being tested in the simulator |
 
 Before the fifth round the best plan of every pilot passed on every scene that was tried: push T on 14, the others on 20
 each. The new scenes of pack, pour, push T and bowls are being played in the simulator now. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
@@ -255,3 +256,17 @@ unnoticed. A shoe slides out of a hand that swings at 0.8 m/s. A hand turned the
 it has to look whether its fingers stand still before it lifts. What is let go falls the last millimetres: in rehearsal it
 had stayed hanging, so a finger seemed to pass over the wall of the box that it came down on, and points on the surface of
 a finger missed a wall 3 mm thick. Both are corrected, and every script of the five pilots was rehearsed again.
+
+## Coding agents on the pilots — being tested
+
+Asked for on 26 December: can a frontier model play the pilots through Claude Code, Codex or Antigravity?
+
+- **What was there.** Partly something similar, but not this. `XPolicyLab/policy/GPT_6_Astra_Direct_EEF` lets one model
+  play the original RoboDojo tasks with an API key and a written recipe per task, `XPolicyLab/policy/physicalRSI` lets a
+  model choose among skills, and `src/vlm_rubric` only judges videos. None of them connects a coding agent or knows the
+  pilots.
+- **What was built.** `src/agent_eval`: the simulator offers the robot's hands and cameras as tools (MCP), a coding agent
+  plays with them in a sandbox that hides this repository, and KATA scores the episode.
+- **Checked without the simulator.** `python -m src.agent_eval.selftest`; and `python -m src.agent_eval.check codex` and
+  `check antigravity`: both agents read a random number out of a picture that a tool returned and used no other tool.
+  Claude Code connects to the tools, but its command line is not signed in here.

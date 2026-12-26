@@ -176,9 +176,18 @@ def looks_then_nudges(hands: Hands, scene) -> None:
 
 def big_aside_first(hands: Hands, scene) -> None:
     """The big block goes most of the way, off the small pad; it comes home last."""
-    part = first_part(hands.pose("t_big")[0], big_way(hands, scene), 0.62)
-    slide(hands, scene, "t_big", part, scene["outline_big"].yaw)
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
+    begin, whole, matching = hands.pose("t_big")[0], big_way(hands, scene), hands.pose("t_match")[0]
+
+    def aside(share: float):
+        def action(twin: Hands) -> None:
+            slide(twin, scene, "t_big", first_part(begin, whole, share), scene["outline_big"].yaw)
+            onto_small_pad(twin, scene, "t_match", way(scene, matching))
+
+        return action
+
+    # Not so near that the block that comes next pushes it.
+    if not hands.first_clean(scene, map(aside, (0.62, 0.75, 0.88)), fine=0.001):
+        raise Unreachable("no place on the way of the big block where it is out of the way")
     big_home(hands, scene)
 
 
