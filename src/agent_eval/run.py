@@ -145,7 +145,8 @@ class Driver(threading.Thread):
         if not result["calls"]:
             record = folder / "agent.jsonl"
             last = record.read_text(errors="replace").strip().splitlines()[-1:] if record.exists() else []
-            result["agent_error"] = "it never used the robot: " + ("".join(last)[-300:] or "no output")
+            why = result.get("agent_error") or "".join(last)[-300:] or "no output"
+            result["agent_error"] = f"it never used the robot: {why}"
         # Only what an agent did with the robot counts as its performance.
         result["valid"] = bool(result["calls"]) and not result.get("other_tools") and "fault" not in result["ended"]
         (folder / "result.json").write_text(json.dumps(result, indent=1))
@@ -153,12 +154,10 @@ class Driver(threading.Thread):
         axes = " ".join(f"{name[0].upper()}{100 * value:.0f}" for name, value in result["axes"].items())
         verdict = f"{'pass' if result['kata_success'] else 'fail'} {result['total']:.1f} [{axes}]"
         print(f"{folder.name}: KATA {verdict}, {result['calls']} calls, {result['ended']}", flush=True)
-        for warning in (
-            result.get("agent_error"),
-            result["valid"] or f"NOT VALID, other tools: {result['other_tools']}",
-        ):
-            if isinstance(warning, str):
-                print(f"  {warning}", flush=True)
+        if result.get("agent_error"):
+            print(f"  {result['agent_error']}", flush=True)
+        if not result["valid"]:
+            print(f"  NOT VALID, other tools: {', '.join(result.get('other_tools') or []) or 'none'}", flush=True)
 
 
 def main() -> int:
