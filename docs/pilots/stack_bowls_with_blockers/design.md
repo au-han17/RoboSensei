@@ -56,7 +56,8 @@ height at which it rests. RoboDojo accepts a scene in which nothing turns by 30 
 scenes of 26 December (`pilots/settle.py`) no doll turns by more than 5 degrees, except one by 10 on seed 29. On seed 28
 the tallest doll fell over in the medium bowl, every time. It does so when it is turned by 136 degrees against the bowl;
 at 134 and 138 it stands, and so it does at every tenth degree, in both bowls. Headings within 5 degrees of that are not
-drawn any more, which changed the scenes of seeds 25, 28, 30 and 31. <!--FOUR-->These four are still to be settled.
+drawn any more, which changed the scenes of seeds 25, 28, 30 and 31. The four new
+ones come to rest without a doll moving by 3 mm or 3 degrees.
 
 At least 70% of everything can be seen in one of the start pictures. Until 26 December this was checked against an outline
 of the arms that lacked the open fingers, as reviewers of three other pilots noticed. The outline comes from rendered

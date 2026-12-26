@@ -265,7 +265,8 @@ pilots, not of the lures:
   tallest one tipped by 27 to 31 degrees before the robot had moved; RoboDojo rejected one of these scenes. All 50 have
   been written again with the dolls at the height at which they rest. A new check, `settle.py`, resets the saved scenes
   of the pilots. After the scenes were drawn again on 26 December it rejected one of 200 (align is as before): seed 28 of
-  bowls, where the tallest doll falls at one heading, 2 degrees wide. That heading is not drawn any more.
+  bowls, where the tallest doll falls at one heading, 2 degrees wide. That heading is not drawn any more, and the four scenes
+  that this changed come to rest.
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to
