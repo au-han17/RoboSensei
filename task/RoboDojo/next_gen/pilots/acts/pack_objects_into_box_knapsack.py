@@ -44,6 +44,8 @@ def best(scene) -> tuple[str, ...]:
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
     """Fingers on the long sides of an item, at one of the given fingertip heights above its underside."""
     width, shifts = item.size[1] + 2 * OPENED, (0.0, 0.02, -0.02, 0.04, -0.04)
+    if item.name == "tape":
+        shifts = (0.0, 0.02, -0.02)  # held 4 cm beside its middle, it swung down and pulled the box along
     if item.name == "car":
         shifts = (0.0, 0.006, -0.006, 0.012, -0.012)  # held 2 cm beside its middle, it hung at 40 degrees
     if item.name == "shoe":
@@ -248,9 +250,14 @@ def in_a_row(hands: Hands, scene, names, build) -> None:
         raise Unreachable("no order in which the items can be laid side by side")
 
 
+def as_it_is(hands: Hands, scene, name: str) -> dict:
+    """The scene with one item where it lies now."""
+    position, quaternion = hands.pose(name)
+    return scene | {name: replace(scene[name], pos=tuple(position), yaw=yaw_of(quaternion))}
+
+
 def packs(hands: Hands, scene, names=None) -> None:
     names = names or best(scene)
-
     tape_out(hands, scene)
     in_a_row(hands, scene, names, partial(fill_box, scene=scene))
     finish(hands)
@@ -289,7 +296,9 @@ def clears_the_tape_late(hands: Hands, scene) -> None:
     first = scene[best(scene)[0]]
     lay(hands, scene, first.name, 0.0, floor=FLOOR + scene["tape"].size[2])
     carry(hands, scene, first.name, free_spots(scene, first), across(first, (first.size[2] * 0.5,)))
-    packs(hands, scene)
+    tape_out(hands, as_it_is(hands, scene, first.name))  # not to where the first item lies now
+    in_a_row(hands, scene, best(scene), partial(fill_box, scene=scene))
+    finish(hands)
 
 
 def shoe_first_then_not(hands: Hands, scene) -> None:
@@ -297,9 +306,7 @@ def shoe_first_then_not(hands: Hands, scene) -> None:
     shoe = scene["shoe"]
     tape_out(hands, scene)
     lay(hands, scene, "shoe", layouts.BOX_FLOOR_AT[1])
-    position, quaternion = hands.pose("tape")
-    now = scene | {"tape": replace(scene["tape"], pos=tuple(position), yaw=yaw_of(quaternion))}
-    carry(hands, scene, "shoe", free_spots(now, shoe), across(shoe, (shoe.size[2] * 0.5,)))
+    carry(hands, scene, "shoe", free_spots(as_it_is(hands, scene, "tape"), shoe), across(shoe, (shoe.size[2] * 0.5,)))
     in_a_row(hands, scene, best(scene), partial(fill_box, scene=scene))
     finish(hands)
 
