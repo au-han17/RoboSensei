@@ -213,7 +213,12 @@ def main() -> int:
         print("nothing to do; --redo plays again what has a result")
         return 0
     (out / "server.json").unlink(missing_ok=True)
-    settings = {"port": args.port, "time_factor": args.time_factor, "most_calls": args.calls}
+    settings = {
+        "port": args.port,
+        "time_factor": args.time_factor,
+        "most_calls": args.calls,
+        "script": args.agent == "script",
+    }
     arguments = ["--task", args.pilot, "--episodes", ",".join(f"{seed}:{name}" for seed, name in episodes)]
     arguments += ["--out", str(out), "--note", json.dumps(settings)]
     driver = Driver(args, episodes, out)

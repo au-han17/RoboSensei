@@ -10,14 +10,16 @@ from src.agent_eval.robot import OVER, Refused, Robot
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots.world import Over
 
+GAUGE = "Water for the script: "
 FREE = ("pixel_to_point",)  # arithmetic that a policy would do in its head
 
 
-def attend(server: Server, robot: Robot, folder: Path, most_calls: int) -> dict:
+def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=None) -> dict:
     """Serve the open episode until it ends. Returns why it ended, the agent's report and the number of calls.
 
     ``most_calls`` leaves out measuring in pictures, of which an agent may do ten times as much. ``calls.jsonl`` and
-    ``pictures/`` in ``folder`` hold everything the agent asked, was told and was shown.
+    ``pictures/`` in ``folder`` hold everything the agent asked, was told and was shown. ``gauge()`` returns how high
+    the water stands in each mug; it is for the scripted reference only, which does not look at pictures.
     """
     (folder / "pictures").mkdir(parents=True, exist_ok=True)
     ended, report, count, free, refused, begin = "", "", 0, 0, 0, time.time()
@@ -34,6 +36,8 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int) -> dict:
                     ended, report, text = "done", str(call.arguments.get("report", "")), OVER
                 else:
                     text, pictures = robot.call(call.name, call.arguments)
+                    if gauge:
+                        text += "\n" + GAUGE + json.dumps(gauge())
             except Refused as error:
                 text, failed, refused = str(error), True, refused + 1
             except Over:

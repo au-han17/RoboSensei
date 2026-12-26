@@ -1,6 +1,7 @@
 """An agent without a model: carries out a robot script of a pilot through the tools, to test them.
 
-It knows the scene from the design instead of seeing it, and never looks. If it passes, the tools are enough for the
+It knows the scene from the design instead of seeing it, and never looks. As it cannot see how far a mug is filled, it
+alone is told the height of the water with each answer. If it passes, the tools are enough for the
 task and the way from a call to the scorecard works; it says nothing about how hard the task is to see.
 """
 
@@ -12,6 +13,7 @@ from urllib.request import Request, urlopen
 
 import numpy as np
 
+from src.agent_eval.episode import GAUGE
 from src.agent_eval.robot import HAND, angles
 from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.dry import acts_of
@@ -61,9 +63,15 @@ class Remote(Hands):
     def __init__(self, scene, client: Client):
         super().__init__(Paper(scene))
         self.client, self.quiet, self.asked = client, False, dict(self.opening)
+        self.water: dict[str, float] = {}
 
     def _ask(self, tool: str, **arguments) -> None:
-        self.client.call(tool, **arguments, pictures=[])
+        text, _ = self.client.call(tool, **arguments, pictures=[])
+        if GAUGE in text:
+            self.water = json.loads(text.split(GAUGE)[1])
+
+    def level(self, mug: str) -> float:
+        return self.water.get(mug, super().level(mug))
 
     def _pose(self, side: str) -> dict:
         place, facing = self.tip(side)

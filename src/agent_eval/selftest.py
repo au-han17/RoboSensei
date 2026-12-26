@@ -22,11 +22,11 @@ from urllib.request import Request, urlopen
 import numpy as np
 
 from src.agent_eval import agents
-from src.agent_eval.episode import attend
+from src.agent_eval.episode import GAUGE, attend
 from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation
 from src.agent_eval.scripted import SCRIPTS, Client, play
 from src.agent_eval.server import Server
-from task.RoboDojo.next_gen.pilots import arm, sight
+from task.RoboDojo.next_gen.pilots import arm, layouts, sight
 from task.RoboDojo.next_gen.pilots.moves import STEP, Hands, Paper
 from task.RoboDojo.next_gen.pilots.world import Over
 
@@ -58,11 +58,29 @@ class PaperSenses:
         return self.hands.steps * STEP, self.limit
 
 
+class Bar(Paper):
+    """A table with water that runs more easily than the script expects, as the simulator's may. A hand that closes
+    around the bottle has it: nobody tells this world what a tool call takes hold of."""
+
+    def __init__(self, scene):
+        super().__init__(scene)
+        self.water["bottle"] *= 1.3
+
+    def command(self, action) -> None:
+        super().command(action)
+        for side, (joints, opening) in action.items():
+            axis, shut = self.at["bottle"][0][:2] - arm.forward(side, joints)[0][:2], 2 * arm.slide(opening) < 0.07
+            if shut and side not in self.carried and np.hypot(*axis) < 0.03:
+                self.grasped(side, "bottle")
+            elif not shut and side in self.carried:
+                self.released(side, "bottle")
+
+
 class Table:
     """A served episode on paper."""
 
-    def __init__(self, most_calls: int = 100000, limit: float = 1e9):
-        self.hands, self.end = Hands(Paper({})), {}
+    def __init__(self, most_calls: int = 100000, limit: float = 1e9, world=None, gauge=None):
+        self.hands, self.end, self.gauge = Hands(world or Paper({})), {}, gauge
         self.robot, self.most_calls = Robot(self.hands, PaperSenses(self.hands, limit)), most_calls
         self.server = Server(TOOLS, OVER)
         self.url = f"http://127.0.0.1:{self.server.port}"
@@ -74,7 +92,7 @@ class Table:
         self.client = Client(self.url + "/mcp")
 
     def serve(self) -> None:
-        self.end = attend(self.server, self.robot, self.folder, self.most_calls)
+        self.end = attend(self.server, self.robot, self.folder, self.most_calls, self.gauge)
 
     def log(self) -> list[dict]:
         return [json.loads(line) for line in (self.folder / "calls.jsonl").read_text().splitlines()]
@@ -253,6 +271,20 @@ def script_through_the_tools(pilot: str) -> None:
             assert gap < 0.02, f"the hand never came within {100 * gap:.1f} cm of {place.round(3)}"
 
 
+def water_through_the_tools(script: str) -> None:
+    """In the simulator the first mug ran over as long as the script knew no more than its own estimate."""
+    pilot, told = "pour_liquid_into_cup_to_level", script == "told"
+    scene = layouts.sample(pilot, 0)
+    world = Bar(scene)
+    gauge = (lambda: {mug: world.level(mug) for mug in ("mug_a", "mug_b")}) if told else None
+    table = Table(world=world, gauge=gauge)
+    play(table.url + "/mcp", pilot, 0)
+    assert table.over()["ended"] == "done"
+    assert all((GAUGE in entry["answer"]) == told for entry in table.log() if entry["tool"] != "done")
+    off = 1000 * (world.level("mug_a") - layouts.line_of(scene))
+    assert abs(off) < 2 if told else off > 2, f"the first mug is {off:.1f} mm off its line"
+
+
 CHECKS = [angles_come_back, moves_go_where_they_say, nonsense_moves_nothing, pixels_become_points, episodes_end]
 CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
@@ -274,6 +306,8 @@ def main() -> int:
     args = parser.parse_args()
     pilots = list(SCRIPTS) if args.scripts == "all" else args.scripts.split(",")
     jobs = [(check, ()) for check in CHECKS] + [(script_through_the_tools, (pilot,)) for pilot in pilots]
+    if "pour_liquid_into_cup_to_level" in pilots:
+        jobs += [(water_through_the_tools, (script,)) for script in ("told", "untold")]
     failed = 0
     with ProcessPoolExecutor(6) as pool:
         for name, problem in pool.map(attempt, jobs):

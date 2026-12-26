@@ -79,8 +79,10 @@ from its training once they are published.
 On 26 December 2026, with Codex 0.171.0, Antigravity 1.6.4 and Claude Code 2.1.358:
 
 - **The tools without a model.** The reference execution of a pilot, carried out through the tools in the simulator:
-  `push_T_two_targets` passes with 100 on scenes 0 and 1. The other four pilots pass this test on paper or are still to be
-  run in the simulator.
+  `push_T_two_targets` passes with 100 on scenes 0 and 1, `align_blocks_tri_plane` and `stack_bowls_with_blockers` on
+  scene 0. `pour_liquid_into_cup_to_level` failed there with 23: the script does not look at pictures, went by its own
+  estimate of the water and filled the first mug to 55 instead of 36 mm. It is told the level now, which no agent is.
+  That run and `pack_objects_into_box_knapsack` are still to come.
 - **The eyes.** Points of six known objects, taken from the pictures of the head camera and a wrist camera, come back
   within 0.8 mm. After the hand had moved, the outlines of blocks and pads still lie on their picture to the pixel.
 - **Codex** (`gpt-6.3-astra`, medium effort) passed `push_T_two_targets`, scene 1, with 100 points: 100 calls, 75 of them

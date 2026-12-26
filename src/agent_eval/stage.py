@@ -24,6 +24,7 @@ from task.RoboDojo.next_gen.pilots.world import Over, Simulator, conditions
 
 PILOT, OUT, SETTINGS = kit.args.task, Path(kit.args.out), json.loads(kit.args.note)
 EPISODES = [(int(seed), folder) for seed, folder in (episode.split(":") for episode in kit.EPISODES)]
+MUGS = ("mug_a", "mug_b")
 FILM = 3  # commands per video frame, as in the recorded rollouts
 FRAMES = 4  # rendered before a picture is taken, so that nothing of the last movement is left in it
 SERVER = Server(TOOLS, OVER, SETTINGS["port"])
@@ -102,7 +103,10 @@ def play(env, index: int) -> None:
     try:
         hands.wait(STEP)  # the recorder starts with the first command
         SERVER.open(index, folder=name, instruction=env.gen_instruction(0)[0], seconds=env.step_lim * STEP)
-        end = attend(SERVER, Robot(hands, Senses(env)), folder, SETTINGS["most_calls"])
+        gauge = (
+            (lambda: {mug: env.level(0, mug) for mug in MUGS}) if SETTINGS["script"] and hasattr(env, "level") else None
+        )
+        end = attend(SERVER, Robot(hands, Senses(env)), folder, SETTINGS["most_calls"], gauge)
         try:  # as a script does: an episode that has passed ends once both hands have been at rest
             hands.wait(4.0 if all(map(hands.at_home, arm.BASE)) else STEP)
         except Over:
