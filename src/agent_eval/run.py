@@ -34,6 +34,8 @@ from task.RoboDojo.next_gen.pilots.blind_brief import ROBOT
 from task.RoboDojo.next_gen.pilots.rollout import numbers
 
 HERE = Path(__file__).resolve().parent
+LAST_WORDS = 60  # seconds an agent has for its closing message once its episode is over
+CALLS = 200  # tool calls in one episode; a script pours in steps of a quarter of a second and needs many more
 PROMPT = """\
 You control a robot in a simulation through the tools of the server "robot". Carry out this instruction:
 
@@ -70,6 +72,11 @@ def status(url: str) -> dict:
         return {}
 
 
+def playing(url: str, index: int) -> bool:
+    now = status(url)
+    return bool(now.get("open")) and now.get("episode") == index
+
+
 class Driver(threading.Thread):
     """Waits for each episode of the simulator and lets the agent play it."""
 
@@ -92,21 +99,17 @@ class Driver(threading.Thread):
         time.sleep(0.2)
         url = f"http://127.0.0.1:{json.loads(file.read_text())['port']}"
         for index, (seed, name) in enumerate(self.episodes):
-
-            def opened(index=index):
-                now = status(url)
-                return now if now.get("open") and now.get("episode") == index else None
-
-            if (now := self.until(opened)) is None:
+            if self.until(lambda index=index: playing(url, index)) is None:
                 return
+            now = status(url)
             folder, begin = self.out / name, time.time()
             facts = {"instruction": now["instruction"], "seconds": now["seconds"], "calls": self.args.calls}
             prompt = PROMPT.format(robot=ROBOT, **facts)
             (folder / "prompt.md").write_text(prompt)
             print(f"{name}: the scene is ready", flush=True)
-            about = self.let_play(url, prompt, seed, folder)
+            about = self.let_play(url, index, prompt, seed, folder)
             try:
-                urlopen(Request(url + "/finish", b"", method="POST"), timeout=30).read()
+                urlopen(Request(f"{url}/finish/{index}", b"", method="POST"), timeout=30).read()
             except (URLError, OSError):
                 pass
             about["agent_minutes"] = round((time.time() - begin) / 60, 1)
@@ -114,29 +117,34 @@ class Driver(threading.Thread):
                 time.sleep(0.2)
                 self.store(folder, about)
 
-    def let_play(self, url: str, prompt: str, seed: int, folder: Path) -> dict:
+    def let_play(self, url: str, index: int, prompt: str, seed: int, folder: Path) -> dict:
         args, about = self.args, {"agent": self.args.agent, "model": self.args.model, "effort": self.args.effort}
         if args.agent == "none":
             print(f"\nConnect an MCP client to {url}/mcp and give it this prompt:\n\n{prompt}", flush=True)
-            self.until(lambda: not status(url).get("open"))
+            self.until(lambda: not playing(url, index))
             return about
+        address = f"{url}/mcp/{index}"  # its own for each episode: late calls must not reach the next one
         if args.agent == "script":
             try:
-                scripted.play(url + "/mcp", args.pilot, seed)
+                scripted.play(address, args.pilot, seed)
             except Exception as error:  # what the simulator made of it is worth storing all the same
                 about["agent_error"] = f"{type(error).__name__}: {error}"
             return about
         record = folder / "agent.jsonl"
         with tempfile.TemporaryDirectory() as work, open(record, "w") as out:
-            command = start(args.agent, url + "/mcp", prompt, args.model, args.effort, Path(work))
+            command = start(args.agent, address, prompt, args.model, args.effort, Path(work))
             process = subprocess.Popen(
                 command, env=surroundings(), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT
             )
             deadline = time.time() + 60 * args.minutes
-            while process.poll() is None and time.time() < deadline and not self.stopped.is_set():
-                time.sleep(0.5)
+            closing = float("inf")
+            while process.poll() is None and time.time() < min(deadline, closing) and not self.stopped.is_set():
+                time.sleep(1)
+                if closing == float("inf") and not playing(url, index):
+                    closing = time.time() + LAST_WORDS
             if process.poll() is None:
-                about["agent_error"] = f"stopped after {args.minutes:g} minutes"
+                if time.time() >= deadline:
+                    about["agent_error"] = f"stopped after {args.minutes:g} minutes"
                 process.kill()
             about["agent_exit"] = process.wait()
         return about | {"other_tools": strangers(record)}
@@ -172,7 +180,7 @@ def main() -> int:
     parser.add_argument("--seeds", default="0", help="which saved scenes, such as 0-4 or 3,7")
     parser.add_argument("--repeat", type=int, default=1, help="how often each scene is played")
     parser.add_argument("--minutes", type=float, default=60, help="that an agent may take for one episode")
-    parser.add_argument("--calls", type=int, default=200, help="tool calls in one episode, without pixel_to_point")
+    parser.add_argument("--calls", type=int, default=0, help="tool calls in one episode, without pixel_to_point")
     parser.add_argument(
         "--time-factor", type=float, default=1.0, help="robot time, as a multiple of what a policy gets"
     )
@@ -182,6 +190,7 @@ def main() -> int:
     args = parser.parse_args()
     if os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
         sys.exit("Isaac Sim needs OMNI_KIT_ACCEPT_EULA=YES, which accepts NVIDIA's licence.")
+    args.calls = args.calls or (100 * CALLS if args.agent == "script" else CALLS)
     if args.agent in AGENTS:
         args.model = args.model or AGENTS[args.agent].model
         if AGENTS[args.agent].program() is None:

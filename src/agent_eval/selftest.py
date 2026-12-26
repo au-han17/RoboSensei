@@ -182,6 +182,16 @@ def the_server_speaks_mcp() -> None:
             raise AssertionError(f"a request with {head} was let in")
 
 
+def late_calls_do_not_reach_the_next_episode() -> None:
+    table = Table()  # its episode has the number 0
+    late, own = Client(table.url + "/mcp/7"), Client(table.url + "/mcp/0")
+    assert OVER in late.call("wait", seconds=1)[0]
+    urlopen(Request(table.url + "/finish/7", b"", method="POST")).read()
+    assert OVER not in own.call("wait", seconds=1)[0]
+    assert OVER in own.call("done", report="")[0]
+    assert table.over()["calls"] == 2
+
+
 def the_sandbox_hides_the_repository() -> None:
     """Whatever the programs of the agents may allow, there is nothing to read where they run."""
     for name in agents.AGENTS:
@@ -244,7 +254,8 @@ def script_through_the_tools(pilot: str) -> None:
 
 
 CHECKS = [angles_come_back, moves_go_where_they_say, nonsense_moves_nothing, pixels_become_points, episodes_end]
-CHECKS += [the_server_speaks_mcp, the_sandbox_hides_the_repository, other_tools_are_noticed]
+CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
+CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
 
 
 def attempt(job) -> tuple[str, str]:

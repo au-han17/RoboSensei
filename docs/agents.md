@@ -35,7 +35,7 @@ until no other Isaac Sim uses the GPU. It uses the plan or the key with which th
 | `--model`, `--effort` | see above; the agent's own | in the words of the agent's program |
 | `--repeat` | 1 | episodes per scene; models do not play twice the same |
 | `--minutes` | 60 | that an agent may take for an episode |
-| `--calls` | 200 | tool calls in an episode; measuring with `pixel_to_point` is not counted |
+| `--calls` | 200 | tool calls in an episode; measuring with `pixel_to_point` is not counted, and `script` may make 100 times as many |
 | `--time-factor` | 1 | robot time, as a multiple of what a policy gets |
 | `--redo` | off | play again what already has a result |
 

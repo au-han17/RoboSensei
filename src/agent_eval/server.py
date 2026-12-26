@@ -60,7 +60,7 @@ class Server:
 
     # Messages -----------------------------------------------------------------------------------------------
 
-    def reply(self, message: dict) -> dict | None:
+    def reply(self, message: dict, episode: int | None = None) -> dict | None:
         """The answer to one JSON-RPC message, or None to a notification."""
         method, params = message.get("method"), message.get("params") or {}
         if "id" not in message or method is None:
@@ -76,13 +76,14 @@ class Server:
         if method == "tools/list":
             return head | {"result": {"tools": self.tools}}
         if method == "tools/call":
-            return head | {"result": self.run(params.get("name", ""), params.get("arguments") or {})}
+            return head | {"result": self.run(params.get("name", ""), params.get("arguments") or {}, episode)}
         return head | {"error": {"code": -32601, "message": f"no method {method}"}}
 
-    def run(self, name: str, arguments: dict) -> dict:
+    def run(self, name: str, arguments: dict, episode: int | None = None) -> dict:
+        """Hand a call to the robot. ``episode`` is the one it is meant for, or None for whichever is open."""
         call = Call(name, arguments)
         with self.lock:
-            if self.status["open"]:
+            if self.status["open"] and episode in (None, self.status["episode"]):
                 self.calls.put(call)
             else:
                 call.answer(self.closed)
@@ -120,7 +121,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(403)
         if self.path == "/status":
             return self._send(200, self.server_state.status)
-        self._send(405 if self.path == "/mcp" else 404)
+        self._send(405 if self.path.startswith("/mcp") else 404)
 
     def do_DELETE(self) -> None:
         self._send(405)
@@ -129,17 +130,21 @@ class _Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self._foreign():
             return self._send(403)
-        if self.path == "/finish":
-            self.server_state.finish.set()
-            return self._send(200, {})
-        if self.path != "/mcp":
+        place, _, number = self.path.strip("/").partition("/")
+        if place not in ("mcp", "finish") or number and not number.isdigit():
             return self._send(404)
+        episode = int(number) if number else None
+        if place == "finish":  # an agent that ends late must not end the episode after its own
+            if episode in (None, self.server_state.status["episode"]):
+                self.server_state.finish.set()
+            return self._send(200, {})
         try:
             message = json.loads(body)
         except ValueError:
             return self._send(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "not JSON"}})
         several = isinstance(message, list)
-        answers = [a for a in map(self.server_state.reply, message if several else [message]) if a is not None]
+        answers = [self.server_state.reply(one, episode) for one in (message if several else [message])]
+        answers = [answer for answer in answers if answer is not None]
         if not answers:
             return self._send(202)
         self._send(200, answers if several else answers[0])
