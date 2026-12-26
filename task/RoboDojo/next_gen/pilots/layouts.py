@@ -664,6 +664,9 @@ DOLL_STANDS = {
     "bowl_medium": (0.0078, 0.0072, 0.0066, 0.0065, 0.0065),
 }
 DOLL_DROP = 0.0003  # above that at the start; from 1 mm one of 18 dolls fell over, from 0.5 mm none
+# Degrees between the headings of the tallest doll and the medium bowl. At 136 it tips over by itself, every time; 2 to
+# either side it stands, and so it does at every tenth degree of the circle, in both bowls (``settle.py``).
+DOLL_FALLS, DOLL_KEEPS_OFF = 136, 5
 ON_MATS = ("doll_row0", "doll_row1", "doll_row2")
 IN_BOWLS = {"doll_in_big": "bowl_big", "doll_in_medium": "bowl_medium"}
 DOLLS = (*ON_MATS, *IN_BOWLS)
@@ -732,7 +735,14 @@ def bowls(rng: np.random.Generator, share: float) -> list[Item]:
     for (name, bowl), rank in zip(IN_BOWLS.items(), loose, strict=True):
         here = next(b for b in stack if b.name == bowl)
         height = round(DOLL_STANDS[bowl][rank] + DOLL_DROP, 4)
-        held.append(doll(name, rank, (*here.pos[:2], height), bowl))
+
+        def standing_doll(name=name, rank=rank, bowl=bowl, here=here, height=height) -> Item:
+            item = doll(name, rank, (*here.pos[:2], height), bowl)
+            off = abs((item.yaw - here.yaw - DOLL_FALLS + 180) % 360 - 180)
+            need((rank, bowl) != (0, "bowl_medium") or off >= DOLL_KEEPS_OFF)
+            return item
+
+        held.append(draw(standing_doll))
     items = {item.name: item for item in [*mats, *row, *stack, *held]}
     need(all(one_arm(*ends) <= CARRY for ends in doll_carries(items)))
     return list(items.values())

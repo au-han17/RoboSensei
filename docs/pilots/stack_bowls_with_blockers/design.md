@@ -52,8 +52,11 @@ The flat floor of a bowl ends 18 mm from its middle, and the feet of the three t
 stand on the rising wall, 0.1 to 1.3 mm above the floor. Until 24 December every doll started at the height of the floor,
 and with that inside the wall. The simulator threw it out: on seeds 14, 23 and 25 the tallest doll tipped by 27 to 31
 degrees before the robot had moved, and RoboDojo rejected seed 14 as unstable. Now each doll starts 0.3 mm above the
-height at which it rests. All 50 scenes come to rest after the reset (`pilots/settle.py`): no doll turns by more than 5
-degrees, except one by 13 on seed 11, where 29 are free. Nothing else in the scenes has changed.
+height at which it rests. RoboDojo accepts a scene in which nothing turns by 30 degrees after the reset. In 49 of the 50
+scenes of 26 December (`pilots/settle.py`) no doll turns by more than 5 degrees, except one by 10 on seed 29. On seed 28
+the tallest doll fell over in the medium bowl, every time. It does so when it is turned by 136 degrees against the bowl;
+at 134 and 138 it stands, and so it does at every tenth degree, in both bowls. Headings within 5 degrees of that are not
+drawn any more, which changed the scenes of seeds 25, 28, 30 and 31. <!--FOUR-->These four are still to be settled.
 
 At least 70% of everything can be seen in one of the start pictures. Until 26 December this was checked against an outline
 of the arms that lacked the open fingers, as reviewers of three other pilots noticed. The outline comes from rendered
