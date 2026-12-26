@@ -1,0 +1,99 @@
+# Coding agents on the pilots
+
+A frontier model can carry out the five pilots through Claude Code, Codex or Antigravity. The simulator offers the
+robot's hands and cameras as tools (MCP over HTTP on this machine), the agent plays, and KATA scores the episode as it
+scores any other.
+
+## Run it
+
+Sign each agent in once, in a terminal. Nothing here stores a password or a key.
+
+| Agent | Sign in | Default model |
+| :-- | :-- | :-- |
+| `claude` | `claude auth login`, or the full path that the runner prints if `claude` is not on the path | `claude-fable-5-2` |
+| `codex` | `codex login` | `gpt-6.3-astra` |
+| `antigravity` | `agy login` | `gemini-4-carbon-high` |
+
+Then, from the root of the repository:
+
+```bash
+export OMNI_KIT_ACCEPT_EULA=YES
+PY=~/anaconda3/envs/dojo6/bin/python
+$PY -m src.agent_eval.check codex                                # a minute, no simulator: does the agent see pictures?
+$PY -m src.agent_eval.run push_T_two_targets --agent codex --seeds 0-2
+$PY -m src.agent_eval.run push_T_two_targets --agent claude --model claude-fable-5-2 --effort high --seeds 0-2
+$PY -m src.agent_eval.run push_T_two_targets --agent antigravity --model gemini-4-carbon-high --seeds 0-2
+$PY -m src.agent_eval.report                                     # the table, also in rollouts/agents/summary.md
+```
+
+The pilots are `align_blocks_tri_plane`, `pour_liquid_into_cup_to_level`, `push_T_two_targets`,
+`pack_objects_into_box_knapsack` and `stack_bowls_with_blockers`; `--seeds` picks from their 50 saved scenes. A run waits
+until no other Isaac Sim uses the GPU. It uses the plan or the key with which the agent is signed in.
+
+| Option | Default | |
+| :-- | :-- | :-- |
+| `--model`, `--effort` | see above; the agent's own | in the words of the agent's program |
+| `--repeat` | 1 | episodes per scene; models do not play twice the same |
+| `--minutes` | 60 | that an agent may take for an episode |
+| `--calls` | 200 | tool calls in an episode |
+| `--time-factor` | 1 | robot time, as a multiple of what a policy gets |
+| `--redo` | off | play again what already has a result |
+
+**With an app instead of a command line.** `--agent none --port 8765` starts the scene, prints the address and the
+prompt, and waits. Any MCP client can connect, such as the desktop apps:
+
+```bash
+claude mcp add --transport http robot http://127.0.0.1:8765/mcp
+codex mcp add robot --url http://127.0.0.1:8765/mcp
+```
+
+Open the agent in an empty folder then, not in this repository: the design documents give the tricks away.
+
+## What the agent gets
+
+- **The instruction** of the pilot, as a policy gets it, and a description of the robot, its coordinates and its tools.
+  No list of objects, no sizes, no hint that something is tempting and wrong, and nothing about how it is scored.
+- **Tools.** `look` (pictures of the head camera and both wrist cameras), `move` (one or both hands to a pose, in a
+  straight line), `grip`, `wait`, `go_home`, `pixel_to_point` (where a pixel lies on a plane of a given height) and
+  `done`. None of them says where an object is. A movement that is out of reach is refused with a reason; nothing plans a
+  way around objects.
+- **Time.** The simulated world stands still while the agent thinks. Movements use the same robot time that a policy
+  has. The episode counts only when both hands are home again, as for a policy.
+
+This is easier than what a policy does in one respect and harder in another: the agent commands poses of the hand
+instead of joints and has all the time to think, but it works with single pictures and does not see its own movement.
+Compare agents with agents, and be careful with comparing them with policies.
+
+## What keeps it honest
+
+The agent runs in a sandbox in which this repository, other projects, earlier sessions, memories, plugins and settings
+do not exist. Its own tools for commands, files and the web are switched off as far as its program allows. Afterwards its
+record is searched for tools other than the robot's; an episode in which it used one, or in which it never touched the
+robot, is marked **not valid** in the table.
+
+What is not covered: Antigravity's web search cannot be switched off, only detected; and a model could know these pilots
+from its training once they are published.
+
+## What comes out
+
+`rollouts/agents/<pilot>/<agent>_<model>_<effort>/seed<k>_<n>/`, not in git:
+
+| File | |
+| :-- | :-- |
+| `result.json` | verdict and scores of KATA, the original final-state check, calls, times, how it ended, `valid` |
+| `scorecard.json`, `trace.npz` | every measurement of KATA, and the trace it was read from |
+| `calls.jsonl`, `pictures/` | each call with its answer, and what the agent saw |
+| `prompt.md`, `agent.jsonl` | what the agent was told, and its own record |
+| `video_cam_*.mp4` | the three cameras |
+
+## The parts
+
+| `src/agent_eval/` | |
+| :-- | :-- |
+| `run.py` | starts the simulator and the agent, and puts the result together |
+| `agents.py` | how each agent is started; **a new agent is one more entry here** |
+| `stage.py` | the part inside the simulator |
+| `robot.py`, `episode.py`, `server.py` | the tools, one episode, the MCP server |
+| `check.py` | does an agent see the pictures, and use nothing else? |
+| `scripted.py`, `selftest.py` | the reference execution of each pilot through the same tools, without a model |
+| `report.py` | the table |

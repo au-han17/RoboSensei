@@ -11,6 +11,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import threading
@@ -19,6 +20,7 @@ from urllib.request import Request, urlopen
 
 import numpy as np
 
+from src.agent_eval import agents
 from src.agent_eval.episode import attend
 from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation
 from src.agent_eval.scripted import SCRIPTS, Client, play
@@ -178,6 +180,47 @@ def the_server_speaks_mcp() -> None:
             raise AssertionError(f"a request with {head} was let in")
 
 
+def the_sandbox_hides_the_repository() -> None:
+    """Whatever the programs of the agents may allow, there is nothing to read where they run."""
+    for name in agents.AGENTS:
+        if agents.AGENTS[name].program() is None:
+            continue
+        own = agents.HOME / agents.AGENTS[name].needs
+        folders = [str(own / folder) for folder in agents.AGENTS[name].hidden if (own / folder).is_dir()]
+        with tempfile.TemporaryDirectory() as work:
+            command = agents.start(name, "http://127.0.0.1:1/mcp", "", "", "", Path(work))
+            command = command[: command.index("--") + 1]
+            found = subprocess.run([*command, "ls", "-A", str(agents.ROOT)], capture_output=True, text=True)
+            assert found.returncode != 0 and not found.stdout, f"{name} finds the repository"
+            for folder in ["/tmp", *folders]:
+                found = subprocess.run([*command, "ls", "-A", folder], capture_output=True, text=True, check=True)
+                assert not found.stdout, f"{name} finds {found.stdout.split()[:3]} in {folder}"
+
+
+def other_tools_are_noticed() -> None:
+    def claude(name):
+        return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name}]}}
+
+    def codex(**item):
+        return {"type": "item.completed", "item": item}
+
+    def agy(name, **parameters):
+        return {"event": "step_update", "step_update": {"tool_name": name, "tool_info": {"parameters": parameters}}}
+
+    fair = [claude("mcp__robot__look"), codex(type="mcp_tool_call", server="robot", tool="move"), agy("mcp_robot_grip")]
+    fair += [codex(type="agent_message", text="done"), agy("read_file", Path=agents.AGY_PICTURES + "/1/media_0.jpg")]
+    foul = [claude("Bash"), codex(type="command_execution", command="ls"), codex(type="web_search", query="kata")]
+    foul += [agy("search_web"), agy("read_file", Path="/etc/passwd")]
+    foul += [codex(type="mcp_tool_call", server="files", tool="look")]
+    with tempfile.TemporaryDirectory() as folder:
+        record = Path(folder) / "agent.jsonl"
+        record.write_text("not json\n" + "\n".join(map(json.dumps, fair)))
+        assert agents.strangers(record) == []
+        record.write_text("\n".join(map(json.dumps, fair + foul)))
+        found = agents.strangers(record)
+        assert found == ["Bash", "command_execution", "files:look", "read_file", "search_web", "web_search"], found
+
+
 def script_through_the_tools(pilot: str) -> None:
     table = Table()
     script = play(table.url + "/mcp", pilot, 0)
@@ -192,7 +235,7 @@ def script_through_the_tools(pilot: str) -> None:
 
 
 CHECKS = [angles_come_back, moves_go_where_they_say, nonsense_moves_nothing, pixels_become_points, episodes_end]
-CHECKS += [the_server_speaks_mcp]
+CHECKS += [the_server_speaks_mcp, the_sandbox_hides_the_repository, other_tools_are_noticed]
 
 
 def attempt(job) -> tuple[str, str]:

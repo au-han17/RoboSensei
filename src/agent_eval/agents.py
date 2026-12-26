@@ -136,7 +136,8 @@ def start(name: str, url: str, prompt: str, model: str, effort: str, work: Path,
     inner = agent.command(program, url, prompt, model, effort, work, tools or [tool["name"] for tool in TOOLS])
     box = ["bwrap", "--dev-bind", "/", "/", "--die-with-parent", "--tmpfs", "/mnt", "--dir", WORK]
     box += ["--bind", str(work), WORK, "--chdir", WORK]
-    for folder in dict.fromkeys((HOME, ROOT.parent, Path("/tmp"))):
+    homes = HOME.parent if HOME.parent != Path("/") else HOME
+    for folder in dict.fromkeys((homes, HOME, ROOT.parent, Path("/tmp"))):
         box += ["--tmpfs", str(folder)]
     box += ["--ro-bind", program, program, "--bind", str(own), str(own)]
     for folder in agent.hidden:
