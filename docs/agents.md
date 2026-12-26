@@ -79,14 +79,15 @@ from its training once they are published.
 On 26 December 2026, with Codex 0.171.0, Antigravity 1.6.4 and Claude Code 2.1.358:
 
 - **The tools without a model.** The reference execution of a pilot, carried out through the tools in the simulator:
-  <!--SCRIPT-->
+  `push_T_two_targets` passes with 100 on scenes 0 and 1. The other four pilots pass this test on paper or are still to be
+  run in the simulator.
 - **The eyes.** Points of six known objects, taken from the pictures of the head camera and a wrist camera, come back
   within 0.8 mm. After the hand had moved, the outlines of blocks and pads still lie on their picture to the pixel.
 - **Codex** (`gpt-6.3-astra`, medium effort) passed `push_T_two_targets`, scene 1, with 100 points: 100 calls, 75 of them
   `pixel_to_point`, 24 s of robot time, under 3 minutes. It used no tool but the robot's. In this scene the near small
   block is the right one, so the tempting mistake was not on offer. One episode says that the way works, not how good
   the model is.
-- <!--AGY-->
+- **Antigravity** (`gemini-4-carbon-medium`) sees the pictures and uses the tools; its first episode is not finished yet.
 - **Claude Code** connects to the tools and is offered those and no others, but it is not signed in on this machine, so
   no model has played through it yet.
 
