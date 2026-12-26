@@ -211,7 +211,7 @@ are `reviews/round5_*.md`.
 
 | Finding | By | Severity | Answer |
 | :-- | :-- | :-- | :-- |
-| The episode can end while the hand hovers over the pad to look and is about to nudge the block: 7 mm are enough for a pass, 3 mm for full marks. | A | major | It ends once both hands have kept still for three seconds after the pass. New execution `looks_then_nudges`, 100 points. |
+| The episode can end while the hand hovers over the pad to look and is about to nudge the block: 7 mm are enough for a pass, 3 mm for full marks. | A | major | It ends once both hands have kept still for three seconds after the pass. New execution `looks_then_nudges`, 100 points. Confirmed in the simulator (`rest_test.py`): moving hands kept an episode open for 5 s, and it ended 3.1 s after they stopped. |
 | Runs that shove a block fail, but can score more (90 to 94) than a clean run that is 7 mm off (91). | B | major | Half answered. Care reaches zero at 1 cm, where the run fails, so such a run gets 90 at most, just below the lowest pass. More would need a cap for failed runs or other shares, which is question 4 in `docs/PROGRESS.md`. |
 | The far block is less than half visible behind the hand at rest, although 70% was claimed. | A, B | minor | True, and it was a fault of the check: the outline of the arms lacked the open fingers. The outline is taken from rendered images now, the far block lies beside the hand, and every scene was drawn again. |
 | Where the 3 mm of lifting are measured is not said. | A, B | minor | At the middle of the underside, for longer than 0.2 s. |
