@@ -150,10 +150,11 @@ def pixels_become_points() -> None:
 def episodes_end() -> None:
     table = Table()
     assert OVER in table.client.call("done", report="finished")[0]
-    assert table.over() == {"ended": "done", "report": "finished", "calls": 1, "refused": 0}
+    assert table.over() == {"ended": "done", "report": "finished", "calls": 1, "measured": 0, "refused": 0}
     assert OVER in table.client.call("look")[0]
     table = Table(most_calls=2)
     table.client.call("wait", seconds=1)
+    table.client.call("pixel_to_point", camera="head", u=320, v=400)
     assert OVER in table.client.call("wait", seconds=1)[0]
     assert table.over()["ended"] == "too many calls"
     table = Table(limit=1.0)

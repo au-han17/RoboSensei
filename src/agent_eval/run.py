@@ -52,7 +52,7 @@ point between its fingertips and by tilt, yaw and roll, which the tool "move" ex
 # How to work
 
 - The world stands still while you think and look; only movements and waiting use robot time. There are {seconds:.0f} s
-  of it, and you may make {calls} calls.
+  of it, and you may make {calls} calls, not counting "pixel_to_point".
 - Nobody tells you what is on the table or where. Find out from the pictures; "pixel_to_point" turns a pixel into a
   place if you know how high up it is, and a wrist camera can be brought close to a thing.
 - After a movement, check in a picture that what you wanted has happened.
@@ -172,7 +172,7 @@ def main() -> int:
     parser.add_argument("--seeds", default="0", help="which saved scenes, such as 0-4 or 3,7")
     parser.add_argument("--repeat", type=int, default=1, help="how often each scene is played")
     parser.add_argument("--minutes", type=float, default=60, help="that an agent may take for one episode")
-    parser.add_argument("--calls", type=int, default=200, help="tool calls in one episode")
+    parser.add_argument("--calls", type=int, default=200, help="tool calls in one episode, without pixel_to_point")
     parser.add_argument(
         "--time-factor", type=float, default=1.0, help="robot time, as a multiple of what a policy gets"
     )

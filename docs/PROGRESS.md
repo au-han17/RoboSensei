@@ -20,6 +20,21 @@ each. The new scenes of pack, pour, push T and bowls are being played in the sim
 Next step: finish the replays and films of the new scenes, and film align again, whose stands have grey tops now. Once you have answered, a sixth round of reviews if you want one,
 and after that the numbers in the deck, which are out of date since the pilots changed.
 
+## For your review
+
+| To look at | Where |
+| :-- | :-- |
+| Every execution as a video, with its score and its design | open `docs/pilots/review.html` in a browser |
+| Instruction, layout, lures, equal solutions, scoring and what each review led to | `docs/pilots/<pilot>/design.md` |
+| What the simulator confirmed, what came out differently, what exists on paper only | `docs/pilots/<pilot>/rollouts.md` |
+| KATA on one page, with all 25 measurements side by side | `docs/kata.md` |
+| The scoring as KATA reads it | `task/RoboDojo/next_gen/pilots/specs/<pilot>.yml` |
+| All reviews, unedited | `docs/pilots/<pilot>/reviews/` |
+| Letting Claude Code, Codex or Antigravity play a pilot | `docs/agents.md` |
+
+To score something of your own, move the robot yourself: `python -m src.agent_eval.run <pilot> --agent none --port 8765`
+opens a scene to any MCP client, records it and scores it.
+
 ## Open questions for the user
 
 1. **Mail settings for the quota alert.** No email can be sent until this file exists. Copy the example,

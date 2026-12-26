@@ -10,21 +10,24 @@ from src.agent_eval.robot import OVER, Refused, Robot
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots.world import Over
 
+FREE = ("pixel_to_point",)  # arithmetic that a policy would do in its head
+
 
 def attend(server: Server, robot: Robot, folder: Path, most_calls: int) -> dict:
     """Serve the open episode until it ends. Returns why it ended, the agent's report and the number of calls.
 
-    ``calls.jsonl`` and ``pictures/`` in ``folder`` hold everything the agent asked, was told and was shown.
+    ``most_calls`` leaves out measuring in pictures, of which an agent may do ten times as much. ``calls.jsonl`` and
+    ``pictures/`` in ``folder`` hold everything the agent asked, was told and was shown.
     """
     (folder / "pictures").mkdir(parents=True, exist_ok=True)
-    ended, report, count, refused, begin = "", "", 0, 0, time.time()
+    ended, report, count, free, refused, begin = "", "", 0, 0, 0, time.time()
     with open(folder / "calls.jsonl", "w") as log:
         while not ended:
             call = server.next(0.5)
             if call is None:
                 ended = "the agent stopped without calling done" if server.finish.is_set() else ""
                 continue
-            count += 1
+            count, free = count + 1, free + (call.name in FREE)
             asked, text, pictures, failed = time.time(), "", {}, False
             try:
                 if call.name == "done":
@@ -47,9 +50,9 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int) -> dict:
                 entry |= {"tool": call.name, "arguments": call.arguments, "answer": text, "refused": failed}
                 log.write(json.dumps(entry | {"pictures": names}) + "\n")
                 log.flush()
-                if not ended and count >= most_calls:
+                if not ended and (count - free >= most_calls or free >= 10 * most_calls):
                     ended, text = "too many calls", f"{text}\n{OVER}"
                 if ended:
                     server.close()
                 call.answer(text, pictures, failed)
-    return {"ended": ended, "report": report, "calls": count, "refused": refused}
+    return {"ended": ended, "report": report, "calls": count, "measured": free, "refused": refused}
