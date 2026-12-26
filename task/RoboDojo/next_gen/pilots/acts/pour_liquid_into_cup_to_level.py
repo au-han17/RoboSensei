@@ -320,7 +320,7 @@ def from_above(item):
 
 
 def move_solid(hands: Hands, scene, name: str, goal) -> None:
-    """Pick a solid up and let go of it at ``goal`` (underside)."""
+    """Pick a solid up, let go of it at ``goal`` (underside) and go home, past the bottle if it stands on the way."""
     position, quaternion = hands.pose(name)
     yaw, options = yaw_of(quaternion), list(from_above(scene[name]))
     sides = ("left", "right") if position[0] + goal[0] < 0 else ("right", "left")
@@ -333,6 +333,7 @@ def move_solid(hands: Hands, scene, name: str, goal) -> None:
         twin.up(side, 0.20)
         twin.put(side, goal, yaw + turn, over=0.20, drop=0.0)
         twin.up(side, 0.20)
+        twin.home(side)
 
     def attempts():
         """Straight to the solid first; if the bottle is in the way every time, past it from home or above it."""
