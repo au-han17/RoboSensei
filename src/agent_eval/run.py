@@ -28,7 +28,7 @@ from urllib.request import Request, urlopen
 
 from contrib.isaacsim61.parity.run import ROOT, launch
 from src.agent_eval import scripted
-from src.agent_eval.agents import AGENTS, signed_in, start, strangers, surroundings
+from src.agent_eval.agents import AGENTS, fair, signed_in, start, strangers, surroundings
 from task.RoboDojo.next_gen.pilots import layouts
 from task.RoboDojo.next_gen.pilots.blind_brief import ROBOT
 from task.RoboDojo.next_gen.pilots.rollout import numbers
@@ -149,7 +149,7 @@ class Driver(threading.Thread):
             why = result.get("agent_error") or "".join(last)[-300:] or "no output"
             result["agent_error"] = f"it never used the robot: {why}"
         # Only what an agent did with the robot counts as its performance.
-        result["valid"] = bool(result["calls"]) and not result.get("other_tools") and "fault" not in result["ended"]
+        result["valid"] = fair(result)
         (folder / "result.json").write_text(json.dumps(result, indent=1))
         (folder / "stage.json").unlink()
         axes = " ".join(f"{name[0].upper()}{100 * value:.0f}" for name, value in result["axes"].items())

@@ -87,7 +87,10 @@ On 26 December 2026, with Codex 0.171.0, Antigravity 1.6.4 and Claude Code 2.1.3
   `pixel_to_point`, 24 s of robot time, under 3 minutes. It used no tool but the robot's. In this scene the near small
   block is the right one, so the tempting mistake was not on offer. One episode says that the way works, not how good
   the model is.
-- **Antigravity** (`gemini-4-carbon-medium`) sees the pictures and uses the tools; its first episode is not finished yet.
+- **Antigravity** (`gemini-4-carbon-medium`) brought the big T of the same scene onto its pad and was on its way to the
+  right small block when the 20 minutes set for this test were over: 26 points, 20 calls and 111 measurements, 13 s of
+  robot time. It took 10 to 40 s for most answers, so leave it the 60 minutes that are the default. Once it tried to
+  analyse a picture with a command, which was refused; from then on the prompt says that commands are switched off.
 - **Claude Code** connects to the tools and is offered those and no others, but it is not signed in on this machine, so
   no model has played through it yet.
 

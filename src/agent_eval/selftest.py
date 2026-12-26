@@ -216,7 +216,7 @@ def other_tools_are_noticed() -> None:
     steps = count()
 
     fair = [claude("mcp__robot__look"), codex(type="mcp_tool_call", server="robot", tool="move"), agy("mcp_robot_grip")]
-    fair += [agy("run_command", error="permission check failed for command")]
+    fair += [agy("update_steps"), agy("run_command", error="permission check failed for command")]
     fair += [codex(type="agent_message", text="done"), agy("read_file", Path=agents.AGY_PICTURES + "/1/media_0.jpg")]
     foul = [claude("Bash"), codex(type="command_execution", command="ls"), codex(type="web_search", query="kata")]
     foul += [agy("search_web"), agy("read_file", Path="/etc/passwd")]

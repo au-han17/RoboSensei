@@ -8,13 +8,18 @@ import json
 from pathlib import Path
 import sys
 
+from src.agent_eval.agents import fair, strangers
+
 ROOT = Path(__file__).resolve().parents[2]
 AXES = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
 HEAD = ["Pilot", "Agent", "Scene", "KATA", *AXES.values(), "Original check", "Calls", "Robot time", "Minutes", "Ended"]
 
 
 def row(path: Path) -> list[str]:
-    r = json.loads(path.read_text())
+    r, record = json.loads(path.read_text()), path.parent / "agent.jsonl"
+    if record.exists():  # judged again, in case the rule for what counts as a foreign tool has changed
+        r["other_tools"] = strangers(record)
+        r["valid"] = fair(r)
     verdict = f"{'pass' if r['kata_success'] else 'fail'} {r['total']:.0f}"
     name = " ".join(filter(None, (r["agent"], r["model"], r["effort"])))
     ended = "; ".join(filter(None, (r["ended"], r.get("agent_error"))))

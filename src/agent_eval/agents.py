@@ -178,8 +178,8 @@ def _agy_tool(step: dict) -> list[str]:
     """The same for the last word of Antigravity on one step. What its permissions refused has not run."""
     info = step.get("tool_info") or {}
     path = str((info.get("parameters") or {}).get("Path", ""))
-    if step["tool_name"] == "read_file" and path.startswith(AGY_PICTURES):
-        return []
+    if step["tool_name"] == "read_file" and path.startswith(AGY_PICTURES) or step["tool_name"] == "update_steps":
+        return []  # its way to see a picture, and its own list of what to do
     if "permission check failed" in str((info.get("error") or {}).get("message", "")):
         return []
     return [step["tool_name"].replace(f"mcp_{SERVER}_", f"{SERVER}:")]
@@ -202,3 +202,8 @@ def strangers(record: Path) -> list[str]:
     for step in steps.values():
         found.update(_agy_tool(step))
     return sorted(found - own)
+
+
+def fair(result: dict) -> bool:
+    """Whether an episode says something about the agent: it used the robot, nothing else, and nothing of ours broke."""
+    return bool(result["calls"]) and not result.get("other_tools") and "fault" not in result["ended"]
