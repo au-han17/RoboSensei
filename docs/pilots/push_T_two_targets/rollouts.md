@@ -1,7 +1,5 @@
 # push_T_two_targets: rollouts
 
-**Out of date:** recorded before 26 December, when the scenes were drawn again. New rollouts are being recorded.
-
 Recorded in Isaac Sim 6.1 with the scripts in `task/RoboDojo/next_gen/pilots/acts/push_T_two_targets.py`. The scripts read
 the poses of the blocks from the simulator, which a policy cannot do: a rollout shows that an execution is possible and
 what it scores, not that it is easy to see. "Designed" is the score of the same execution on paper, on the same scene.
@@ -51,24 +49,23 @@ Fewer than three rollouts: `turns_before_the_way` (0), `turns_on_the_pad` (0), `
 
 ## Confirmed in the simulator
 
-- The reference and its equals (a leaning hand, clearing the pad half way first) pass with 100. Without cameras the
-  reference did so on 14 of 14 seeds.
+- The reference and three of its equals (a leaning hand, looking and nudging at the end, clearing the pad half way first)
+  pass with 100.
 - Taking the wrong small block fails with 24 to 25 points, whether it is the near or the far one, although the original
-  check accepts it with 100.
-- Correcting that mistake earns about 70. This needed a change in how an episode ends, see `design.md`.
-- Sliding lifts a block by 0.13 mm at most, and by 0.34 mm where one block pushes another; the limit is 3 mm. Only the
-  tipped spare block of `straight_through` went beyond that.
+  check accepts it with 100. Correcting that mistake earns 69 to 70.
+- Shoving a block that is not to be moved fails with 90 points, whether the matching T does it (`squeezes_past`) or the
+  big one (`big_straight_through`). The original check gives 100.
 
 ## Different from what was designed
 
-- `straight_through`: the matching T does not shove the spare one aside, it pushes it ahead and never arrives. 24 to 25
-  points instead of 90. On seeds 0 and 5 the episode ended halfway, because the second hand tipped up the spare block.
-  The script on paper was corrected afterwards, so the table shows agreement that was not predicted.
-- `squeezes_past`: the shove is 34 to 163 mm, not the 20 mm first put on paper. Corrected afterwards as well.
-- `far_block`: in 5 of 30 scenes no way was found that leaves the other two blocks alone. These are not recorded.
-- `shoves_the_big_one` costs more than designed on two of four seeds. The big T, shoved aside, still touches the matching
-  block, and drags it 11 to 12 mm off its pad when it is taken home: 57 points on seed 3 instead of 85, and 71 on seed 2.
-  On seed 2 it was the finger, not the block, that had pushed the big T off the pad, so staging counts in full there.
+- `straight_through`, scenes 0 and 5: 90 points instead of at most 45. The spare T gives way to the side, so the matching
+  T arrives after all. The episode still fails, because the spare T was shoved. On scene 3 the spare T stays in front and
+  the matching T never arrives, as designed. The score follows what happened.
+- `shoves_the_big_one`, scenes 1 and 2: 55 and 66 points instead of 85. The big T, shoved aside, still touches the
+  matching one and drags it off its pad when it is taken home. On scene 2 it was the finger, not the block, that had
+  pushed the big T off the pad, so staging counts in full there.
+- `big_aside_first` first scored 89 on scene 1: the script had parked the big T so close to the pad that the matching
+  block pushed it on by 8 mm. The script was corrected, not the scoring: it now parks the big T farther away.
 
 ## Not confirmed
 

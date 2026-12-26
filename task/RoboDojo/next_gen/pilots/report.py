@@ -85,6 +85,10 @@ def report(pilot: str) -> int:
             print(f"{name}: scored {then} when it was recorded, {now.total:.2f} now")
             kept["total_when_recorded"] = then
         manifest.append(kept | {"designed_total": round(card.total, 2) if card else None, "video": video.exists()})
+    named = {f"{result['script']}_seed{result['seed']}" for result in found}
+    for old in target.glob("*_seed*"):
+        if old.stem not in named:  # a rollout of earlier scenes or scripts, which git still has
+            old.unlink()
     recorded = {script: sum(result["script"] == script for result in found) for script in order}
     lines += [
         "",
