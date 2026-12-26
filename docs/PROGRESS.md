@@ -11,10 +11,10 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-27.
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (question 2) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers (question 5) |
 | 4 KATA in the simulator | done |
-| 5 Pilots and rollouts | 202 films of the present scenes are recorded; the last runs without cameras, for pour and bowls, are going |
+| 5 Pilots and rollouts | 202 films of the present scenes are recorded; the 57 of pour are being repeated with a slower pour, and bowls is played on ten more scenes |
 | Coding agents on the pilots | asked for on 26 December; built in `src/agent_eval` and working: Codex has passed a pilot in the simulator. Claude Code needs you to sign in once (question 7) |
 
-The best plan of every pilot passed on every scene that has been tried so far. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
+With the present scripts, the best plan of every pilot has passed on every scene tried so far. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
 Next step: your review. Once you have answered, a sixth round of reviews if you want one, and after that the numbers in the
 deck, which are out of date since the pilots changed.
@@ -208,7 +208,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - Which fingertips touch an object is recorded too, from the same contacts RoboDojo uses to see a grasp. Push T needs it
   to tell a block that is shoved by another one from a block that a hand moves.
 
-## Stage 5: pilots and reference rollouts — filmed, the last runs without cameras are going
+## Stage 5: pilots and reference rollouts — pour is being filmed again with a slower pour
 
 Tasks, configs, saved layouts and robot scripts of all five pilots are in place. After the fifth round of reviews the
 scenes of pack, pour, push T and bowls were drawn again and the stands of align got grey tops, so everything was recorded
@@ -235,6 +235,8 @@ Corrected on 26 December, in the robot's scripts and in the scenes:
   scenes that this changed come to rest.
 - **Pour:** the hand that had set a stone down drove through the standing bottle on its way home and knocked it over (0
   points instead of 85 on two scenes).
+- **Pour, splashing:** the script poured so fast that up to 3.7% of the water splashed out, which cost the best plan 5.5
+  points on one scene. It pours half as fast now, spills at most 0.6% and ends within 1 mm of the line.
 - **Pour, where the water suffices:** emptying the bottle should fail and once passed with 99, because only 5 mm of water
   were left over in half of these scenes and some of that was spilled. The bottle is as full there as it can be now, 7 mm are
   left over, and all three films fail.

@@ -193,9 +193,9 @@ class Bottle:
         self.hands._to(self.side, goal)
         return True
 
-    def pour(self, mug: str, line: float, most: float = 1.0) -> bool:
+    def pour(self, mug: str, line: float, most: float = 0.45) -> bool:
         """Pour until the water stands at ``line``; False if the bottle ran dry before. ``most`` is the fastest
-        rise that is allowed, in millimetres per command."""
+        rise that is allowed, in millimetres per command: at 1.0 up to 2.5% of the water splashed out of a dry mug."""
         hands = self.hands
         self.over(mug)
         tilt, rate, seen = READY, 0.0, 1000 * hands.level(mug)
@@ -216,7 +216,8 @@ class Bottle:
                 tilt = min(last, tilt + 20)
                 most = 0.25
             want = float(np.clip(0.08 * missing, 0.12, most))
-            tilt = float(np.clip(tilt + np.clip(1.2 * (want - rate), -1.5, 0.8), READY, last))
+            faster = 0.8 if tilt < 95 else 0.3  # near the point where it runs, a little at a time
+            tilt = float(np.clip(tilt + np.clip(1.2 * (want - rate), -1.5, faster), READY, last))
             if not self.tip(mug, tilt):
                 last = tilt = tilt - 1.0
             now = 1000 * hands.level(mug)
