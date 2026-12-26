@@ -1,11 +1,11 @@
 {
  "task": "stack_bowls_with_blockers",
  "success": false,
- "total": 76.25,
+ "total": 69.583,
  "success_weighted": 0.0,
  "axes": {
   "outcome": 0.75,
-  "plan": 1.0,
+  "plan": 0.6667,
   "staging": 1.0,
   "economy": 0.75,
   "care": 0.0
@@ -30,7 +30,7 @@
    "axis": "plan",
    "use": "level",
    "weight": 1.0,
-   "value": 1.0
+   "value": 0.6667
   },
   {
    "id": "emptied_before_nesting",
@@ -60,24 +60,24 @@
   {
    "id": "clear",
    "started_at": 0,
-   "done_at": 262
+   "done_at": 247
   },
   {
    "id": "nest",
-   "started_at": 262,
-   "done_at": 720
+   "started_at": 247,
+   "done_at": 664
   },
   {
    "id": "sort",
-   "started_at": 262,
-   "done_at": 296
+   "started_at": 247,
+   "done_at": 281
   },
   {
    "id": "retreat",
-   "started_at": 720,
+   "started_at": 664,
    "done_at": null
   }
  ],
- "steps": 761,
- "seconds": 36.528
+ "steps": 702,
+ "seconds": 33.696
 }
