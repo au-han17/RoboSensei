@@ -182,7 +182,7 @@ def main() -> int:
     parser.add_argument("--minutes", type=float, default=60, help="that an agent may take for one episode")
     parser.add_argument("--calls", type=int, default=0, help="tool calls in one episode, without pixel_to_point")
     parser.add_argument(
-        "--time-factor", type=float, default=1.0, help="robot time, as a multiple of what a policy gets"
+        "--time-factor", type=float, default=2.0, help="robot time, as a multiple of what a policy gets"
     )
     parser.add_argument("--port", type=int, default=0, help="of the robot's server; the default is any free one")
     parser.add_argument("--out", default=str(ROOT / "rollouts/agents"))
