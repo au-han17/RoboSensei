@@ -77,7 +77,9 @@ The films are from 26 December, on the scenes drawn after the fifth round of rev
 
 ## Confirmed in the simulator
 
-- The reference passes with 97 to 100, with either mug first. Ten more scenes without cameras are being played.
+- The reference passes with 97 to 100, with either mug first. Without cameras the
+  reference also passed on ten more scenes, seeds 3 to 12, each time with 100. At most 1.1% of the water was spilled there,
+  and each mug ended 1.3 mm from the line at most.
 - Orders that the design calls equal do score the same: the stone between the two pours (100), and the first mug stopped
   short on purpose and raised with the stone last (100). Half of the line into each mug first, to see how much there is,
   costs two pours more (92.5, as designed).

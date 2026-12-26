@@ -47,7 +47,8 @@ All films are from 26 December, on the scenes that were drawn that day.
 
 ## Confirmed in the simulator
 
-- The reference passes with 100, with either doll first.
+- The reference passes with 100, with either doll first. Without cameras it also passed on ten more scenes, seeds 3 to 12,
+  each time with 100.
 - Taking detours (setting a doll down on the way, nesting first, turning the row round) passes with 94 to 98.
 - Filling the two free mats fails with 57 to 64 points although the original check accepts it with 100, and so does
   leaving the dolls on the table, with 47.5.
