@@ -1,10 +1,10 @@
 {
  "task": "pour_liquid_into_cup_to_level",
  "success": false,
- "total": 50.076,
+ "total": 51.979,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.8769,
+  "outcome": 0.9245,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 0.0,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.8769
+   "value": 0.9245
   },
   {
    "id": "least_put_in",
@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "wrong_amount",
    "optimal_choice": "as_little_as_it_takes",
-   "committed_at": 1002,
+   "committed_at": 1175,
    "detail": {
     "costs": {
      "as_little_as_it_takes": 0.0,
@@ -94,6 +94,6 @@
    "done_at": null
   }
  ],
- "steps": 1003,
- "seconds": 48.144
+ "steps": 1176,
+ "seconds": 56.448
 }

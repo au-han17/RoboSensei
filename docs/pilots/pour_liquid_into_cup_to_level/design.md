@@ -160,7 +160,7 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | tries the small cube, sees that it is not enough, swaps it | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | shares the water, so that each mug needs a stone, and puts one into each | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | the right stone, but the first mug 2.8 mm too full, and the second misses the line for lack of that water | no | 15 | 3.3 | 37.6 | 20 | 5 | 80 to 82 |
-| empties the bottle although less was needed | no | 15 | 6.7 | 35.0 | 0; 20 in the simulator, where 1 to 2% are spilled and the rest could be shared within the limits | 10 | 67, in the simulator 88 to 89 |
+| empties the bottle although less was needed | no | 15 | 6.7 | 35.0 | 0 | 10 | 67 |
 | small cube for the wide gap | no | 15 | 3.3 | 31.0 | 0 | 5 | 54 to 55 |
 | cube for the small gap, bottle empty | no | 15 | 3.3 | 30.0 | 0 | 5 | 53 |
 | a tenth of the water goes beside the mug | no | 15 | 0 | 31.8 | 0 | 5 | 49 to 54 |

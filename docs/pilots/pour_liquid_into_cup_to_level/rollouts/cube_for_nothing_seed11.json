@@ -1,14 +1,14 @@
 {
  "task": "pour_liquid_into_cup_to_level",
  "success": false,
- "total": 53.392,
+ "total": 65.0,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.9181,
+  "outcome": 1.0,
   "plan": 0.0,
   "staging": 0.0,
-  "economy": 0.6667,
-  "care": 0.6667
+  "economy": 1.0,
+  "care": 1.0
  },
  "weights": {
   "outcome": 0.4,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.9181
+   "value": 1.0
   },
   {
    "id": "least_put_in",
@@ -44,14 +44,14 @@
    "axis": "economy",
    "use": "count_ratio",
    "weight": 1.0,
-   "value": 0.6667
+   "value": 1.0
   },
   {
    "id": "nothing_spilled",
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.6667
+   "value": 1.0
   }
  ],
  "decisions": [
@@ -60,13 +60,13 @@
    "oracle": "option_table",
    "quality": 0.0,
    "regret": 1.0,
-   "progress": 0.0,
+   "progress": 1.0,
    "optimal_cost": 0.0,
-   "observed_cost": null,
+   "observed_cost": 1.0,
    "reference_cost": 1.0,
-   "choice": "wrong_amount",
+   "choice": "more_than_it_takes",
    "optimal_choice": "as_little_as_it_takes",
-   "committed_at": 980,
+   "committed_at": 1140,
    "detail": {
     "costs": {
      "as_little_as_it_takes": 0.0,
@@ -81,19 +81,19 @@
   {
    "id": "first_mug",
    "started_at": 0,
-   "done_at": 424
+   "done_at": 467
   },
   {
    "id": "both_mugs",
-   "started_at": 424,
-   "done_at": 720
+   "started_at": 467,
+   "done_at": 881
   },
   {
    "id": "retreat",
-   "started_at": 720,
-   "done_at": null
+   "started_at": 881,
+   "done_at": 1123
   }
  ],
- "steps": 981,
- "seconds": 47.088
+ "steps": 1141,
+ "seconds": 54.768
 }

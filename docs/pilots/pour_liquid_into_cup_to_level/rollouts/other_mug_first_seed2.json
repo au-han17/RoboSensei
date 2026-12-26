@@ -1,14 +1,14 @@
 {
  "task": "pour_liquid_into_cup_to_level",
  "success": true,
- "total": 96.938,
- "success_weighted": 96.938,
+ "total": 100.0,
+ "success_weighted": 100.0,
  "axes": {
   "outcome": 1.0,
   "plan": 1.0,
   "staging": 1.0,
   "economy": 1.0,
-  "care": 0.6938
+  "care": 1.0
  },
  "weights": {
   "outcome": 0.4,
@@ -51,7 +51,7 @@
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.6938
+   "value": 1.0
   }
  ],
  "decisions": [
@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "as_little_as_it_takes",
    "optimal_choice": "as_little_as_it_takes",
-   "committed_at": 1031,
+   "committed_at": 1165,
    "detail": {
     "costs": {
      "as_little_as_it_takes": 0.0,
@@ -81,19 +81,19 @@
   {
    "id": "first_mug",
    "started_at": 0,
-   "done_at": 299
+   "done_at": 353
   },
   {
    "id": "both_mugs",
-   "started_at": 299,
-   "done_at": 989
+   "started_at": 353,
+   "done_at": 1119
   },
   {
    "id": "retreat",
-   "started_at": 989,
-   "done_at": 1010
+   "started_at": 1119,
+   "done_at": 1124
   }
  ],
- "steps": 1032,
- "seconds": 49.536
+ "steps": 1166,
+ "seconds": 55.968
 }

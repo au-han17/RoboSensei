@@ -11,10 +11,10 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-27.
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (question 2) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers (question 5) |
 | 4 KATA in the simulator | done |
-| 5 Pilots and rollouts | 202 films of the present scenes are recorded; the 57 of pour are being repeated with a slower pour |
+| 5 Pilots and rollouts | done: 202 films of the present scenes, and the best plan on ten more scenes of each new pilot |
 | Coding agents on the pilots | asked for on 26 December; built in `src/agent_eval` and working: Codex has passed a pilot in the simulator. Claude Code needs you to sign in once (question 7) |
 
-With the present scripts, the best plan of every pilot has passed on every scene tried so far. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
+With the present scripts, the best plan of every pilot passes on every scene that was tried. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
 Next step: your review. Once you have answered, a sixth round of reviews if you want one, and after that the numbers in the
 deck, which are out of date since the pilots changed.
@@ -208,11 +208,11 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - Which fingertips touch an object is recorded too, from the same contacts RoboDojo uses to see a grasp. Push T needs it
   to tell a block that is shoved by another one from a block that a hand moves.
 
-## Stage 5: pilots and reference rollouts — pour is being filmed again with a slower pour
+## Stage 5: pilots and reference rollouts — done
 
 Tasks, configs, saved layouts and robot scripts of all five pilots are in place. After the fifth round of reviews the
 scenes of pack, pour, push T and bowls were drawn again and the stands of align got grey tops, so everything was recorded
-again on 26 December. Every robot script was filmed on up to three scenes, fewer where a script fits fewer scenes. The
+again on 26 and 27 December. Every robot script was filmed on up to three scenes, fewer where a script fits fewer scenes. The
 reference plan was also played on ten more scenes without cameras.
 
 | Pilot | Films | Reference and its equals | Other plans | Reference on ten more scenes |
@@ -221,7 +221,7 @@ reference plan was also played on ten more scenes without cameras.
 | push T | 36 | 12 of 12 pass with 100 | all fail as designed; four differ in their points | 10 of 10 pass with 100 |
 | pack | 45 | 9 of 9 pass with 100 | all pass or fail as designed; six failures differ in their points | 10 of 10 pass with 100 |
 | bowls | 30 | 6 of 6 pass with 100 | all pass or fail as designed; one failure differs in its points | 10 of 10 pass with 100 |
-| pour | 57 | 12 of 12 pass, with 97 to 100 | all pass or fail as designed; four failures differ in their points | 10 of 10 pass with 100 |
+| pour | 57 | 12 of 12 pass with 100 | all pass or fail as designed, within 5 points | 10 of 10 pass with 100 |
 
 What differs and why is on the page `docs/pilots/<pilot>/rollouts.md` of each pilot.
 
@@ -236,10 +236,11 @@ Corrected on 26 December, in the robot's scripts and in the scenes:
 - **Pour:** the hand that had set a stone down drove through the standing bottle on its way home and knocked it over (0
   points instead of 85 on two scenes).
 - **Pour, splashing:** the script poured so fast that up to 3.7% of the water splashed out, which cost the best plan 5.5
-  points on one scene. It pours half as fast now, spills at most 1.1% and ends within 1.3 mm of the line.
+  points on one scene. It pours half as fast now. Over all runs that should pass, at most 1.1% is spilled and each mug
+  ends within 1.5 mm of the line.
 - **Pour, where the water suffices:** emptying the bottle should fail and once passed with 99, because only 5 mm of water
   were left over in half of these scenes and some of that was spilled. The bottle is as full there as it can be now, 7 mm are
-  left over, and all three films fail.
+  left over, and all three films fail with the points they were designed for.
 
 What the earlier films, up to 25 December, had changed in the pilots:
 

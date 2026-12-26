@@ -193,17 +193,20 @@ class Bottle:
         self.hands._to(self.side, goal)
         return True
 
-    def pour(self, mug: str, line: float, most: float = 0.45) -> bool:
+    def pour(self, mug: str, line: float, most: float = 0.45, gently: bool = False) -> bool:
         """Pour until the water stands at ``line``; False if the bottle ran dry before. ``most`` is the fastest
-        rise that is allowed, in millimetres per command: at 1.0 up to 2.5% of the water splashed out of a dry mug."""
-        hands = self.hands
+        rise that is allowed, in millimetres per command: at 1.0 up to 2.5% of the water splashed out of a dry mug.
+        ``gently`` tips the bottle more slowly the second time and stops earlier: around a large stone the water rises
+        twice as fast, and it ended 4 mm over the line."""
+        hands, again = self.hands, False
         self.over(mug)
         tilt, rate, seen = READY, 0.0, 1000 * hands.level(mug)
         # It stops 0.5 to 1 mm low, as what is in the air is hard to tell, and that would add up in the second mug.
         aim, idle, last = 1000 * line + 0.6, 0, LAST
         while True:
             missing = aim - seen
-            if missing - 8 * rate < 0.3:  # what is still in the air arrives within about eight commands
+            # What is still in the air arrives within about eight commands; around a large stone it reads later.
+            if missing - (14 if again else 8) * rate < 0.3:
                 resting = max(READY, tilt - 35)
                 while tilt > resting:
                     tilt = max(resting, tilt - 4)
@@ -214,9 +217,9 @@ class Bottle:
                     dry = False
                     break
                 tilt = min(last, tilt + 20)
-                most = 0.25
+                most, again = 0.25, gently
             want = float(np.clip(0.08 * missing, 0.12, most))
-            faster = 0.8 if tilt < 95 else 0.3  # near the point where it runs, a little at a time
+            faster = 0.1 if again else 0.8 if tilt < 95 else 0.3  # near the point where it runs, a little at a time
             tilt = float(np.clip(tilt + np.clip(1.2 * (want - rate), -1.5, faster), READY, last))
             if not self.tip(mug, tilt):
                 last = tilt = tilt - 1.0
@@ -275,7 +278,7 @@ def ways(hands: Hands, scene, mugs):
                         yield side, pitch, heading, roll, sign
 
 
-def pours(hands: Hands, scene, plan, *, beside=False) -> None:
+def pours(hands: Hands, scene, plan, *, beside=False, gently=False) -> None:
     """Take the bottle, pour into the mugs of ``plan`` ((mug, level), ...), and put it back."""
     mugs = [mug for mug, _ in plan]
 
@@ -285,7 +288,7 @@ def pours(hands: Hands, scene, plan, *, beside=False) -> None:
         if beside:
             bottle.beside(mugs[0])
         for mug, line in plan:
-            bottle.pour(mug, line)
+            bottle.pour(mug, line, gently=gently)
         bottle.back()
 
     def options():
@@ -390,10 +393,10 @@ def water_then(hands: Hands, scene, *, first="mug_a", second="mug_b", stone="fit
     finish(hands)
 
 
-def solid_before(hands: Hands, scene, *, into="mug_a", stone=None) -> None:
+def solid_before(hands: Hands, scene, *, into="mug_a", stone=None, gently=False) -> None:
     line = layouts.line_of(scene)
     put_in(hands, scene, named(scene, stone) if stone else layouts.fitting(scene), into)
-    pours(hands, scene, (("mug_a", line), ("mug_b", line)))
+    pours(hands, scene, (("mug_a", line), ("mug_b", line)), gently=gently)
     finish(hands)
 
 
@@ -466,7 +469,7 @@ ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out o
     "leaves_room": leaves_room,
     "careful_start": careful_start,
     "large_cube_before": partial(solid_before, into="mug_b", stone="cube"),
-    "cube_for_nothing": partial(solid_before, into="mug_b", stone="cube"),
+    "cube_for_nothing": partial(solid_before, into="mug_b", stone="cube", gently=True),
     "large_cube_between": partial(solid_between, stone="cube"),
     "splits_and_fills_both": partial(even_split, stones=("small_cube", "cube")),
     "empties_the_bottle": empties_the_bottle,
