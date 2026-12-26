@@ -17,7 +17,9 @@ def row(path: Path) -> list[str]:
     r = json.loads(path.read_text())
     verdict = f"{'pass' if r['kata_success'] else 'fail'} {r['total']:.0f}"
     name = " ".join(filter(None, (r["agent"], r["model"], r["effort"])))
-    ended = r["ended"] if r["valid"] else f"**not valid:** {r.get('agent_error') or r.get('other_tools') or r['ended']}"
+    ended = "; ".join(filter(None, (r["ended"], r.get("agent_error"))))
+    if not r["valid"]:
+        ended = f"**not valid:** {', '.join(r.get('other_tools') or []) or ended}"
     return [r["pilot"], name, path.parent.name, verdict, *(f"{100 * r['axes'][axis]:.0f}" for axis in AXES)] + [
         f"{r['original_score']:.0f}",
         str(r["calls"]),
