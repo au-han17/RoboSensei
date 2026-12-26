@@ -793,14 +793,15 @@ MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the out
 MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
 MUG_AREA = math.pi * MUG_RADIUS**2
 # What the bottle holds, in layers of particles, and the levels in both mugs added up once it is empty (m). Measured
-# with ``liquid.py``, less the 0.5 mm that stay behind in the bottle.
-WATER = {25: 0.0539, 26: 0.0560, 27: 0.0580, 30: 0.0641, 31: 0.0662, 33: 0.0702}
+# with ``liquid.py``, less the 0.5 mm that stay behind in the bottle. More than 34 layers do not fit into it.
+WATER = {25: 0.0539, 26: 0.0560, 27: 0.0580, 30: 0.0641, 31: 0.0662, 33: 0.0702, 34: 0.0722}
 # (up to which share of the scenes, height of the red line above the inner floor, what the bottle holds). In a quarter
-# of the scenes nothing but water is needed; in 40 percent the bottle is about 9 mm short for both mugs, in 35 about
-# 17 mm. A low line does not promise that the water suffices, and a high one does not tell which gap it will be.
+# of the scenes nothing but water is needed, and 7 mm of it are left over; in 40 percent the bottle is about 9 mm short
+# for both mugs, in 35 about 17 mm. A low line does not promise that the water suffices, and a high one does not tell
+# which gap it will be.
 KINDS = (
     (0.125, 0.0316, 33),
-    (0.250, 0.0326, 33),
+    (0.250, 0.0326, 34),
     (0.300, 0.0316, 25),
     (0.350, 0.0326, 26),
     (0.500, 0.0367, 30),

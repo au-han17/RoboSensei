@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-26.
+One section per stage of `CLAUDE.md`. Last updated 2026-12-27.
 
 ## Where things stand
 
@@ -11,14 +11,13 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-26.
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (question 2) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers (question 5) |
 | 4 KATA in the simulator | done |
-| 5 Pilots and rollouts | being repeated: the 201 films of 25 December show the scenes before the fifth round, which only align still has |
+| 5 Pilots and rollouts | 202 films of the present scenes are recorded; the last runs without cameras, for pour and bowls, are going |
 | Coding agents on the pilots | asked for on 26 December; built in `src/agent_eval` and working: Codex has passed a pilot in the simulator. Claude Code needs you to sign in once (question 7) |
 
-Before the fifth round the best plan of every pilot passed on every scene that was tried: push T on 14, the others on 20
-each. The new scenes of pack, pour, push T and bowls are being played in the simulator now. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
+The best plan of every pilot passed on every scene that has been tried so far. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
-Next step: finish the replays and films of the new scenes, and film align again, whose stands have grey tops now. Once you have answered, a sixth round of reviews if you want one,
-and after that the numbers in the deck, which are out of date since the pilots changed.
+Next step: your review. Once you have answered, a sixth round of reviews if you want one, and after that the numbers in the
+deck, which are out of date since the pilots changed.
 
 ## For your review
 
@@ -209,64 +208,63 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - Which fingertips touch an object is recorded too, from the same contacts RoboDojo uses to see a grasp. Push T needs it
   to tell a block that is shoved by another one from a block that a hand moves.
 
-## Stage 5: pilots and reference rollouts — being repeated for the scenes of the fifth round
+## Stage 5: pilots and reference rollouts — filmed, the last runs without cameras are going
 
-Everything below this line up to the end was recorded up to 25 December, on the scenes before the fifth round.
+Tasks, configs, saved layouts and robot scripts of all five pilots are in place. After the fifth round of reviews the
+scenes of pack, pour, push T and bowls were drawn again and the stands of align got grey tops, so everything was recorded
+again on 26 December. Every robot script was filmed on up to three scenes, fewer where a script fits fewer scenes. The
+reference plan was also played on ten more scenes without cameras.
 
-Tasks, configs, saved layouts and robot scripts of all five pilots are in place. Episodes on 6.1, without cameras:
+| Pilot | Films | Reference and its equals | Other plans | Reference on ten more scenes |
+| :-- | --: | :-- | :-- | :-- |
+| align | 34 | 9 of 9 pass with 100 | all fail as designed; three differ in their points, one because a block falls off a short stand, two because the script stops | not repeated: scenes unchanged, 20 of 20 passed with 100 before the tops were grey |
+| push T | 36 | 12 of 12 pass with 100 | all fail as designed; four differ in their points | 10 of 10 pass with 100 |
+| pack | 45 | 9 of 9 pass with 100 | all pass or fail as designed; six failures differ in their points | 10 of 10 pass with 100 |
+| bowls | 30 | 6 of 6 pass with 100 | all pass or fail as designed; one failure differs in its points | being played |
+| pour | 57 | 12 of 12 pass, with 97 to 100 | all pass or fail as designed; four failures differ in their points | being played |
 
-| Pilot | Reference in the simulator |
-| :-- | :-- |
-| push T | passes with 100 on 14 of 14 seeds (0 to 3, and 10 to 19 added on 24 December), and so do its equals: big T aside first, on 4 of 4, and pushing with a hand that leans by 25 degrees, on 4 of 4 |
-| bowls | passes with 100 on 20 of 20 seeds, after dolls that tipped over by themselves (seed 14) and a wrist that turned full circle (seed 18) had been corrected |
-| align | passes with 100 on 10 of 10 seeds. Seed 4 had failed twice, because the ruler was lifted before the fingers had closed; the hands now wait for their fingers. Repeated on 24 December after the stands were made level: 10 of 10 again, and 10 of 10 on seeds 10 to 19, one of them only after a rule of the scoring was corrected: a push counts if the ruler is lower than 28 mm on a block, not 20 |
-| pack | passes with 100 on 20 of 20 seeds (10 to 19 added on 24 December). Before two corrections in the script it was 2 of 5: the hammer had dragged the box along, or the shoe had slid out of a fast hand. Its first film failed all the same, on seed 0: wherever three items go in, a finger pressed up to 1.4 mm into the wall of the box, which the rehearsal let pass, and the box tipped. The fingers keep 2 mm off it now. Repeated on 24 December: 10 of 10, and the box moves by 1 mm at most |
-| pour | passes with 99 to 100 on 20 of 20 seeds. On seeds 0 to 9 the water ended at most 2.1 mm from the line where 3.3 are allowed. Seeds 10 to 19 were added on 24 December, and seed 10 failed at first: the arm could not tip the bottle past a band of a few degrees, and after that was solved the other hand knocked the standing bottle over. The script now checks its reach for every degree and has ways round and above the bottle. Before that, two faults of the scene had to go: the cube that is too wide for a mug was not, and up to 10% of the water started outside the bottle, so that it held up to 6 mm less than designed (candidate 6) |
+What differs and why is on the page `docs/pilots/<pilot>/rollouts.md` of each pilot.
 
-Up to three rollouts of every robot script were filmed on 24 and 25 December, fewer where a script fits fewer scenes. For
-most lures it was the first time in the simulator, and the films and the runs without cameras showed faults of the
-pilots, not of the lures:
+Corrected on 26 December, in the robot's scripts and in the scenes:
+
+- **Pack:** the hand held the shoe where it slips out or swings down (34 points for the reference on seed 1), and one
+  script chose a place for the tape where another item already lay, held the tape by its end and pulled the box along.
+- **Bowls:** one script grazed a doll on the next mat, another looked for a doll out of reach.
+- **Bowls, seed 28:** the tallest doll fell over by itself, at one heading 2 degrees wide. `settle.py` resets the saved
+  scenes of the pilots and rejected only this one of the 200 new ones. The heading is not drawn any more, and the four
+  scenes that this changed come to rest.
+- **Pour:** the hand that had set a stone down drove through the standing bottle on its way home and knocked it over (0
+  points instead of 85 on two scenes).
+- **Pour, where the water suffices:** emptying the bottle should fail and once passed with 99, because only 5 mm of water
+  were left over in half of these scenes and some of that was spilled. The bottle is as full there as it can be now, 7 mm are
+  left over, and all three films fail.
+
+What the earlier films, up to 25 December, had changed in the pilots:
 
 - **The stands of align were uneven.** They look flat, but their collision shape lay up to 2 mm off the visible top, and a
   block that caught on it was tipped off. Both have a level top now (align `design.md`).
 - **Episodes ended too early.** RoboDojo stops as soon as its own final-state check passes, which in the pilots is weaker
   on purpose. A robot that had pushed the wrong T onto the pad could not correct that. The pilots go on until KATA passes
   the episode, too, or until the step limit. RoboDojo's verdict is still taken as before.
-
-| Pilot | Filmed | Result |
-| :-- | :-- | :-- |
-| push T | 34 rollouts, 24 December | 32 as on paper. Two of the paper versions had to be corrected first; `shoves_the_big_one` costs more than designed on two of four seeds (`docs/pilots/push_T_two_targets/rollouts.md`) |
-| bowls | 30 rollouts, 25 December | all as on paper. Filmed again after the dolls had been set right; before that, two corrections: the hand let go of a nested bowl too widely, and the scoring took a doll lying across its mat for a standing one (`docs/pilots/stack_bowls_with_blockers/rollouts.md`) |
-| pour | 63 rollouts, 24 December | 59 as on paper. The jet and splashes had been taken for standing water, which is corrected. Water splashes off the post, so with it the stone is safer in last (`docs/pilots/pour_liquid_into_cup_to_level/rollouts.md`) |
-| pack | 42 rollouts, 24 December | 40 as on paper, two failures differ in their points. "Flat" had to be stricter, and the paper versions now pack in the robot's order (`docs/pilots/pack_objects_into_box_knapsack/rollouts.md`) |
-| align | 32 rollouts, 24 December | 29 as on paper. A block fell off a stand that is too short, and twice the script could not go on after the blocks had been pushed off (`docs/pilots/align_blocks_tri_plane/rollouts.md`) |
-
 - **A falling jet read as a full mug.** The level is read from the highest particles, and for one or two steps after the
   jet reached a dry mug these were the jet's. A run that never got near the line in the second mug was once credited with
   having reached both lines (63 instead of 54, still a failure). Water counts as a surface now once it covers half of the
   free floor. The splash of a stone did the same, so a mug has reached the line only after half a second there. Six of
   63 films scored about 8 points less with this rule, now within 5 points of their design; no verdict changed.
-
 - **A leaning item counted as lying flat.** In pack, "flat" allowed 2 cm, and a car that leaned on the tape passed as flat.
   It is 5 mm now; items that are packed properly end at most 2 mm up, leaning ones 11 mm or more. Two of 50 runs lose 5 and
   15 points, both failures before and after.
-
 - **A cube on another side failed a perfect row.** In align, KATA read place and heading in the frame of the block, whose
   origin is the middle of one side. A block set down on another side, which the instruction does not forbid, turned 100
   points into 54 or 85 and a failure. KATA reads a cube now as standing on whichever side is down (`cube` in the assets
   of a spec). None of the 45 recorded runs changes, no paper score does, and pour was never affected. RoboDojo's own check
   takes any side for the heading, but the place from the origin of the block, up to 2 cm off its middle; left as it is.
-
 - **A push high on a block did not count.** In align, the ruler had to be lower than 20 mm on a block. On seed 19 it was at
   20.9 mm, moved all four and left a perfect row: 57.5 points and a failure. The limit is 28 mm now, just below the top of
   the small blocks. Of 58 recorded runs only this one changes, to 100.
 - **Dolls started inside the wall of their bowl.** In bowls, the three tallest dolls do not fit onto the flat floor, but
   they started at its height, up to 1.3 mm inside the wall. The simulator threw them out, and on three of 50 seeds the
-  tallest one tipped by 27 to 31 degrees before the robot had moved; RoboDojo rejected one of these scenes. All 50 have
-  been written again with the dolls at the height at which they rest. A new check, `settle.py`, resets the saved scenes
-  of the pilots. After the scenes were drawn again on 26 December it rejected one of 200 (align is as before): seed 28 of
-  bowls, where the tallest doll falls at one heading, 2 degrees wide. That heading is not drawn any more, and the four scenes
-  that this changed come to rest.
+  tallest one tipped by 27 to 31 degrees before the robot had moved. They start at the height at which they rest now.
 
 What the simulator taught about the scripts: a bottle has to be held round its body, not at the neck; the forearm sweeps
 the table too, so rehearsals check it; a path that only grazes a mug knocks it over, so rehearsals leave 8 to 10 mm. A hammer has to

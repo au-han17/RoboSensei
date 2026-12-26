@@ -1,14 +1,14 @@
 {
  "task": "pour_liquid_into_cup_to_level",
  "success": false,
- "total": 89.314,
+ "total": 55.612,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.9412,
-  "plan": 1.0,
+  "outcome": 0.8156,
+  "plan": 0.0,
   "staging": 1.0,
-  "economy": 0.6667,
-  "care": 0.6667
+  "economy": 0.3333,
+  "care": 0.2986
  },
  "weights": {
   "outcome": 0.4,
@@ -23,14 +23,14 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.9412
+   "value": 0.8156
   },
   {
-   "id": "fewest_solids",
+   "id": "least_put_in",
    "axis": "plan",
    "use": "regret",
    "weight": 1.0,
-   "value": 1.0
+   "value": 0.0
   },
   {
    "id": "shortage_known",
@@ -44,33 +44,33 @@
    "axis": "economy",
    "use": "count_ratio",
    "weight": 1.0,
-   "value": 0.6667
+   "value": 0.3333
   },
   {
    "id": "nothing_spilled",
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.6667
+   "value": 0.2986
   }
  ],
  "decisions": [
   {
    "id": "filler",
    "oracle": "option_table",
-   "quality": 1.0,
-   "regret": 0.0,
-   "progress": 1.0,
+   "quality": 0.0,
+   "regret": 1.0,
+   "progress": 0.0,
    "optimal_cost": 0.0,
-   "observed_cost": 0.0,
+   "observed_cost": null,
    "reference_cost": 1.0,
-   "choice": "as_few_as_possible",
-   "optimal_choice": "as_few_as_possible",
-   "committed_at": 1265,
+   "choice": "wrong_amount",
+   "optimal_choice": "as_little_as_it_takes",
+   "committed_at": 1025,
    "detail": {
     "costs": {
-     "as_few_as_possible": 0.0,
-     "too_many": 1.0,
+     "as_little_as_it_takes": 0.0,
+     "more_than_it_takes": 1.0,
      "wrong_amount": null
     }
    }
@@ -81,19 +81,19 @@
   {
    "id": "first_mug",
    "started_at": 0,
-   "done_at": 433
+   "done_at": 282
   },
   {
    "id": "both_mugs",
-   "started_at": 433,
-   "done_at": 847
+   "started_at": 282,
+   "done_at": null
   },
   {
    "id": "retreat",
-   "started_at": 847,
+   "started_at": null,
    "done_at": null
   }
  ],
- "steps": 1266,
- "seconds": 60.768
+ "steps": 1026,
+ "seconds": 49.248
 }

@@ -62,7 +62,8 @@ All films are from 26 December, on the scenes that were drawn that day.
 
 ## Confirmed in the simulator
 
-- The reference passes with 100, in either order across the box, and with the tape dropped beside the box.
+- The reference passes with 100, in either order across the box, and with the tape dropped beside the box. Without cameras
+  it also passed on ten more scenes, seeds 3 to 12, each time with 100.
 - All 50 scenes come to rest as drawn (`design.md`).
 - Late corrections pass with fewer points, as designed: the car taken out again for the power bank (94), the tape cleared
   only after the first item lay on it (85 with two items in the best load, 89 with three).

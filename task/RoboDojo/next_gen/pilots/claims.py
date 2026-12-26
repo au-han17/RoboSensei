@@ -449,7 +449,7 @@ CLAIMS["stack_bowls_with_blockers"] = [
     ("y_far_cm", "<=", 9.0, "and hardly further back"),
 ]
 CLAIMS["pour_liquid_into_cup_to_level"] = [
-    ("water_to_spare_mm", ">=", 5.0, "where no solid is needed, the water clearly suffices"),
+    ("water_to_spare_mm", ">=", 6.99, "where no solid is needed, the water clearly suffices"),
     ("short_by_mm", ">=", 9.0, "elsewhere the bottle runs dry when the second mug is clearly short"),
     ("best_off_mm", "<=", 1.9, "and one solid brings it to the line"),
     ("wrong_one_misses_by_mm", ">=", 8.2, "a solid that is too small leaves one mug outside the 3 mm in any case"),

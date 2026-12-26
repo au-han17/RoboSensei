@@ -52,7 +52,7 @@ Fewer than three rollouts: `turns_before_the_way` (0), `turns_on_the_pad` (0), `
 ## Confirmed in the simulator
 
 - The reference and three of its equals (a leaning hand, looking and nudging at the end, clearing the pad half way first)
-  pass with 100.
+  pass with 100. Without cameras the reference also passed on ten more scenes, seeds 3 to 12, each time with 100.
 - Taking the wrong small block fails with 24 to 25 points, whether it is the near or the far one, although the original
   check accepts it with 100. Correcting that mistake earns 69 to 70.
 - Shoving a block that is not to be moved fails with 90 points, whether the matching T does it (`squeezes_past`) or the

@@ -1,10 +1,10 @@
 {
  "task": "pour_liquid_into_cup_to_level",
  "success": false,
- "total": 55.121,
+ "total": 53.94,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.7947,
+  "outcome": 0.7652,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 0.3333,
@@ -23,10 +23,10 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.7947
+   "value": 0.7652
   },
   {
-   "id": "fewest_solids",
+   "id": "least_put_in",
    "axis": "plan",
    "use": "regret",
    "weight": 1.0,
@@ -65,12 +65,12 @@
    "observed_cost": null,
    "reference_cost": 1.0,
    "choice": "wrong_amount",
-   "optimal_choice": "as_few_as_possible",
-   "committed_at": 1318,
+   "optimal_choice": "as_little_as_it_takes",
+   "committed_at": 1057,
    "detail": {
     "costs": {
-     "as_few_as_possible": 0.0,
-     "too_many": 1.0,
+     "as_little_as_it_takes": 0.0,
+     "more_than_it_takes": 1.0,
      "wrong_amount": null
     }
    }
@@ -81,11 +81,11 @@
   {
    "id": "first_mug",
    "started_at": 0,
-   "done_at": 451
+   "done_at": 328
   },
   {
    "id": "both_mugs",
-   "started_at": 451,
+   "started_at": 328,
    "done_at": null
   },
   {
@@ -94,6 +94,6 @@
    "done_at": null
   }
  ],
- "steps": 1319,
- "seconds": 63.312
+ "steps": 1058,
+ "seconds": 50.784
 }

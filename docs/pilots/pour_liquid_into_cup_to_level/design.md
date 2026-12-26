@@ -30,7 +30,7 @@ line, the bottle is empty and the stone goes in then. All in millimetres.
 
 | Share | Line | Missing | small cube | cube | Right |
 | --: | --: | --: | --: | --: | :-- |
-| 25% | 31.6 or 32.6 | nothing, 5.0 to 7.0 are left in the bottle | not needed | not needed | nothing |
+| 25% | 31.6 or 32.6 | nothing, 7.0 are left in the bottle | not needed | not needed | nothing |
 | 40% | 31.6 or 32.6 (a quarter of them), 36.7 or 37.7 | 9.2 to 9.3 | -0.7 to -0.1 | +10.6 to +10.7 | small cube |
 | 35% | 36.7 or 37.7 | 17.4 | -10.2 to -9.7 | +0.1 to +1.2 | cube |
 
@@ -45,13 +45,19 @@ goes in was as good as the right one. The height of the line does not tell which
 right in 60%. The amount of water does in most scenes, but it cannot be seen.
 
 The levels are measured with the simulator's particles (`python -m task.RoboDojo.next_gen.pilots.liquid`): half of the
-bottle's content was put into a mug for each of the six fillings, last on 26 December. n thousand particles stand 2.0 + 6.87 n mm high, 0.2 to
-0.3 mm is how much a level varies from second to second, and about 70 particles (0.5 mm) stay behind in the bottle.
+bottle's content was put into a mug for each of the seven fillings, last on 26 December. n thousand particles stand
+2.0 + 6.87 n mm high, 0.2 to 0.3 mm is how much a level varies from second to second, and about 70 particles (0.5 mm) stay
+behind in the bottle.
 
 Until candidate 5 the water started as a column that was up to 12.6 cm tall and stuck out of the bottle's shoulder. What
 was outside lay on the table from the first moment, 1% of it in the lowest filling and 10% in the highest, so the bottle
-held up to 6 mm less than the scenes were designed for. The column is wider and at most 9.7 cm tall now, and none of it
-starts outside.
+held up to 6 mm less than the scenes were designed for. The column is wider and at most 10.0 cm tall now, and none of it
+starts outside. That is the most the bottle holds: with one layer of particles more a first one lies outside, with two
+more 17 do.
+
+Until the films of 26 December, 5.0 mm were left over in half of the scenes where the water suffices. Emptying the bottle
+there passed once: 2% was spilled, the first mug ended 0.6 mm above the line and the second 3.2 mm, just inside the limit.
+The bottle is as full as it can be in those scenes now, so 7.0 mm are left over in all of them.
 
 How far a stone lifts the level is computed from its outer size, standing on a layer of water 3 mm deep and counting 4%
 more than its volume, because the water keeps a little distance from it (`layouts.pushed_aside`). The same script measured
@@ -104,7 +110,7 @@ mug.
 | Lure | Scenes | Why it tempts | What rules it out | Margin, as a share of the line / of the gap |
 | :-- | :-- | :-- | :-- | :-- |
 | stop when the bottle is empty | the two with a gap | nothing left to pour | the second mug is 9.2 to 17.4 mm short | 25 to 47% / all of it |
-| empty the bottle | water suffices | "all of it goes in" | the second mug ends 5.0 to 7.0 mm too high | 15 to 22% / - |
+| empty the bottle | water suffices | "all of it goes in" | the second mug ends 7.0 mm too high | 21 to 22% / - |
 | share the water evenly | gap | looks fair | both mugs are 4.6 to 8.7 mm short | 13 to 24% / half of it |
 | small cube | wide gap | it was right in another scene, "a stone raises the water" | 9.7 to 10.2 mm short, however the water is shared at least 4.1 mm in one mug | 26 to 28% / 56 to 58% |
 | cube | small gap, after the bottle has run dry | the same | 10.6 to 10.7 mm too high | 28 to 34% / about the size of the gap |
@@ -154,7 +160,7 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | tries the small cube, sees that it is not enough, swaps it | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | shares the water, so that each mug needs a stone, and puts one into each | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | the right stone, but the first mug 2.8 mm too full, and the second misses the line for lack of that water | no | 15 | 3.3 | 37.6 | 20 | 5 | 80 to 82 |
-| empties the bottle although less was needed | no | 15 | 6.7 | 36.6 | 0, or 20 where so little was left that it could have been shared | 10 | 67 to 89 |
+| empties the bottle although less was needed | no | 15 | 6.7 | 35.0 | 0; 20 in the simulator, where 1 to 2% are spilled and the rest could be shared within the limits | 10 | 67, in the simulator 88 to 89 |
 | small cube for the wide gap | no | 15 | 3.3 | 31.0 | 0 | 5 | 54 to 55 |
 | cube for the small gap, bottle empty | no | 15 | 3.3 | 30.0 | 0 | 5 | 53 |
 | a tenth of the water goes beside the mug | no | 15 | 0 | 31.8 | 0 | 5 | 49 to 54 |
@@ -279,7 +285,7 @@ reviews are `reviews/round5_*.md`.
 | The height of the line is a clue: a low one means enough water in 75% of the scenes. | A, B | minor | 71% now. For the kind of gap it is right in 60%. |
 | At the moment when the bottle runs dry, one glance at the second mug tells the stone. | A | minor | True, and said under "Open points". |
 | Moving an empty mug first is not in the list of equal executions. | B | minor | It is now. |
-| No run is reported of a stone lowered into standing water, or of water poured onto the 3.7 cm cube. | A, B | minor | The stone after the water is the reference, which passed on 20 of 20 of the earlier scenes. The new ones are being recorded. |
+| No run is reported of a stone lowered into standing water, or of water poured onto the 3.7 cm cube. | A, B | minor | The stone after the water is the reference, which passes in the simulator, see `rollouts.md`. Water is poured onto the 3.7 cm cube in `solid_before` on seed 1 and in `large_cube_before`; the levels come out right there, too. |
 
 ## Open points
 

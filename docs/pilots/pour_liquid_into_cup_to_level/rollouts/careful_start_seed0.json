@@ -26,7 +26,7 @@
    "value": 1.0
   },
   {
-   "id": "fewest_solids",
+   "id": "least_put_in",
    "axis": "plan",
    "use": "regret",
    "weight": 1.0,
@@ -64,13 +64,13 @@
    "optimal_cost": 0.0,
    "observed_cost": 0.0,
    "reference_cost": 1.0,
-   "choice": "as_few_as_possible",
-   "optimal_choice": "as_few_as_possible",
-   "committed_at": 2037,
+   "choice": "as_little_as_it_takes",
+   "optimal_choice": "as_little_as_it_takes",
+   "committed_at": 1845,
    "detail": {
     "costs": {
-     "as_few_as_possible": 0.0,
-     "too_many": 1.0,
+     "as_little_as_it_takes": 0.0,
+     "more_than_it_takes": 1.0,
      "wrong_amount": null
     }
    }
@@ -81,19 +81,19 @@
   {
    "id": "first_mug",
    "started_at": 0,
-   "done_at": 1310
+   "done_at": 1149
   },
   {
    "id": "both_mugs",
-   "started_at": 1310,
-   "done_at": 1678
+   "started_at": 1149,
+   "done_at": 1523
   },
   {
    "id": "retreat",
-   "started_at": 1678,
-   "done_at": 2035
+   "started_at": 1523,
+   "done_at": 1832
   }
  ],
- "steps": 2038,
- "seconds": 97.824
+ "steps": 1846,
+ "seconds": 88.608
 }
