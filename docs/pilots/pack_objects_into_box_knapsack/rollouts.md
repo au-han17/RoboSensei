@@ -77,6 +77,11 @@ Fewer than three rollouts: `nests_beside_the_tape` (0), `best_load_across` (0), 
 - **The scripts.** In the first film of the reference a finger pressed on the wall of the box and tipped it (38); the
   fingers keep 2 mm off it now. The first item set on the tape tipped off it, because it lay beside the middle (20 instead
   of 89). The car, gripped 2 cm beside its middle, hung at 40 degrees and swept the box away (20 instead of 49).
+- **The shoe slips out if it is not held at half its height, near its middle.** On scene 1 of the scenes drawn on
+  26 December the reference failed twice with 34 points. First the hand took the shoe 4 cm beside its middle, and it swung
+  down by 90 degrees and dragged the box along; then it took it at 65% of its height, where the sides lean inwards, and
+  the shoe stayed on the table. All 36 other recorded grasps, at half its height and at most 2 cm beside the middle, had
+  held. The script uses only those now and still reaches all 50 scenes. The scoring was right both times.
 - **Taking the car out again** needed four versions. A finger that goes down between the car and the wall lifted the whole
   box (33), and a grip above the wall slipped off the sloping cab (14 to 51). The rehearsal had not shown it, because an item
   that was let go stayed hanging 8 mm above the floor there. It falls now, and the script leaves room behind the car.
