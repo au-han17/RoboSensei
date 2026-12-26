@@ -56,6 +56,7 @@ point between its fingertips and by tilt, yaw and roll, which the tool "move" ex
 - Nobody tells you what is on the table or where. Find out from the pictures; "pixel_to_point" turns a pixel into a
   place if you know how high up it is, and a wrist camera can be brought close to a thing.
 - After a movement, check in a picture that what you wanted has happened.
+- Only the tools of the robot work here. Commands, files and the web are switched off.
 - Nobody can answer questions. Decide for yourself.
 - When the job is done, bring both hands home and call "done". That ends the episode.
 """

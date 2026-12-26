@@ -226,7 +226,8 @@ def lay(hands: Hands, scene, name: str, middle: float, *, floor: float = FLOOR, 
     box, item = scene["box"], scene[name]
     room = (layouts.BOX_FLOOR[0] - item.size[0]) / 2 - 0.004
     along = layouts.BOX_FLOOR_AT[0]
-    heights = sorted({min(max(0.006, item.size[2] * part), item.size[2] - HELD) for part in (0.5, 0.65, 0.8, 1.0)})
+    parts = (0.5,) if name == "shoe" else (0.5, 0.65, 0.8, 1.0)  # higher up its sides lean inwards and it slips out
+    heights = sorted({min(max(0.006, item.size[2] * part), item.size[2] - HELD) for part in parts})
     goals = [
         (np.array([*(box.rotation @ (along + share * room, middle) + np.array(box.pos[:2])), floor]), box.yaw + turned)
         for share in (0.0, -0.6, 0.6)

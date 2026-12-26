@@ -164,28 +164,41 @@ def surroundings() -> dict[str, str]:
 def _tools_of(event: dict) -> list[str]:
     """Names of the tools that an event of an agent's own record uses; the robot's begin with ``robot:``."""
     found = []
-    kind, item, step = event.get("type"), event.get("item") or {}, event.get("step_update") or {}
+    kind, item = event.get("type"), event.get("item") or {}
     if kind == "assistant":  # Claude Code
         for part in (event.get("message") or {}).get("content") or []:
             if isinstance(part, dict) and part.get("type") == "tool_use":
                 found.append(part.get("name", "?").replace(f"mcp__{SERVER}__", f"{SERVER}:"))
     elif kind == "item.completed" and item.get("type") not in ("agent_message", "reasoning", "error", "todo_list"):
         found.append(f"{item['server']}:{item.get('tool')}" if item.get("server") else str(item.get("type")))  # Codex
-    elif step.get("tool_name"):  # Antigravity
-        path = str(((step.get("tool_info") or {}).get("parameters") or {}).get("Path", ""))
-        if not (step["tool_name"] == "read_file" and path.startswith(AGY_PICTURES)):
-            found.append(step["tool_name"].replace(f"mcp_{SERVER}_", f"{SERVER}:"))
     return found
+
+
+def _agy_tool(step: dict) -> list[str]:
+    """The same for the last word of Antigravity on one step. What its permissions refused has not run."""
+    info = step.get("tool_info") or {}
+    path = str((info.get("parameters") or {}).get("Path", ""))
+    if step["tool_name"] == "read_file" and path.startswith(AGY_PICTURES):
+        return []
+    if "permission check failed" in str((info.get("error") or {}).get("message", "")):
+        return []
+    return [step["tool_name"].replace(f"mcp_{SERVER}_", f"{SERVER}:")]
 
 
 def strangers(record: Path) -> list[str]:
     """Tools an agent used that are not the robot's."""
-    own, found = {f"{SERVER}:{tool['name']}" for tool in TOOLS}, set()
+    own, found, steps = {f"{SERVER}:{tool['name']}" for tool in TOOLS}, set(), {}
     for line in record.read_text(errors="replace").splitlines():
         try:
             event = json.loads(line)
         except ValueError:
             continue
-        if isinstance(event, dict):
-            found.update(_tools_of(event))
+        if not isinstance(event, dict):
+            continue
+        found.update(_tools_of(event))
+        step = event.get("step_update") or {}
+        if step.get("tool_name"):
+            steps[step.get("conversation_id"), step.get("step_index")] = step
+    for step in steps.values():
+        found.update(_agy_tool(step))
     return sorted(found - own)
