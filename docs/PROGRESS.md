@@ -242,6 +242,10 @@ Corrected on 26 December, in the robot's scripts and in the scenes:
   were left over in half of these scenes and some of that was spilled. The bottle is as full there as it can be now, 7 mm are
   left over, and all three films fail with the points they were designed for.
 
+Known and not cured: in pour, a mug with the 3.7 cm cube levels out slowly, because the cube nearly fills it. The measured
+level moves by up to 1.7 mm after the pour, where 3.3 mm are allowed. No run failed because of it. A smaller cube would cure
+it and means new scenes and new films of pour (about six hours).
+
 What the earlier films, up to 25 December, had changed in the pilots:
 
 - **The stands of align were uneven.** They look flat, but their collision shape lay up to 2 mm off the visible top, and a

@@ -93,10 +93,14 @@ after two changes: the bottle holds more where the water suffices, and the scrip
 
 Nothing in the verdicts, and every film lies within 5 points of its design. One thing the design did not foresee:
 
-- **Beside the 3.7 cm cube the level creeps.** After the last drop, the measured level goes on moving by 1.1 mm (median), up
-  or down, and by 1.7 mm at most, for some 200 to 500 commands. In every other mug it stays within 0.3 mm. The tolerance is
-  3.3 mm. All mugs of the plans that should pass ended within 1.5 mm of the line, but a policy that just gets there could be
-  carried over the limit.
+- **Beside the 3.7 cm cube the level creeps.** The cube nearly fills the mug (5.2 cm from corner to corner, the mug is
+  5.8 cm wide) and divides the water into three or four pockets. The simulated water seeps through the narrow gaps only
+  slowly: right after the pour one pocket stood 10 to 12 mm lower than the others in two runs in which the water was
+  recorded column by column. The level is the middle value over all columns, so it goes on moving while the pockets even
+  out: by 1.1 mm (median) and 1.7 mm at most, up or down, for 200 to 500 commands. In every other mug it stays within
+  0.3 mm. The tolerance is 3.3 mm. In all runs that should pass, the mugs ended within 1.5 mm of the line; a policy that
+  stops just inside the limit could still be carried over it, or back. A smaller large cube would cure it, but it would
+  push up less water, so the scenes would have to be designed again. That has not been done.
 
 ## What the films changed in the pilot
 

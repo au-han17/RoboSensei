@@ -292,3 +292,5 @@ reviews are `reviews/round5_*.md`.
 - No reviewer has seen the answers to round 5.
 - When the bottle runs dry, the second mug stands at 71 to 76% of the line where the small cube is right and at 53%
   where the 3.7 cm cube is. A system that has seen many scenes can learn that without knowing why.
+- Beside the 3.7 cm cube the water levels out slowly, because the cube nearly fills the mug. The measured level moves by up
+  to 1.7 mm after the pour, half of the tolerance (`rollouts.md`). A smaller cube would cure it.
