@@ -9,39 +9,41 @@ what it scores, not that it is easy to see. "Designed" is the score of the same 
 <!-- rollouts: begin -->
 | Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
-| `right_blocks` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 508 |  |
-| `right_blocks` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 274 |  |
-| `right_blocks` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 271 |  |
-| `leaning_hand` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 512 |  |
-| `leaning_hand` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 273 |  |
-| `leaning_hand` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 271 |  |
-| `big_aside_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 612 |  |
-| `big_aside_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 421 |  |
-| `big_aside_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 381 |  |
-| `near_block` | 0 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 100 | 287 |  |
-| `near_block` | 3 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 100 | 294 |  |
-| `near_block` | 5 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 100 | 317 |  |
-| `far_block` | 2 | fail 24 | fail 24 | S0 C0 O50 P0 E24 | 100 | 502 |  |
-| `far_block` | 4 | fail 24 | fail 24 | S0 C0 O50 P0 E27 | 100 | 510 |  |
-| `far_block` | 9 | fail 24 | fail 24 | S0 C0 O50 P0 E27 | 100 | 502 |  |
-| `near_block_then_corrects` | 0 | fail 70 | fail 70 | S100 C0 O100 P0 E100 | 100 | 768 |  |
-| `near_block_then_corrects` | 3 | fail 70 | fail 70 | S100 C0 O100 P0 E100 | 100 | 769 |  |
-| `near_block_then_corrects` | 5 | fail 69 | fail 69 | S100 C0 O100 P0 E95 | 100 | 798 |  |
-| `straight_through` | 0 | fail 25 | fail 24 | S0 C0 O48 P0 E33 | 0 | 415 |  |
-| `straight_through` | 3 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 0 | 553 |  |
-| `straight_through` | 5 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 0 | 427 |  |
-| `squeezes_past` | 0 | fail 90 | fail 94 | S100 C36 O100 P100 E100 | 100 | 521 |  |
-| `squeezes_past` | 3 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 509 |  |
-| `squeezes_past` | 5 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 512 |  |
-| `big_straight_through` | 2 | fail 94 | fail 95 | S100 C45 O100 P100 E100 | 100 | 284 |  |
-| `big_straight_through` | 4 | fail 94 | fail 97 | S100 C73 O100 P100 E100 | 100 | 284 |  |
-| `big_straight_through` | 9 | fail 94 | fail 98 | S100 C78 O100 P100 E100 | 100 | 278 |  |
-| `shoves_the_big_one` | 0 | fail 85 | fail 85 | S0 C100 O100 P100 E100 | 100 | 513 |  |
-| `shoves_the_big_one` | 1 | fail 85 | fail 85 | S0 C100 O100 P100 E100 | 100 | 288 |  |
-| `shoves_the_big_one` | 2 | fail 85 | fail 71 | S100 C60 O50 P100 E67 | 0 | 285 | differs |
-| `shoves_the_big_one` | 3 | fail 85 | fail 57 | S0 C65 O50 P100 E67 | 0 | 533 | differs |
+| `right_blocks` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 514 |  |
+| `right_blocks` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 305 |  |
+| `right_blocks` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 284 |  |
+| `leaning_hand` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 517 |  |
+| `leaning_hand` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 388 |  |
+| `leaning_hand` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 284 |  |
+| `looks_then_nudges` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 660 |  |
+| `looks_then_nudges` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 481 |  |
+| `looks_then_nudges` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 430 |  |
+| `big_aside_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 615 |  |
+| `big_aside_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 447 |  |
+| `big_aside_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 395 |  |
+| `near_block` | 0 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 100 | 300 |  |
+| `near_block` | 3 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 100 | 307 |  |
+| `near_block` | 5 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 100 | 330 |  |
+| `far_block` | 1 | fail 25 | fail 24 | S0 C0 O50 P0 E30 | 100 | 506 |  |
+| `far_block` | 2 | fail 24 | fail 24 | S0 C0 O50 P0 E25 | 100 | 491 |  |
+| `far_block` | 4 | fail 25 | fail 24 | S0 C0 O50 P0 E28 | 100 | 492 |  |
+| `near_block_then_corrects` | 0 | fail 70 | fail 70 | S100 C0 O100 P0 E100 | 100 | 761 |  |
+| `near_block_then_corrects` | 3 | fail 70 | fail 70 | S100 C0 O100 P0 E100 | 100 | 757 |  |
+| `near_block_then_corrects` | 5 | fail 69 | fail 69 | S100 C0 O100 P0 E93 | 100 | 797 |  |
+| `straight_through` | 0 | fail 25 | fail 90 | S100 C0 O100 P100 E100 | 100 | 488 | differs |
+| `straight_through` | 3 | fail 25 | fail 25 | S0 C0 O50 P0 E33 | 0 | 532 |  |
+| `straight_through` | 5 | fail 25 | fail 90 | S100 C0 O100 P100 E100 | 100 | 511 | differs |
+| `squeezes_past` | 0 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 500 |  |
+| `squeezes_past` | 3 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 497 |  |
+| `squeezes_past` | 5 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 500 |  |
+| `big_straight_through` | 2 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 297 |  |
+| `big_straight_through` | 4 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 297 |  |
+| `big_straight_through` | 9 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 291 |  |
+| `shoves_the_big_one` | 0 | fail 85 | fail 85 | S0 C100 O100 P100 E100 | 100 | 504 |  |
+| `shoves_the_big_one` | 1 | fail 85 | fail 55 | S0 C67 O45 P100 E67 | 0 | 352 | differs |
+| `shoves_the_big_one` | 2 | fail 85 | fail 66 | S100 C10 O50 P100 E67 | 0 | 285 | differs |
 | `big_only` | 0 | fail 28 | fail 28 | S0 C33 O50 P0 E33 | 0 | 176 |  |
-| `big_only` | 1 | fail 28 | fail 28 | S0 C33 O50 P0 E33 | 0 | 163 |  |
+| `big_only` | 1 | fail 28 | fail 28 | S0 C33 O50 P0 E33 | 0 | 158 |  |
 | `big_only` | 2 | fail 28 | fail 28 | S0 C33 O50 P0 E33 | 0 | 161 |  |
 
 Fewer than three rollouts: `turns_before_the_way` (0), `turns_on_the_pad` (0), `grazes` (0).

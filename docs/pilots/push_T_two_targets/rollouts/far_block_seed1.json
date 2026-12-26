@@ -1,13 +1,13 @@
 {
  "task": "push_T_two_targets",
  "success": false,
- "total": 24.071,
+ "total": 24.44,
  "success_weighted": 0.0,
  "axes": {
   "outcome": 0.5,
   "plan": 0.0,
   "staging": 0.0,
-  "economy": 0.2714,
+  "economy": 0.296,
   "care": 0.0
  },
  "weights": {
@@ -44,7 +44,7 @@
    "axis": "economy",
    "use": "path_ratio",
    "weight": 1.0,
-   "value": 0.2714
+   "value": 0.296
   },
   {
    "id": "no_block_bumped",
@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "spare_t",
    "optimal_choice": "matching_t",
-   "committed_at": 375,
+   "committed_at": 366,
    "detail": {
     "costs": {
      "matching_t": 1.0,
@@ -87,7 +87,7 @@
   {
    "id": "big_home",
    "started_at": 0,
-   "done_at": 87
+   "done_at": 83
   },
   {
    "id": "match_home",
@@ -100,6 +100,6 @@
    "done_at": null
   }
  ],
- "steps": 419,
- "seconds": 20.112
+ "steps": 422,
+ "seconds": 20.256
 }

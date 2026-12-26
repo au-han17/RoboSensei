@@ -1,13 +1,13 @@
 {
  "task": "push_T_two_targets",
  "success": false,
- "total": 24.04,
+ "total": 90.0,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.476,
-  "plan": 0.0,
-  "staging": 0.0,
-  "economy": 0.3333,
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 1.0,
   "care": 0.0
  },
  "weights": {
@@ -23,28 +23,28 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.5
+   "value": 1.0
   },
   {
    "id": "right_block_for_the_smaller_pad",
    "axis": "plan",
    "use": "regret",
    "weight": 1.0,
-   "value": 0.0
+   "value": 1.0
   },
   {
    "id": "pad_cleared_first",
    "axis": "staging",
    "use": "level",
    "weight": 1.0,
-   "value": 0.0
+   "value": 1.0
   },
   {
    "id": "pushed_path",
    "axis": "economy",
    "use": "path_ratio",
    "weight": 1.0,
-   "value": 0.3333
+   "value": 1.0
   },
   {
    "id": "no_block_bumped",
@@ -58,15 +58,15 @@
   {
    "id": "which_t",
    "oracle": "option_table",
-   "quality": 0.0,
-   "regret": 1.0,
-   "progress": 0.0,
+   "quality": 1.0,
+   "regret": 0.0,
+   "progress": 1.0,
    "optimal_cost": 1.0,
-   "observed_cost": null,
+   "observed_cost": 1.0,
    "reference_cost": 1.0,
-   "choice": null,
+   "choice": "matching_t",
    "optimal_choice": "matching_t",
-   "committed_at": null,
+   "committed_at": 363,
    "detail": {
     "costs": {
      "matching_t": 1.0,
@@ -78,8 +78,8 @@
  "rules": [
   {
    "id": "push_only",
-   "compliance": 0.952,
-   "violated_s": 0.048,
+   "compliance": 1.0,
+   "violated_s": 0.0,
    "broken": false
   }
  ],
@@ -92,14 +92,14 @@
   {
    "id": "match_home",
    "started_at": 0,
-   "done_at": null
+   "done_at": 363
   },
   {
    "id": "retreat",
-   "started_at": null,
-   "done_at": null
+   "started_at": 363,
+   "done_at": 373
   }
  ],
- "steps": 346,
- "seconds": 16.608
+ "steps": 407,
+ "seconds": 19.536
 }

@@ -1,14 +1,14 @@
 {
  "task": "push_T_two_targets",
- "success": false,
- "total": 56.526,
- "success_weighted": 0.0,
+ "success": true,
+ "total": 100.0,
+ "success_weighted": 100.0,
  "axes": {
-  "outcome": 0.5,
+  "outcome": 1.0,
   "plan": 1.0,
-  "staging": 0.0,
-  "economy": 0.6667,
-  "care": 0.6526
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 1.0
  },
  "weights": {
   "outcome": 0.4,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.5
+   "value": 1.0
   },
   {
    "id": "right_block_for_the_smaller_pad",
@@ -37,21 +37,21 @@
    "axis": "staging",
    "use": "level",
    "weight": 1.0,
-   "value": 0.0
+   "value": 1.0
   },
   {
    "id": "pushed_path",
    "axis": "economy",
    "use": "path_ratio",
    "weight": 1.0,
-   "value": 0.6667
+   "value": 1.0
   },
   {
    "id": "no_block_bumped",
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.6526
+   "value": 1.0
   }
  ],
  "decisions": [
@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "matching_t",
    "optimal_choice": "matching_t",
-   "committed_at": 247,
+   "committed_at": 198,
    "detail": {
     "costs": {
      "matching_t": 1.0,
@@ -87,19 +87,19 @@
   {
    "id": "big_home",
    "started_at": 0,
-   "done_at": 391
+   "done_at": 83
   },
   {
    "id": "match_home",
    "started_at": 0,
-   "done_at": 247
+   "done_at": 198
   },
   {
    "id": "retreat",
-   "started_at": 391,
-   "done_at": null
+   "started_at": 198,
+   "done_at": 208
   }
  ],
- "steps": 445,
- "seconds": 21.36
+ "steps": 401,
+ "seconds": 19.248
 }

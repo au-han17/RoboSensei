@@ -1,13 +1,13 @@
 {
  "task": "push_T_two_targets",
  "success": false,
- "total": 69.26,
+ "total": 68.94,
  "success_weighted": 0.0,
  "axes": {
   "outcome": 1.0,
   "plan": 0.0,
   "staging": 1.0,
-  "economy": 0.9507,
+  "economy": 0.9294,
   "care": 0.0
  },
  "weights": {
@@ -44,7 +44,7 @@
    "axis": "economy",
    "use": "path_ratio",
    "weight": 1.0,
-   "value": 0.9507
+   "value": 0.9294
   },
   {
    "id": "no_block_bumped",
@@ -97,9 +97,9 @@
   {
    "id": "retreat",
    "started_at": 621,
-   "done_at": 632
+   "done_at": 631
   }
  ],
- "steps": 666,
- "seconds": 31.968
+ "steps": 665,
+ "seconds": 31.92
 }

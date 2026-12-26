@@ -92,14 +92,14 @@
   {
    "id": "match_home",
    "started_at": 0,
-   "done_at": 596
+   "done_at": 591
   },
   {
    "id": "retreat",
-   "started_at": 596,
-   "done_at": 596
+   "started_at": 591,
+   "done_at": 601
   }
  ],
- "steps": 641,
- "seconds": 30.768
+ "steps": 635,
+ "seconds": 30.48
 }

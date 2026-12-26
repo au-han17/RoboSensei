@@ -1,14 +1,14 @@
 {
  "task": "push_T_two_targets",
  "success": false,
- "total": 97.84,
+ "total": 90.0,
  "success_weighted": 0.0,
  "axes": {
   "outcome": 1.0,
   "plan": 1.0,
   "staging": 1.0,
   "economy": 1.0,
-  "care": 0.784
+  "care": 0.0
  },
  "weights": {
   "outcome": 0.4,
@@ -51,7 +51,7 @@
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.784
+   "value": 0.0
   }
  ],
  "decisions": [
@@ -100,6 +100,6 @@
    "done_at": 199
   }
  ],
- "steps": 232,
- "seconds": 11.136
+ "steps": 243,
+ "seconds": 11.664
 }

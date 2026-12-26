@@ -1,13 +1,13 @@
 {
  "task": "push_T_two_targets",
  "success": false,
- "total": 24.092,
+ "total": 24.222,
  "success_weighted": 0.0,
  "axes": {
   "outcome": 0.5,
   "plan": 0.0,
   "staging": 0.0,
-  "economy": 0.2728,
+  "economy": 0.2815,
   "care": 0.0
  },
  "weights": {
@@ -44,7 +44,7 @@
    "axis": "economy",
    "use": "path_ratio",
    "weight": 1.0,
-   "value": 0.2728
+   "value": 0.2815
   },
   {
    "id": "no_block_bumped",
@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "spare_t",
    "optimal_choice": "matching_t",
-   "committed_at": 381,
+   "committed_at": 366,
    "detail": {
     "costs": {
      "matching_t": 1.0,
@@ -100,6 +100,6 @@
    "done_at": null
   }
  ],
- "steps": 426,
- "seconds": 20.448
+ "steps": 411,
+ "seconds": 19.728
 }

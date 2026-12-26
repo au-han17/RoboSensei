@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "matching_t",
    "optimal_choice": "matching_t",
-   "committed_at": 252,
+   "committed_at": 246,
    "detail": {
     "costs": {
      "matching_t": 1.0,
@@ -87,19 +87,19 @@
   {
    "id": "big_home",
    "started_at": 0,
-   "done_at": 379
+   "done_at": 371
   },
   {
    "id": "match_home",
    "started_at": 0,
-   "done_at": 252
+   "done_at": 246
   },
   {
    "id": "retreat",
-   "started_at": 379,
-   "done_at": 409
+   "started_at": 371,
+   "done_at": 402
   }
  ],
- "steps": 428,
- "seconds": 20.544
+ "steps": 421,
+ "seconds": 20.208
 }
