@@ -2,8 +2,8 @@
  {
   "script": "gathers_where_least_is_moved",
   "seed": 0,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 887,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 900,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -24,8 +24,8 @@
  {
   "script": "gathers_where_least_is_moved",
   "seed": 1,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 946,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 959,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -46,8 +46,8 @@
  {
   "script": "gathers_where_least_is_moved",
   "seed": 2,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 776,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 789,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -68,8 +68,8 @@
  {
   "script": "other_order_with_gaps",
   "seed": 0,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 891,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 904,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -90,8 +90,8 @@
  {
   "script": "other_order_with_gaps",
   "seed": 1,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 908,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 921,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -112,8 +112,8 @@
  {
   "script": "other_order_with_gaps",
   "seed": 2,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 744,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 757,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -134,8 +134,8 @@
  {
   "script": "pushes_before_gathering",
   "seed": 3,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 1020,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 1033,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -156,8 +156,8 @@
  {
   "script": "pushes_before_gathering",
   "seed": 16,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 1017,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 1030,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -178,8 +178,8 @@
  {
   "script": "pushes_before_gathering",
   "seed": 37,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
-  "actions": 1029,
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
+  "actions": 1042,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -200,7 +200,7 @@
  {
   "script": "always_the_large_stand",
   "seed": 0,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 713,
   "kata_success": false,
   "total": 77.0,
@@ -222,7 +222,7 @@
  {
   "script": "always_the_large_stand",
   "seed": 1,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 701,
   "kata_success": false,
   "total": 77.5,
@@ -244,7 +244,7 @@
  {
   "script": "always_the_large_stand",
   "seed": 4,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 672,
   "kata_success": false,
   "total": 77.5,
@@ -266,7 +266,7 @@
  {
   "script": "always_the_table",
   "seed": 2,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 964,
   "kata_success": false,
   "total": 77.85714285714286,
@@ -288,7 +288,7 @@
  {
   "script": "always_the_table",
   "seed": 3,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 922,
   "kata_success": false,
   "total": 78.125,
@@ -310,7 +310,7 @@
  {
   "script": "always_the_table",
   "seed": 6,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 952,
   "kata_success": false,
   "total": 73.57142857142858,
@@ -332,7 +332,7 @@
  {
   "script": "small_stand_because_it_fits",
   "seed": 2,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 779,
   "kata_success": false,
   "total": 77.85714285714286,
@@ -354,7 +354,7 @@
  {
   "script": "small_stand_because_it_fits",
   "seed": 7,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 726,
   "kata_success": false,
   "total": 77.85714285714286,
@@ -376,7 +376,7 @@
  {
   "script": "small_stand_because_it_fits",
   "seed": 8,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 787,
   "kata_success": false,
   "total": 76.25,
@@ -398,7 +398,7 @@
  {
   "script": "hangs_over_small_stand",
   "seed": 0,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 715,
   "kata_success": false,
   "total": 27.499999999999996,
@@ -420,7 +420,7 @@
  {
   "script": "hangs_over_small_stand",
   "seed": 1,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "32b213cca5e096b485d9f2ef430ee8609ed56c89 with uncommitted changes",
   "actions": 751,
   "kata_success": false,
   "total": 27.499999999999996,
@@ -442,7 +442,7 @@
  {
   "script": "hangs_over_small_stand",
   "seed": 3,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 691,
   "kata_success": false,
   "total": 7.5,
@@ -483,7 +483,7 @@
  {
   "script": "tries_small_stand_first",
   "seed": 1,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 1062,
   "kata_success": false,
   "total": 97.50000000000001,
@@ -505,7 +505,7 @@
  {
   "script": "tries_small_stand_first",
   "seed": 3,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 863,
   "kata_success": false,
   "total": 96.66666666666669,
@@ -525,31 +525,9 @@
   "video": true
  },
  {
-  "script": "tries_small_stand_first",
-  "seed": 5,
-  "commit": "b40afe121e8bf1d3a21b0bac682c3456d03200d0",
-  "actions": 938,
-  "kata_success": false,
-  "total": 97.00000000000001,
-  "axes": {
-   "outcome": 1.0,
-   "plan": 1.0,
-   "staging": 1.0,
-   "economy": 0.8,
-   "care": 1.0
-  },
-  "original_success": true,
-  "original_score": 100.0,
-  "original_conditions_open": {},
-  "note": "",
-  "unlike_the_design": [],
-  "designed_total": 97.0,
-  "video": true
- },
- {
   "script": "lines_up_by_hand",
   "seed": 0,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 657,
   "kata_success": false,
   "total": 26.25,
@@ -590,7 +568,7 @@
  {
   "script": "lines_up_by_hand",
   "seed": 1,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 719,
   "kata_success": false,
   "total": 26.25,
@@ -631,7 +609,7 @@
  {
   "script": "lines_up_by_hand",
   "seed": 2,
-  "commit": "37c7bf42db92e50cc732c25cf16d56e00f85b46d with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 476,
   "kata_success": false,
   "total": 26.25,
@@ -672,7 +650,7 @@
  {
   "script": "pushes_blocks_off",
   "seed": 0,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 489,
   "kata_success": false,
   "total": 23.75,
@@ -713,7 +691,7 @@
  {
   "script": "pushes_blocks_off",
   "seed": 1,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 1292,
   "kata_success": false,
   "total": 90.00000000000001,
@@ -735,7 +713,7 @@
  {
   "script": "pushes_blocks_off",
   "seed": 2,
-  "commit": "9471f2d2eb0cfbb8629f68692cc7e7c94380a8e3 with uncommitted changes",
+  "commit": "9761ebf0920bbb7d9c25a102f72cf168755ec47f",
   "actions": 1322,
   "kata_success": false,
   "total": 67.85714285714286,
@@ -752,69 +730,6 @@
   "note": "",
   "unlike_the_design": [],
   "designed_total": 67.86,
-  "video": true
- },
- {
-  "script": "pushes_blocks_off",
-  "seed": 3,
-  "commit": "738082bdf287dba4b68ed14ddbb81da2d3922e20 with uncommitted changes",
-  "actions": 476,
-  "kata_success": false,
-  "total": 3.28125,
-  "axes": {
-   "outcome": 0.0,
-   "plan": 0.0,
-   "staging": 0.0,
-   "economy": 0.2188,
-   "care": 0.0
-  },
-  "original_success": false,
-  "original_score": 0.0,
-  "original_conditions_open": {
-   "is_in_line [['big0', 'small0', 'small1', 'big1']]": 0.0,
-   "is_A_contacted_B_and_moved ['big0', 'ruler']": 0.0,
-   "  big0 ready": 1.0,
-   "  big0 touched": 0.0,
-   "  big0 has a start pose": 1.0,
-   "is_A_contacted_B_and_moved ['small0', 'ruler']": 0.0,
-   "  small0 ready": 1.0,
-   "  small0 touched": 0.0,
-   "  small0 has a start pose": 1.0,
-   "is_A_contacted_B_and_moved ['small1', 'ruler']": 0.0,
-   "  small1 ready": 1.0,
-   "  small1 touched": 0.0,
-   "  small1 has a start pose": 1.0,
-   "is_A_contacted_B_and_moved ['big1', 'ruler']": 0.0,
-   "  big1 ready": 1.0,
-   "  big1 touched": 0.0,
-   "  big1 has a start pose": 1.0,
-   "all_robot_back_to_origin []": 1.0
-  },
-  "note": "stopped: no row of blocks both arms can build",
-  "unlike_the_design": [],
-  "designed_total": 68.12,
-  "video": true
- },
- {
-  "script": "pushes_blocks_off",
-  "seed": 4,
-  "commit": "738082bdf287dba4b68ed14ddbb81da2d3922e20 with uncommitted changes",
-  "actions": 1323,
-  "kata_success": false,
-  "total": 90.00000000000001,
-  "axes": {
-   "outcome": 1.0,
-   "plan": 1.0,
-   "staging": 1.0,
-   "economy": 1.0,
-   "care": 0.0
-  },
-  "original_success": true,
-  "original_score": 100.0,
-  "original_conditions_open": {},
-  "note": "",
-  "unlike_the_design": [],
-  "designed_total": 90.0,
   "video": true
  }
 ]

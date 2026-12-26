@@ -66,7 +66,7 @@
    "reference_cost": 0.9,
    "choice": "table",
    "optimal_choice": "table",
-   "committed_at": 756,
+   "committed_at": 767,
    "detail": {
     "costs": {
      "table": 0.75,
@@ -104,6 +104,6 @@
    "done_at": 744
   }
  ],
- "steps": 757,
- "seconds": 36.336
+ "steps": 768,
+ "seconds": 36.864
 }

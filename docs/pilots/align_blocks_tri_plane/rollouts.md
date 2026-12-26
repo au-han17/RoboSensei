@@ -9,15 +9,15 @@ and what it scores, not that it is easy to see. "Designed" is the score of the s
 <!-- rollouts: begin -->
 | Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
-| `gathers_where_least_is_moved` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 887 |  |
-| `gathers_where_least_is_moved` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 946 |  |
-| `gathers_where_least_is_moved` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 776 |  |
-| `other_order_with_gaps` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 891 |  |
-| `other_order_with_gaps` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 908 |  |
-| `other_order_with_gaps` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 744 |  |
-| `pushes_before_gathering` | 3 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1020 |  |
-| `pushes_before_gathering` | 16 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1017 |  |
-| `pushes_before_gathering` | 37 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1029 |  |
+| `gathers_where_least_is_moved` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 900 |  |
+| `gathers_where_least_is_moved` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 959 |  |
+| `gathers_where_least_is_moved` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 789 |  |
+| `other_order_with_gaps` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 904 |  |
+| `other_order_with_gaps` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 921 |  |
+| `other_order_with_gaps` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 757 |  |
+| `pushes_before_gathering` | 3 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1033 |  |
+| `pushes_before_gathering` | 16 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1030 |  |
+| `pushes_before_gathering` | 37 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1042 |  |
 | `always_the_large_stand` | 0 | fail 77 | fail 77 | S100 C100 O100 P0 E80 | 100 | 713 |  |
 | `always_the_large_stand` | 1 | fail 78 | fail 78 | S100 C100 O100 P0 E83 | 100 | 701 |  |
 | `always_the_large_stand` | 4 | fail 78 | fail 78 | S100 C100 O100 P0 E83 | 100 | 672 |  |
@@ -32,23 +32,22 @@ and what it scores, not that it is easy to see. "Designed" is the score of the s
 | `hangs_over_small_stand` | 3 | fail 27 | fail 8 | S50 C0 O0 P0 E0 | 0 | 691 | differs |
 | `tries_small_stand_first` | 1 | fail 98 | fail 98 | S100 C100 O100 P100 E83 | 100 | 1062 |  |
 | `tries_small_stand_first` | 3 | fail 97 | fail 97 | S100 C100 O100 P100 E78 | 100 | 863 |  |
-| `tries_small_stand_first` | 5 | fail 97 | fail 97 | S100 C100 O100 P100 E80 | 100 | 938 |  |
 | `lines_up_by_hand` | 0 | fail 26 | fail 26 | S0 C25 O0 P100 E25 | 0 | 657 |  |
 | `lines_up_by_hand` | 1 | fail 26 | fail 26 | S0 C25 O0 P100 E25 | 0 | 719 |  |
 | `lines_up_by_hand` | 2 | fail 26 | fail 26 | S0 C25 O0 P100 E25 | 0 | 476 |  |
 | `pushes_blocks_off` | 0 | fail 90 | fail 24 | S0 C0 O0 P100 E25 | 0 | 489 | stopped: no row of blocks both arms can build |
 | `pushes_blocks_off` | 1 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 1292 |  |
 | `pushes_blocks_off` | 2 | fail 68 | fail 68 | S100 C0 O100 P0 E86 | 100 | 1322 |  |
-| `pushes_blocks_off` | 3 | fail 68 | fail 3 | S0 C0 O0 P0 E22 | 0 | 476 | stopped: no row of blocks both arms can build |
-| `pushes_blocks_off` | 4 | fail 90 | fail 90 | S100 C0 O100 P100 E100 | 100 | 1323 |  |
 
-Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_all_on_small_stand_first` (0).
+Fewer than three rollouts: `hands_over` (0), `makes_room_first` (0), `tries_small_stand_first` (2), `tries_all_on_small_stand_first` (0).
 <!-- rollouts: end -->
+
+The films are from 26 December, after the tops of the stands were painted grey. The scenes are the same as before.
 
 ## Confirmed in the simulator
 
-- The reference passes with 100, on the table and on the large stand. Without cameras it passed on 20 of 20 seeds, each
-  time with 100, and moved exactly the least weight the scene allows. Seed 19 first got 57.5, because the scoring took a
+- The reference passes with 100, on the table and on the large stand. Without cameras it passed on 20 of 20 seeds before
+  the tops were grey, each time with 100, and moved exactly the least weight the scene allows. Seed 19 first got 57.5, because the scoring took a
   push high on the blocks for none; the rule was wrong and has been corrected (see `design.md`). Of 58 recorded runs no
   other changes its score.
 - The ruler makes a straight row: 1.5 to 3.1 mm off one line where 8 are allowed, and 0.2 degrees at most where 8 are
