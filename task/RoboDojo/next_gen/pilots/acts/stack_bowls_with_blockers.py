@@ -193,19 +193,23 @@ def dolls_put_aside(hands: Hands, scene) -> None:
 
 def leaves_a_doll_lying(hands: Hands, scene) -> None:
     """On the way back from the row a closed hand tips a standing doll over, away from the robot. It stays there."""
-    doll = scene[next(name for name in layouts.ON_MATS if name not in layouts.to_shift(scene))]
     sort_dolls(hands, scene)
-    near = np.array(doll.pos) + (0.0, -0.07, 0.75 * doll.size[2])
-    for side in ("left", "right") if doll.pos[0] < 0 else ("right", "left"):
-        for pitch in (50, 40, 60, 30, 70):
-            rotation = arm.hand(pitch, 90)
-            if all(arm.inverse(side, near + (0.0, y, 0.0), rotation) is not None for y in (0.0, 0.06, 0.12)):
-                break
-        else:
-            continue
-        break
-    else:
-        raise Unreachable("no hand gets at the doll")
+
+    def ways():
+        for name in layouts.ON_MATS:
+            if name in layouts.to_shift(scene):
+                continue
+            doll = scene[name]
+            near = np.array(doll.pos) + (0.0, -0.07, 0.75 * doll.size[2])
+            for side in ("left", "right") if doll.pos[0] < 0 else ("right", "left"):
+                for pitch in (50, 40, 60, 30, 70):
+                    rotation = arm.hand(pitch, 90)
+                    if all(arm.inverse(side, near + (0.0, y, 0.0), rotation) is not None for y in (0.0, 0.06, 0.12)):
+                        yield side, near, rotation
+
+    if (way := next(ways(), None)) is None:
+        raise Unreachable("no hand gets at a doll")
+    side, near, rotation = way
     hands.make_way(side, near)
     hands.grip(side, 0.0)
     hands.swing(side, near, rotation, over=OVER)
