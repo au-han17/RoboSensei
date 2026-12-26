@@ -1,11 +1,11 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 71.667,
+ "total": 50.238,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.75,
-  "plan": 1.0,
+  "outcome": 0.7143,
+  "plan": 0.0,
   "staging": 1.0,
   "economy": 0.2222,
   "care": 0.3333
@@ -23,14 +23,14 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.75
+   "value": 0.7143
   },
   {
    "id": "value_of_the_load",
    "axis": "plan",
    "use": "regret",
    "weight": 1.0,
-   "value": 1.0
+   "value": 0.0
   },
   {
    "id": "floor_cleared_first",
@@ -58,24 +58,24 @@
   {
    "id": "load",
    "oracle": "knapsack",
-   "quality": 1.0,
-   "regret": 0.0,
+   "quality": 0.0,
+   "regret": 1.0,
    "progress": 1.0,
    "optimal_cost": -150.0,
-   "observed_cost": -150.0,
-   "reference_cost": -135.0,
+   "observed_cost": -0.0,
+   "reference_cost": -145.0,
    "choice": [
     "shoe",
     "toothbrush",
-    "hammer"
+    "car"
    ],
    "optimal_choice": [
     "shoe",
-    "hammer"
+    "car"
    ],
-   "committed_at": 611,
+   "committed_at": 610,
    "detail": {
-    "used": 0.1561,
+    "used": 0.159,
     "capacity": 0.173,
     "spoiled": [
      "toothbrush"
@@ -101,6 +101,6 @@
    "done_at": null
   }
  ],
- "steps": 612,
- "seconds": 29.376
+ "steps": 611,
+ "seconds": 29.328
 }

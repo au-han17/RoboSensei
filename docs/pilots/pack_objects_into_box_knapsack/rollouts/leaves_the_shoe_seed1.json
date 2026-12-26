@@ -1,14 +1,14 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 68.333,
+ "total": 49.667,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.8333,
+  "outcome": 0.7,
   "plan": 0.0,
   "staging": 1.0,
-  "economy": 0.6667,
-  "care": 1.0
+  "economy": 0.2222,
+  "care": 0.3333
  },
  "weights": {
   "outcome": 0.4,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.8333
+   "value": 0.7
   },
   {
    "id": "value_of_the_load",
@@ -44,14 +44,14 @@
    "axis": "economy",
    "use": "count_ratio",
    "weight": 1.0,
-   "value": 0.6667
+   "value": 0.2222
   },
   {
    "id": "nothing_dropped",
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 1.0
+   "value": 0.3333
   }
  ],
  "decisions": [
@@ -62,8 +62,8 @@
    "regret": 1.0,
    "progress": 1.0,
    "optimal_cost": -150.0,
-   "observed_cost": -125.0,
-   "reference_cost": -135.0,
+   "observed_cost": -105.0,
+   "reference_cost": -145.0,
    "choice": [
     "toothbrush",
     "hammer",
@@ -71,7 +71,7 @@
    ],
    "optimal_choice": [
     "shoe",
-    "hammer"
+    "car"
    ],
    "committed_at": 599,
    "detail": {
@@ -91,12 +91,12 @@
   {
    "id": "pack",
    "started_at": 242,
-   "done_at": 558
+   "done_at": null
   },
   {
    "id": "retreat",
-   "started_at": 558,
-   "done_at": 577
+   "started_at": null,
+   "done_at": null
   }
  ],
  "steps": 600,

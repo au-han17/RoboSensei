@@ -63,7 +63,7 @@
    "progress": 1.0,
    "optimal_cost": -140.0,
    "observed_cost": -140.0,
-   "reference_cost": -125.0,
+   "reference_cost": -130.0,
    "choice": [
     "toothbrush",
     "hammer",
@@ -74,7 +74,7 @@
     "hammer",
     "power_bank"
    ],
-   "committed_at": 789,
+   "committed_at": 799,
    "detail": {
     "used": 0.1546,
     "capacity": 0.173,
@@ -87,19 +87,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 227
+   "done_at": 223
   },
   {
    "id": "pack",
-   "started_at": 227,
-   "done_at": 762
+   "started_at": 223,
+   "done_at": 757
   },
   {
    "id": "retreat",
-   "started_at": 762,
-   "done_at": 783
+   "started_at": 757,
+   "done_at": 778
   }
  ],
- "steps": 790,
- "seconds": 37.92
+ "steps": 800,
+ "seconds": 38.4
 }

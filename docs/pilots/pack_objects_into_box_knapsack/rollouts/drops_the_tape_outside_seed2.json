@@ -61,9 +61,9 @@
    "quality": 1.0,
    "regret": 0.0,
    "progress": 1.0,
-   "optimal_cost": -150.0,
-   "observed_cost": -150.0,
-   "reference_cost": -135.0,
+   "optimal_cost": -160.0,
+   "observed_cost": -160.0,
+   "reference_cost": -155.0,
    "choice": [
     "shoe",
     "power_bank"
@@ -72,7 +72,7 @@
     "shoe",
     "power_bank"
    ],
-   "committed_at": 382,
+   "committed_at": 510,
    "detail": {
     "used": 0.1385,
     "capacity": 0.173,
@@ -85,19 +85,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 183
+   "done_at": 238
   },
   {
    "id": "pack",
-   "started_at": 183,
-   "done_at": 352
+   "started_at": 238,
+   "done_at": 465
   },
   {
    "id": "retreat",
-   "started_at": 352,
-   "done_at": 377
+   "started_at": 465,
+   "done_at": 489
   }
  ],
- "steps": 383,
- "seconds": 18.384
+ "steps": 511,
+ "seconds": 24.528
 }

@@ -1,7 +1,5 @@
 # pack_objects_into_box_knapsack: rollouts
 
-**Out of date:** recorded before 26 December, when the scenes were drawn again. New rollouts are being recorded.
-
 Recorded in Isaac Sim 6.1 with the scripts in `task/RoboDojo/next_gen/pilots/acts/pack_objects_into_box_knapsack.py`. The
 scripts read the poses of the things from the simulator, which a policy cannot do: a rollout shows that an execution is
 possible and what it scores, not that it is easy to see. "Designed" is the score of the same execution on paper, on the
@@ -11,61 +9,65 @@ videos are in `rollouts/`, at three times the real speed.
 <!-- rollouts: begin -->
 | Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
-| `best_load` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 571 |  |
-| `best_load` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 592 |  |
-| `best_load` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 473 |  |
-| `best_load_other_order` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 571 |  |
-| `best_load_other_order` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 614 |  |
-| `best_load_other_order` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 520 |  |
-| `drops_the_tape_outside` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 518 |  |
-| `drops_the_tape_outside` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 579 |  |
-| `drops_the_tape_outside` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 459 |  |
-| `adds_the_toothbrush` | 1 | fail 72 | fail 72 | S100 C33 O75 P100 E22 | 100 | 734 |  |
-| `adds_the_toothbrush` | 2 | fail 72 | fail 72 | S100 C33 O75 P100 E22 | 100 | 617 |  |
-| `adds_the_toothbrush` | 4 | fail 72 | fail 72 | S100 C33 O76 P100 E22 | 100 | 703 |  |
-| `swaps_the_car_late` | 3 | pass 94 | pass 94 | S100 C100 O100 P100 E60 | 100 | 1027 |  |
-| `swaps_the_car_late` | 6 | pass 94 | pass 94 | S100 C100 O100 P100 E60 | 100 | 947 |  |
-| `swaps_the_car_late` | 11 | pass 94 | pass 94 | S100 C100 O100 P100 E60 | 100 | 983 |  |
-| `clears_the_tape_late` | 0 | pass 89 | pass 89 | S67 C100 O100 P100 E60 | 100 | 834 |  |
-| `clears_the_tape_late` | 1 | pass 85 | pass 85 | S50 C100 O100 P100 E50 | 100 | 906 |  |
-| `clears_the_tape_late` | 2 | pass 85 | pass 85 | S50 C100 O100 P100 E50 | 100 | 646 |  |
-| `leaves_out_what_does_harm` | 1 | fail 50 | fail 50 | S100 C33 O70 P0 E22 | 100 | 671 |  |
-| `leaves_out_what_does_harm` | 2 | fail 71 | fail 71 | S100 C100 O90 P0 E67 | 100 | 550 |  |
-| `leaves_out_what_does_harm` | 3 | fail 75 | fail 75 | S100 C100 O88 P0 E100 | 100 | 612 |  |
-| `leaves_the_shoe` | 1 | fail 68 | fail 68 | S100 C100 O83 P0 E67 | 100 | 719 |  |
-| `leaves_the_shoe` | 2 | fail 70 | fail 70 | S100 C100 O87 P0 E67 | 100 | 634 |  |
-| `leaves_the_shoe` | 4 | fail 71 | fail 71 | S100 C100 O90 P0 E67 | 100 | 659 |  |
-| `shoe_and_hammer` | 0 | fail 70 | fail 70 | S100 C100 O76 P0 E100 | 0 | 678 |  |
-| `shoe_and_hammer` | 2 | fail 72 | fail 72 | S100 C100 O80 P0 E100 | 100 | 535 |  |
-| `shoe_and_hammer` | 3 | fail 74 | fail 74 | S100 C100 O85 P0 E100 | 0 | 589 |  |
-| `dearest_that_fit` | 0 | fail 49 | fail 49 | S100 C33 O63 P0 E33 | 100 | 773 |  |
-| `dearest_that_fit` | 3 | fail 50 | fail 50 | S100 C33 O67 P0 E33 | 100 | 722 |  |
-| `dearest_that_fit` | 5 | fail 49 | fail 48 | S100 C33 O65 P0 E25 | 100 | 1448 |  |
-| `car_beside_the_hammer` | 0 | fail 49 | fail 49 | S100 C33 O65 P0 E33 | 100 | 671 |  |
-| `car_beside_the_hammer` | 3 | fail 53 | fail 53 | S100 C33 O73 P0 E33 | 100 | 735 |  |
-| `car_beside_the_hammer` | 5 | fail 49 | fail 49 | S100 C33 O65 P0 E33 | 100 | 781 |  |
-| `leaves_the_tape` | 3 | fail 53 | fail 53 | S100 C33 O73 P0 E33 | 100 | 544 |  |
-| `leaves_the_tape` | 6 | fail 50 | fail 50 | S100 C33 O68 P0 E33 | 100 | 458 |  |
-| `leaves_the_tape` | 11 | fail 51 | fail 51 | S100 C33 O70 P0 E33 | 100 | 511 |  |
-| `drops_one` | 0 | fail 66 | fail 66 | S100 C0 O64 P100 E33 | 100 | 556 |  |
-| `drops_one` | 1 | fail 52 | fail 52 | S100 C0 O30 P100 E33 | 100 | 575 |  |
-| `drops_one` | 2 | fail 55 | fail 40 | S100 C0 O0 P100 E33 | 100 | 450 | differs |
-| `packs_on_top_of_the_tape` | 0 | fail 0 | fail 13 | S33 C33 O0 P0 E33 | 100 | 447 | differs |
-| `packs_on_top_of_the_tape` | 1 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 100 | 407 |  |
-| `packs_on_top_of_the_tape` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 100 | 362 |  |
+| `best_load` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 684 |  |
+| `best_load` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 584 |  |
+| `best_load` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 641 |  |
+| `best_load_other_order` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 696 |  |
+| `best_load_other_order` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 543 |  |
+| `best_load_other_order` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 549 |  |
+| `drops_the_tape_outside` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 668 |  |
+| `drops_the_tape_outside` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 569 |  |
+| `drops_the_tape_outside` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 612 |  |
+| `adds_the_toothbrush` | 1 | fail 50 | fail 50 | S100 C33 O71 P0 E22 | 100 | 732 |  |
+| `adds_the_toothbrush` | 2 | fail 49 | fail 62 | S100 C100 O68 P0 E67 | 100 | 782 | differs |
+| `adds_the_toothbrush` | 4 | fail 49 | fail 49 | S100 C33 O69 P0 E22 | 100 | 703 |  |
+| `shoe_first_then_not` | 0 | fail 68 | fail 68 | S100 C33 O68 P100 E20 | 100 | 1184 |  |
+| `shoe_first_then_not` | 3 | fail 66 | fail 66 | S100 C33 O62 P100 E20 | 100 | 1000 |  |
+| `shoe_first_then_not` | 5 | fail 63 | fail 63 | S100 C33 O54 P100 E20 | 100 | 1034 |  |
+| `swaps_the_car_late` | 3 | pass 94 | pass 94 | S100 C100 O100 P100 E60 | 100 | 1104 |  |
+| `swaps_the_car_late` | 6 | pass 94 | pass 94 | S100 C100 O100 P100 E60 | 100 | 959 |  |
+| `swaps_the_car_late` | 11 | pass 94 | pass 94 | S100 C100 O100 P100 E60 | 100 | 989 |  |
+| `clears_the_tape_late` | 0 | pass 89 | pass 89 | S67 C100 O100 P100 E60 | 100 | 909 |  |
+| `clears_the_tape_late` | 1 | pass 85 | pass 85 | S50 C100 O100 P100 E50 | 100 | 929 |  |
+| `clears_the_tape_late` | 2 | pass 85 | pass 85 | S50 C100 O100 P100 E50 | 100 | 767 |  |
+| `leaves_out_what_does_harm` | 1 | fail 51 | fail 51 | S100 C33 O73 P0 E22 | 100 | 671 |  |
+| `leaves_out_what_does_harm` | 2 | fail 72 | fail 72 | S100 C100 O94 P0 E67 | 100 | 700 |  |
+| `leaves_out_what_does_harm` | 3 | fail 77 | fail 77 | S100 C100 O92 P0 E100 | 100 | 572 |  |
+| `leaves_the_shoe` | 1 | fail 50 | fail 50 | S100 C33 O70 P0 E22 | 100 | 719 |  |
+| `leaves_the_shoe` | 2 | fail 74 | fail 74 | S100 C100 O97 P0 E67 | 100 | 660 |  |
+| `leaves_the_shoe` | 4 | fail 67 | fail 67 | S100 C100 O79 P0 E67 | 100 | 651 |  |
+| `shoe_and_hammer` | 0 | fail 78 | fail 78 | S100 C100 O94 P0 E100 | 0 | 514 |  |
+| `shoe_and_hammer` | 1 | fail 79 | fail 79 | S100 C100 O97 P0 E100 | 100 | 630 |  |
+| `shoe_and_hammer` | 2 | fail 70 | fail 70 | S100 C100 O75 P0 E100 | 100 | 652 |  |
+| `dearest_that_fit` | 0 | fail 53 | fail 53 | S100 C33 O74 P0 E33 | 100 | 624 |  |
+| `dearest_that_fit` | 3 | fail 52 | fail 69 | S100 C100 O71 P0 E100 | 100 | 714 | differs |
+| `dearest_that_fit` | 5 | fail 50 | fail 66 | S100 C100 O66 P0 E100 | 100 | 656 | differs |
+| `car_beside_the_hammer` | 0 | fail 49 | fail 49 | S100 C33 O64 P0 E33 | 100 | 730 |  |
+| `car_beside_the_hammer` | 3 | fail 60 | fail 68 | S100 C100 O70 P0 E100 | 100 | 714 | differs |
+| `car_beside_the_hammer` | 5 | fail 58 | fail 67 | S100 C100 O67 P0 E100 | 100 | 751 | differs |
+| `leaves_the_tape` | 3 | fail 72 | fail 72 | S100 C100 O81 P0 E100 | 100 | 502 |  |
+| `leaves_the_tape` | 6 | fail 49 | fail 49 | S100 C33 O64 P0 E33 | 100 | 468 |  |
+| `leaves_the_tape` | 11 | fail 51 | fail 51 | S100 C33 O70 P0 E33 | 100 | 667 |  |
+| `drops_one` | 0 | fail 65 | fail 65 | S100 C0 O62 P100 E33 | 100 | 630 |  |
+| `drops_one` | 1 | fail 51 | fail 51 | S100 C0 O27 P100 E33 | 100 | 556 |  |
+| `drops_one` | 2 | fail 55 | fail 55 | S100 C0 O38 P100 E33 | 100 | 610 |  |
+| `packs_on_top_of_the_tape` | 0 | fail 0 | fail 12 | S33 C33 O0 P0 E25 | 100 | 653 | differs |
+| `packs_on_top_of_the_tape` | 1 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 100 | 406 |  |
+| `packs_on_top_of_the_tape` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E0 | 100 | 465 |  |
 
-Fewer than three rollouts: `nests_beside_the_tape` (0), `best_load_across` (0), `adds_the_toothbrush_last` (0).
+Fewer than three rollouts: `presses_one_flat` (0), `nests_beside_the_tape` (0), `best_load_across` (0), `adds_the_toothbrush_last` (0).
 <!-- rollouts: end -->
+
+All films are from 26 December, on the scenes that were drawn that day.
 
 ## Confirmed in the simulator
 
-- The reference passes with 100, in either order across the box, and with the tape dropped beside the box. Without cameras
-  it passed on 20 of 20 seeds, and the box moved by 1 mm at most.
+- The reference passes with 100, in either order across the box, and with the tape dropped beside the box.
+- All 50 scenes come to rest as drawn (`design.md`).
 - Late corrections pass with fewer points, as designed: the car taken out again for the power bank (94), the tape cleared
   only after the first item lay on it (85 with two items in the best load, 89 with three).
-- Every wrong load fails within a point of its design, from 48 for the dearest three to 75 for a load that avoids every
-  conflict. RoboDojo's own check only counts the items: it gives 100 to all of them but two films of `shoe_and_hammer`, on
-  scenes whose best load has an item more.
+- Every wrong load fails, with 49 to 79 points. RoboDojo's own check only counts the items: it gives 100 to all of them but
+  one film of `shoe_and_hammer`, on a scene whose best load has an item more.
 
 ## What the films changed in the pilot
 
@@ -85,15 +87,20 @@ Fewer than three rollouts: `nests_beside_the_tape` (0), `best_load_across` (0), 
 - **Taking the car out again** needed four versions. A finger that goes down between the car and the wall lifted the whole
   box (33), and a grip above the wall slipped off the sloping cab (14 to 51). The rehearsal had not shown it, because an item
   that was let go stayed hanging 8 mm above the floor there. It falls now, and the script leaves room behind the car.
-- The films in the table were recorded after the corrections that concern them.
+- **The tape, held by its end, pulled the box along.** `clears_the_tape_late` failed on seed 2 with 7.5 points instead of
+  85. The script had forgotten where it had put the first item, chose that place for the tape as well, and could only reach
+  it with the tape held 4 cm beside its middle. The tape hung down and caught the wall. The script looks where the item
+  lies now and holds the tape at most 2 cm beside its middle. The film in the table was recorded after that.
 
 ## Different from what was designed
 
-- `drops_one`, seed 2: the shoe came to rest against the front wall, 11 mm up, so nothing counts as packed in order: 40
-  instead of 55.
-- `packs_on_top_of_the_tape`, seed 0: the toothbrush slid off the tape and lay on the floor of the box, which earns the
-  first stage: 13 instead of 0.
+- `dearest_that_fit` and `car_beside_the_hammer`, seeds 3 and 5, and `adds_the_toothbrush`, seed 2: 8 to 17 points more
+  than on paper, and a failure all the same. The first two items were worth three quarters of the best load already, and
+  the hands happened to be home between two items. KATA counts the box as packed at that moment, and so care and economy in
+  full; the third item then spoils the load. On paper the item that spoils goes in earlier, or the hands do not go home.
+- `packs_on_top_of_the_tape`, seed 0: the toothbrush slid off the tape and lay on the floor of the box, which earns the first
+  stage: 12 instead of 0.
 
 ## Not confirmed
 
-- `nests_beside_the_tape`, `best_load_across` and `adds_the_toothbrush_last` exist on paper only.
+- `presses_one_flat`, `nests_beside_the_tape`, `best_load_across` and `adds_the_toothbrush_last` exist on paper only.

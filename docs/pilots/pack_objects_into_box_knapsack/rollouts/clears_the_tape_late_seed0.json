@@ -61,9 +61,9 @@
    "quality": 1.0,
    "regret": 0.0,
    "progress": 1.0,
-   "optimal_cost": -125.0,
-   "observed_cost": -125.0,
-   "reference_cost": -110.0,
+   "optimal_cost": -170.0,
+   "observed_cost": -170.0,
+   "reference_cost": -165.0,
    "choice": [
     "toothbrush",
     "car",
@@ -74,7 +74,7 @@
     "car",
     "power_bank"
    ],
-   "committed_at": 695,
+   "committed_at": 757,
    "detail": {
     "used": 0.1575,
     "capacity": 0.173,
@@ -87,19 +87,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 413
+   "done_at": 372
   },
   {
    "id": "pack",
-   "started_at": 413,
-   "done_at": 662
+   "started_at": 372,
+   "done_at": 711
   },
   {
    "id": "retreat",
-   "started_at": 662,
-   "done_at": 690
+   "started_at": 711,
+   "done_at": 740
   }
  ],
- "steps": 696,
- "seconds": 33.408
+ "steps": 758,
+ "seconds": 36.384
 }

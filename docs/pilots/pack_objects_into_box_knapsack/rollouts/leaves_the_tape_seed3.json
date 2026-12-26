@@ -1,14 +1,14 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 52.564,
+ "total": 72.308,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.7308,
+  "outcome": 0.8077,
   "plan": 0.0,
   "staging": 1.0,
-  "economy": 0.3333,
-  "care": 0.3333
+  "economy": 1.0,
+  "care": 1.0
  },
  "weights": {
   "outcome": 0.4,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.7308
+   "value": 0.8077
   },
   {
    "id": "value_of_the_load",
@@ -44,14 +44,14 @@
    "axis": "economy",
    "use": "count_ratio",
    "weight": 1.0,
-   "value": 0.3333
+   "value": 1.0
   },
   {
    "id": "nothing_dropped",
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.3333
+   "value": 1.0
   }
  ],
  "decisions": [
@@ -62,8 +62,8 @@
    "regret": 1.0,
    "progress": 1.0,
    "optimal_cost": -130.0,
-   "observed_cost": -95.0,
-   "reference_cost": -115.0,
+   "observed_cost": -105.0,
+   "reference_cost": -125.0,
    "choice": [
     "toothbrush",
     "hammer",
@@ -74,7 +74,7 @@
     "hammer",
     "power_bank"
    ],
-   "committed_at": 453,
+   "committed_at": 418,
    "detail": {
     "used": 0.1616,
     "capacity": 0.173,
@@ -87,19 +87,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 181
+   "done_at": 210
   },
   {
    "id": "pack",
-   "started_at": 181,
-   "done_at": null
+   "started_at": 210,
+   "done_at": 373
   },
   {
    "id": "retreat",
-   "started_at": null,
-   "done_at": null
+   "started_at": 373,
+   "done_at": 401
   }
  ],
- "steps": 454,
- "seconds": 21.792
+ "steps": 419,
+ "seconds": 20.112
 }

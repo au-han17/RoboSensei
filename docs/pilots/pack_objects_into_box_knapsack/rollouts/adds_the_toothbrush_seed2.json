@@ -1,14 +1,14 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 71.667,
+ "total": 62.234,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.75,
-  "plan": 1.0,
+  "outcome": 0.6809,
+  "plan": 0.0,
   "staging": 1.0,
-  "economy": 0.2222,
-  "care": 0.3333
+  "economy": 0.6667,
+  "care": 1.0
  },
  "weights": {
   "outcome": 0.4,
@@ -23,14 +23,14 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.75
+   "value": 0.6809
   },
   {
    "id": "value_of_the_load",
    "axis": "plan",
    "use": "regret",
    "weight": 1.0,
-   "value": 1.0
+   "value": 0.0
   },
   {
    "id": "floor_cleared_first",
@@ -44,26 +44,26 @@
    "axis": "economy",
    "use": "count_ratio",
    "weight": 1.0,
-   "value": 0.2222
+   "value": 0.6667
   },
   {
    "id": "nothing_dropped",
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.3333
+   "value": 1.0
   }
  ],
  "decisions": [
   {
    "id": "load",
    "oracle": "knapsack",
-   "quality": 1.0,
-   "regret": 0.0,
+   "quality": 0.0,
+   "regret": 1.0,
    "progress": 1.0,
-   "optimal_cost": -150.0,
-   "observed_cost": -150.0,
-   "reference_cost": -135.0,
+   "optimal_cost": -160.0,
+   "observed_cost": -0.0,
+   "reference_cost": -155.0,
    "choice": [
     "shoe",
     "toothbrush",
@@ -73,7 +73,7 @@
     "shoe",
     "power_bank"
    ],
-   "committed_at": 514,
+   "committed_at": 651,
    "detail": {
     "used": 0.1586,
     "capacity": 0.173,
@@ -88,19 +88,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 186
+   "done_at": 216
   },
   {
    "id": "pack",
-   "started_at": 186,
-   "done_at": null
+   "started_at": 216,
+   "done_at": 376
   },
   {
    "id": "retreat",
-   "started_at": null,
-   "done_at": null
+   "started_at": 376,
+   "done_at": 395
   }
  ],
- "steps": 515,
- "seconds": 24.72
+ "steps": 652,
+ "seconds": 31.296
 }

@@ -1,10 +1,10 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 65.6,
+ "total": 64.706,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.64,
+  "outcome": 0.6176,
   "plan": 1.0,
   "staging": 1.0,
   "economy": 0.3333,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.64
+   "value": 0.6176
   },
   {
    "id": "value_of_the_load",
@@ -61,9 +61,9 @@
    "quality": 1.0,
    "regret": 0.0,
    "progress": 1.0,
-   "optimal_cost": -125.0,
-   "observed_cost": -125.0,
-   "reference_cost": -110.0,
+   "optimal_cost": -170.0,
+   "observed_cost": -170.0,
+   "reference_cost": -165.0,
    "choice": [
     "toothbrush",
     "car",
@@ -74,7 +74,7 @@
     "car",
     "power_bank"
    ],
-   "committed_at": 463,
+   "committed_at": 525,
    "detail": {
     "used": 0.1575,
     "capacity": 0.173,
@@ -87,11 +87,11 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 198
+   "done_at": 180
   },
   {
    "id": "pack",
-   "started_at": 198,
+   "started_at": 180,
    "done_at": null
   },
   {
@@ -100,6 +100,6 @@
    "done_at": null
   }
  ],
- "steps": 464,
- "seconds": 22.272
+ "steps": 526,
+ "seconds": 25.248
 }

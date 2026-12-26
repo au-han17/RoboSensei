@@ -1,10 +1,10 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 70.862,
+ "total": 66.515,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.8966,
+  "outcome": 0.7879,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 0.6667,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.8966
+   "value": 0.7879
   },
   {
    "id": "value_of_the_load",
@@ -61,9 +61,9 @@
    "quality": 0.0,
    "regret": 1.0,
    "progress": 1.0,
-   "optimal_cost": -145.0,
+   "optimal_cost": -165.0,
    "observed_cost": -130.0,
-   "reference_cost": -130.0,
+   "reference_cost": -160.0,
    "choice": [
     "toothbrush",
     "hammer",
@@ -73,7 +73,7 @@
     "shoe",
     "hammer"
    ],
-   "committed_at": 549,
+   "committed_at": 542,
    "detail": {
     "used": 0.1546,
     "capacity": 0.173,
@@ -86,19 +86,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 230
+   "done_at": 223
   },
   {
    "id": "pack",
-   "started_at": 230,
-   "done_at": 508
+   "started_at": 223,
+   "done_at": 501
   },
   {
    "id": "retreat",
-   "started_at": 508,
-   "done_at": 533
+   "started_at": 501,
+   "done_at": 526
   }
  ],
- "steps": 550,
- "seconds": 26.4
+ "steps": 543,
+ "seconds": 26.064
 }

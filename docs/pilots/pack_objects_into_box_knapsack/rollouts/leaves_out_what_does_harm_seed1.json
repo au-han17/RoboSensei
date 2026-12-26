@@ -1,10 +1,10 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 49.667,
+ "total": 51.0,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.7,
+  "outcome": 0.7333,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 0.2222,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.7
+   "value": 0.7333
   },
   {
    "id": "value_of_the_load",
@@ -62,8 +62,8 @@
    "regret": 1.0,
    "progress": 1.0,
    "optimal_cost": -150.0,
-   "observed_cost": -105.0,
-   "reference_cost": -135.0,
+   "observed_cost": -110.0,
+   "reference_cost": -145.0,
    "choice": [
     "toothbrush",
     "car",
@@ -71,7 +71,7 @@
    ],
    "optimal_choice": [
     "shoe",
-    "hammer"
+    "car"
    ],
    "committed_at": 559,
    "detail": {

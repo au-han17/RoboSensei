@@ -1,10 +1,10 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 70.4,
+ "total": 77.647,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.76,
+  "outcome": 0.9412,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 1.0,
@@ -23,7 +23,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.76
+   "value": 0.9412
   },
   {
    "id": "value_of_the_load",
@@ -61,9 +61,9 @@
    "quality": 0.0,
    "regret": 1.0,
    "progress": 1.0,
-   "optimal_cost": -125.0,
-   "observed_cost": -95.0,
-   "reference_cost": -110.0,
+   "optimal_cost": -170.0,
+   "observed_cost": -160.0,
+   "reference_cost": -165.0,
    "choice": [
     "shoe",
     "hammer"
@@ -73,7 +73,7 @@
     "car",
     "power_bank"
    ],
-   "committed_at": 565,
+   "committed_at": 428,
    "detail": {
     "used": 0.136,
     "capacity": 0.173,
@@ -86,19 +86,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 275
+   "done_at": 248
   },
   {
    "id": "pack",
-   "started_at": 275,
-   "done_at": 519
+   "started_at": 248,
+   "done_at": 376
   },
   {
    "id": "retreat",
-   "started_at": 519,
-   "done_at": 544
+   "started_at": 376,
+   "done_at": 415
   }
  ],
- "steps": 566,
- "seconds": 27.168
+ "steps": 429,
+ "seconds": 20.592
 }

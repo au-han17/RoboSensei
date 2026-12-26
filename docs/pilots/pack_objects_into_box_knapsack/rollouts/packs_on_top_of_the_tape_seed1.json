@@ -63,19 +63,19 @@
    "progress": 1.0,
    "optimal_cost": -150.0,
    "observed_cost": -0.0,
-   "reference_cost": -135.0,
+   "reference_cost": -145.0,
    "choice": [
     "shoe",
-    "hammer",
+    "car",
     "tape"
    ],
    "optimal_choice": [
     "shoe",
-    "hammer"
+    "car"
    ],
-   "committed_at": 339,
+   "committed_at": 338,
    "detail": {
-    "used": 0.2115,
+    "used": 0.2144,
     "capacity": 0.173,
     "spoiled": []
    }
@@ -99,6 +99,6 @@
    "done_at": null
   }
  ],
- "steps": 340,
- "seconds": 16.32
+ "steps": 339,
+ "seconds": 16.272
 }

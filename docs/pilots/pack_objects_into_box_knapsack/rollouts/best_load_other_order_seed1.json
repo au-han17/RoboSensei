@@ -63,18 +63,18 @@
    "progress": 1.0,
    "optimal_cost": -150.0,
    "observed_cost": -150.0,
-   "reference_cost": -135.0,
+   "reference_cost": -145.0,
    "choice": [
     "shoe",
-    "hammer"
+    "car"
    ],
    "optimal_choice": [
     "shoe",
-    "hammer"
+    "car"
    ],
-   "committed_at": 511,
+   "committed_at": 452,
    "detail": {
-    "used": 0.136,
+    "used": 0.1389,
     "capacity": 0.173,
     "spoiled": []
    }
@@ -85,19 +85,19 @@
   {
    "id": "clear_floor",
    "started_at": 0,
-   "done_at": 329
+   "done_at": 271
   },
   {
    "id": "pack",
-   "started_at": 329,
-   "done_at": 476
+   "started_at": 271,
+   "done_at": 406
   },
   {
    "id": "retreat",
-   "started_at": 476,
-   "done_at": 508
+   "started_at": 406,
+   "done_at": 435
   }
  ],
- "steps": 512,
- "seconds": 24.576
+ "steps": 453,
+ "seconds": 21.744
 }
