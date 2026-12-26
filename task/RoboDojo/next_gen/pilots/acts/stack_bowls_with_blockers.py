@@ -156,7 +156,8 @@ def nests_first(hands: Hands, scene) -> None:
     for name in BLOCKERS:
         set_down(hands, scene, name)
     nest_all(hands, scene)
-    sort_dolls(hands, scene)
+    own = layouts.own_mats(scene)  # the outer mat first: on the way there a hand is low and grazes a doll next to it
+    sort_dolls(hands, scene, sorted(BLOCKERS, key=lambda name: -abs(own[name] - 2)))
     for side in ("left", "right"):
         hands.home(side)
 
