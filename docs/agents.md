@@ -81,7 +81,8 @@ from its training once they are published.
 On 26 December 2026, with Codex 0.171.0, Antigravity 1.6.4 and Claude Code 2.1.358:
 
 - **The tools without a model.** The reference execution of a pilot, carried out through the tools in the simulator:
-  all five pass with 100 on scene 0, and `push_T_two_targets` on scene 1 as well. In pour the script is told how high the
+  all five pass with 100 on scene 0, and `push_T_two_targets` on scene 1 as well. Pour was repeated on 27 December with its
+  new scenes and passes with 100 on scenes 0 and 1, in 164 to 171 s of the 256 s of robot time. In it the script is told how high the
   water stands, which no agent is: it does not look at pictures, and by its own estimate it had filled the first mug to 55
   instead of 36 mm.
 - **The eyes.** Points of six known objects, taken from the pictures of the head camera and a wrist camera, come back
