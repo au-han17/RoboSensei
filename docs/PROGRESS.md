@@ -54,7 +54,7 @@ opens a scene to any MCP client, records it and scores it.
    - *Pack:* every scene has its own values, so the best load differs between five kinds of scene: toothbrush, hammer and
      power bank; toothbrush, car and power bank (a quarter each); shoe with power bank, hammer or car (a sixth each).
    - *Pour:* the amount of water and the height of the line vary. In a quarter of the scenes the water suffices, in 40% the
-     smallest of three stone cubes makes up for what is missing, in 35% the middle one does. The largest does not go into a
+     small stone cube makes up for what is missing, in 35% a stone cylinder does. The large cube does not go into a
      mug. The instruction asks for the smallest object that does it.
    - *Push T:* whether the small or the medium block fits, and whether it is the near or the far one, varies.
 4. **A failed run can score higher than a passed one**, in `align_blocks_tri_plane` for example: a run that moves one
@@ -168,7 +168,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | align | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/0, answered, not reviewed again |
 | pack | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/1, answered, not reviewed again |
 | push T | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/1, one answered, the other is question 4 |
-| pour | candidate 8, hold on 2000 seeds | as designed on 40 seeds | round 5 saw candidate 6: 0/2 and 0/2, answered, not reviewed again |
+| pour | candidate 8, with a cylinder instead of the middle cube, hold on 2000 seeds | as designed on 40 seeds | round 5 saw candidate 6: 0/2 and 0/2, answered, not reviewed again |
 
 - All ten reviewers of the fourth round and all eight of the fifth, working blind, chose the reference plan, and all these
   plans score 100.
@@ -221,7 +221,7 @@ reference plan was also played on ten more scenes without cameras.
 | push T | 36 | 12 of 12 pass with 100 | all fail as designed; four differ in their points | 10 of 10 pass with 100 |
 | pack | 45 | 9 of 9 pass with 100 | all pass or fail as designed; six failures differ in their points | 10 of 10 pass with 100 |
 | bowls | 30 | 6 of 6 pass with 100 | all pass or fail as designed; one failure differs in its points | 10 of 10 pass with 100 |
-| pour | 57 | 12 of 12 pass with 100 | all pass or fail as designed, within 5 points | 10 of 10 pass with 100 |
+| pour | 57 | 12 of 12 pass with 100 | all pass or fail as designed; one failure differs in its points | 10 of 10 pass with 100 |
 
 What differs and why is on the page `docs/pilots/<pilot>/rollouts.md` of each pilot.
 
@@ -242,12 +242,12 @@ Corrected on 26 December, in the robot's scripts and in the scenes:
   were left over in half of these scenes and some of that was spilled. The bottle is as full there as it can be now, 7 mm are
   left over, and all three films fail with the points they were designed for.
 
-**Being replaced on 27 December:** in pour, the level crept by up to 1.9 mm after a pour onto the 3.7 cm cube, where 3.3 mm
-are allowed. The cube is a flat cylinder now (4.45 cm wide, 3.1 cm high) and the two higher lines are 3 mm higher; why a smaller
-cube does not help is in the pilot's `design.md`. Checked in the simulator without cameras: all 50 scenes settle, the best
-plan passes on scene 1 and on ten more with 100 points, and from one second after the last pour no level drifts by more than
-0.2 mm (it wavers by up to 0.7 mm). On paper the claims hold on 2000 seeds. The 57 films of pour still show the cube and are
-being recorded again. No reviewer has seen the cylinder.
+Changed on 27 December: beside pour's cube of 3.7 cm the measured level crept by up to 1.9 mm after a pour, where 3.3 mm are
+allowed. You asked for a smaller cube, but that did not cure it, because pockets of water still formed beside it. **The stone is
+a flat cylinder now** (4.45 cm across, 3.1 cm high), and two of the lines are 3 mm higher; this was my choice, and the reasons and
+measurements are under "Why a flat cylinder" in pour's `design.md`. In the new films the level moves by at most 0.4 mm where the
+cylinder is right, and by at most 0.8 mm where it was put in for nothing. All 50 scenes and all films of pour are new. No
+reviewer has seen the cylinder.
 
 What the earlier films, up to 25 December, had changed in the pilots:
 

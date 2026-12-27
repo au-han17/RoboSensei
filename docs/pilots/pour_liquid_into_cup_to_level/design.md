@@ -3,9 +3,8 @@
 Status: candidate 8. Candidate 6 went through a fifth round of reviews on 26 December: no blocker, two major findings from
 each reviewer, three different ones in all. They are answered below, but no new reviewer has seen the answers. Candidate 8
 has a flat stone cylinder where candidate 7 had a cube of 3.7 cm, and two higher lines ("Why a flat cylinder"); no reviewer
-has seen that either. Scene
-claims hold on 2000 seeds and the scripted executions score as below on 40 seeds. The results from the simulator are in
-`rollouts.md`.
+has seen that either. The claims about the scenes hold on 2000 seeds and the scripted executions score as below on 40 seeds.
+The results from the simulator are in `rollouts.md`.
 
 ## Instruction
 
@@ -105,7 +104,8 @@ from under it, whatever it weighs (tried up to 11 times as heavy as water), and 
 mug it stands on the floor, and the same water ends 2 to 3 mm higher. It is sized for the first case, in which nothing
 can be corrected. In the second there is water left in the bottle, and the robot stops at the line.
 
-Under the two low lines the cylinder is always wrong. A robot that puts it into a dry mug there still sees the level creep.
+Under the two low lines the cylinder is always wrong. A robot that puts it into a dry mug there still sees the level creep,
+by up to 0.8 mm in the films.
 
 ## What the robot can know, and when
 

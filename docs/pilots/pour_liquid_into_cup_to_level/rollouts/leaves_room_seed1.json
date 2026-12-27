@@ -66,7 +66,7 @@
    "reference_cost": 1.0,
    "choice": "as_little_as_it_takes",
    "optimal_choice": "as_little_as_it_takes",
-   "committed_at": 1192,
+   "committed_at": 1179,
    "detail": {
     "costs": {
      "as_little_as_it_takes": 0.0,
@@ -81,19 +81,19 @@
   {
    "id": "first_mug",
    "started_at": 0,
-   "done_at": 689
+   "done_at": 690
   },
   {
    "id": "both_mugs",
-   "started_at": 689,
-   "done_at": 1155
+   "started_at": 690,
+   "done_at": 1141
   },
   {
    "id": "retreat",
-   "started_at": 1155,
-   "done_at": 1155
+   "started_at": 1141,
+   "done_at": 1141
   }
  ],
- "steps": 1193,
- "seconds": 57.264
+ "steps": 1180,
+ "seconds": 56.64
 }
