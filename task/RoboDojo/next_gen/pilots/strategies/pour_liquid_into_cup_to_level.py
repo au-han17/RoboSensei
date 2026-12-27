@@ -90,7 +90,7 @@ class Table:
 
     def put_in(self, name, mug):
         side = 0.0 if not self.solids[mug] else 0.012
-        size = self.scene[name].size
+        size = layouts.shape_of(self.scene[name])
         height = layouts.MUG_FLOOR + (0.0 if layouts.goes_in(size) else layouts.MUG_DEPTH)
         goal = [*(layouts.mug_axis(self.scene[mug]) + (side, 0.0)), height]
         arm = common.arm_for(float(self.s.pos[name][0]))
@@ -153,7 +153,7 @@ def shows(scene, by=0.0028) -> bool:
         return False
     line = layouts.line_of(scene)
     rest = layouts.water_of(scene) - line - by
-    return abs(layouts.level_with(rest, [scene[stone].size]) - line) > 0.0033
+    return abs(layouts.level_with(rest, [layouts.shape_of(scene[stone])]) - line) > 0.0033
 
 
 def reads_the_tilt(compiled, seed=0):
@@ -202,7 +202,7 @@ def levels(compiled, seed=0, *, solid_first=True):
 
 
 def raises_by(t: Table, name: str) -> float:
-    return layouts.pushed_aside(t.scene[name].size, t.line) / layouts.MUG_AREA
+    return layouts.pushed_aside(layouts.shape_of(t.scene[name]), t.line) / layouts.MUG_AREA
 
 
 def leaves_room(compiled, seed=0):
@@ -255,7 +255,7 @@ def swaps(compiled, seed=0):
     t.bottle_back()
     t.put_in(t.stone("small_cube"), "mug_b")
     t.take_out(t.stone("small_cube"), "mug_b")
-    t.put_in(t.stone("cube"), "mug_b")
+    t.put_in(t.stone("cylinder"), "mug_b")
     return t.done()
 
 
@@ -374,17 +374,17 @@ CASES = [
         axes={"plan": (1.0, 1.0), "staging": (1.0, 1.0), "economy": (0.5, 0.5)},
     ),
     Case(
-        "cube_for_nothing",
-        where({0}, ["cube"])(partial(solid_before, into="mug_b", stone="cube")),
-        "puts a cube in before pouring although the water suffices",
+        "cylinder_for_nothing",
+        where({0}, ["cylinder"])(partial(solid_before, into="mug_b", stone="cylinder")),
+        "puts the cylinder in before pouring although the water suffices",
         success=False,
         high=70,
         axes={"plan": (0.0, 0.0), "staging": (0.0, 0.0)},
     ),
     Case(
-        "cube_between_for_nothing",
-        where({0}, ["cube"])(partial(solid_between, stone="cube")),
-        "always puts the cube into the second mug before the second pour, although the water suffices",
+        "cylinder_between_for_nothing",
+        where({0}, ["cylinder"])(partial(solid_between, stone="cylinder")),
+        "always puts the cylinder into the second mug before the second pour, although the water suffices",
         success=False,
         high=81,
         axes={"plan": (0.0, 0.0)},
@@ -399,7 +399,7 @@ CASES = [
     ),
     Case(
         "splits_and_fills_both",
-        where({2}, ["small_cube", "cube"])(partial(shares, stones=("small_cube", "cube"))),
+        where({2}, ["small_cube", "cylinder"])(partial(shares, stones=("small_cube", "cylinder"))),
         "shares the water fairly, so that both mugs end short, and puts a solid into each",
         success=False,
         high=81,
@@ -445,26 +445,26 @@ CASES = [
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
-        "large_cube",
-        where({1}, ["cube"])(partial(water_then_solid, stone="cube")),
-        "closes the smaller gap with the 3.7 cm cube: the water ends well above the line",
+        "cylinder",
+        where({1}, ["cylinder"])(partial(water_then_solid, stone="cylinder")),
+        "closes the smaller gap with the cylinder: the water ends well above the line",
         success=False,
         high=75,
-        axes={"plan": (0.0, 0.0), "outcome": (0.65, 0.95)},
+        axes={"plan": (0.0, 0.0), "outcome": (0.75, 0.85)},
     ),
     Case(
-        "large_cube_between",
-        where({1}, ["cube"])(partial(solid_between, stone="cube")),
-        "puts the 3.7 cm cube in before the second pour and stops at the line: exact, but the small cube would do",
+        "cylinder_between",
+        where({1}, ["cylinder"])(partial(solid_between, stone="cylinder")),
+        "puts the cylinder in before the second pour and stops at the line: exact, but the small cube would do",
         success=False,
         low=79,
         high=81,
         axes={"plan": (0.0, 0.0), "outcome": (1.0, 1.0), "staging": (1.0, 1.0)},
     ),
     Case(
-        "large_cube_before",
-        where({1}, ["cube"])(partial(solid_before, into="mug_b", stone="cube")),
-        "guesses, and puts the 3.7 cm cube in first although the small one would do",
+        "cylinder_before",
+        where({1}, ["cylinder"])(partial(solid_before, into="mug_b", stone="cylinder")),
+        "guesses, and puts the cylinder in first although the small cube would do",
         success=False,
         high=66,
         axes={"staging": (0.0, 0.0), "plan": (0.0, 0.0)},

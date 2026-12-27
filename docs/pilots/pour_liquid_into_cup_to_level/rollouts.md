@@ -7,6 +7,8 @@ execution on paper, on the same scene. "Original check" is RoboDojo's weaker loo
 0.04 s. The head camera's videos are in `rollouts/`, at three times the real speed. All traces are scored with the
 present spec.
 
+**Out of date:** recorded before the 3.7 cm cube became a flat cylinder on 27 December. New films are being recorded.
+
 <!-- rollouts: begin -->
 | Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |

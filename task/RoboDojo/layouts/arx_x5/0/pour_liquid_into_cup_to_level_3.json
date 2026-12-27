@@ -120,10 +120,10 @@
     }
    }
   ],
-  "block": [
+  "minus": [
    {
-    "category": "block",
-    "category_idx": 20,
+    "category": "minus",
+    "category_idx": 0,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
@@ -134,7 +134,7 @@
     "default_pos": [
      0.274199,
      -0.188004,
-     0.77925
+     0.780309
     ],
     "default_ori": [
      0.78742161,
@@ -143,13 +143,13 @@
      0.6164148
     ],
     "scale": [
-     0.95,
-     0.95,
-     0.95
+     0.741667,
+     0.741667,
+     3.82716
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0556
+     "mass": 0.1157
     },
     "visual": {
      "color": [
@@ -158,10 +158,12 @@
       0.048
      ]
     }
-   },
+   }
+  ],
+  "block": [
    {
     "category": "block",
-    "category_idx": 7,
+    "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
@@ -172,7 +174,7 @@
     "default_pos": [
      -0.085835,
      0.011777,
-     0.7835
+     0.77925
     ],
     "default_ori": [
      0.95934959,
@@ -181,13 +183,13 @@
      0.28222042
     ],
     "scale": [
-     0.925,
-     0.925,
-     0.925
+     0.95,
+     0.95,
+     0.95
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.1216
+     "mass": 0.0556
     },
     "visual": {
      "color": [
@@ -434,21 +436,20 @@
  },
  "Process": {
   "line": 0.0326,
-  "bulk_solid_1": 23.1,
-  "bulk_solid_2": 50.7,
+  "bulk_solid_1": 48.2,
+  "bulk_solid_2": 23.1,
   "bulk_solid_3": 110.6,
   "needed": 0.0,
   "short": 0.0,
   "solid_sizes": [
    [
-    0.028499999999999998,
-    0.028499999999999998,
-    0.028499999999999998
+    0.0445,
+    0.031
    ],
    [
-    0.037000000000000005,
-    0.037000000000000005,
-    0.037000000000000005
+    0.0285,
+    0.0285,
+    0.0285
    ],
    [
     0.048,

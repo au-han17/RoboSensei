@@ -13,8 +13,9 @@ def tops(points: np.ndarray, solids=()) -> np.ndarray:
     """Height of the water in every column that no solid covers.
 
     ``points`` are the particles inside the mug, with the middle of its floor as origin and z upwards. ``solids`` are
-    (centre, rotation matrix, size) in the same frame. What lies on top of a solid or under it does not count. Nothing
-    is returned until the water covers half of the floor that is free: before that it is a jet, not a surface.
+    (centre, rotation matrix, size) in the same frame, the size as in ``layouts.STONES``. What lies on top of a solid or
+    under it does not count. Nothing is returned until the water covers half of the floor that is free: before that it is
+    a jet, not a surface.
     """
     points = points[_beside(points, solids)]
     if len(points) < FEWEST:
@@ -31,8 +32,11 @@ def _beside(points: np.ndarray, solids) -> np.ndarray:
     """Which points are neither in a solid nor above or below it."""
     free = np.ones(len(points), dtype=bool)
     for centre, rotation, size in solids:
-        own = np.abs((points - centre) @ rotation)
-        free &= (own[:, :2] > np.asarray(size[:2]) / 2 + PARTICLE).any(axis=1)
+        own = np.abs((points - centre) @ rotation)[:, :2]
+        if len(size) == 2:
+            free &= np.hypot(*own.T) > size[0] / 2 + PARTICLE
+        else:
+            free &= (own > np.asarray(size[:2]) / 2 + PARTICLE).any(axis=1)
     return free
 
 

@@ -168,7 +168,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | align | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/0, answered, not reviewed again |
 | pack | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/1, answered, not reviewed again |
 | push T | candidate 6, hold on 200 seeds | as designed on 50 seeds | round 5: 0/1 and 0/1, one answered, the other is question 4 |
-| pour | candidate 7, hold on 200 seeds | as designed on 40 seeds | round 5: 0/2 and 0/2, answered, not reviewed again |
+| pour | candidate 8, hold on 2000 seeds | as designed on 40 seeds | round 5 saw candidate 6: 0/2 and 0/2, answered, not reviewed again |
 
 - All ten reviewers of the fourth round and all eight of the fifth, working blind, chose the reference plan, and all these
   plans score 100.
@@ -242,9 +242,12 @@ Corrected on 26 December, in the robot's scripts and in the scenes:
   were left over in half of these scenes and some of that was spilled. The bottle is as full there as it can be now, 7 mm are
   left over, and all three films fail with the points they were designed for.
 
-Known and not cured: in pour, a mug with the 3.7 cm cube levels out slowly, because the cube nearly fills it. The measured
-level moves by up to 1.7 mm after the pour, where 3.3 mm are allowed. No run failed because of it. A smaller cube would cure
-it and means new scenes and new films of pour (about six hours).
+**Being replaced on 27 December:** in pour, the level crept by up to 1.9 mm after a pour onto the 3.7 cm cube, where 3.3 mm
+are allowed. The cube is a flat cylinder now (4.45 cm wide, 3.1 cm high) and the two higher lines are 3 mm higher; why a smaller
+cube does not help is in the pilot's `design.md`. Checked in the simulator without cameras: all 50 scenes settle, the best
+plan passes on scene 1 and on ten more with 100 points, and from one second after the last pour no level drifts by more than
+0.2 mm (it wavers by up to 0.7 mm). On paper the claims hold on 2000 seeds. The 57 films of pour still show the cube and are
+being recorded again. No reviewer has seen the cylinder.
 
 What the earlier films, up to 25 December, had changed in the pilots:
 

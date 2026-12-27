@@ -23,7 +23,7 @@ CASES |= {  # what the second mug gets in every scene that is short of water, on
     f"line_{1000 * line:.1f}_{layers}_{stone}": (layouts.WATER[layers] - line, (layouts.STONES[stone],), 33)
     for _, line, layers in layouts.KINDS
     if 2 * line > layouts.WATER[layers]
-    for stone in ("small_cube", "cube")
+    for stone in ("small_cube", "cylinder")
 }
 SHALLOW, PER_THOUSAND = 0.0020, 0.00687  # n thousand particles stand SHALLOW + n x PER_THOUSAND high in a mug (m)
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)
@@ -31,10 +31,12 @@ MUG, MUG_AT, AREA, FLOOR = 15, (0.0, -0.12), 26.42e-4, 0.0381 - 0.032214
 
 
 def model(size) -> dict:
-    """The block a stone is made of in the scenes, and its scale."""
+    """The asset a stone is made of in the scenes, and its scale."""
     asset = layouts.STONE_ASSET[next(name for name, own in layouts.STONES.items() if own == tuple(size))]
-    scale = [v / own for v, own in zip(size, layouts.FRAMES[asset]["size"], strict=True)]
-    return {"category_idx": int(asset.rsplit("/", 1)[1]), "scale": scale}
+    full = (size[0], *size) if len(size) == 2 else size
+    scale = [v / own for v, own in zip(full, layouts.FRAMES[asset]["size"], strict=True)]
+    _, category, index = asset.split("/")
+    return {"category": category, "category_idx": int(index), "scale": scale}
 
 
 def layout_file(folder: Path, edges, layers: int) -> Path:
@@ -44,17 +46,14 @@ def layout_file(folder: Path, edges, layers: int) -> Path:
     top = layout["Rigid"]["wuliangye"][0]["default_pos"][2] - 0.06
     mug.update(category="mug", category_idx=MUG, default_pos=[*MUG_AT, top + 0.0381], default_ori=[1.0, 0.0, 0.0, 0.0])
     layout["Rigid"]["mug"] = [mug]
-    layout["Rigid"]["block"] = [
-        {**mug, "category": "block", "label": f"cube{i}", **model(edge)}
-        | {"default_pos": [0.25 + 0.08 * i, -0.2, top + edge[2] / 2]}
-        | {"physics": {"type": "rigid", "mass": layouts.SOLID_DENSITY * math.prod(edge)}}
-        for i, edge in enumerate(edges)
-    ]
-    if not edges:
-        layout["Rigid"].pop("block")
+    for i, edge in enumerate(edges):
+        stone = mug | {"label": f"cube{i}"} | model(edge)
+        stone["default_pos"] = [0.25 + 0.08 * i, -0.2, top + edge[-1] / 2]
+        stone["physics"] = {"type": "rigid", "mass": layouts.SOLID_DENSITY * layouts.volume(edge)}
+        layout["Rigid"].setdefault(stone["category"], []).append(stone)
     bottle = layout["Rigid"]["wuliangye"][0]["default_pos"]
     layout["Fluid"]["wuliangye"] = [layouts.column(entry, bottle, layers) for entry in layout["Fluid"]["wuliangye"]]
-    path = folder / f"layout_{layers}_{'_'.join(str(round(1e6 * math.prod(e))) for e in edges) or 'none'}.json"
+    path = folder / f"layout_{layers}_{'_'.join(str(round(1e6 * layouts.volume(e))) for e in edges) or 'none'}.json"
     path.write_text(json.dumps(layout))
     return path
 
@@ -65,8 +64,8 @@ def water(volume: float, edges) -> float:
     for _ in range(200):
         under, bottom = 0.0, 0.0
         for edge in edges:
-            under += edge[0] * edge[1] * min(max(level - bottom, 0.0), edge[2])
-            bottom += edge[2]
+            under += layouts.footprint(edge) * min(max(level - bottom, 0.0), edge[-1])
+            bottom += edge[-1]
         level = (volume + under) / AREA
     return level
 
@@ -144,7 +143,7 @@ def inside() -> None:
         for i, edge in enumerate(edges):
             cube = things[f"cube{i}"]
             # The fingers do not fit into the mug beside a solid, so it falls the last centimetres.
-            start = torch.tensor([*axis, floor + 0.0688 - 0.025 + 0.03 * i + edge[2] / 2], dtype=torch.float32)
+            start = torch.tensor([*axis, floor + 0.0688 - 0.025 + 0.03 * i + edge[-1] / 2], dtype=torch.float32)
             cube.set_world_pose(position=start, orientation=torch.tensor([1.0, 0.0, 0.0, 0.0]))
             cube.set_linear_velocity(torch.zeros(3))
             cube.set_angular_velocity(torch.zeros(3))
@@ -156,7 +155,7 @@ def inside() -> None:
                 at, facing = (np.asarray(v.cpu(), dtype=float).reshape(-1) for v in (at, facing))
                 cubes.append((at - (*axis, floor), rotation_of(facing), edges[j]))
             result[f"with_{i + 1}_cubes"] = settle(cubes) | {
-                "cube_bottoms_mm": [round(1000 * (c[0][2] - c[2][2] / 2), 1) for c in cubes],
+                "cube_bottoms_mm": [round(1000 * (c[0][2] - c[2][-1] / 2), 1) for c in cubes],
                 "cube_off_axis_mm": [round(1000 * math.hypot(c[0][0], c[0][1]), 1) for c in cubes],
                 "cube_leans_deg": [round(math.degrees(math.acos(min(1.0, c[1][2, 2]))), 1) for c in cubes],
             }

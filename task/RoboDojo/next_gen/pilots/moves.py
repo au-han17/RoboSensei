@@ -619,7 +619,7 @@ class Paper:
         self.between.pop(side, None)
         if name in layouts.SOLIDS and any(self.over(name, mug) for mug in ("mug_a", "mug_b")):
             # Nothing falls on paper, but this has to get out of the way.
-            goes_in = layouts.goes_in(self.scene[name].size)
+            goes_in = layouts.goes_in(layouts.shape_of(self.scene[name]))
             self.at[name][0][2] = layouts.MUG_FLOOR + (0.0 if goes_in else layouts.MUG_DEPTH)
 
     def settle(self, name: str, falls: float) -> None:

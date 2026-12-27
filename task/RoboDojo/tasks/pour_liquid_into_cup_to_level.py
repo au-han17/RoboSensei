@@ -67,7 +67,7 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         for name, size in zip(layouts.SOLIDS, self.episode_params(env_idx)["solid_sizes"], strict=True):
             position, quaternion = self.recorders[env_idx].pose(name)
             facing = rotation_of(quaternion)
-            centre = self.within(env_idx, mug, (position + facing[:, 2] * size[2] / 2)[None])[0]
+            centre = self.within(env_idx, mug, (position + facing[:, 2] * size[-1] / 2)[None])[0]
             if np.hypot(*centre[:2]) < layouts.MUG_RADIUS and 0 < centre[2] < 0.1:
                 solids.append((centre, turn.T @ facing, size))
         local = self.within(env_idx, mug, self.particles(env_idx))

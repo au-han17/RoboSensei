@@ -161,7 +161,7 @@
    },
    {
     "category": "block",
-    "category_idx": 7,
+    "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
@@ -172,51 +172,13 @@
     "default_pos": [
      -0.214423,
      -0.207243,
-     0.7835
+     0.77925
     ],
     "default_ori": [
      0.77349096,
      0.0,
      0.0,
      0.63380734
-    ],
-    "scale": [
-     0.925,
-     0.925,
-     0.925
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.1216
-    },
-    "visual": {
-     "color": [
-      0.05,
-      0.05,
-      0.048
-     ]
-    }
-   },
-   {
-    "category": "block",
-    "category_idx": 20,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "solid_3",
-    "default_pos": [
-     0.269762,
-     -0.201381,
-     0.77925
-    ],
-    "default_ori": [
-     0.99852746,
-     0.0,
-     0.0,
-     0.05424857
     ],
     "scale": [
      0.95,
@@ -226,6 +188,46 @@
     "physics": {
      "type": "rigid",
      "mass": 0.0556
+    },
+    "visual": {
+     "color": [
+      0.05,
+      0.05,
+      0.048
+     ]
+    }
+   }
+  ],
+  "minus": [
+   {
+    "category": "minus",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "solid_3",
+    "default_pos": [
+     0.191513,
+     -0.186974,
+     0.780309
+    ],
+    "default_ori": [
+     0.98728542,
+     0.0,
+     0.0,
+     0.15895753
+    ],
+    "scale": [
+     0.741667,
+     0.741667,
+     3.82716
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.1157
     },
     "visual": {
      "color": [
@@ -435,8 +437,8 @@
  "Process": {
   "line": 0.0326,
   "bulk_solid_1": 110.6,
-  "bulk_solid_2": 50.7,
-  "bulk_solid_3": 23.1,
+  "bulk_solid_2": 23.1,
+  "bulk_solid_3": 48.2,
   "needed": 0.0,
   "short": 0.0,
   "solid_sizes": [
@@ -446,14 +448,13 @@
     0.048
    ],
    [
-    0.037000000000000005,
-    0.037000000000000005,
-    0.037000000000000005
+    0.0285,
+    0.0285,
+    0.0285
    ],
    [
-    0.028499999999999998,
-    0.028499999999999998,
-    0.028499999999999998
+    0.0445,
+    0.031
    ]
   ]
  }

@@ -794,7 +794,7 @@ MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its 
 MUG_AREA = math.pi * MUG_RADIUS**2
 # What the bottle holds, in layers of particles, and the levels in both mugs added up once it is empty (m). Measured
 # with ``liquid.py``, less the 0.5 mm that stay behind in the bottle. More than 34 layers do not fit into it.
-WATER = {25: 0.0539, 26: 0.0560, 27: 0.0580, 30: 0.0641, 31: 0.0662, 33: 0.0702, 34: 0.0722}
+WATER = {25: 0.0539, 26: 0.0560, 29: 0.0623, 30: 0.0641, 33: 0.0702, 34: 0.0722}
 # (up to which share of the scenes, height of the red line above the inner floor, what the bottle holds). In a quarter
 # of the scenes nothing but water is needed, and 7 mm of it are left over; in 40 percent the bottle is about 9 mm short
 # for both mugs, in 35 about 17 mm. A low line does not promise that the water suffices, and a high one does not tell
@@ -804,18 +804,20 @@ KINDS = (
     (0.250, 0.0326, 34),
     (0.300, 0.0316, 25),
     (0.350, 0.0326, 26),
-    (0.500, 0.0367, 30),
-    (0.650, 0.0377, 31),
-    (0.825, 0.0367, 26),
-    (1.000, 0.0377, 27),
+    (0.500, 0.0399, 33),
+    (0.650, 0.0408, 34),
+    (0.825, 0.0399, 29),
+    (1.000, 0.0408, 30),
 )
-STONES = {
-    "cube": (0.037, 0.037, 0.037),  # one of 3.8 cm stays on a cushion of water, leaning, and lifts 2 to 4 mm less
+STONES = {  # width, depth, height, or for a round one diameter, height
     "small_cube": (0.0285, 0.0285, 0.0285),
+    # Round, because the corners of a cube that lifts the water as much divide it into pockets that take long to even
+    # out; flat, so that it ends well under water: what lies on a stone that sticks out runs off for 400 commands.
+    "cylinder": (0.0445, 0.031),
     "wide_cube": (0.048, 0.048, 0.048),  # narrower than a mug, but its corners do not go in
 }
 ROUNDED = 0.92  # how far a stone's corners are apart, as a share of what sharp ones would be; measured on the mesh
-STONE_ASSET = {name: "Rigid/block/20" if name == "small_cube" else "Rigid/block/7" for name in STONES}
+STONE_ASSET = {"small_cube": "Rigid/block/20", "cylinder": "Rigid/minus/0", "wide_cube": "Rigid/block/7"}
 SOLIDS = ("solid_1", "solid_2", "solid_3")  # the three stones, dealt out anew in every scene
 SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
 
@@ -825,13 +827,23 @@ def mug_axis(mug: Item) -> np.ndarray:
     return np.array(mug.pos[:2]) + mug.rotation @ MUG_AXIS
 
 
-UNDER_STONE, KEPT_OFF = 0.003, 1.04  # a stone stands on a layer of water, and water keeps a little distance from it
+# A stone that is put into standing water comes to rest on a layer of it, and water keeps a little distance from a cube.
+# Measured with ``liquid.py``.
+UNDER_STONE, KEPT_OFF = 0.003, 1.04
+
+
+def footprint(size) -> float:
+    """Area that a solid (width, depth, height) or (diameter, height) covers (m2)."""
+    return math.pi * size[0] ** 2 / 4 if len(size) == 2 else size[0] * size[1]
+
+
+def volume(size) -> float:
+    return footprint(size) * size[-1]
 
 
 def pushed_aside(size, level: float) -> float:
-    """How much water a solid (width, depth, height) in a mug pushes aside if the water stands at ``level`` (m3)."""
-    width, depth, height = size
-    return width * depth * min(max(level - UNDER_STONE, 0.0), KEPT_OFF * height)
+    """How much water a solid in a mug pushes aside if the water stands at ``level`` (m3)."""
+    return footprint(size) * min(max(level - UNDER_STONE, 0.0), size[-1] * (1.0 if len(size) == 2 else KEPT_OFF))
 
 
 def level_with(liquid: float, solids=()) -> float:
@@ -858,13 +870,20 @@ def water_of(items: dict[str, Item]) -> float:
     return WATER[items["bottle"].visual["layers"]]
 
 
-def solids_of(items: dict[str, Item]) -> dict[str, tuple[float, float, float]]:
-    return {name: items[name].size for name in SOLIDS}
+def shape_of(item: Item) -> tuple[float, ...]:
+    """The size of a stone as in ``STONES``."""
+    return (item.size[0], item.size[2]) if item.outline == "disc" else item.size
+
+
+def solids_of(items: dict[str, Item]) -> dict[str, tuple[float, ...]]:
+    return {name: shape_of(items[name]) for name in SOLIDS}
 
 
 def stone_of(item: Item) -> str:
     """Which of ``STONES`` this is."""
-    return min(STONES, key=lambda name: math.dist(STONES[name], item.size))
+    own = shape_of(item)
+    alike = [name for name, size in STONES.items() if len(size) == len(own)]
+    return min(alike, key=lambda name: math.dist(STONES[name], own))
 
 
 def goes_in(size) -> bool:
@@ -873,8 +892,8 @@ def goes_in(size) -> bool:
 
 
 def corners_of(size) -> float:
-    """How far the corners of a stone are apart, across its slimmest section."""
-    return ROUNDED * math.hypot(*sorted(size)[:2])
+    """How far the corners of a stone are apart, across its slimmest section; for a round one, its diameter."""
+    return size[0] if len(size) == 2 else ROUNDED * math.hypot(*sorted(size)[:2])
 
 
 def lacks(items: dict[str, Item], solids=()) -> float:
@@ -886,7 +905,7 @@ def lacks(items: dict[str, Item], solids=()) -> float:
 
 def closes_gap(items: dict[str, Item], name: str) -> bool:
     """Whether this one solid brings both mugs to within 3.3 mm of the line, if the water is shared well."""
-    size = items[name].size
+    size = shape_of(items[name])
     return goes_in(size) and lacks(items, [size]) < 2 * 0.0033
 
 
@@ -894,14 +913,14 @@ def off_with(items: dict[str, Item], name: str) -> float:
     """Where the second mug ends, against the line, when the first is at the line, the bottle is empty and the
     solid ``name`` goes in after that."""
     line = line_of(items)
-    return level_with(water_of(items) - line, [items[name].size]) - line
+    return level_with(water_of(items) - line, [shape_of(items[name])]) - line
 
 
 def fitting(items: dict[str, Item]) -> str | None:
     """The smallest solid that makes up for the water that is missing, if any is."""
     if lacks(items) <= 0:
         return None
-    return min((name for name in SOLIDS if closes_gap(items, name)), key=lambda name: math.prod(items[name].size))
+    return min((name for name in SOLIDS if closes_gap(items, name)), key=lambda name: volume(shape_of(items[name])))
 
 
 def pour(rng: np.random.Generator, share: float) -> list[Item]:
@@ -927,11 +946,12 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
     need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
 
     def solid(name: str, stone: str) -> Item:
-        size, asset = STONES[stone], STONE_ASSET[stone]
-        scale = tuple(round(v / own, 6) for v, own in zip(size, FRAMES[asset]["size"], strict=True))
+        size, asset, outline = STONES[stone], STONE_ASSET[stone], "disc" if len(STONES[stone]) == 2 else "box"
+        full = (size[0], *size) if outline == "disc" else size
+        scale = tuple(round(v / own, 6) for v, own in zip(full, FRAMES[asset]["size"], strict=True))
         spot = (rng.uniform(-0.32, 0.32), rng.uniform(-0.30, 0.02))
-        mass = round(SOLID_DENSITY * math.prod(size), 4)
-        item = lying(name, asset, spot, rng.uniform(0, 90), scale=scale, mass=mass, visual={"color": STONE})
+        look = {"mass": round(SOLID_DENSITY * volume(size), 4), "visual": {"color": STONE}, "outline": outline}
+        item = lying(name, asset, spot, rng.uniform(0, 90), scale=scale, **look)
         need(all(clear(item, other) >= 0.05 for other in placed))
         need(all(turn(item.yaw, other.yaw) >= 5 for other in placed if other.name in SOLIDS) and turn(item.yaw) >= 5)
         need(in_sight(item))
@@ -1030,11 +1050,11 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
     if "bottle" in items:
         params["line"] = line_of(items)
-        bulk = {name: round(1e6 * math.prod(items[name].size), 1) for name in SOLIDS}
+        bulk = {name: round(1e6 * volume(size), 1) for name, size in solids_of(items).items()}
         params |= {f"bulk_{name}": ml for name, ml in bulk.items()}
         params["needed"] = bulk[solid] if (solid := fitting(items)) else 0.0
         params["short"] = round(max(0.0, lacks(items)), 4)
-        params["solid_sizes"] = [list(items[name].size) for name in SOLIDS]
+        params["solid_sizes"] = [[round(v, 5) for v in size] for size in solids_of(items).values()]
     return params
 
 

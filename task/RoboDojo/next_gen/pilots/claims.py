@@ -311,7 +311,7 @@ def seen_inside(mug, height: float, radius: float = layouts.MUG_RADIUS) -> float
 
 def first_mug_may_be_off(scene: dict, stone: str) -> float:
     """By how many mm, up or down, the first mug may miss the line so that the second still ends within 3 mm of it."""
-    line, whole, size = layouts.line_of(scene), layouts.water_of(scene), scene[stone].size
+    line, whole, size = layouts.line_of(scene), layouts.water_of(scene), layouts.shape_of(scene[stone])
     off = np.arange(0, 3.01, 0.05)
     good = [
         all(abs(layouts.level_with(whole - line - side * mm / 1000, [size]) - line) <= 0.0033 for side in (-1, 1))
@@ -331,7 +331,7 @@ def pour_facts(scene: dict) -> dict:
     enough = [name for name in missing if layouts.closes_gap(scene, name)]
     too_small = [value for name, value in missing.items() if name not in enough]
     too_large = [off for name in enough if (off := 1000 * layouts.off_with(scene, name)) > 2 * 3.3]
-    volume = {name: float(np.prod(size)) for name, size in solids.items()}
+    volume = {name: layouts.volume(size) for name, size in solids.items()}
     corners = [layouts.corners_of(size) for size in solids.values()]
     everything = list(scene.values())
     apart = [(a, b) for i, a in enumerate(everything) for b in everything[i + 1 :]]
@@ -350,14 +350,14 @@ def pour_facts(scene: dict) -> dict:
         "goes_in_by_mm": 1000 * min(2 * layouts.MUG_RADIUS - c for c in corners if c < 2 * layouts.MUG_RADIUS),
         "too_wide_by_mm": 1000
         * min((c - 2 * layouts.MUG_RADIUS for c in corners if c > 2 * layouts.MUG_RADIUS), default=np.inf),
-        "too_wide_side_mm": 1000 * min(2 * layouts.MUG_RADIUS - min(size) for size in solids.values()),
+        "too_wide_side_mm": 1000 * min(2 * layouts.MUG_RADIUS - size[0] for size in solids.values()),
         "water_suffices": not needed,
         "small_gap": needed and short < 14,
         "wide_gap": short >= 14,
         "smallest_if_dry": not needed or best == min(volume, key=volume.get),
         "largest_that_goes_in_if_dry": not needed or best == max(going_in, key=volume.get),
         "line_tells": short >= 14 if line > 0.035 else not needed,
-        "clearance_cm": 100 * min(gap(a.corners, b.corners) for a, b in apart),
+        "clearance_cm": 100 * min(layouts.clear(a, b) for a, b in apart),
         "solids_apart_deg": min(turn(a.yaw, b.yaw) for i, a in enumerate(loose) for b in loose[i + 1 :]),
         "solids_to_table_deg": min(turn(item.yaw) for item in loose),
         "x_reach_cm": 100 * max(abs(item.pos[0]) for item in everything),
@@ -501,7 +501,7 @@ SHARES = {
     "pour_liquid_into_cup_to_level": [
         ("water_suffices", 0.18, 0.32, "nothing has to go into a mug in a quarter of the scenes"),
         ("small_gap", 0.33, 0.47, "the small cube is right in 40 percent"),
-        ("wide_gap", 0.28, 0.42, "and the 3.7 cm cube in 35 percent, so no stone is right by habit"),
+        ("wide_gap", 0.28, 0.42, "and the cylinder in 35 percent, so no stone is right by habit"),
         ("smallest_if_dry", 0.5, 0.72, "nor is the smallest one whenever the bottle runs dry"),
         ("largest_that_goes_in_if_dry", 0.5, 0.72, "nor the largest one that goes into a mug"),
         ("line_tells", 0.45, 0.67, "the height of the line does not tell how much is missing"),

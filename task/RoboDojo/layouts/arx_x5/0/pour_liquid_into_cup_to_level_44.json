@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0055
+      "height": 0.0086
      }
     }
    },
@@ -79,7 +79,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0055
+      "height": 0.0086
      }
     }
    }
@@ -116,7 +116,7 @@
      "mass": 0.15
     },
     "visual": {
-     "layers": 31
+     "layers": 34
     }
    }
   ],
@@ -168,17 +168,17 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_2",
+    "label": "solid_3",
     "default_pos": [
-     -0.012385,
-     -0.047775,
+     -0.196061,
+     -0.276907,
      0.77925
     ],
     "default_ori": [
-     0.77012422,
+     0.94814162,
      0.0,
      0.0,
-     0.63789395
+     0.3178482
     ],
     "scale": [
      0.95,
@@ -196,21 +196,23 @@
       0.048
      ]
     }
-   },
+   }
+  ],
+  "minus": [
    {
-    "category": "block",
-    "category_idx": 7,
+    "category": "minus",
+    "category_idx": 0,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_3",
+    "label": "solid_2",
     "default_pos": [
      -0.272606,
      -0.041752,
-     0.7835
+     0.780309
     ],
     "default_ori": [
      0.88846508,
@@ -219,13 +221,13 @@
      0.45894422
     ],
     "scale": [
-     0.925,
-     0.925,
-     0.925
+     0.741667,
+     0.741667,
+     3.82716
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.1216
+     "mass": 0.1157
     },
     "visual": {
      "color": [
@@ -308,7 +310,7 @@
     "default_pos": [
      0.288294,
      -0.088963,
-     0.8165
+     0.821
     ],
     "default_ori": [
      1.0,
@@ -319,7 +321,7 @@
     "scale": [
      0.92592593,
      0.92592593,
-     0.76923077
+     0.7
     ],
     "physics": {
      "type": "fluid",
@@ -360,7 +362,7 @@
      "scale": [
       1.08,
       1.08,
-      1.3
+      1.42857143
      ]
     }
    }
@@ -433,12 +435,12 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.0377,
+  "line": 0.0408,
   "bulk_solid_1": 110.6,
-  "bulk_solid_2": 23.1,
-  "bulk_solid_3": 50.7,
+  "bulk_solid_2": 48.2,
+  "bulk_solid_3": 23.1,
   "needed": 23.1,
-  "short": 0.0092,
+  "short": 0.0094,
   "solid_sizes": [
    [
     0.048,
@@ -446,14 +448,13 @@
     0.048
    ],
    [
-    0.028499999999999998,
-    0.028499999999999998,
-    0.028499999999999998
+    0.0445,
+    0.031
    ],
    [
-    0.037000000000000005,
-    0.037000000000000005,
-    0.037000000000000005
+    0.0285,
+    0.0285,
+    0.0285
    ]
   ]
  }

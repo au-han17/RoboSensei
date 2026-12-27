@@ -1,8 +1,10 @@
 # pour_liquid_into_cup_to_level: design
 
-Status: candidate 7. Candidate 6 went through a fifth round of reviews on 26 December: no blocker, two major findings from
-each reviewer, three different ones in all. They are answered below, but no new reviewer has seen the answers. Scene claims
-hold on 200 seeds and the scripted executions score as below on 40 seeds. The results from the simulator are in
+Status: candidate 8. Candidate 6 went through a fifth round of reviews on 26 December: no blocker, two major findings from
+each reviewer, three different ones in all. They are answered below, but no new reviewer has seen the answers. Candidate 8
+has a flat stone cylinder where candidate 7 had a cube of 3.7 cm, and two higher lines ("Why a flat cylinder"); no reviewer
+has seen that either. Scene
+claims hold on 2000 seeds and the scripted executions score as below on 40 seeds. The results from the simulator are in
 `rollouts.md`.
 
 ## Instruction
@@ -28,21 +30,22 @@ How much the bottle holds and how high the line is differ from scene to scene, i
 both mugs together lack once the bottle is empty. Behind each stone: where the second mug ends if the first is at the
 line, the bottle is empty and the stone goes in then. All in millimetres.
 
-| Share | Line | Missing | small cube | cube | Right |
+| Share | Line | Missing | small cube | cylinder | Right |
 | --: | --: | --: | --: | --: | :-- |
 | 25% | 31.6 or 32.6 | nothing, 7.0 are left in the bottle | not needed | not needed | nothing |
-| 40% | 31.6 or 32.6 (a quarter of them), 36.7 or 37.7 | 9.2 to 9.3 | -0.7 to -0.1 | +10.6 to +10.7 | small cube |
-| 35% | 36.7 or 37.7 | 17.4 | -10.2 to -9.7 | +0.1 to +1.2 | cube |
+| 40% | 31.6 or 32.6 (a quarter of them), 39.9 or 40.8 | 9.2 to 9.6 | -0.5 to -0.1 | +8.6 to +9.0 | small cube |
+| 35% | 39.9 or 40.8 | 17.5 | -8.4 | +0.7 | cylinder |
 
 | Stone | Size | Volume | |
 | :-- | :-- | --: | :-- |
 | small cube | 2.85 cm | 23 ml | |
-| cube | 3.7 cm | 51 ml | closes the small gap, too, if it goes in while there is still water in the bottle. It is bigger than it takes then |
+| cylinder | 4.45 cm across, 3.1 cm high | 48 ml | closes the small gap, too, if it goes in while there is still water in the bottle. It is bigger than it takes then |
 | wide cube | 4.8 cm | 111 ml | narrower than the mug (5.8 cm), but its rounded corners are 6.2 cm apart, so it stays on the rim |
 
 All three stones are on the table in every scene. Until round 5 a tall post was a fourth one, and the biggest stone that
 goes in was as good as the right one. The height of the line does not tell which kind of scene it is: guessing by it is
-right in 60%. The amount of water does in most scenes, but it cannot be seen.
+right in 60%. Nor does the amount of water: the two highest fillings suffice for the low lines and leave the small gap below
+the high ones.
 
 The levels are measured with the simulator's particles (`python -m task.RoboDojo.next_gen.pilots.liquid`): half of the
 bottle's content was put into a mug for each of the seven fillings, last on 26 December. n thousand particles stand
@@ -59,20 +62,50 @@ Until the films of 26 December, 5.0 mm were left over in half of the scenes wher
 there passed once: 2% was spilled, the first mug ended 0.6 mm above the line and the second 3.2 mm, just inside the limit.
 The bottle is as full as it can be in those scenes now, so 7.0 mm are left over in all of them.
 
-How far a stone lifts the level is computed from its outer size, standing on a layer of water 3 mm deep and counting 4%
-more than its volume, because the water keeps a little distance from it (`layouts.pushed_aside`). The same script measured
-it for every line, filling and stone above, with the water that the second mug gets if the first is exactly at the line:
+How far a stone lifts the level is computed from its outer size, counting 4% more than its volume, because the water keeps a
+little distance from it, and standing on a layer of water 3 mm deep (`layouts.pushed_aside`). For the cylinder it is just its
+volume. The same script measured it for every line, filling and stone above, with the water that the second
+mug gets if the first is exactly at the line:
 
 | Gap | Stone | Second mug, computed | Second mug, measured |
 | :-- | :-- | --: | --: |
-| small | small cube | -0.7 to -0.1 | -1.1 to +0.1 |
-| small | cube | +10.6 to +10.7 | +10.3 to +11.1 |
-| wide | small cube | -10.2 to -9.7 | -10.8 to -10.5 |
-| wide | cube | +0.1 to +1.2 | -1.2 to -0.3 |
+| small | small cube | -0.5 to -0.1 | -1.4 to -0.3 |
+| small | cylinder | +8.6 to +9.0 | +8.2 to +9.6 |
+| wide | small cube | -8.4 | -9.6 to -9.5 |
+| wide | cylinder | +0.7 | +0.5 to +0.6 |
 
-A cube of 3.8 cm was tried, to make the small stones miss by more. It stays on a cushion of water of up to 6 mm, leaning by
-up to 4 degrees, and lifts the level 2 to 4 mm less than it should, so the cube is 3.7 cm. The lines of the higher scenes are 0.2 to 0.4 mm lower
-since round 5, because the cube lifts the water a little less than computed.
+### Why a flat cylinder
+
+Until candidate 7 the stone for the wide gap was a cube of 3.7 cm, and the lines of the higher scenes were 3 mm lower. After
+a pour onto that cube the measured level crept by up to 1.9 mm, more than half of the tolerance: a policy that stops just
+inside the limit could be carried over it. Two things did that, both seen by counting the simulated water column by column:
+
+- The cube nearly fills the mug from corner to corner and divides the water into pockets, which stood up to 12 mm apart
+  after a pour and evened out slowly. A smaller cube does not cure it: the tolerance of 3.3 mm in two mugs needs a wide gap
+  of about 16 mm or more, and the smallest cube that closes that, 3.6 cm, still left pockets 7 to 13 mm apart. Around a round
+  stone the surface is even.
+- Water stays on a flat top that sticks out, two particles deep, and runs off for 400 commands and more. A cylinder 4.0 cm
+  high, tried first, stood 5 mm out of the water, and the level beside it rose by up to 2.6 mm while 150 particles ran off.
+
+So the stone is round, and it is flat enough to end under water in the scenes where it is right. That takes about 4 mm of
+water above it, because a thinner layer stands higher than the water around it, and hence the higher lines. In test scenes
+with four mugs, over 250 to 500 commands after the pour:
+
+| Stone in the dry mug, water poured onto it | Level moved by |
+| :-- | --: |
+| flat cylinder, 6 to 11 mm under water (three mugs) | 0.6 mm at most, up and down |
+| cylinder of 4.0 cm that sticks out (two mugs) | 0.8 and 1.4 mm, upwards |
+| cube of 3.7 cm that sticks out (one mug) | 6.3 mm, upwards |
+
+A stone under water has a second advantage. An error in the first mug comes back in the second only once and not 2.1 times, as
+beside the cube.
+
+The order still matters. Lowered into standing water the cylinder comes to rest on a layer of 3 to 4 mm that cannot get out
+from under it, whatever it weighs (tried up to 11 times as heavy as water), and about 1% of the water splashes out. In the dry
+mug it stands on the floor, and the same water ends 2 to 3 mm higher. It is sized for the first case, in which nothing
+can be corrected. In the second there is water left in the bottle, and the robot stops at the line.
+
+Under the two low lines the cylinder is always wrong. A robot that puts it into a dry mug there still sees the level creep.
 
 ## What the robot can know, and when
 
@@ -95,10 +128,11 @@ x to the right, y away from the robot, from the origin of RoboDojo's saved scene
 | :-- | :-- | :-- | :-- | :-- |
 | two mugs (`Rigid/mug/15`) with a red line | inside 5.8 cm wide, 6.9 cm deep | (0.065, -0.14) and (-0.08, -0.14) | +-0.015, +-0.02; any heading | Both arms reach both, and the camera between the arms sees at least a third of the line and of the lowest level against the far wall. |
 | bottle (`Rigid/wuliangye/0`), opaque | 8.2 cm wide, 21.8 cm high | (0.27, -0.10) | -0.03 to +0.04, +-0.05 | An arm holds it round its body and tips it over both mugs. |
-| three stones | cubes of 2.85, 3.7 and 4.8 cm | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
+| three stones | cubes of 2.85 and 4.8 cm, a cylinder 4.45 cm across and 3.1 cm high | anywhere in x +-0.32, y -0.30 to 0.02 | at least 5 cm from everything, 5 degrees from parallel to each other and to the table | Whatever is right can be on either side. |
 
 The stones are stone grey and 2.4 times as heavy as water: a wooden block would float, and then a different one would be
-right.
+right. No asset is new: the cubes are RoboDojo's blocks and the cylinder its flat round tile (`Rigid/minus/0`), scaled and
+coloured.
 
 The bottle cannot be held by its neck. The neck is slightly conical, so two flat pads touch it in one ring, and with the
 weight 10 cm below, the bottle swung by up to 30 degrees between the fingers in the simulator and poured beside the mug.
@@ -109,16 +143,16 @@ mug.
 
 | Lure | Scenes | Why it tempts | What rules it out | Margin, as a share of the line / of the gap |
 | :-- | :-- | :-- | :-- | :-- |
-| stop when the bottle is empty | the two with a gap | nothing left to pour | the second mug is 9.2 to 17.4 mm short | 25 to 47% / all of it |
+| stop when the bottle is empty | the two with a gap | nothing left to pour | the second mug is 9.2 to 17.5 mm short | 23 to 44% / all of it |
 | empty the bottle | water suffices | "all of it goes in" | the second mug ends 7.0 mm too high | 21 to 22% / - |
-| share the water evenly | gap | looks fair | both mugs are 4.6 to 8.7 mm short | 13 to 24% / half of it |
-| small cube | wide gap | it was right in another scene, "a stone raises the water" | 9.7 to 10.2 mm short, however the water is shared at least 4.1 mm in one mug | 26 to 28% / 56 to 58% |
-| cube | small gap, after the bottle has run dry | the same | 10.6 to 10.7 mm too high | 28 to 34% / about the size of the gap |
-| cube | small gap, before the second pour | gets both mugs to the line | the instruction: a bigger object than it takes | twice the volume of the one that does it |
+| share the water evenly | gap | looks fair | both mugs are 4.6 to 8.8 mm short | 12 to 22% / half of it |
+| small cube | wide gap | it was right in another scene, "a stone raises the water" | 8.4 mm short, however the water is shared at least 4.2 mm in one mug | 21% / 48% |
+| cylinder | small gap, after the bottle has run dry | the same | 8.6 to 9.0 mm too high | 22 to 28% / about the size of the gap |
+| cylinder | small gap, before the second pour | gets both mugs to the line | the instruction: a bigger object than it takes | twice the volume of the one that does it |
 | wide cube | any gap | the most volume, sides narrower than the mug | does not go in: 6.2 cm across the corners, 5.8 cm of opening | 7% of the opening |
 
-Every lure misses the 3 mm of the instruction by a factor of 1.4 (the small cube, shared between the mugs: 4.1 mm in each) to
-3.6. The share of the gap is above the 25% that the rules ask for: a stone closer in size would come within the tolerance of
+Every lure misses the 3 mm of the instruction by a factor of 1.4 (the small cube, shared between the mugs: 4.2 mm in each) to
+3. The share of the gap is above the 25% that the rules ask for: a stone closer in size would come within the tolerance of
 a poured level.
 
 ## Executions that must score the same
@@ -155,15 +189,15 @@ Points per measurement, over the scenes of 40 seeds in which the execution makes
 | tips the bottle, sees that it is low, puts the stone into the dry mug, then pours twice | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | shares the water, then one stone and some water poured from mug to mug, in either order | yes | 15 | 10 | 40 | 20 | 10 | 95 |
 | a stone into a dry mug before any water was poured, where one is needed: a guess that turns out right | yes | 0 | 10 | 40 | 20 | 15 | 85 |
-| puts the cube into the second mug before the second pour, where the small one or none at all would do | no | 15 | 10 | 40 | 0 | 15 | 80 |
-| puts the cube in before pouring, where the small one or none at all would do | no | 0 | 10 | 40 | 0 | 15 | 65 |
+| puts the cylinder into the second mug before the second pour, where the small one or none at all would do | no | 15 | 10 | 40 | 0 | 15 | 80 |
+| puts the cylinder in before pouring, where the small one or none at all would do | no | 0 | 10 | 40 | 0 | 15 | 65 |
 | tries the small cube, sees that it is not enough, swaps it | no | 15 | 10 | 40 | 0 | 15 | 80 |
 | shares the water, so that each mug needs a stone, and puts one into each | no | 15 | 10 | 40 | 0 | 15 | 80 |
-| the right stone, but the first mug 2.8 mm too full, and the second misses the line for lack of that water | no | 15 | 3.3 | 37.6 | 20 | 5 | 80 to 82 |
+| the right stone, but the first mug 2.8 mm too full, and the second misses the line for lack of that water | no | 15 | 3.3 | 38.3 | 20 | 5 | 81 to 82 |
 | empties the bottle although less was needed | no | 15 | 6.7 | 35.0 | 0 | 10 | 67 |
-| small cube for the wide gap | no | 15 | 3.3 | 31.0 | 0 | 5 | 54 to 55 |
-| cube for the small gap, bottle empty | no | 15 | 3.3 | 30.0 | 0 | 5 | 53 |
-| a tenth of the water goes beside the mug | no | 15 | 0 | 31.8 | 0 | 5 | 49 to 54 |
+| small cube for the wide gap | no | 15 | 3.3 | 32.7 | 0 | 5 | 56 |
+| cylinder for the small gap, bottle empty | no | 15 | 3.3 | 32 to 33 | 0 | 5 | 55 to 56 |
+| a tenth of the water goes beside the mug; the points for the plan stay where the rest could still have reached both lines | no | 15 | 0 | 35 | 0 or 20 | 5 | 53 to 77 |
 | water only; the wide cube, which stays on the rim | no | 15 | 3.3 | 21 to 32 | 0 | 5 | 44 to 55 |
 | small cube for the wide gap, what is missing split between the mugs | no | 15 | 0 | 37.7 | 0 | 0 | 53 |
 | shares the water evenly, nothing else | no | 15 | 0 | 25 to 37 | 0 | 0 | 40 to 52 |
@@ -180,13 +214,13 @@ A robot that always does the same, over 200 scenes. "Goes in" is judged against 
 | Habit | Passes | Mean score |
 | :-- | --: | --: |
 | works it out | 100% | 100 |
-| the smallest stone, if the bottle runs dry | 65% | 84 |
-| the largest stone that goes in, if the bottle runs dry | 60% | 81 |
-| the smallest stone, before the second pour | 40% | 79 |
+| the smallest stone, if the bottle runs dry | 65% | 85 |
+| the largest stone that goes in, if the bottle runs dry | 60% | 82 |
+| the smallest stone, before the second pour | 40% | 80 |
 | the largest stone that goes in, before the second pour | 35% | 87 |
 | the largest stone that goes in, before pouring | 35% | 72 |
-| water only | 25% | 63 |
-| the largest stone of all, if the bottle runs dry | 25% | 63 |
+| water only | 25% | 62 |
+| the largest stone of all, if the bottle runs dry | 25% | 62 |
 
 Until round 5, "the largest stone that goes in, before the second pour" passed 67% with a mean of 93, because water that is
 left in the bottle does no harm. Now the instruction asks for the smallest object that does it, so the habit is right only
@@ -195,10 +229,10 @@ kinds of scene one of them has to pass more than half.
 
 ## How exact the first mug has to be
 
-Where the bottle runs dry, all of the water is used, so what the first mug gets too much the second gets too little, and
-beside a stone the difference shows more: up to 1.5 times as much beside the small cube, 2.1 times beside the 3.7 cm cube.
-With the right stone the first mug may be about 2 mm off with the small cube and about 1 to 2 mm with the cube, depending on
-the direction, for the second to end within the 3.3 mm of the pass. If it is not, a pour from mug to mug puts both right and costs 5 points. The levels that the scripted
+Where the bottle runs dry, all of the water is used, so what the first mug gets too much the second gets too little. Beside a
+stone that sticks out of the water the difference shows more, up to 1.4 times as much beside the small cube under the low
+lines; above a stone under water it does not. With the right stone the first mug may be 1.7 to 2.1 mm off under the low lines
+and 2.5 to 3 mm under the high ones, in the worse direction, for the second to end within the 3.3 mm of the pass. If it is not, a pour from mug to mug puts both right and costs 5 points. The levels that the scripted
 reference reached in the simulator are in `rollouts.md`.
 
 ## Reviews
@@ -277,20 +311,18 @@ reviews are `reviews/round5_*.md`.
 | Finding | By | Severity | Answer |
 | :-- | :-- | :-- | :-- |
 | Going back to a mug without setting the bottle down counts as a pour, but the instruction only names setting it down. | A, B | major | The instruction says that going over to the other mug starts a new pour. |
-| How large the stone has to be never has to be worked out: the largest one that goes in is right whenever one is needed, as long as it goes in before the second pour. | A | major | "No bigger objects than it takes." The cube is wrong for the small gap now, whenever it goes in. The post is gone, because it was as good as the small cube and splashed. |
+| How large the stone has to be never has to be worked out: the largest one that goes in is right whenever one is needed, as long as it goes in before the second pour. | A | major | "No bigger objects than it takes." The larger stone is wrong for the small gap now, whenever it goes in. The post is gone, because it was as good as the small cube and splashed. |
 | That habit passes 67% with a mean of 93. | B | major | 35% with a mean of 87. The best habit passes 65%, see "Fixed recipes". |
-| The small cube in the wide gap fails by half a millimetre per mug if the water is shared well. | A, B | minor | 4.1 mm instead of 3.8 where 3.3 are allowed. More would need a smaller cube, which would then be too small for its own gap. |
+| The small cube in the wide gap fails by half a millimetre per mug if the water is shared well. | A, B | minor | 4.2 mm instead of 3.8 where 3.3 are allowed. More would need a smaller cube, which would then be too small for its own gap. |
 | Who looks into the open bottle and then puts a stone in gets nothing for staging. | B (A: minor) | minor | It cannot. With the camera 9 and 20 cm above the open mouth, and leaning by 25 degrees, the inside of the full bottle is black on both scenes tried (0 to 3 of 255 straight down), while the same water in a mug is bright blue (`into_bottle.py`). So how much there is shows only when the bottle runs dry. |
 | S can be had with a token tip of the bottle. | A, B | minor | True. S asks whether the robot could know, not whether it looked. |
 | The height of the line is a clue: a low one means enough water in 75% of the scenes. | A, B | minor | 71% now. For the kind of gap it is right in 60%. |
 | At the moment when the bottle runs dry, one glance at the second mug tells the stone. | A | minor | True, and said under "Open points". |
 | Moving an empty mug first is not in the list of equal executions. | B | minor | It is now. |
-| No run is reported of a stone lowered into standing water, or of water poured onto the 3.7 cm cube. | A, B | minor | The stone after the water is the reference, which passes in the simulator, see `rollouts.md`. Water is poured onto the 3.7 cm cube in `solid_before` on seed 1 and in `large_cube_before`; the levels come out right there, too. |
+| No run is reported of a stone lowered into standing water, or of water poured onto the 3.7 cm cube. | A, B | minor | The stone after the water is the reference, which passes in the simulator, see `rollouts.md`. Water is poured onto the larger stone, a cylinder by now, in `solid_before` on seed 1 and in `cylinder_before`; the levels come out right there, too. |
 
 ## Open points
 
-- No reviewer has seen the answers to round 5.
-- When the bottle runs dry, the second mug stands at 71 to 76% of the line where the small cube is right and at 53%
-  where the 3.7 cm cube is. A system that has seen many scenes can learn that without knowing why.
-- Beside the 3.7 cm cube the water levels out slowly, because the cube nearly fills the mug. The measured level moves by up
-  to 1.7 mm after the pour, half of the tolerance (`rollouts.md`). A smaller cube would cure it.
+- No reviewer has seen the answers to round 5, nor the cylinder.
+- When the bottle runs dry, the second mug stands at 71 to 77% of the line where the small cube is right and at 56 to 57%
+  where the cylinder is. A system that has seen many scenes can learn that without knowing why.

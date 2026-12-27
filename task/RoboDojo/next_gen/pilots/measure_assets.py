@@ -25,6 +25,7 @@ QUARTER = (0.70710678, 0.0, 0.0, 0.70710678)
 REST = {
     "Rigid/block/7": [UPRIGHT],
     "Rigid/block/20": [UPRIGHT],
+    "Rigid/minus/0": [UPRIGHT],
     "Rigid/triangular_prism/0": [UPRIGHT],
     "Geometry/laptop_stand/1": [UPRIGHT],
     "Rigid/t/0": [UPRIGHT],

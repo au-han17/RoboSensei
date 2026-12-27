@@ -35,6 +35,24 @@
    0.03
   ]
  },
+ "Rigid/minus/0": {
+  "rotation": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   -0.0,
+   -0.0,
+   0.004
+  ],
+  "size": [
+   0.06,
+   0.06,
+   0.0081
+  ]
+ },
  "Rigid/triangular_prism/0": {
   "rotation": [
    1.0,

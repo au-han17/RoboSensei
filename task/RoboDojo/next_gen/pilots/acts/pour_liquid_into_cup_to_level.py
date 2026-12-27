@@ -193,12 +193,17 @@ class Bottle:
         self.hands._to(self.side, goal)
         return True
 
-    def pour(self, mug: str, line: float, most: float = 0.45, gently: bool = False) -> bool:
+    def crowded(self, mug: str) -> bool:
+        """Whether a stone takes up half of the mug: around it the water rises twice as fast."""
+        large = [n for n in layouts.SOLIDS if layouts.footprint(layouts.shape_of(self.scene[n])) > layouts.MUG_AREA / 2]
+        return any(np.hypot(*(self.hands.pose(n)[0][:2] - self.middle(mug))) < layouts.MUG_RADIUS for n in large)
+
+    def pour(self, mug: str, line: float, most: float = 0.45) -> bool:
         """Pour until the water stands at ``line``; False if the bottle ran dry before. ``most`` is the fastest
         rise that is allowed, in millimetres per command: at 1.0 up to 2.5% of the water splashed out of a dry mug.
-        ``gently`` tips the bottle more slowly the second time and stops earlier: around a large stone the water rises
-        twice as fast, and it ended 4 mm over the line."""
-        hands, again = self.hands, False
+        Beside a large stone it tips the bottle more slowly the second time and stops earlier, or the water ends up to
+        4 mm over the line."""
+        hands, again, crowded = self.hands, False, self.crowded(mug)
         self.over(mug)
         tilt, rate, seen = READY, 0.0, 1000 * hands.level(mug)
         # It stops 0.5 to 1 mm low, as what is in the air is hard to tell, and that would add up in the second mug.
@@ -217,7 +222,7 @@ class Bottle:
                     dry = False
                     break
                 tilt = min(last, tilt + 20)
-                most, again = 0.25, gently
+                most, again = 0.25, crowded
             want = float(np.clip(0.08 * missing, 0.12, most))
             faster = 0.1 if again else 0.8 if tilt < 95 else 0.3  # near the point where it runs, a little at a time
             tilt = float(np.clip(tilt + np.clip(1.2 * (want - rate), -1.5, faster), READY, last))
@@ -278,7 +283,7 @@ def ways(hands: Hands, scene, mugs):
                         yield side, pitch, heading, roll, sign
 
 
-def pours(hands: Hands, scene, plan, *, beside=False, gently=False) -> None:
+def pours(hands: Hands, scene, plan, *, beside=False) -> None:
     """Take the bottle, pour into the mugs of ``plan`` ((mug, level), ...), and put it back."""
     mugs = [mug for mug, _ in plan]
 
@@ -288,7 +293,7 @@ def pours(hands: Hands, scene, plan, *, beside=False, gently=False) -> None:
         if beside:
             bottle.beside(mugs[0])
         for mug, line in plan:
-            bottle.pour(mug, line, gently=gently)
+            bottle.pour(mug, line)
         bottle.back()
 
     def options():
@@ -393,16 +398,16 @@ def water_then(hands: Hands, scene, *, first="mug_a", second="mug_b", stone="fit
     finish(hands)
 
 
-def solid_before(hands: Hands, scene, *, into="mug_a", stone=None, gently=False) -> None:
+def solid_before(hands: Hands, scene, *, into="mug_a", stone=None) -> None:
     line = layouts.line_of(scene)
     put_in(hands, scene, named(scene, stone) if stone else layouts.fitting(scene), into)
-    pours(hands, scene, (("mug_a", line), ("mug_b", line)), gently=gently)
+    pours(hands, scene, (("mug_a", line), ("mug_b", line)))
     finish(hands)
 
 
 def displaced(scene, name: str) -> float:
     """How much a solid raises the water of a mug that ends at the line."""
-    return layouts.pushed_aside(scene[name].size, layouts.line_of(scene)) / layouts.MUG_AREA
+    return layouts.pushed_aside(layouts.shape_of(scene[name]), layouts.line_of(scene)) / layouts.MUG_AREA
 
 
 def solid_between(hands: Hands, scene, *, stone=None) -> None:
@@ -468,16 +473,16 @@ ACTS = {  # the names of the cases in strategies/; a solid cannot be taken out o
     "solid_between": solid_between,
     "leaves_room": leaves_room,
     "careful_start": careful_start,
-    "large_cube_before": partial(solid_before, into="mug_b", stone="cube"),
-    "cube_for_nothing": partial(solid_before, into="mug_b", stone="cube", gently=True),
-    "large_cube_between": partial(solid_between, stone="cube"),
-    "splits_and_fills_both": partial(even_split, stones=("small_cube", "cube")),
+    "cylinder_before": partial(solid_before, into="mug_b", stone="cylinder"),
+    "cylinder_for_nothing": partial(solid_before, into="mug_b", stone="cylinder"),
+    "cylinder_between": partial(solid_between, stone="cylinder"),
+    "splits_and_fills_both": partial(even_split, stones=("small_cube", "cylinder")),
     "empties_the_bottle": empties_the_bottle,
     "only_water": partial(water_then, stone=None),
     "even_split": even_split,
     "small_cube": partial(water_then, stone="small_cube"),
     "small_cube_and_shares": small_cube_and_shares,
-    "large_cube": partial(water_then, stone="cube"),
+    "cylinder": partial(water_then, stone="cylinder"),
     "too_wide": partial(water_then, stone="wide_cube"),
     "pours_beside": pours_beside,
 }

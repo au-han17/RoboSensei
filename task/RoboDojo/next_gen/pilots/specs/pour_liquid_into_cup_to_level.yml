@@ -20,9 +20,9 @@ upgrade: >-
   beforehand: the bottle is opaque, and neither the amount of water nor the height of the line gives it away,
   because both differ from scene to scene. In a quarter of the scenes the water suffices. In the others the bottle
   runs dry when the second mug is about 9 or 17 mm short, and the level can only be raised by what is put into a
-  mug. Three stone cubes lie on the table. Which of them is right has to be worked out from the gap that is left: the
-  smallest one closes the narrow gap and falls short of the wide one, the middle one closes both but is bigger than
-  the narrow one takes, and the largest does not go into a mug.
+  mug. Three stones lie on the table, two cubes and a cylinder. Which of them is right has to be worked out from the gap
+  that is left: the small cube closes the narrow gap and falls short of the wide one, the cylinder closes both but is
+  bigger than the narrow one takes, and the large cube does not go into a mug.
   Design and every number behind it: docs/pilots/pour_liquid_into_cup_to_level/design.md.
 
 assets:
@@ -30,9 +30,9 @@ assets:
   water: {ref: Fluid/wuliangye/0, role: fixture, doc: "particle liquid, 1.2 to 1.8 times as much as in the base task; read through the channels"}
   mug_a: {ref: Rigid/mug/15, role: target, doc: "5.8 cm wide and 6.9 cm deep inside, with a red line painted on the inner wall"}
   mug_b: {ref: Rigid/mug/15, role: target}
-  solid_1: {ref: Rigid/block/7, role: tool, doc: "stone cubes of 2.85 cm (23 ml),"}
-  solid_2: {ref: Rigid/block/7, role: tool, doc: "3.7 cm (51 ml)"}
-  solid_3: {ref: Rigid/block/7, role: tool, doc: "and 4.8 cm (111 ml, 6.2 cm across its rounded corners), dealt out anew in every scene"}
+  solid_1: {ref: Rigid/block/7, role: tool, doc: "a stone cube of 2.85 cm (23 ml),"}
+  solid_2: {ref: Rigid/minus/0, role: tool, doc: "a stone cylinder, 4.45 cm across and 3.1 cm high (48 ml): a round tile of RoboDojo, stretched,"}
+  solid_3: {ref: Rigid/block/7, role: tool, doc: "and a cube of 4.8 cm (111 ml, 6.2 cm across its rounded corners), dealt out anew in every scene"}
 new_assets: 0
 
 groups:
@@ -57,13 +57,13 @@ layout:
   note: the ranges are in pilots/layouts.py
 
 params:
-  line: {example: 0.038, doc: "height of the red line above the inner floor of a mug (m), different in every scene"}
-  needed: {example: 50.7, doc: "volume of the smallest solid that makes up for the missing water (ml); 0 where the water suffices"}
-  bulk_solid_1: {example: 50.7, doc: "volume of each solid (ml)"}
+  line: {example: 0.0408, doc: "height of the red line above the inner floor of a mug (m), different in every scene"}
+  needed: {example: 48.2, doc: "volume of the smallest solid that makes up for the missing water (ml); 0 where the water suffices"}
+  bulk_solid_1: {example: 48.2, doc: "volume of each solid (ml)"}
   bulk_solid_2: {example: 23.1, doc: "volume of each solid (ml)"}
   bulk_solid_3: {example: 110.6, doc: "volume of each solid (ml)"}
-  short: {example: 0.0182, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
-  solid_sizes: {example: [[0.037, 0.037, 0.037], [0.0285, 0.0285, 0.0285], [0.048, 0.048, 0.048]], doc: "of the three solids (m); the level is read beside them"}
+  short: {example: 0.0175, doc: "how much water is missing for both lines, as a height in one mug (m); 0 if it suffices"}
+  solid_sizes: {example: [[0.0445, 0.031], [0.0285, 0.0285, 0.0285], [0.048, 0.048, 0.048]], doc: "of the three solids (m), for a round one diameter and height; the level is read beside them"}
 
 channels:
   "level/{it}":
