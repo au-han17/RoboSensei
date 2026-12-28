@@ -1,8 +1,9 @@
 """Scripted executions of the pour pilot: the reference, variants that are as good, and the lures.
 
 Every execution is computed from the sampled scene, so it runs on any seed (``build(compiled, seed)``). Levels
-follow ``layouts.level_with``: water in the measured cavity of the mug, pushed up by what lies in it. Amounts of
-water are given as the level they would have in an empty mug.
+follow ``layouts.level_with``: water in the measured cavity of the mug, pushed up by what lies in it, with a layer of
+water under each block that went in after it, as in the simulator. Amounts of water are given as the level they would
+have in an empty mug.
 """
 
 from __future__ import annotations
@@ -45,14 +46,18 @@ class Table:
         low, high = 0.0, 0.1
         for _ in range(40):
             middle = (low + high) / 2
-            reached = layouts.level_with(self.water[mug] + middle, list(self.blocks[mug].values())) >= self.line
+            reached = self.level(mug, middle) >= self.line
             low, high = (low, middle) if reached else (middle, high)
         return low
 
+    def level(self, mug, more=0.0) -> float:
+        """With ``more`` water than there is in the mug."""
+        sizes, gaps = zip(*self.blocks[mug].values(), strict=True) if self.blocks[mug] else ((), ())
+        return layouts.level_with(self.water[mug] + more, sizes, gaps)
+
     def _sync(self):
-        for mug, water in self.water.items():
-            level = layouts.level_with(water, list(self.blocks[mug].values())) if water > 0 else 0.0
-            self.s.channel(f"level/{mug}", level)
+        for mug in self.water:
+            self.s.channel(f"level/{mug}", self.level(mug))
         self.s.channel("spilled", self.spilled / self.all)
         self.s.channel("in_bottle", max(self.left(), 0.0) / self.all)
 
@@ -93,11 +98,11 @@ class Table:
 
     def put_in(self, names, mug):
         for name in names:
-            size = self.scene[name].size
-            height = layouts.MUG_FLOOR + sum(other[2] for other in self.blocks[mug].values())
+            under = layouts.UNDER_BLOCK if self.water[mug] > 0 else 0.0
+            height = layouts.MUG_FLOOR + under + sum(size[2] + gap for size, gap in self.blocks[mug].values())
             goal = [*layouts.mug_axis(self.scene[mug]), height]
             common.place(self.s, name, goal, lift=0.14, arm=common.arm_for(float(self.s.pos[name][0])))
-            self.blocks[mug][name] = size
+            self.blocks[mug][name] = self.scene[name].size, under
             self._sync()
             self.s.step(12)
 

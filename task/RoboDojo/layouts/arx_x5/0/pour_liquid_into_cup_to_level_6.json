@@ -12,9 +12,9 @@
     "need_check_stable": true,
     "label": "mug_a",
     "default_pos": [
-     0.076929,
-     -0.124139,
-     0.8031
+     0.076921,
+     -0.124133,
+     0.80691
     ],
     "default_ori": [
      -0.99944787,
@@ -23,9 +23,9 @@
      0.03322588
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     0.85,
+     0.85,
+     1.1
     ],
     "physics": {
      "type": "rigid",
@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": -0.0006
+      "height": 0.01366
      }
     }
    },
@@ -53,9 +53,9 @@
     "need_check_stable": true,
     "label": "mug_b",
     "default_pos": [
-     -0.070353,
-     -0.135758,
-     0.8031
+     -0.070346,
+     -0.135752,
+     0.80691
     ],
     "default_ori": [
      -0.64436213,
@@ -64,9 +64,9 @@
      0.7647205
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     0.85,
+     0.85,
+     1.1
     ],
     "physics": {
      "type": "rigid",
@@ -79,7 +79,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": -0.0006
+      "height": 0.01366
      }
     }
    }
@@ -116,7 +116,7 @@
      "mass": 0.15
     },
     "visual": {
-     "layers": 33
+     "layers": 34
     }
    }
   ],
@@ -130,11 +130,11 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_1",
+    "label": "block_small_1",
     "default_pos": [
      0.201416,
      -0.272879,
-     0.77925
+     0.771
     ],
     "default_ori": [
      0.95659494,
@@ -143,13 +143,51 @@
      0.29142086
     ],
     "scale": [
-     0.95,
-     0.95,
-     0.95
+     1.0,
+     1.0,
+     0.4
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0556
+     "mass": 0.0259
+    },
+    "visual": {
+     "color": [
+      0.05,
+      0.05,
+      0.048
+     ]
+    }
+   },
+   {
+    "category": "block",
+    "category_idx": 20,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "block_small_2",
+    "default_pos": [
+     0.065033,
+     -0.002163,
+     0.771
+    ],
+    "default_ori": [
+     0.89608717,
+     0.0,
+     0.0,
+     0.44387811
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     0.4
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.0259
     },
     "visual": {
      "color": [
@@ -168,11 +206,11 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_3",
+    "label": "block_big",
     "default_pos": [
      -0.106212,
      0.006325,
-     0.789
+     0.777
     ],
     "default_ori": [
      0.81786876,
@@ -181,53 +219,13 @@
      0.5754048
     ],
     "scale": [
-     1.2,
-     1.2,
-     1.2
+     0.75,
+     0.75,
+     0.6
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.2654
-    },
-    "visual": {
-     "color": [
-      0.05,
-      0.05,
-      0.048
-     ]
-    }
-   }
-  ],
-  "minus": [
-   {
-    "category": "minus",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "solid_2",
-    "default_pos": [
-     0.065033,
-     -0.002163,
-     0.780309
-    ],
-    "default_ori": [
-     0.89608717,
-     0.0,
-     0.0,
-     0.44387811
-    ],
-    "scale": [
-     0.741667,
-     0.741667,
-     3.82716
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.1157
+     "mass": 0.0518
     },
     "visual": {
      "color": [
@@ -310,7 +308,7 @@
     "default_pos": [
      0.285443,
      -0.147675,
-     0.8195
+     0.821
     ],
     "default_ori": [
      1.0,
@@ -319,16 +317,16 @@
      0.0
     ],
     "scale": [
-     0.92592593,
-     0.92592593,
-     0.72164948
+     0.89285714,
+     0.89285714,
+     0.7
     ],
     "physics": {
      "type": "fluid",
      "particle_system": {
       "particle_contact_offset": 0.0025,
       "contact_offset": 0.0025,
-      "rest_offset": 0.002,
+      "rest_offset": 0.001333,
       "fluid_rest_offset": 0.0015,
       "solid_rest_offset": 0.0015,
       "max_velocity": 2,
@@ -360,9 +358,9 @@
      "visible": true,
      "visual_mdl_path": "$Robodojo_ASSETS/Material/Fluid/Linen_Blue.mdl",
      "scale": [
-      1.08,
-      1.08,
-      1.38571429
+      1.12,
+      1.12,
+      1.42857143
      ]
     }
    }
@@ -435,26 +433,32 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.0316,
-  "bulk_solid_1": 23.1,
-  "bulk_solid_2": 48.2,
-  "bulk_solid_3": 110.6,
-  "needed": 0.0,
-  "short": 0.0,
-  "solid_sizes": [
+  "line": 0.05045,
+  "water": 0.09948093999999999,
+  "miss_nothing": 0.00142,
+  "miss_one_small": 0.00424,
+  "miss_one_big": 0.0099,
+  "miss_two_small": 0.0099,
+  "miss_small_and_big": 0.01555,
+  "miss_all_three": 0.02121,
+  "least_miss": 0.00142,
+  "miss_span": 0.09948,
+  "fewest_moves": 2,
+  "block_sizes": [
    [
-    0.0285,
-    0.0285,
-    0.0285
+    0.03,
+    0.03,
+    0.012
    ],
    [
-    0.0445,
-    0.031
+    0.03,
+    0.03,
+    0.012
    ],
    [
-    0.048,
-    0.048,
-    0.048
+    0.03,
+    0.03,
+    0.024
    ]
   ]
  }

@@ -1,5 +1,6 @@
 # Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts.py samples them and
 # checks every clearance, and task/RoboDojo/layouts/arx_x5/<seed>/pour_liquid_into_cup_to_level_<n>.json holds the result.
+
 Rigid:
   -
     common:
@@ -14,6 +15,7 @@ Rigid:
       nums: 1
       mode: "allow_duplicate"
       label: ["bottle"]
+
   -
     common:
       relative_plane: "Table"
@@ -27,6 +29,21 @@ Rigid:
       nums: 2
       mode: "allow_duplicate"
       label: ["mug_a", "mug_b"]
+
+  -
+    common:
+      relative_plane: "Table"
+
+    category:
+      -
+        name: "block"
+        index: [20]
+
+    select_mode:
+      nums: 2
+      mode: "allow_duplicate"
+      label: ["block_small_1", "block_small_2"]
+
   -
     common:
       relative_plane: "Table"
@@ -39,33 +56,7 @@ Rigid:
     select_mode:
       nums: 1
       mode: "allow_duplicate"
-      label: ["wide_cube"]
-  -
-    common:
-      relative_plane: "Table"
-
-    category:
-      -
-        name: "minus"
-        index: [0]
-
-    select_mode:
-      nums: 1
-      mode: "allow_duplicate"
-      label: ["cylinder"]
-  -
-    common:
-      relative_plane: "Table"
-
-    category:
-      -
-        name: "block"
-        index: [20]
-
-    select_mode:
-      nums: 1
-      mode: "allow_duplicate"
-      label: ["small_cube"]
+      label: ["block_big"]
 
 Fluid:
   -

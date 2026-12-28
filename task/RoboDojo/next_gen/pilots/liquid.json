@@ -49,7 +49,7 @@
   "particle_system": {
    "particle_contact_offset": 0.0025,
    "contact_offset": 0.0025,
-   "rest_offset": 0.002,
+   "rest_offset": 0.001333,
    "fluid_rest_offset": 0.0015,
    "solid_rest_offset": 0.0015,
    "max_velocity": 2,

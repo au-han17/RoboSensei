@@ -12,20 +12,20 @@
     "need_check_stable": true,
     "label": "mug_a",
     "default_pos": [
-     -0.055131,
-     -0.12869,
-     0.8031
+     -0.052219,
+     -0.1278,
+     0.80691
     ],
     "default_ori": [
-     0.70895224,
+     0.09088103,
      0.0,
      0.0,
-     0.70525649
+     0.99586176
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     0.85,
+     0.85,
+     1.1
     ],
     "physics": {
      "type": "rigid",
@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0086
+      "height": 0.01331
      }
     }
    },
@@ -53,20 +53,20 @@
     "need_check_stable": true,
     "label": "mug_b",
     "default_pos": [
-     0.083427,
-     -0.155331,
-     0.8031
+     0.080094,
+     -0.159558,
+     0.80691
     ],
     "default_ori": [
-     0.75277168,
+     0.88716066,
      0.0,
      0.0,
-     0.6582817
+     0.46146068
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     0.85,
+     0.85,
+     1.1
     ],
     "physics": {
      "type": "rigid",
@@ -79,7 +79,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.0086
+      "height": 0.01331
      }
     }
    }
@@ -96,15 +96,15 @@
     "need_check_stable": true,
     "label": "bottle",
     "default_pos": [
-     -0.275582,
-     -0.104417,
+     -0.297933,
+     -0.071849,
      0.8247
     ],
     "default_ori": [
-     -0.99213799,
+     0.70895224,
      0.0,
      0.0,
-     0.12514878
+     0.70525649
     ],
     "scale": [
      1.0,
@@ -116,7 +116,7 @@
      "mass": 0.15
     },
     "visual": {
-     "layers": 30
+     "layers": 26
     }
    }
   ],
@@ -130,26 +130,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_1",
+    "label": "block_big",
     "default_pos": [
-     0.304091,
-     -0.278168,
-     0.789
+     -0.246011,
+     -0.226811,
+     0.777
     ],
     "default_ori": [
-     0.91352589,
+     0.92136263,
      0.0,
      0.0,
-     0.40678059
+     0.38870414
     ],
     "scale": [
-     1.2,
-     1.2,
-     1.2
+     0.75,
+     0.75,
+     0.6
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.2654
+     "mass": 0.0518
     },
     "visual": {
      "color": [
@@ -168,26 +168,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_3",
+    "label": "block_small_2",
     "default_pos": [
-     0.250802,
-     0.017615,
-     0.77925
+     -0.028267,
+     0.007219,
+     0.771
     ],
     "default_ori": [
-     0.93294278,
+     0.97525909,
      0.0,
      0.0,
-     0.36002467
+     0.22106494
     ],
     "scale": [
-     0.95,
-     0.95,
-     0.95
+     1.0,
+     1.0,
+     0.4
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0556
+     "mass": 0.0259
     },
     "visual": {
      "color": [
@@ -196,38 +196,36 @@
       0.048
      ]
     }
-   }
-  ],
-  "minus": [
+   },
    {
-    "category": "minus",
-    "category_idx": 0,
+    "category": "block",
+    "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "solid_2",
+    "label": "block_small_1",
     "default_pos": [
-     0.270797,
-     -0.151825,
-     0.780309
+     0.241145,
+     -0.22169,
+     0.771
     ],
     "default_ori": [
-     0.98198116,
+     0.99138931,
      0.0,
      0.0,
-     0.18897884
+     0.13094744
     ],
     "scale": [
-     0.741667,
-     0.741667,
-     3.82716
+     1.0,
+     1.0,
+     0.4
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.1157
+     "mass": 0.0259
     },
     "visual": {
      "color": [
@@ -308,9 +306,9 @@
     "need_check_stable": true,
     "label": "wine",
     "default_pos": [
-     -0.275582,
-     -0.104417,
-     0.815
+     -0.297933,
+     -0.071849,
+     0.809
     ],
     "default_ori": [
      1.0,
@@ -319,16 +317,16 @@
      0.0
     ],
     "scale": [
-     0.92592593,
-     0.92592593,
-     0.79545454
+     0.89285714,
+     0.89285714,
+     0.92105263
     ],
     "physics": {
      "type": "fluid",
      "particle_system": {
       "particle_contact_offset": 0.0025,
       "contact_offset": 0.0025,
-      "rest_offset": 0.002,
+      "rest_offset": 0.001333,
       "fluid_rest_offset": 0.0015,
       "solid_rest_offset": 0.0015,
       "max_velocity": 2,
@@ -360,9 +358,9 @@
      "visible": true,
      "visual_mdl_path": "$Robodojo_ASSETS/Material/Fluid/Linen_Blue.mdl",
      "scale": [
-      1.08,
-      1.08,
-      1.25714286
+      1.12,
+      1.12,
+      1.08571429
      ]
     }
    }
@@ -435,26 +433,32 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.0408,
-  "bulk_solid_1": 110.6,
-  "bulk_solid_2": 48.2,
-  "bulk_solid_3": 23.1,
-  "needed": 48.2,
-  "short": 0.0175,
-  "solid_sizes": [
+  "line": 0.05006,
+  "water": 0.07607366,
+  "miss_all_three": 0.00142,
+  "miss_small_and_big": 0.00707,
+  "miss_one_big": 0.01273,
+  "miss_two_small": 0.01273,
+  "miss_one_small": 0.01839,
+  "miss_nothing": 0.02405,
+  "least_miss": 0.00142,
+  "miss_span": 0.0987,
+  "fewest_moves": 5,
+  "block_sizes": [
    [
-    0.048,
-    0.048,
-    0.048
+    0.03,
+    0.03,
+    0.012
    ],
    [
-    0.0445,
-    0.031
+    0.03,
+    0.03,
+    0.012
    ],
    [
-    0.0285,
-    0.0285,
-    0.0285
+    0.03,
+    0.03,
+    0.024
    ]
   ]
  }

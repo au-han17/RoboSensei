@@ -1,10 +1,10 @@
-"""Measure how the simulated liquid behaves in a cup: how exactly a level reads, and what a solid does to it.
+"""Measure how the simulated liquid behaves in a cup: how exactly a level reads, and what a block does to it.
 
-    OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.liquid
+    OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.liquid [case,case]
 
-For each case some of the bottle's particles are put into the mug and left to settle; then stones are dropped in
-one after another. The level is the median, over 5 mm columns that no stone covers, of the highest particle.
-Results go to ``rollouts/liquid/<case>.json`` and are printed next to what a volume of water would do.
+For each case some of the bottle's particles are put into the mug and left to settle; then blocks are dropped in
+one after another. The level is the median, over 5 mm columns that no block covers, of the highest particle.
+Results go to ``rollouts/liquid/<case>.json``.
 """
 
 import json
@@ -12,62 +12,62 @@ import math
 import os
 from pathlib import Path
 import sys
+import time
 
 from task.RoboDojo.next_gen.pilots import layouts
 
 HERE = Path(__file__).resolve().parent
-# Name: the level that the water should have, or None for half of the bottle, the stones, and what the bottle holds.
-CASES = {f"water_{mm}": (mm / 1000, (), max(layouts.WATER)) for mm in (15, 20, 25, 30, 38)}
-CASES |= {f"half_{layers}": (None, (), layers) for layers in layouts.WATER}
-CASES |= {  # what the second mug gets in every scene that is short of water, once the first is at the line
-    f"line_{1000 * line:.1f}_{layers}_{stone}": (layouts.WATER[layers] - line, (layouts.STONES[stone],), 33)
-    for _, line, layers in layouts.KINDS
-    if 2 * line > layouts.WATER[layers]
-    for stone in ("small_cube", "cylinder")
+SIZES = {kind: (layouts.BLOCK_SIDE, layouts.BLOCK_SIDE, height) for kind, height in layouts.BLOCK_HEIGHT.items()}
+LINE = 0.0503  # about where the lines are
+
+
+def case(water: float | None, layers: int, *kinds: str, dry: bool = False, **drop) -> dict:
+    """``water`` is the level it should have by itself (None: half of the bottle), ``kinds`` the blocks from below. Dry
+    means that they lie in the mug before the water comes. ``at`` and ``yaw`` say how each block is let go."""
+    return {"water": water, "layers": layers, "blocks": [(kind, SIZES[kind]) for kind in kinds], "dry": dry} | drop
+
+
+CASES = {f"half_{layers}": case(None, layers) for layers in range(23, 35)}
+_SETS = (("small",), ("big",), ("small", "small"), ("small", "big"), ("big", "small"), ("small", "small", "big"))
+CASES |= {  # every set of blocks that a mug can get, into standing water and under it, with the water ending near the line
+    f"{'dry' if dry else 'wet'}_{'_'.join(kinds)}": case(
+        LINE - sum(layouts.raises_by(SIZES[kind]) for kind in kinds), 34, *kinds, dry=dry
+    )
+    for dry in (False, True)
+    for kinds in _SETS
 }
-SHALLOW, PER_THOUSAND = 0.0020, 0.00687  # n thousand particles stand SHALLOW + n x PER_THOUSAND high in a mug (m)
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)
-MUG, MUG_AT, AREA, FLOOR = 15, (0.0, -0.12), 26.42e-4, 0.0381 - 0.032214
+MUG, MUG_AT = 15, (0.0, -0.12)
 
 
-def model(size) -> dict:
-    """The asset a stone is made of in the scenes, and its scale."""
-    asset = layouts.STONE_ASSET[next(name for name, own in layouts.STONES.items() if own == tuple(size))]
-    full = (size[0], *size) if len(size) == 2 else size
-    scale = [v / own for v, own in zip(full, layouts.FRAMES[asset]["size"], strict=True)]
+def model(kind: str, size) -> dict:
+    """The asset a block is made of in the scenes, and its scale."""
+    asset = layouts.BLOCK_ASSET[kind]
+    scale = [v / own for v, own in zip(size, layouts.FRAMES[asset]["size"], strict=True)]
     _, category, index = asset.split("/")
     return {"category": category, "category_idx": int(index), "scale": scale}
 
 
-def layout_file(folder: Path, edges, layers: int) -> Path:
+def layout_file(folder: Path, name: str) -> Path:
     base = Path(os.getcwd()) / "Assets/Eval_Layout/RoboDojo/arx_x5/0/pour_liquid_into_cup_0.json"
     layout = json.loads(base.read_text())
     mug = layout["Rigid"].pop("mug")[0]
     top = layout["Rigid"]["wuliangye"][0]["default_pos"][2] - 0.06
-    mug.update(category="mug", category_idx=MUG, default_pos=[*MUG_AT, top + 0.0381], default_ori=[1.0, 0.0, 0.0, 0.0])
+    mug.update(category="mug", category_idx=MUG, default_ori=[1.0, 0.0, 0.0, 0.0], scale=list(layouts.MUG_SCALE))
+    mug["default_pos"] = [*MUG_AT, top + layouts.MUG_ORIGIN]
     layout["Rigid"]["mug"] = [mug]
-    for i, edge in enumerate(edges):
-        stone = mug | {"label": f"cube{i}"} | model(edge)
+    for i, (kind, edge) in enumerate(CASES[name]["blocks"]):
+        stone = mug | {"label": f"cube{i}"} | model(kind, edge)
         stone["default_pos"] = [0.25 + 0.08 * i, -0.2, top + edge[-1] / 2]
-        stone["physics"] = {"type": "rigid", "mass": layouts.SOLID_DENSITY * layouts.volume(edge)}
+        density = CASES[name].get("density", layouts.BLOCK_DENSITY)
+        stone["physics"] = {"type": "rigid", "mass": density * layouts.volume(edge)}
         layout["Rigid"].setdefault(stone["category"], []).append(stone)
     bottle = layout["Rigid"]["wuliangye"][0]["default_pos"]
-    layout["Fluid"]["wuliangye"] = [layouts.column(entry, bottle, layers) for entry in layout["Fluid"]["wuliangye"]]
-    path = folder / f"layout_{layers}_{'_'.join(str(round(1e6 * layouts.volume(e))) for e in edges) or 'none'}.json"
+    liquid = json.loads(layouts.LIQUID.read_text(encoding="utf-8"))
+    layout["Fluid"]["wuliangye"] = [layouts.column(liquid, bottle, CASES[name]["layers"])]
+    path = folder / f"layout_{name}.json"
     path.write_text(json.dumps(layout))
     return path
-
-
-def water(volume: float, edges) -> float:
-    """Level of a real liquid with the solids standing on each other in the middle of the mug, in metres."""
-    level = 0.0
-    for _ in range(200):
-        under, bottom = 0.0, 0.0
-        for edge in edges:
-            under += layouts.footprint(edge) * min(max(level - bottom, 0.0), edge[-1])
-            bottom += edge[-1]
-        level = (volume + under) / AREA
-    return level
 
 
 def inside() -> None:
@@ -78,11 +78,11 @@ def inside() -> None:
     from task.RoboDojo.next_gen.pilots.moves import rotation_of
 
     out = Path(kit.args.out)
-    files = {i: str(layout_file(out, *CASES[name][1:])) for i, name in enumerate(kit.EPISODES)}
+    files = {i: str(layout_file(out, name)) for i, name in enumerate(kit.EPISODES)}
 
     def measure(env, index: int) -> None:
         name = kit.EPISODES[index]
-        height, edges, _ = CASES[name]
+        alone, edges = CASES[name]["water"], [size for _, size in CASES[name]["blocks"]]
         manager = env.scene_manager
         fluid = next(iter(manager._fluid_objects[0].values()))
         things = {
@@ -96,17 +96,41 @@ def inside() -> None:
         near = np.sort(np.linalg.norm(world[:400, None] - world[None, :], axis=2), axis=1)[:, 1]
         spacing = float(np.median(near))
         mug = np.asarray(things["cup"].get_world_pose()[0].cpu(), dtype=float).reshape(-1)
-        axis, floor = mug[:2] + (-0.0136, 0.0), mug[2] - 0.032214
-        count = round(len(world) / 2 if height is None else 1000 * (height - SHALLOW) / PER_THOUSAND)
-        pitch = PARTICLE ** (1 / 3)
-        grid = np.arange(-0.0255, 0.0256, pitch)
-        rows = [(x, y) for x in grid for y in grid if math.hypot(x, y) < 0.0262]
-        lattice = [(axis[0] + x, axis[1] + y, floor + 0.003 + k * pitch) for k in range(60) for x, y in rows][:count]
+        axis, floor = mug[:2] + layouts.MUG_AXIS, mug[2] - layouts.MUG_ORIGIN + layouts.MUG_FLOOR
+        began, pitch = time.time(), PARTICLE ** (1 / 3)
+        count = round(len(world) / 2 if alone is None else alone / layouts.PER_PARTICLE)
+        room = layouts.MUG_RADIUS - 0.0025
+        grid = np.arange(-math.floor(room / pitch), math.floor(room / pitch) + 1) * pitch
+        rows = [(x, y) for x in grid for y in grid if math.hypot(x, y) < room]
         bottle = json.loads(Path(files[index]).read_text())["Rigid"]["wuliangye"][0]["default_pos"]
         beside = int((np.hypot(*(world[:, :2] - bottle[:2]).T) > 0.045).sum())
-        world[:count] = lattice
         inverse = np.linalg.inv(local)
-        fluid.set_particle_positions((world @ inverse[:3, :3] + inverse[3, :3]).astype(np.float32))
+
+        def drop(i: int) -> list:
+            """Let go of a block above the mug, as a hand does, and see where it and those before it come to rest."""
+            aside, yaw = CASES[name].get("at", ((0.0, 0.0),) * 3)[i], math.radians(CASES[name].get("yaw", (0, 0, 0))[i])
+            height = floor + layouts.MUG_DEPTH + 0.002 + edges[i][-1] / 2
+            start = torch.tensor([axis[0] + aside[0], axis[1] + aside[1], height], dtype=torch.float32)
+            facing = torch.tensor([math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)], dtype=torch.float32)
+            things[f"cube{i}"].set_world_pose(position=start, orientation=facing)
+            things[f"cube{i}"].set_linear_velocity(torch.zeros(3))
+            things[f"cube{i}"].set_angular_velocity(torch.zeros(3))
+            for _ in range(500):
+                env.sim_step(render=False)
+            found = []
+            for j in range(i + 1):
+                at, facing = things[f"cube{j}"].get_world_pose()
+                at, facing = (np.asarray(v.cpu(), dtype=float).reshape(-1) for v in (at, facing))
+                found.append((at - (*axis, floor), rotation_of(facing), edges[j]))
+            return found
+
+        def fill(cubes=()) -> None:
+            """Put the water into the mug, around and above the blocks that lie there."""
+            points = np.array([(x, y, 0.003 + k * pitch) for k in range(60) for x, y in rows])
+            for centre, turned, size in cubes:
+                points = points[(np.abs((points - centre) @ turned) > np.array(size) / 2 + 0.0015).any(axis=1)]
+            world[:count] = points[:count] + (*axis, floor)
+            fluid.set_particle_positions((world @ inverse[:3, :3] + inverse[3, :3]).astype(np.float32))
 
         def read(cubes) -> dict:
             now = np.asarray(fluid.get_particle_positions()[0], dtype=float) @ local[:3, :3] + local[3, :3]
@@ -135,30 +159,40 @@ def inside() -> None:
                 "particles_inside": int(np.mean([f["inside"] for f in found])),
             }
 
+        corners = np.array([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)])
+
+        def where(cubes) -> dict:
+            return {
+                "bottoms_mm": [round(1000 * (c[0][2] - c[2][-1] / 2), 1) for c in cubes],
+                "off_axis_mm": [round(1000 * math.hypot(c[0][0], c[0][1]), 1) for c in cubes],
+                "tops_mm": [
+                    round(1000 * float((c[0] + corners @ np.diag(c[2]) @ c[1].T)[:, 2].max()), 1) for c in cubes
+                ],
+                "leans_deg": [round(math.degrees(math.acos(min(1.0, c[1][2, 2]))), 1) for c in cubes],
+            }
+
         result = {"case": name, "particles": len(world), "moved": count, "spacing_mm": round(1000 * spacing, 2)}
         result["beside_the_bottle"] = beside
-        result["water_mm"] = [round(1000 * water(count * PARTICLE, edges[:i]), 1) for i in range(len(edges) + 1)]
-        result["liquid"] = settle()
         cubes = []
-        for i, edge in enumerate(edges):
-            cube = things[f"cube{i}"]
-            # The fingers do not fit into the mug beside a solid, so it falls the last centimetres.
-            start = torch.tensor([*axis, floor + 0.0688 - 0.025 + 0.03 * i + edge[-1] / 2], dtype=torch.float32)
-            cube.set_world_pose(position=start, orientation=torch.tensor([1.0, 0.0, 0.0, 0.0]))
-            cube.set_linear_velocity(torch.zeros(3))
-            cube.set_angular_velocity(torch.zeros(3))
-            for _ in range(500):
-                env.sim_step(render=False)
-            cubes = []
-            for j in range(i + 1):
-                at, facing = things[f"cube{j}"].get_world_pose()
-                at, facing = (np.asarray(v.cpu(), dtype=float).reshape(-1) for v in (at, facing))
-                cubes.append((at - (*axis, floor), rotation_of(facing), edges[j]))
-            result[f"with_{i + 1}_cubes"] = settle(cubes) | {
-                "cube_bottoms_mm": [round(1000 * (c[0][2] - c[2][-1] / 2), 1) for c in cubes],
-                "cube_off_axis_mm": [round(1000 * math.hypot(c[0][0], c[0][1]), 1) for c in cubes],
-                "cube_leans_deg": [round(math.degrees(math.acos(min(1.0, c[1][2, 2]))), 1) for c in cubes],
-            }
+        if CASES[name]["dry"]:
+            for i in range(len(edges)):
+                cubes = drop(i)
+        fill(cubes)
+        result["liquid"] = settle(cubes)
+        for i in range(len(edges) if not CASES[name]["dry"] else 0):
+            cubes = drop(i)
+            result[f"with_{i + 1}"] = settle(cubes) | where(cubes)
+        if CASES[name]["dry"]:
+            result[f"with_{len(edges)}"] = result["liquid"] | where(cubes)
+        alone = alone if CASES[name]["dry"] else result["liquid"]["level_mm"] / 1000
+        result["raised_mm"] = [round(result[key]["level_mm"] - 1000 * alone, 2) for key in result if key[:5] == "with_"]
+        rel = np.asarray(fluid.get_particle_positions()[0], dtype=float) @ local[:3, :3] + local[3, :3] - (*axis, floor)
+        poses = {f"block{j}": np.concatenate([c[0], c[1].ravel(), c[2]]) for j, c in enumerate(cubes)}
+        poured = rel[:count]
+        np.savez_compressed(
+            out / f"{name}.npz", water=rel[waters.inside(rel)], lost=poured[~waters.inside(poured)], **poses
+        )
+        result["took_s"] = round(time.time() - began, 1)
         (out / f"{name}.json").write_text(json.dumps(result, indent=1))
         print("[rollout]", json.dumps(result), flush=True)
 
