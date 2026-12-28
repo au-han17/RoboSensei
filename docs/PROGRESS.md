@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-27.
+One section per stage of `CLAUDE.md`. Last updated 2026-12-28.
 
 ## Where things stand
 
@@ -9,15 +9,15 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-27.
 | 0 Repository | done |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (question 1) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (question 2) and a policy, of which no checkpoint is here |
-| 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers (question 5) |
+| 3 Airtight pilots | the fifth round, for align, pack, push T and pour, found no blocker and eight major points; seven are answered, one is yours (question 4). No reviewer has seen the answers; a sixth round waits for your review (question 5) |
 | 4 KATA in the simulator | done |
 | 5 Pilots and rollouts | done: 202 films of the present scenes, and the best plan on ten more scenes of each new pilot |
 | Coding agents on the pilots | asked for on 26 December; built in `src/agent_eval` and working: Codex has passed a pilot in the simulator. Claude Code needs you to sign in once (question 7) |
 
 With the present scripts, the best plan of every pilot passes on every scene that was tried. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
-Next step: your review. Once you have answered, a sixth round of reviews if you want one, and after that the numbers in the
-deck, which are out of date since the pilots changed.
+Next step: your review. The sixth round of reviews starts only after it, as you decided on 28 December, and after that come the
+numbers in the deck, which are out of date since the pilots changed.
 
 ## For your review
 
@@ -62,7 +62,8 @@ opens a scene to any MCP client, records it and scores it.
    finding for push T: a run that shoves a block aside fails with 90, and a clean but inexact one passes with 91. Capping
    the score of failed runs, say at 60, would settle it, but that changes the framework, so nothing was done. Until you
    decide, read the verdict first and the score second.
-5. **Should a sixth round of reviews look at the answers to the fifth?** You asked for the fifth on 26 December: two new
+5. **A sixth round of reviews: decided on 28 December, after your own review, not before.** It would look at the answers to
+   the fifth and at the flat cylinder in pour, which no reviewer has seen. You asked for the fifth on 26 December: two new
    reviewers for each of align, pack, push T and pour, who first planned blind and then attacked the scoring. All eight
    blind plans are the reference plan and score 100. No blocker. The major points and the answers:
    - *Align:* "the least weight" did not say whether the ruler counts. It says "block weight" now.
