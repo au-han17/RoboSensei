@@ -179,7 +179,7 @@ example, in the 52 that do not need all three blocks); the last column is the ra
 | leaves room in both mugs and shares the blocks between them (`blocks_in_both`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | half of the liquid into each mug, then from mug to mug what makes room for the best blocks, then the blocks (`evens_out`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | tips the bottle until a little runs, takes how far that was for how much is in it, puts the right blocks in and pours the rest (`reads_the_tilt`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
-| pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line, though beside two blocks that is up to 4 mm more than it would be with real water (`fills_by_eye`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line, though beside two blocks that is up to 5 mm more than it would be with real water (`fills_by_eye`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | three percent of the liquid go beside the first mug, and the blocks make up for that as well (`spills_a_little`) | yes | 15 | 6.7 | 40 | 20 | 15 | 97 |
 | puts a wrong block in first, sees that the level is off, takes it out again and puts the right ones in (`swaps`) | yes | 15 | 10 | 40 | 20 | 9 | 92 to 95 |
 | puts the right blocks in before it can know that anything is missing (`lucky_guess`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
