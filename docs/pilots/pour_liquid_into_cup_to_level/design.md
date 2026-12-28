@@ -195,7 +195,7 @@ says so.
   of the line costs 1 mm of the 1.65 to 3 there are.
 - **How the robot asks for the reset.** The instruction gives it one, but no word for it. Coding agents get a tool
   (`docs/agents.md`); for a learned policy nothing is settled.
-- **"Nobody will drink it."** One reviewer would hesitate to drop stones into a drink.
+- **"Nobody will drink it."** Dropping stones into a drink may seem wrong; nothing says that the liquid is not one.
 
 ## Reviews
 

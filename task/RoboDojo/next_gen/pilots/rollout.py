@@ -39,6 +39,9 @@ def main() -> int:
     parser.add_argument("--acts", default="all", help="comma-separated names from acts/<pilot>.py")
     parser.add_argument("--seeds", default="0-2")
     parser.add_argument("--count", type=int, help="only the first so many of the seeds whose scene the script fits")
+    parser.add_argument(
+        "--episodes", help="exactly these, instead of --acts and --seeds: best_pair:0,best_pair:6,askew:6"
+    )
     parser.add_argument("--out", default=str(ROOT / "rollouts"))
     parser.add_argument("--timeout", type=int, default=3600, help="seconds for each start of the simulator")
     parser.add_argument("--blind", action="store_true", help="no cameras; goes to <out>/blind")
@@ -49,13 +52,15 @@ def main() -> int:
     from importlib import import_module
 
     known = list(import_module(f"task.RoboDojo.next_gen.pilots.acts.{args.pilot}").ACTS)
-    acts = known if args.acts == "all" else args.acts.split(",")
+    chosen = [episode.split(":") for episode in args.episodes.split(",")] if args.episodes else []
+    acts = [act for act, _ in chosen] or (known if args.acts == "all" else args.acts.split(","))
     if unknown := set(acts) - set(known):
         sys.exit(f"Unknown scripts: {sorted(unknown)}; there are {known}")
     base = Path(args.out).resolve() / ("blind" if args.blind else "") / args.pilot
     episodes = []
-    for act in acts:
-        fitting = [seed for seed in numbers(args.seeds) if applies(args.pilot, act, seed)]
+    wanted = [(act, [int(seed)]) for act, seed in chosen] or [(act, numbers(args.seeds)) for act in acts]
+    for act, seeds in wanted:
+        fitting = [seed for seed in seeds if applies(args.pilot, act, seed)]
         if len(fitting) < (args.count or 1):
             print(f"{act} fits the scenes of {len(fitting)} seeds only: {fitting}")
         for seed in fitting[: args.count]:

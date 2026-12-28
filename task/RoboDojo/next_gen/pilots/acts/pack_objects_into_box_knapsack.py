@@ -352,8 +352,5 @@ ACTS = {  # the names of the cases in strategies/; the toothbrush cannot be take
     "shoe_and_power_bank": partial(packs, names=("shoe", "power_bank")),
     "adds_the_toothbrush": partial(packs, names=("shoe", "car", "toothbrush", "power_bank")),
     "misses_the_box": misses_the_box,
-    "shoe_first_then_not": partial(
-        changes_its_mind, first=("car", "power_bank", "shoe"), taken_out="shoe", then=("toothbrush",)
-    ),
     "four_dearest": partial(packs, names=("shoe", "toothbrush", "car", "hammer")),
 }
