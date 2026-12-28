@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | all five run in Isaac Sim 6.1. Align, pour, push T and bowls are filmed and scored after your notes; pack's films are being made |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 116 films after your notes, all with the verdict of the design; second and third films follow today |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
@@ -162,10 +162,10 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - What was tested before your notes still holds: KATA and RoboDojo's own check agree in all six episodes of `push_T`, three
   recordings of one scene score the same, and the scorecard says what the film shows (`progress_until_2026-12-27.md`).
 
-## Stage 5: pilots and reference rollouts — four pilots filmed, pack is running
+## Stage 5: pilots and reference rollouts — done, more films follow today
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 07:35 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded. As of 08:30 on 29 December:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
@@ -173,7 +173,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
 | push T | 36 | 24 | 36 | 36 | 100 in 7 of 7 |
 | bowls | 19 | 12 | 19 | 19 | 100 in 5 of 5 |
-| pack | being filmed | | | | |
+| pack | 19 | 13 | 19 | 19 | 100 in 4 of 4 |
 
 - The two films whose score is further off are failures, as designed: a row pushed along the edge of a stand (32 points instead of 20)
   and a pour beside the mug (25 instead of 30). Each pilot's `rollouts.md` says why.
@@ -184,7 +184,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
     right in front of its own arm. Both were faults of the script's plan, not of the scoring.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
-- **Still running today:** pack, then every reference once more through the agent tools, ten more scenes of each reference without
+- **Still running today:** every reference once more through the agent tools, ten more scenes of each reference without
   cameras, and a second and third film of the other executions. It should end at about 18:30. No decision waits for it. If you need
   the graphics card before that, tell me to stop: what is recorded by then stays.
 - The films from before your notes are still there: `docs/pilots/<pilot>/rollouts_until_2026-12-27.md`.
