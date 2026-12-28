@@ -13,8 +13,9 @@ one arm cannot build the stack alone and what "in order" means for five dolls an
 
 ## What has to be worked out
 
-1. **The dolls have to leave the bowls first.** Two bowls hold a Russian doll. A bowl that is set on a doll does not stand:
-   tried in the simulator with every order of the three bowls, no stack on a doll stayed up.
+1. **The dolls have to leave the bowls first.** Two bowls hold a Russian doll. A bowl that is set on a doll does not stand.
+   Tried in the simulator with all six orders of the bowls in four scenes each: of the 24 stacks none stands. In 22 at least one
+   bowl falls off, in the other two the top bowl leans by more than 40° (`steady.py`).
 2. **One arm cannot do it.** One bowl stands where only the left arm reaches, one where only the right arm does, and one
    between them. The simplest way is that each arm brings its bowl to the one in the middle. A robot that wants the biggest
    bowl at the bottom has more to do in two of three scenes, those in which it stands on the left or on the right: either the biggest

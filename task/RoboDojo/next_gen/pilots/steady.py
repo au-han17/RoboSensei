@@ -147,41 +147,44 @@ def scenes(folder: Path, variants: int) -> list[str]:
     return paths
 
 
+def verdict(entry: dict | None) -> str:
+    """How a stack ended, in words. In a bridge the two lower bowls stand side by side, so only the tilt tells there."""
+    if entry is None:
+        return "no result"
+    leans, bridge = max(entry["settled"]["tilt"].values()), entry["file"].startswith("bridge")
+    fell = 0 if bridge else sum(off > FELL_OFF for off, _ in entry["settled"]["off_and_up_mm"])
+    if leans > TOPPLED or fell:
+        return f"does not stand: {fell} fell off, tilts {entry['settled']['tilt']}"
+    toppled = [knock["speed"] for knock in entry["knocks"] if max(knock["tilt"].values()) > TOPPLED]
+    return f"tilts {leans:.0f} deg, " + (f"topples at {toppled[0]} m/s" if toppled else f"stands {KNOCKS[-1]} m/s")
+
+
 def main() -> int:
     from contrib.isaacsim61.parity.run import ROOT, launch
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--variants", type=int, default=4)
     parser.add_argument("--only", choices=("order", "dolls", "bridge"), help="try only these and keep what is known")
+    parser.add_argument("--show", action="store_true", help="try nothing, only say again what is known")
     args = parser.parse_args()
-    if os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
+    if not args.show and os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
         sys.exit("Isaac Sim needs OMNI_KIT_ACCEPT_EULA=YES, which accepts NVIDIA's licence.")
     folder = ROOT / "rollouts/steady"
     (folder / "scenes").mkdir(parents=True, exist_ok=True)
     out = folder / "results.json"
-    if not args.only:
+    if not (args.only or args.show):
         out.unlink(missing_ok=True)
     files = [
         file for file in scenes(folder / "scenes", args.variants) if (args.only or "") in Path(file).stem.split("_")[0]
     ]
-    arguments = ["--task", "stack_bowls_with_blockers", "--episodes", ",".join(files), "--out", str(out)]
-    launch("6.1", Path(__file__), arguments, folder / "log.txt", 1500, run_id="steady")
+    if not args.show:
+        arguments = ["--task", "stack_bowls_with_blockers", "--episodes", ",".join(files), "--out", str(out)]
+        launch("6.1", Path(__file__), arguments, folder / "log.txt", 1500, run_id="steady")
     found = {entry["file"]: entry for entry in (json.loads(out.read_text()) if out.exists() else [])}
     kinds: dict[str, list[str]] = {}
     for file in files:
         kind, order, _ = (stem := Path(file).stem).split("_")
-        entry = found.get(stem)
-        if entry is None:
-            told = "no result"
-        elif max(entry["settled"]["tilt"].values()) > TOPPLED:
-            fell = sum(off > FELL_OFF for off, _ in entry["settled"]["off_and_up_mm"])
-            told = f"does not stand: tilts {entry['settled']['tilt']}, {fell} fell off"
-        else:
-            fell = [k["speed"] for k in entry["knocks"] if max(k["tilt"].values()) > TOPPLED]
-            told = f"tilts {max(entry['settled']['tilt'].values()):.0f} deg, " + (
-                f"topples at {fell[0]} m/s" if fell else f"stands {KNOCKS[-1]} m/s"
-            )
-        kinds.setdefault(f"{kind:5s} {order}", []).append(told)
+        kinds.setdefault(f"{kind:6s} {order}", []).append(verdict(found.get(stem)))
     for kind, told in kinds.items():
         print(kind)
         for line in told:
