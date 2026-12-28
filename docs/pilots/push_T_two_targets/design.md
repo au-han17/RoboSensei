@@ -212,8 +212,9 @@ These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pil
 What the robot did in the simulator is in `rollouts.md`.
 
 **What RoboDojo's own check of the final scene would say:** that of `push_T`, asked for both shapes (a block on each, within 7
-mm and 7° of the best place it can have there, never lifted by more than 1 cm, arms back), would pass 11 of the 17 executions
-that fail here: every wrong pair.
+mm and 7° of the best place it can have there, never lifted by more than 1 cm, arms back), would pass 11 of the 18 executions
+that fail here: every wrong pair. Of those that pass here it would fail two: a block lifted beside its shape and pushed on from
+there and, in six of ten scenes, all three blocks without the best pair.
 
 ## For the user to decide
 
