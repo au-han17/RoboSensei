@@ -1,0 +1,62 @@
+# stack_bowls_with_blockers: rollouts
+
+Recorded in Isaac Sim 6.1 on 29 December 2026 with the scripts in `task/RoboDojo/next_gen/pilots/acts/stack_bowls_with_blockers.py`,
+on the scenes as they are after the last review round. The scripts read the poses of the objects from the simulator, which a
+policy cannot do: a rollout shows that an execution is possible and what it scores, not that it is easy to see. "Designed" is
+the score of the same execution on paper, on the same scene. "Original check" is RoboDojo's weaker look at the final scene. A
+command lasts 0.04 s. The head camera's videos are in `rollouts/`, at three times the real speed. What was recorded with the
+designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
+
+<!-- rollouts: begin -->
+| Execution | Scene | Designed | In the simulator | Points in percent | Original check | Commands | Note |
+| :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
+| `empties_sorts_stacks` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1253 |  |
+| `empties_sorts_stacks` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1095 |  |
+| `empties_sorts_stacks` | 17 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1232 |  |
+| `empties_sorts_stacks` | 27 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 833 |  |
+| `empties_sorts_stacks` | 38 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1286 |  |
+| `slides_the_doll_up` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1230 |  |
+| `passes_it_over` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1178 |  |
+| `passes_it_over` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1076 |  |
+| `puts_it_down_between` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1196 |  |
+| `puts_it_down_between` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1094 |  |
+| `onto_the_middle_one` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1030 |  |
+| `small_bowl_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 930 |  |
+| `small_bowl_first` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 964 |  |
+| `dolls_on_the_table_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1514 |  |
+| `leaves_a_doll_lying` | 1 | fail 43 | fail 43 | S100 C0 O75 P67 E100 | 100 | 1362 |  |
+| `fills_free_mats` | 1 | fail 47 | fail 47 | S100 C100 O100 P33 E100 | 100 | 1083 |  |
+| `falls_short` | 1 | fail 50 | fail 50 | S100 C100 O75 P100 E100 | 0 | 1086 |  |
+| `leaves_dolls_on_the_table` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 100 | 1039 |  |
+| `stacks_on_the_dolls` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E100 | 100 | 711 |  |
+
+Of the executions that the robot can carry out, fewer than three rollouts: `other_doll_first` (0), `slides_the_doll_up` (1),
+`passes_it_over` (2), `puts_it_down_between` (2), `onto_the_middle_one` (1), `small_bowl_first` (2), `dolls_on_the_table_first`
+(1), `sorts_again` (0), `turns_the_row_round` (0), `leaves_a_doll_lying` (1), `fills_free_mats` (1), `nearest_free_mats` (0),
+`falls_short` (1), `leaves_the_bowls` (0), `leaves_dolls_on_the_table` (1), `stacks_on_the_dolls` (1).
+<!-- rollouts: end -->
+
+## Confirmed in the simulator
+
+- **The intended execution passes with 100** in all five scenes that were filmed.
+- **No arm can do it alone, and all three ways to share the work pass with 100.** The big bowl is brought to where both arms
+  reach. Or the far bowl goes from one hand to the other in the air; both hands hold it for 0.4 s. Or one arm puts it down where
+  the other can take it.
+- **The order of the bowls is free:** by size into the big one, everything onto the middle one, or the small bowl into the medium one
+  first.
+- **The stacks are steady.** In every run that passes, the bowls lie in each other with a tilt of 13° at most, where 20° are
+  allowed, and with their middles at most 17 mm apart, where 40 mm are allowed.
+- **The dolls end within 1 mm of the middle of their mats,** also the one that is slid to the next mat instead of being picked up.
+- **What goes wrong fails as designed:** the two free mats filled without looking at the order (47), dolls left on the table
+  (20), a doll tipped over and left lying (43), a last bowl that is out of the reach of its arm (50), and bowls stacked on the
+  dolls (0). RoboDojo's own check looks at the bowls only and gives four of these five runs 100.
+
+## Different from what was designed
+
+- `stacks_on_the_dolls`, scene 2: on paper nothing falls over. In the simulator both dolls tip over under the bowls, so care
+  gets nothing instead of full points. The heap does not fall apart: the two upper bowls stay hanging on the dolls, tilted by
+  33° and 30°. KATA gives 0 points either way, and RoboDojo's own check 100.
+
+## Only on paper
+
+`upside_down`, `sees_the_doll_too_late`, `knocks_a_doll_over` and `one_hand_stays_out` have no script for the robot.
