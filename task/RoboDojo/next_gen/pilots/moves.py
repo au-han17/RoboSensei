@@ -16,7 +16,7 @@ import math
 
 import numpy as np
 
-from kata.geometry import quat_multiply, quat_rotate
+from kata.geometry import quat_multiply
 from task.RoboDojo.next_gen.pilots import arm, layouts, touch
 
 STEP = 0.04  # seconds per command
@@ -33,8 +33,30 @@ class Unreachable(Exception):
     """No joint configuration of an arm gives the pose a script asks for."""
 
 
+class Worse(Exception):
+    """A rehearsal has run into something deeper than the best one before it: no need to go on."""
+
+
 def rotation_of(quaternion) -> np.ndarray:
-    return np.column_stack([quat_rotate(np.asarray(quaternion, dtype=float), axis) for axis in np.eye(3)])
+    w, x, y, z = np.asarray(quaternion, dtype=float) / math.hypot(*quaternion)
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+        ]
+    )
+
+
+def rotations_of(quaternions: np.ndarray) -> np.ndarray:
+    """:func:`rotation_of` for many rows at once."""
+    w, x, y, z = (quaternions / np.linalg.norm(quaternions, axis=1, keepdims=True)).T
+    rows = [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+    ]
+    return np.moveaxis(np.array(rows), 2, 0)
 
 
 def yaw_of(quaternion) -> float:
@@ -119,8 +141,7 @@ class Hands:
     # Motion -----------------------------------------------------------------------------------------------
 
     def tip(self, side: str) -> tuple[np.ndarray, np.ndarray]:
-        position, rotation, _ = arm.forward(side, self.joints[side])
-        return position, rotation
+        return arm.place(side, self.joints[side])
 
     def line(self, side: str, target, rotation=None, speed: float = FAST) -> None:
         """Fingertips in a straight line, the hand turning evenly on the way."""
@@ -188,8 +209,8 @@ class Hands:
     def _stay_up(self, side: str, goal: np.ndarray, depth: int = 3) -> None:
         """All joints together, by way of points in between where the hand would sag on the way."""
         start = self.joints[side]
-        (here, facing, _), (there, turned, _) = arm.forward(side, start), arm.forward(side, goal)
-        way = [arm.forward(side, start + share * (goal - start))[0][2] for share in (0.2, 0.35, 0.5, 0.65, 0.8)]
+        (here, facing), (there, turned) = arm.place(side, start), arm.place(side, goal)
+        way = [arm.place(side, start + share * (goal - start))[0][2] for share in (0.2, 0.35, 0.5, 0.65, 0.8)]
         if depth and min(way) < min(here[2], there[2]) - SAG:
             axis, angle = _between(facing, turned)
             middle = arm.inverse(side, (here + there) / 2, _about(axis, angle / 2) @ facing, (start + goal) / 2)
@@ -228,10 +249,13 @@ class Hands:
 
     # Rehearsing -------------------------------------------------------------------------------------------
 
-    def rehearse(self, scene: dict[str, layouts.Item], action: Callable[[Hands], None], wary=None) -> float:
-        """Run ``action`` on paper from here: how deep something runs into something else, infinite if stuck."""
+    def rehearse(
+        self, scene: dict[str, layouts.Item], action: Callable[[Hands], None], wary=None, limit: float = math.inf
+    ) -> float:
+        """Run ``action`` on paper from here: how deep something runs into something else, infinite if the arm gets stuck
+        or something is run into as deep as ``limit``."""
         paper = Paper(scene)
-        paper.wary = wary or {}
+        paper.wary, paper.limit = wary or {}, limit
         paper.at = {name: self.pose(name) for name in scene}
         twin = Hands(paper)
         twin.joints = {side: joints.copy() for side, joints in self.joints.items()}
@@ -245,9 +269,9 @@ class Hands:
             paper.grasped(side, name)
         try:
             action(twin)
-        except Unreachable:
+            return max((depth for depth, _ in paper.hits.values()), default=0.0)
+        except (Unreachable, Worse):
             return math.inf
-        return max((depth for depth, _ in paper.hits.values()), default=0.0)
 
     def first_clean(
         self, scene, actions: Iterable[Callable[[Hands], None]], fine: float = 0.0, tries: int = 24, wary=None
@@ -259,7 +283,7 @@ class Hands:
         """
         best, least = None, math.inf
         for action in islice(actions, tries):
-            if (depth := self.rehearse(scene, action, wary)) < least:
+            if (depth := self.rehearse(scene, action, wary, least)) < least:
                 best, least = action, depth
             if depth <= fine:
                 break
@@ -280,6 +304,17 @@ class Hands:
     def spilled(self) -> float:
         """Share of the water that is on the table, for the pour pilot."""
         return self.world.spilled()
+
+    def left(self) -> float:
+        """Share of the water that is still in the bottle, for the pour pilot."""
+        return self.world.left()
+
+    def reset_scene(self) -> None:
+        """Have everything put back to where it was at the start, arms included. The script remembers what it saw."""
+        self.world.reset_scene()
+        self.joints = {side: arm.HOME.copy() for side in SIDES}
+        self.opening = dict.fromkeys(SIDES, 1.0)
+        self.holding = {}
 
     def take(
         self, side: str, name: str, grip: Grip, *, above: float = 0.06, over: float = 0.0, squeeze: float = 0.0
@@ -499,12 +534,34 @@ def reaches(
         if any(arm.inverse(side, point + share * leg, facing, joints) is None for share in (0.25, 0.5, 0.75, 1.0)):
             return None
     if among:
-        for back in (0.0, 0.02, 0.04):
-            near = arm.inverse(side, point - back * facing[:, 0], facing, joints)
-            openings = [arm.command_for(width) for width in (grip.width, grip.width - SPARE)]
-            if near is None or any(touch.hits(side, near, opening, among) for opening in openings):
-                return None
+        rows = [
+            arm.inverse(side, point - back * facing[:, 0], facing, joints)
+            for back in (0.0, 0.0, 0.02, 0.02, 0.04, 0.04)
+        ]
+        if any(near is None for near in rows):
+            return None
+        openings = [arm.command_for(width) for width in (grip.width, grip.width - SPARE)] * 3
+        still = [
+            (name, item, np.broadcast_to(place, (6, 3)), np.broadcast_to(turn, (6, 3, 3)), np.ones(6, dtype=bool))
+            for name, item, place, turn in among
+        ]
+        if touch.hits(side, arm.links(side, np.array(rows)), openings, still):
+            return None
     return joints
+
+
+def within_grasp(item: layouts.Item, others: Iterable[layouts.Item], *, narrow=False) -> bool:
+    """Whether an arm can take a thing square to its sides and lift it without touching any of ``others``. ``narrow``:
+    only across its narrow side, with the fingertips at half its height."""
+    others = list(others)
+    among = around({o.name: o for o in others}, {o.name: (np.array(o.pos), o.yaw) for o in others})
+    closing = (90.0, 270.0) if narrow else (0.0, 90.0, 180.0, 270.0)
+    heights = [item.size[2] / 2 + arm.TIP - arm.GRASP] if narrow else [item.size[2] * s for s in (0.5, 0.65, 0.8)]
+    options = [
+        grip for height in heights for grip in grips(item, height, closing, pitches=range(90, 45 if narrow else 34, -5))
+    ]
+    sides = ("left", "right") if item.pos[0] < 0 else ("right", "left")
+    return choose(sides, [(np.array(item.pos), item.yaw)], options, above=0.05, high=0.06, among=among) is not None
 
 
 def choose(sides: Iterable[str], poses, options, *, above: float = 0.06, high: float = 0.06, among: Iterable = ()):
@@ -525,29 +582,61 @@ def choose(sides: Iterable[str], poses, options, *, above: float = 0.06, high: f
     return None
 
 
+@dataclass
+class Moment:
+    """What :meth:`Paper.look` needs to know of one command."""
+
+    action: dict  # hand: joints and opening
+    at: dict  # object: position and quaternion
+    held: dict  # hand: what it closes on or holds, and how wide that is
+    loads: dict  # carried object: how much lower it may hang
+
+
 class Paper:
     """The stand-in world: a closed hand carries what it grasped, everything else stays where it is."""
 
+    TOGETHER = 64  # so many commands are looked at together, which is far quicker than one by one
+
     def __init__(self, scene: dict[str, layouts.Item]):
         self.scene = scene
-        self.at = {n: (np.array(i.pos, dtype=float), _upright(i.yaw)) for n, i in scene.items()}
-        self.carried: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
-        self.log: list[dict] = []
-        self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
-        self.hits: dict[tuple[str, str], tuple[float, int]] = {}  # (hand or load, object): greatest depth, when
-        self.water = {"bottle": layouts.water_of(scene)} if "bottle" in scene else {}
+        self.reset_scene()
+        self.actions: list[dict] = []
+        self.unseen: list[Moment] = []
+        self.found: dict[tuple[str, str], tuple[float, int]] = {}
         self.sway = 0.0
         self.wary: dict[str, float] = {}  # objects the hands should not even come near, and how near is too near
+        self.limit = math.inf  # deeper than this, a rehearsal is of no use any more
+
+    @property
+    def hits(self) -> dict[tuple[str, str], tuple[float, int]]:
+        """(hand or load, object): how deep the one was in the other at most, and at which command."""
+        self.look()
+        return self.found
+
+    @property
+    def log(self) -> list[dict]:
+        """Where the fingertips were at every command."""
+        return [{side: arm.place(side, joints)[0] for side, (joints, _) in a.items()} for a in self.actions]
+
+    def reset_scene(self) -> None:
+        self.at = {n: (np.array(i.pos, dtype=float), _upright(i.yaw)) for n, i in self.scene.items()}
+        self.carried: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
+        self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
+        self.water = {"bottle": layouts.water_of(self.scene)} if "bottle" in self.scene else {}
 
     def command(self, action) -> None:
         before = {name: self.at[name][0] for name, _, _ in self.carried.values()}
         for side, (name, offset, turn) in self.carried.items():
-            tip, rotation, _ = arm.forward(side, action[side][0])
+            tip, rotation = arm.place(side, action[side][0])
             whole = rotation @ turn
             self.at[name] = (tip + rotation @ offset, _quaternion(whole))
-        self.log.append({side: arm.forward(side, joints)[0] for side, (joints, _) in action.items()})
+        self.actions.append(action)
         self.last = action
-        self.feel(action, before)
+        moves = {name: np.linalg.norm((self.at[name][0] - was)[:2]) > 0.004 for name, was in before.items()}
+        loads = {name: self.sway if moving else 0.0 for name, moving in moves.items()}
+        self.unseen.append(Moment(action, dict(self.at), dict(self.between), loads))
+        if len(self.unseen) >= self.TOGETHER:
+            self.look()
         if self.water:
             self.run_out()
 
@@ -567,35 +656,61 @@ class Paper:
             self.water["bottle"] = left - flow
 
     def level(self, mug: str) -> float:
-        solids = layouts.solids_of(self.scene).items()
-        inside = [size for name, size in solids if layouts.goes_in(size) and self.over(name, mug)]
+        inside = [self.scene[name].size for name in layouts.BLOCKS if self.over(name, mug)]
         return layouts.level_with(self.water.get(mug, 0.0), inside)
 
     def spilled(self) -> float:
         return 1.0 - sum(self.water.values()) / layouts.water_of(self.scene)
 
-    def feel(self, action, before) -> None:
-        """Note what the hands and their loads run into; ``before`` is where the loads were one command ago."""
-        everything = [(n, item, self.at[n][0], rotation_of(self.at[n][1])) for n, item in self.scene.items()]
-        for side, (joints, opening) in action.items():
-            held, width = self.between.get(side, ("", 0.0))
-            opening = max(opening, arm.command_for(width))
-            others = [entry for entry in everything if entry[0] != held]
-            for name, depth in touch.hits(side, joints, opening, others, wary=self.wary).items():
-                self._note(f"the {side} hand", name, depth)
-        if (depth := touch.crossing({s: a[0] for s, a in action.items()}, {s: a[1] for s, a in action.items()})) > 0:
-            self._note("one arm", "the other", depth)
-        for carried in {name for name, _, _ in self.carried.values()}:
-            others = [entry for entry in everything if entry[0] != carried]
-            position, rotation = self.at[carried][0], rotation_of(self.at[carried][1])
-            if self.sway and np.linalg.norm((position - before[carried])[:2]) > 0.004:
-                position = position - (0.0, 0.0, self.sway)
-            for name, depth in touch.bumps(self.scene[carried], position, rotation, others).items():
-                self._note(carried, name, depth)
+    def left(self) -> float:
+        return self.water["bottle"] / layouts.water_of(self.scene)
 
-    def _note(self, what: str, name: str, depth: float) -> None:
-        if depth > self.hits.get((what, name), (0.0, 0))[0]:
-            self.hits[what, name] = (depth, len(self.log))
+    def look(self) -> None:
+        """Note what the hands and their loads have run into since the last look."""
+        moments, self.unseen = self.unseen, []
+        if not moments:
+            return
+        rows, first = len(moments), len(self.actions) - len(moments) + 1
+        poses = {name: self._poses(name, moments) for name in self.scene}
+        links, openings = {}, {}
+        for side in SIDES:
+            joints, opened = zip(*(m.action[side] for m in moments), strict=True)
+            links[side], openings[side] = arm.links(side, np.array(joints)), opened
+            held = [m.held.get(side, ("", 0.0)) for m in moments]
+            wide = [max(o, arm.command_for(width)) for o, (_, width) in zip(opened, held, strict=True)]
+            others = [
+                (name, item, *poses[name], np.array([h != name for h, _ in held])) for name, item in self.scene.items()
+            ]
+            for name, deep in touch.hits(side, links[side], wide, others, wary=self.wary).items():
+                self._note(f"the {side} hand", name, deep, first)
+        self._note("one arm", "the other", touch.crossing(links, openings), first)
+        for carried in {name for m in moments for name in m.loads}:
+            when = np.array([i for i in range(rows) if carried in moments[i].loads])
+            lower = np.array([[0.0, 0.0, moments[i].loads[carried]] for i in when])
+            positions, rotations = (values[when] for values in poses[carried])
+            others = [(n, i, poses[n][0][when], poses[n][1][when]) for n, i in self.scene.items() if n != carried]
+            for name, deep in touch.bumps(self.scene[carried], positions - lower, rotations, others).items():
+                all_rows = np.zeros(rows)
+                all_rows[when] = deep
+                self._note(carried, name, all_rows, first)
+        if max((depth for depth, _ in self.found.values()), default=0.0) >= self.limit:
+            raise Worse
+
+    def _poses(self, name: str, moments: list[Moment]) -> tuple[np.ndarray, np.ndarray]:
+        """Position and rotation of an object at each of these moments."""
+        seen = [m.at[name] for m in moments]
+        if all(pose is seen[0] for pose in seen):
+            position, quaternion = seen[0]
+            return (
+                np.broadcast_to(position, (len(seen), 3)),
+                np.broadcast_to(rotation_of(quaternion), (len(seen), 3, 3)),
+            )
+        return np.array([p for p, _ in seen]), rotations_of(np.array([q for _, q in seen]))
+
+    def _note(self, what: str, name: str, deep: np.ndarray, first: int) -> None:
+        row = int(deep.argmax())
+        if deep[row] > self.found.get((what, name), (0.0, 0))[0]:
+            self.found[what, name] = (float(deep[row]), first + row)
 
     def pose(self, name):
         return self.at[name]
@@ -610,17 +725,20 @@ class Paper:
         return 0.0
 
     def grasped(self, side, name) -> None:
-        tip, rotation, _ = arm.forward(side, self.last[side][0])
+        tip, rotation = arm.place(side, self.last[side][0])
         position, quaternion = self.at[name]
         self.carried[side] = (name, rotation.T @ (position - tip), rotation.T @ rotation_of(quaternion))
 
     def released(self, side, name) -> None:
         self.carried.pop(side)
         self.between.pop(side, None)
-        if name in layouts.SOLIDS and any(self.over(name, mug) for mug in ("mug_a", "mug_b")):
-            # Nothing falls on paper, but this has to get out of the way.
-            goes_in = layouts.goes_in(layouts.shape_of(self.scene[name]))
-            self.at[name][0][2] = layouts.MUG_FLOOR + (0.0 if goes_in else layouts.MUG_DEPTH)
+        mug = next((mug for mug in ("mug_a", "mug_b") if name in layouts.BLOCKS and self.over(name, mug)), None)
+        if mug:  # nothing falls on paper, but this has to get out of the way
+            aloft = {name, *(carried for carried, _, _ in self.carried.values())}
+            below = [n for n in layouts.BLOCKS if n not in aloft and self.over(n, mug)]
+            height = layouts.MUG_FLOOR + sum(self.scene[n].size[2] for n in below)
+            position, quaternion = self.at[name]
+            self.at[name] = (np.array([*position[:2], height]), quaternion)
 
     def settle(self, name: str, falls: float) -> None:
         """What is let go a little above its place comes to rest on it. Left hanging, a car in the box seemed to be

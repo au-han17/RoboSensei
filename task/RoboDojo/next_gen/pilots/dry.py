@@ -44,9 +44,13 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=12)
     args = parser.parse_args()
     names = args.acts.split(",") if args.acts else list(acts_of(args.pilot))
-    jobs = [(args.pilot, name, seed) for name in names for seed in range(args.seeds) if applies(args.pilot, name, seed)]
+    jobs = [(args.pilot, name, seed) for seed in range(args.seeds) for name in names if applies(args.pilot, name, seed)]
+    results = []
     with ProcessPoolExecutor(args.jobs) as pool:
-        results = list(pool.map(attempt, jobs, chunksize=2))
+        for name, seed, steps, problem, hits in pool.map(attempt, jobs):
+            results.append((name, seed, steps, problem, hits))
+            if problem:
+                print(f"{name} seed {seed}: {problem}", flush=True)
     for name in names:
         mine = [r for r in results if r[0] == name]
         steps, failed = [r[2] for r in mine if not r[3]], [r for r in mine if r[3]]
@@ -63,7 +67,7 @@ def main() -> None:
                 f"at most {1000 * depth:.0f} mm (seed {seed}, command {when})"
             )
         for reason, count in Counter(r[3][:60] for r in failed).most_common(5):
-            print(f"  {count:3d} x {reason}   e.g. seed {next(r[1] for r in failed if r[3][:60] == reason)}")
+            print(f"  {count:3d} x {reason}   seeds {[r[1] for r in failed if r[3][:60] == reason][:12]}")
 
 
 if __name__ == "__main__":

@@ -3,10 +3,11 @@
     python -m task.RoboDojo.next_gen.pilots.touch     # measure the shapes again, needs trimesh, pxr and Assets/
 
 A grasp is planned for the point between the fingertips, but a finger is 2 cm thick further up, a camera sits
-on the wrist, and behind a hand that points level the forearm sweeps the table too. ``Paper`` (``moves.py``) calls :func:`depths` at every command and notes what the hands run into, so
-a script that would knock over a neighbour is found on paper. The shapes are the convex hulls the simulator uses
-for the hand and the forearm; objects are boxes, or for round ones the measured radius at each height, or for long
-ones like a hammer the measured width and height of each slice along their length.
+on the wrist, and behind a hand that points level the forearm sweeps the table too. ``Paper`` (``moves.py``) hands
+every command to :func:`hits`, :func:`bumps` and :func:`crossing`, many commands at once, and notes what runs into
+what, so a script that would knock over a neighbour is found on paper. The shapes are the convex hulls the simulator
+uses for the hand and the forearm; objects are boxes, or for round ones the measured radius at each height, or for
+long ones like a hammer the measured width and height of each slice along their length.
 """
 
 from __future__ import annotations
@@ -63,27 +64,28 @@ def insides() -> dict[str, np.ndarray]:
     return found
 
 
-def body(side: str, joints, opening: float) -> dict[str, np.ndarray]:
-    """Points on the surface of the hand's parts in the frame of the pilots; ``opening`` is the gripper command."""
-    origin, rotation, _ = arm.forward(side, joints, reach=0.0)
-    parts = {}
-    for name, points in shapes()["hand"].items():
-        slide = SLIDING.get(name, 0.0) * arm.slide(opening)
-        parts[name] = origin + (points + (0.0, slide, 0.0)) @ rotation.T
-    return parts
+@lru_cache(maxsize=1)
+def _hand_points() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Points on the surface of the hand and points inside the lower half of its fingers, with how each one moves when
+    the fingers open."""
+    skin = [(points, SLIDING.get(name, 0.0)) for name, points in shapes()["hand"].items()]
+    flesh = [(insides()[name], way) for name, way in SLIDING.items()]
+    found = []
+    for parts in (skin, flesh):
+        found += [np.concatenate([p for p, _ in parts]), np.concatenate([np.full(len(p), way) for p, way in parts])]
+    return tuple(found)
 
 
-def fingers(side: str, joints, opening: float) -> np.ndarray:
-    """Points inside the lower half of both fingers, in the frame of the pilots."""
-    origin, rotation, _ = arm.forward(side, joints, reach=0.0)
-    slides = {name: (0.0, way * arm.slide(opening), 0.0) for name, way in SLIDING.items()}
-    return np.concatenate([origin + (insides()[name] + slide) @ rotation.T for name, slide in slides.items()])
+def _hands(origins, turned, slides, points, ways) -> np.ndarray:
+    """``points`` of the hand in the frame of the pilots, for each pose of link6 and opening of the fingers: an array of
+    (poses, 3, points)."""
+    return turned @ points.T + origins[:, :, None] + turned[:, :, 1, None] * (slides[:, None] * ways)[:, None]
 
 
-def forearm(side: str, joints) -> np.ndarray:
-    """Points on the surface of the links between the elbow and the hand."""
-    frames, links = arm.forearm(side, joints), shapes()["forearm"].values()
-    return np.concatenate([origin + points @ turned.T for (origin, turned), points in zip(frames, links, strict=True)])
+def _forearms(origins, turned) -> np.ndarray:
+    """Points on the surface of the links between the elbow and the hand, for each pose."""
+    links = enumerate(shapes()["forearm"].values(), 2)
+    return np.concatenate([turned[:, i] @ points.T + origins[:, i, :, None] for i, points in links], axis=2)
 
 
 def _slices(item: layouts.Item, points: np.ndarray) -> np.ndarray:
@@ -116,11 +118,11 @@ def _solid(item: layouts.Item, points: np.ndarray) -> np.ndarray:
     if item.asset in shapes()["long"]:
         return _slices(item, points)
     if item.asset == "Rigid/mug/15":
-        x, y, z = points.T
+        x, y, z = (points / np.array(item.scale)).T  # it is as wide in x as in y
         radius, (near, far, thick) = np.hypot(x - MUG["axis"], y), MUG["handle"]
         wall = np.minimum(MUG["outer"] - radius, np.maximum(radius - MUG["inner"], MUG["floor"] - z))
         handle = np.minimum(np.minimum(x - near, far - x), np.minimum(thick - np.abs(y), radius - MUG["outer"] + 0.002))
-        return np.minimum(np.maximum(wall, handle), np.minimum(z, height - z))
+        return item.scale[0] * np.minimum(np.maximum(wall, handle), np.minimum(z, height / item.scale[2] - z))
     if item.name == "box":
         x, y, z = (points / (np.array(item.size) / BOX)).T
         half, (levels, *faces) = BOX[1] / 2, BOX_ENDS.T
@@ -130,6 +132,12 @@ def _solid(item: layouts.Item, points: np.ndarray) -> np.ndarray:
         sides = np.minimum(np.minimum(x - left, right - x), np.minimum(np.abs(y) - BOX_SIDE, BOX_HEIGHT - z))
         bottom = np.minimum(np.minimum(x - left, right - x), BOX_BOTTOM - z)
         return np.minimum(inside, np.maximum(np.maximum(ends, sides), bottom))
+    if item.outline == "ellipse":
+        half = np.array([length, width]) / 2
+        level = np.linalg.norm(points[:, :2] / half, axis=1)  # 1 on the rim; from there the distance to first order
+        steep = np.linalg.norm(points[:, :2] / half**2, axis=1)
+        inward = level * (1 - level) / np.maximum(steep, 1e-9)
+        return np.minimum(np.where(level < 1e-6, half.min(), inward), np.minimum(points[:, 2], height - points[:, 2]))
     if item.outline == "t":
         bar, stem = length / 4, width / 3
         cross = _in_box(points, (-length / 2, -width / 2, 0.0), (-length / 2 + bar, width / 2, height))
@@ -143,8 +151,9 @@ def depths(item: layouts.Item, position, rotation: np.ndarray, points: np.ndarra
 
 
 def _sides(along: tuple[float, float], width: float, height: float) -> np.ndarray:
-    """Points on the four upright sides of a box that reaches from one x to another."""
-    steps = np.linspace(*along, 5), np.linspace(-width / 2, width / 2, 5), np.linspace(0, height, 3)
+    """Points on the four upright sides of a box that reaches from one x to another, along it at most 3 cm apart."""
+    count = max(5, math.ceil((along[1] - along[0]) / 0.03) + 1)
+    steps = np.linspace(*along, count), np.linspace(-width / 2, width / 2, 5), np.linspace(0, height, 3)
     grid = np.stack(np.meshgrid(*steps, indexing="ij"), axis=-1).reshape(-1, 3)
     return grid[np.isin(grid[:, 0], along) | np.isclose(np.abs(grid[:, 1]), width / 2)]
 
@@ -168,6 +177,10 @@ def frame_of(item: layouts.Item) -> np.ndarray:
             (x, y, z) for x, row in ((rows[0, 0], rows[0]), (rows[-1, 1], rows[-1])) for y in row[2:4] for z in row[4:]
         ]
         return np.array(corners + ends) * scale
+    if item.outline == "ellipse":
+        angles = np.radians(np.arange(0, 360, 15))
+        rim = np.stack([length / 2 * np.cos(angles), width / 2 * np.sin(angles), 0 * angles], axis=1)
+        return np.concatenate([rim, rim + (0, 0, height)])
     if item.outline == "t":  # the bar across one end and the stem from it to the other
         bar, stem = length / 4, width / 3
         return np.concatenate(
@@ -179,60 +192,106 @@ def frame_of(item: layouts.Item) -> np.ndarray:
     return _sides((-length / 2, length / 2), width, height)
 
 
-def bumps(item: layouts.Item, position, rotation: np.ndarray, objects, tolerance: float = 0.003) -> dict[str, float]:
-    """What a carried object runs into and how deep."""
-    points, found = frame_of(item) @ rotation.T + np.asarray(position), {}
-    for name, other, place, facing in objects:
-        if other.size[2] >= 0.006 and (deepest := float(depths(other, place, facing, points).max())) > tolerance:
-            found[name] = deepest
+class Cloud:
+    """Points of one thing at many poses, (poses, 3, points), and how far they reach."""
+
+    def __init__(self, points: np.ndarray):
+        self.points, self.low, self.high = points, points.min(axis=2), points.max(axis=2)
+
+    def inside(self, item: layouts.Item, positions, rotations, margin: float = 0.0) -> np.ndarray:
+        """For each pose how deep the deepest point is in the object at its own pose of that row; minus infinity where
+        none is nearer to it than ``margin``."""
+        found, reach = np.full(len(self.points), -np.inf), math.hypot(*item.size) + margin
+        near = np.nonzero(((positions - reach <= self.high) & (positions + reach >= self.low)).all(axis=1))[0]
+        if len(near):
+            local = rotations[near].transpose(0, 2, 1) @ (self.points[near] - positions[near, :, None])
+            length, width, height = item.size
+            within = (np.abs(local[:, 0]) < length / 2 + margin) & (np.abs(local[:, 1]) < width / 2 + margin)
+            row, point = np.nonzero(within & (local[:, 2] > -margin) & (local[:, 2] < height + margin))
+            if len(row):
+                np.maximum.at(found, near[row], _solid(item, local[row, :, point]))
+        return found
+
+
+def bumps(item: layouts.Item, positions, rotations, objects, tolerance: float = 0.003) -> dict[str, np.ndarray]:
+    """What a carried object runs into and how deep, one row for each of its poses. ``objects`` are (name, item,
+    positions, rotations) with as many rows."""
+    cloud, found = Cloud(rotations @ frame_of(item).T + positions[:, :, None]), {}
+    for name, other, places, facings in objects:
+        if other.size[2] >= 0.006:
+            deep = cloud.inside(other, places, facings)
+            if (deep > tolerance).any():
+                found[name] = np.where(deep > tolerance, deep, 0.0)
     return found
 
 
-def hits(side: str, joints, opening: float, objects, tolerance: float = 0.002, wary=None) -> dict[str, float]:
-    """What the hand or the forearm runs into and how deep: names of ``objects`` (name, item, position, rotation) or
-    ``table``. ``wary`` names objects that count as that much thicker: a mug falls over when it is only grazed."""
-    wary = wary or {}
-    found: dict[str, float] = {}
-    hand = np.concatenate(list(body(side, joints, opening).values()))
-    for points in (hand, forearm(side, joints)):
-        if (below := wary.get("table", 0.0) - float(points[:, 2].min())) > tolerance + 0.001:
-            found["table"] = max(below, found.get("table", 0.0))
-        low, high = points.min(axis=0), points.max(axis=0)
-        for name, item, position, rotation in objects:
+def hits(side: str, links, openings, objects, tolerance: float = 0.002, wary=None) -> dict[str, np.ndarray]:
+    """What the hand or the forearm runs into and how deep, one row for each pose of the arm (``arm.links``): names of
+    ``objects`` (name, item, positions, rotations, which rows count) or ``table``. ``wary`` names objects that count as
+    that much thicker: a mug falls over when it is only grazed."""
+    (origins, turned), wary, found = links, wary or {}, {}
+    slides = np.array([arm.slide(opening) for opening in openings])
+    skin, ways, flesh, moves = _hand_points()
+
+    def note(name: str, deep: np.ndarray, least: float) -> None:
+        if (deep > least).any():
+            found[name] = np.maximum(np.where(deep > least, deep, 0.0), found.get(name, 0.0))
+
+    hand = Cloud(_hands(origins[:, 5], turned[:, 5], slides, skin, ways))
+    for cloud in (hand, Cloud(_forearms(origins, turned))):
+        note("table", wary.get("table", 0.0) - cloud.low[:, 2], tolerance + 0.001)
+        for name, item, positions, rotations, counts in objects:
             if item.size[2] < 0.006:  # mats and printed outlines
                 continue
-            reach = math.hypot(*item.size)
-            if np.any(np.asarray(position) - reach > high) or np.any(np.asarray(position) + reach < low):
-                continue
-            solid = (
-                np.concatenate([points, fingers(side, joints, opening)]) if name == "box" and points is hand else points
-            )
-            deepest = float(depths(item, position, rotation, solid).max()) + wary.get(name, 0.0)
-            if deepest > tolerance:
-                found[name] = max(deepest, found.get(name, 0.0))
+            more = wary.get(name, 0.0)
+            deep = cloud.inside(item, positions, rotations, more)
+            if name == "box" and cloud is hand:
+                off = np.linalg.norm(origins[:, 5] - positions, axis=1)
+                rows = np.nonzero(off < AROUND_HAND + math.hypot(*item.size))[0]
+                if len(rows):
+                    within = Cloud(_hands(origins[rows, 5], turned[rows, 5], slides[rows], flesh, moves))
+                    deep[rows] = np.maximum(deep[rows], within.inside(item, positions[rows], rotations[rows], more))
+            note(name, np.where(counts, deep + more, 0.0), tolerance)
     return found
 
 
 HOUSING = (np.array([-0.03, -0.0863, -0.0303]), np.array([0.084, 0.0863, 0.0303]))  # of the gripper, on link6
 LENS = (np.array([0.047, -0.045, 0.0]), np.array([0.088, 0.045, 0.072]))
 FOREARM = 0.05  # radius that covers the links between the elbow and the hand
+AROUND_HAND = 0.20  # radius around link6 that covers the whole hand
 
 
-def crossing(joints: dict, opening: dict) -> float:
-    """How deep the two hands and forearms are inside each other."""
-    deepest = 0.0
+def _off_segment(points, start, end) -> np.ndarray:
+    """Distance of points (rows, 3, any number) from one line for each row."""
+    way, points = end - start, points - start[:, :, None]
+    long = np.maximum((way * way).sum(axis=1), 1e-9)
+    along = np.clip((way[:, None] @ points)[:, 0] / long[:, None], 0.0, 1.0)
+    return np.linalg.norm(points - way[:, :, None] * along[:, None], axis=1)
+
+
+def crossing(links: dict, openings: dict) -> np.ndarray:
+    """How deep the two hands and forearms are inside each other, one row for each pose of both arms."""
+    deepest = np.zeros(len(links["left"][0]))
+    skin, ways, _, _ = _hand_points()
     for side, other in (("left", "right"), ("right", "left")):
-        points = np.concatenate(list(body(side, joints[side], opening[side]).values()))
-        origin, rotation, _ = arm.forward(other, joints[other], reach=0.0)
-        local = (points - origin) @ rotation
-        width = 0.038 + arm.slide(opening[other])
-        fingers = (np.array([0.07, -width, -0.03]), np.array([arm.TIP, width, 0.03]))
-        deepest = max(deepest, *(float(_in_box(local, *box).max()) for box in (HOUSING, LENS, fingers)))
-        chain = arm.bones(other, joints[other])[:4]
-        for start, end in zip(chain[:-1], chain[1:], strict=True):
-            along = np.clip((points - start) @ (end - start) / max((end - start) @ (end - start), 1e-9), 0.0, 1.0)
-            near = np.linalg.norm(points - start - along[:, None] * (end - start), axis=1)
-            deepest = max(deepest, FOREARM - float(near.min()))
+        (origins, turned), (others, facing) = links[side], links[other]
+        chain = [others[:, i] for i in range(2, 6)]
+        off_arm = np.min([_off_segment(origins[:, 5, :, None], *ends)[:, 0] for ends in pairwise(chain)], axis=0)
+        off_hand = np.linalg.norm(origins[:, 5] - others[:, 5], axis=1)
+        rows = np.nonzero((off_arm < AROUND_HAND + FOREARM) | (off_hand < 2 * AROUND_HAND))[0]
+        if not len(rows):
+            continue
+        slides = {s: np.array([arm.slide(openings[s][row]) for row in rows]) for s in (side, other)}
+        points = _hands(origins[rows, 5], turned[rows, 5], slides[side], skin, ways)
+        local = facing[rows, 5].transpose(0, 2, 1) @ (points - others[rows, 5, :, None])
+        wide = 0.038 + slides[other]
+        fingers = np.array([[[0.07, -w, -0.03], [arm.TIP, w, 0.03]] for w in wide])
+        for low, high in (*((b[0][None], b[1][None]) for b in (HOUSING, LENS)), (fingers[:, 0], fingers[:, 1])):
+            deep = np.minimum(local - low[:, :, None], high[:, :, None] - local).min(axis=1).max(axis=1)
+            deepest[rows] = np.maximum(deepest[rows], deep)
+        for start, end in pairwise(chain):
+            deep = FOREARM - _off_segment(points, start[rows], end[rows]).min(axis=1)
+            deepest[rows] = np.maximum(deepest[rows], deep)
     return deepest
 
 

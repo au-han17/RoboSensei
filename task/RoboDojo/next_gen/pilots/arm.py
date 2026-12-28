@@ -67,6 +67,51 @@ FACING = _turn((0, 0, 1), math.pi / 2)
 FLIP = np.diag([1.0, -1.0, -1.0])
 
 
+def place(side: str, joints, reach: float = GRASP) -> tuple[np.ndarray, np.ndarray]:
+    """Position ``reach`` along the hand and its rotation (columns: pointing, closing, up)."""
+    x, y, z = BASE[side]
+    # The columns of the rotation; plain numbers are ten times faster here than small arrays.
+    ax, ay, az, bx, by, bz, cx, cy, cz = 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0
+    for ((ox, oy, oz), flip, axis), angle in zip(CHAIN, joints, strict=True):
+        x, y, z = x + ax * ox + bx * oy + cx * oz, y + ay * ox + by * oy + cy * oz, z + az * ox + bz * oy + cz * oz
+        if flip < 0:
+            bx, by, bz, cx, cy, cz = -bx, -by, -bz, -cx, -cy, -cz
+        c, s = math.cos(angle), math.sin(angle)
+        if axis[2]:
+            ax, ay, az, bx, by, bz = (
+                *(c * ax + s * bx, c * ay + s * by, c * az + s * bz),
+                *(c * bx - s * ax, c * by - s * ay, c * bz - s * az),
+            )
+        elif axis[1]:
+            ax, ay, az, cx, cy, cz = (
+                *(c * ax - s * cx, c * ay - s * cy, c * az - s * cz),
+                *(c * cx + s * ax, c * cy + s * ay, c * cz + s * az),
+            )
+        else:
+            bx, by, bz, cx, cy, cz = (
+                *(c * bx + s * cx, c * by + s * cy, c * bz + s * cz),
+                *(c * cx - s * bx, c * cy - s * by, c * cz - s * bz),
+            )
+    tip = np.array([x + reach * ax, y + reach * ay, z + reach * az])
+    return tip, np.array([[ax, bx, cx], [ay, by, cy], [az, bz, cz]])
+
+
+def links(side: str, joints: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Origins (rows, 6, 3) and rotations (rows, 6, 3, 3) of all six links, for many rows of joints at once."""
+    rows, (c, s) = len(joints), (np.cos(joints), np.sin(joints))
+    position, rotation = np.broadcast_to(BASE[side], (rows, 3)), np.broadcast_to(FACING, (rows, 3, 3))
+    origins, turned = np.empty((rows, 6, 3)), np.empty((rows, 6, 3, 3))
+    for i, (offset, flip, axis) in enumerate(CHAIN):
+        position = position + rotation @ np.array(offset)
+        first, second = {0: (1, 2), 1: (2, 0), 2: (0, 1)}[axis.index(1)]
+        rotation = rotation @ FLIP if flip < 0 else rotation.copy()
+        one, other = rotation[:, :, first].copy(), rotation[:, :, second].copy()
+        rotation[:, :, first] = c[:, i, None] * one + s[:, i, None] * other
+        rotation[:, :, second] = c[:, i, None] * other - s[:, i, None] * one
+        origins[:, i], turned[:, i] = position, rotation
+    return origins, turned
+
+
 def forward(side: str, joints, reach: float = GRASP):
     """Position ``reach`` along the hand, its rotation (columns: pointing, closing, up) and the Jacobian."""
     position, rotation = np.array(BASE[side], dtype=float), FACING
@@ -159,9 +204,16 @@ def inverse(side: str, target, rotation, near=None, reach: float = GRASP):
     slope = fore - BEND
     third = (slope + second + math.pi / 2) % (2 * math.pi) - math.pi / 2
     fourth = (pitch - slope + math.pi) % (2 * math.pi) - math.pi
-    unrolled = FACING @ _turn((0, 0, 1), first) @ FLIP @ _turn((0, 1, 0), pitch) @ _turn((0, 0, 1), fifth) @ FLIP
-    roll = unrolled.T @ rotation
-    sixth = math.atan2(roll[2, 1], roll[1, 1])
+    # How far the hand is rolled from where the first five joints leave it: along its second and third axis there.
+    (cp, sp), (c5, s5) = (math.cos(pitch), math.sin(pitch)), (math.cos(fifth), math.sin(fifth))
+    ahead = (-s * cp, c * cp, sp)
+    closing = rotation[:, 1].tolist()
+    along_second = (s5 * ahead[0] - c5 * c, s5 * ahead[1] - c5 * s, s5 * ahead[2])
+    along_third = (s * sp, -c * sp, cp)
+    sixth = math.atan2(
+        sum(u * v for u, v in zip(along_third, closing, strict=True)),
+        sum(u * v for u, v in zip(along_second, closing, strict=True)),
+    )
     joints = np.array([first, second, third, fourth, fifth, sixth])
     if near is not None:
         for other in (sixth - 2 * math.pi, sixth + 2 * math.pi):
