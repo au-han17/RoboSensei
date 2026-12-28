@@ -33,6 +33,8 @@ Of the executions that the robot can carry out, fewer than three rollouts: `othe
 
 - **The intended execution passes with 100** in every scene that was filmed. After the ruler no gap is left at all: 0.0 mm under it,
   and all four blocks point the same way to a tenth of a degree.
+- **Ten more scenes, 16 to 25, played without cameras,** pass with 100 as well. The largest gap after the ruler is 0.8 mm, where 7
+  are allowed.
 - **All 50 saved scenes stand still** from the first moment, and the stands do not move in any recording, though the ruler is pushed
   across them.
 - **Other ways that the design calls equal get the same:** another order of the blocks with gaps between them, and a row that is set

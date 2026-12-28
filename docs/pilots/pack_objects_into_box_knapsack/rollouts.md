@@ -40,6 +40,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `tape
 ## Confirmed in the simulator
 
 - **The intended execution passes with 100** in all four scenes that were filmed. The box does not move in any of them.
+- **All 50 saved scenes stand still** from the first moment.
 - **The box holds four things.** Where four were packed they lie side by side, flat on its floor: shoe, toy car and hammer or power
   bank, with the toothbrush in the gap.
 - **Equal ways get equal scores:** another order, every item the other way round, the worthless tape on top of the power bank, the

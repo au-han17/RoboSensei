@@ -47,6 +47,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `look
 - **The intended execution passes with 100** in all scenes that were filmed. In every run that passes both mugs together end 0.8 to
   2.2 mm from the lines; the best that is possible is 1.3 to 1.4 mm. It can be less where the best end is over the line, because a few
   drops stay in the bottle.
+- **All 50 saved scenes stand still** from the first moment, the open bottle and the blocks too.
 - **The robot can stop at the line.** It fills the first mug to within half a millimetre, and a normal pour loses less than 0.5%
   of the liquid.
 - **Equal ways get equal scores:** either mug first, two small blocks instead of the big one, blocks in one mug or shared

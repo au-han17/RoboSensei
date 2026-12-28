@@ -54,6 +54,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `lean
 
 - **The intended execution passes with 100** in every scene that was filmed. Both blocks come to lie within 0.3 mm of the best
   place, and what stays unmatched is within 0.3 cm² of the least that is possible.
+- **Ten more scenes, 16 to 25, played without cameras,** pass with 100 as well, each within 0.3 cm² of the least that is possible.
 - **All 50 saved scenes stand still** from the first moment.
 - **No block leaves the table.** All scripts hold a block by its stem or its bar and slide it along. None rises by more than 0.2 mm on
   the way, also when the hand leans by 25° or a block shoves another one off. A block counts as carried from 5 mm on.

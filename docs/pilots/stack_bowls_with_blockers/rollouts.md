@@ -39,6 +39,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `othe
 ## Confirmed in the simulator
 
 - **The intended execution passes with 100** in all five scenes that were filmed.
+- **All 50 saved scenes stand still** from the first moment. In five of them a doll settles in its bowl, by at most 3 mm and 4°.
 - **No arm can do it alone, and all three ways to share the work pass with 100.** The big bowl is brought to where both arms
   reach. Or the far bowl goes from one hand to the other in the air; both hands hold it for 0.4 s. Or one arm puts it down where
   the other can take it.
