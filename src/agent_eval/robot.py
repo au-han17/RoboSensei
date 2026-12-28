@@ -14,7 +14,18 @@ import math
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm
-from task.RoboDojo.next_gen.pilots.moves import MORE, SIDES, STEP, STILL, TURN, Hands, _about, _between, _onward
+from task.RoboDojo.next_gen.pilots.moves import (
+    JOINT_STEP,
+    MORE,
+    SIDES,
+    STEP,
+    STILL,
+    TURN,
+    Hands,
+    _about,
+    _between,
+    _onward,
+)
 
 CAMERAS = {"head": "cam_head", "left_wrist": "cam_left_wrist", "right_wrist": "cam_right_wrist"}
 SPEEDS = (2.0, 40.0)  # cm/s
@@ -68,7 +79,7 @@ TOOLS = [
             right={**_hand, "description": "target of the right hand"},
             speed={
                 "type": "number",
-                "description": "cm/s of the fingertips, 2 to 40, default 20",
+                "description": "cm/s of the fingertips, 2 to 40, default 20; on a curved way, in its fastest part",
             },
             straight={
                 "type": "boolean",
@@ -131,6 +142,12 @@ def tools(resets: int = 0) -> list[dict]:
     return [*TOOLS[:-1], RESET, TOOLS[-1]] if resets else TOOLS
 
 
+def at_top_speed(side: str, start: np.ndarray, end: np.ndarray, parts: int = 40) -> float:
+    """Metres that the fingertips would cover on a curved way if they were as fast all along as in its fastest part."""
+    way = np.array([arm.place(side, start + i / parts * (end - start))[0] for i in range(parts + 1)])
+    return parts * float(np.linalg.norm(np.diff(way, axis=0), axis=1).max())
+
+
 def rotation(tilt: float, yaw: float, roll: float) -> np.ndarray:
     return arm.hand(90.0 - tilt, yaw, roll)
 
@@ -184,11 +201,8 @@ class Robot:
         if not SPEEDS[0] <= speed <= SPEEDS[1]:
             raise Refused(f"The speed has to be between {SPEEDS[0]:g} and {SPEEDS[1]:g} cm/s.")
         goals = {side: self._goal(side, pose) for side, pose in wanted.items()}
-        if straight:
-            for joints in self._ways(goals, speed / 100):
-                self.hands._all_to(joints)
-        else:
-            self.hands._all_to(self._ends(goals))
+        for joints in self._ways(goals, speed / 100) if straight else self._curve(self._ends(goals), speed / 100):
+            self.hands._all_to(joints)
         self.hands.wait(0.2)
         notes = []
         for side, (target, _) in goals.items():
@@ -278,6 +292,15 @@ class Robot:
                 joints = {**joints, side: found}
             way.append(joints)
         return way
+
+    def _curve(self, ends: dict[str, np.ndarray], speed: float) -> list[dict[str, np.ndarray]]:
+        """The same for a movement in which all joints turn together."""
+        starts = {side: self.hands.joints[side].copy() for side in ends}
+        turn = max(np.abs(end - starts[side]).max() for side, end in ends.items())
+        far = max(at_top_speed(side, starts[side], end) for side, end in ends.items())
+        count = max(1, math.ceil(max(far / (speed * STEP), turn / JOINT_STEP)))
+        shares = [i / count for i in range(1, count + 1)]
+        return [{side: starts[side] + share * (end - starts[side]) for side, end in ends.items()} for share in shares]
 
     def _ends(self, goals: dict) -> dict[str, np.ndarray]:
         ends = {}

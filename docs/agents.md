@@ -54,9 +54,9 @@ Open the agent in an empty folder then, not in this repository: the design docum
 - **The instruction** of the pilot, as a policy gets it, and a description of the robot, its coordinates and its tools.
   No list of objects, no sizes, no hint that something is tempting and wrong, and nothing about how it is scored.
 - **Tools.** `look` (pictures of the head camera and both wrist cameras), `move` (one or both hands to a pose, in a
-  straight line), `grip`, `wait`, `go_home`, `pixel_to_point` (where a pixel lies on a plane of a given height) and
-  `done`. None of them says where an object is. A movement that is out of reach is refused with a reason; nothing plans a
-  way around objects.
+  straight line or with all joints turning together, at the speed the agent asks for, 40 cm/s at most), `grip`, `wait`,
+  `go_home`, `pixel_to_point` (where a pixel lies on a plane of a given height) and `done`. None of them says where an
+  object is. A movement that is out of reach is refused with a reason; nothing plans a way around objects.
 - **`reset_scene`, in pour only and once.** It puts everything back to where it was, the arms and the liquid too, and the
   robot time starts again. Only the last attempt counts, and the tool says so.
 - **Time.** The simulated world stands still while the agent thinks. Movements use up robot time, of which an agent has

@@ -14,10 +14,10 @@ from urllib.request import Request, urlopen
 import numpy as np
 
 from src.agent_eval.episode import GAUGE
-from src.agent_eval.robot import HAND, angles
+from src.agent_eval.robot import HAND, SPEEDS, angles, at_top_speed
 from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.dry import acts_of
-from task.RoboDojo.next_gen.pilots.moves import FAST, Hands, Paper
+from task.RoboDojo.next_gen.pilots.moves import FAST, STEP, Hands, Paper
 
 SCRIPTS = {
     "align_blocks_tri_plane": "heavy_first",
@@ -83,22 +83,31 @@ class Remote(Hands):
             self.asked[side] = self.opening[side]
             self._ask("grip", hand=side, width=200 * arm.slide(self.opening[side]))
 
+    def _speed(self, way: float, steps: int) -> float:
+        """At this speed the tool takes as long for ``way`` metres as the script did. A bowl swings in a faster hand."""
+        return float(np.clip(100.1 * way / (steps * STEP), *SPEEDS))
+
     def line(self, side, target, rotation=None, speed=FAST) -> None:
-        before, inner, self.quiet = self.joints[side].copy(), self.quiet, True
+        before, start, steps = self.joints[side].copy(), self.tip(side)[0], self.steps
+        inner, self.quiet = self.quiet, True
         try:
             super().line(side, target, rotation, speed)
         finally:
             self.quiet = inner
         if not self.quiet and not np.allclose(before, self.joints[side]):
             self._open_first(side)
-            self._ask("move", **{side: self._pose(side)}, speed=min(40.0, 100 * speed))
+            speed = self._speed(np.linalg.norm(self.tip(side)[0] - start), self.steps - steps)
+            self._ask("move", **{side: self._pose(side)}, speed=speed)
 
     def _all_to(self, goals) -> None:
+        starts, steps = {side: self.joints[side].copy() for side in goals}, self.steps
         super()._all_to(goals)
         if not self.quiet:
             for side in goals:
                 self._open_first(side)
-            self._ask("move", **{side: self._pose(side) for side in goals}, straight=False)
+            way = max(at_top_speed(side, start, self.joints[side]) for side, start in starts.items())
+            speed = self._speed(way, self.steps - steps)
+            self._ask("move", **{side: self._pose(side) for side in goals}, speed=speed, straight=False)
 
     def home(self, side) -> None:
         self.quiet = True

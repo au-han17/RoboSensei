@@ -24,7 +24,7 @@ import numpy as np
 from src.agent_eval import agents
 from src.agent_eval.episode import GAUGE, attend
 from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation, tools
-from src.agent_eval.scripted import SCRIPTS, Client, play
+from src.agent_eval.scripted import SCRIPTS, Client, Remote, play
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots import arm, layouts, sight
 from task.RoboDojo.next_gen.pilots.moves import STEP, Hands, Paper
@@ -136,6 +136,33 @@ def moves_go_where_they_say() -> None:
     table.client.call("go_home")
     assert all(map(table.hands.at_home, arm.BASE))
     assert len(table.log()) == 5 and table.log()[0]["tool"] == "move"
+
+
+def hands_keep_to_the_speed() -> None:
+    """A bowl that was carried on a curved way at 90 cm/s swung out and swept a doll off its mat."""
+    for straight in (True, False):
+        table = Table()
+        table.client.call("move", left={"x": -45, "y": -10, "z": 12, "tilt": 0})
+        for x, y, speed in ((-5, -15, 40), (-45, -10, 10)):
+            start, before = table.hands.tip("left")[0], len(table.hands.world.log)
+            table.client.call("move", left={"x": x, "y": y}, speed=speed, straight=straight)
+            way = np.array([start, *(place["left"] for place in table.hands.world.log[before:])])
+            top = 100 * np.linalg.norm(np.diff(way, axis=0), axis=1).max() / STEP
+            assert 0.9 * speed < top < 1.02 * speed, f"{top:.0f} instead of {speed} cm/s, straight {straight}"
+
+
+def the_script_keeps_its_pace() -> None:
+    table = Table()
+    hands = Remote({}, table.client)
+    hands.holding["left"] = ("bowl", None)
+    for pace in (1.0, 0.5):
+        hands.careful(pace)
+        for move in (hands.line, hands.swing):
+            for place in ((-0.45, -0.1, 0.12), (-0.05, -0.15, 0.12)):
+                own, served = hands.steps, table.hands.steps
+                move("left", place, rotation(0, 0, 0))
+                took = [STEP * (hands.steps - own), STEP * (table.hands.steps - served) - 0.2]
+                assert took[0] - 0.05 < took[1] and (pace == 1 or took[1] < took[0] + 0.3), (pace, place, took)
 
 
 def nonsense_moves_nothing() -> None:
@@ -296,7 +323,8 @@ def water_through_the_tools(script: str) -> None:
     assert abs(off) < 500 * miss + 1.5 if told else off > 2, f"the first mug is {off:.1f} mm off its line"
 
 
-CHECKS = [angles_come_back, moves_go_where_they_say, nonsense_moves_nothing, pixels_become_points, episodes_end]
+CHECKS = [angles_come_back, moves_go_where_they_say, hands_keep_to_the_speed, the_script_keeps_its_pace]
+CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end]
 CHECKS += [a_scene_is_reset_once, the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
 
