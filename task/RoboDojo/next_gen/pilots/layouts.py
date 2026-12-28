@@ -187,12 +187,13 @@ def either_way(rng, low: float, high: float) -> float:
 STAND_ASSET = "Geometry/cube_cushion/1"
 STAND_COLOR = [0.07, 0.075, 0.085]
 LARGE_STAND = (0.260, 0.185, 0.078)
-SMALL_STAND = ((0.180, 0.192), 0.100, 0.050)  # length, depth, height: lower, so no row runs over both stands
+SMALL_STAND = ((0.195, 0.205), 0.110, 0.050)  # length, depth, height: lower, so no row runs over both stands
 STAND_GAP = 0.10
 BIG = {"asset": "Rigid/block/7", "size": (0.04, 0.04, 0.04), "mass": 0.30}
 SMALL = {"asset": "Rigid/block/20", "size": (0.03, 0.03, 0.03), "mass": 0.15}
 BLOCK = {"big0": BIG, "big1": BIG, "small0": SMALL, "small1": SMALL}
 ROW = 0.14  # length of the four blocks shoulder to shoulder
+HAND_SPARE = 0.005  # room between a row that is set down by hand and the rim of the best stand
 RULER = (0.55, 0.027, 0.020)
 # What starts where: on one stand, on the other one, on the table. The first stand is the surface that needs the least. In
 # the first three kinds two blocks have to come instead of three, and less weight. In the last one two have to come either
@@ -286,15 +287,92 @@ def ways_to(scene: dict[str, Item], surface: str) -> tuple[float, float]:
     return least[0], least[1]
 
 
+@lru_cache
+def _orders() -> tuple[np.ndarray, np.ndarray]:
+    """Where the middles of the four blocks lie along a row, from its end, and how long it is: every order, with nothing,
+    5 mm or 1 cm between neighbours."""
+    edges, middles, lengths = np.array([BLOCK[name]["size"][0] for name in BLOCK]), [], []
+    for order in map(list, permutations(range(4))):
+        for free in (0.0, 0.005, 0.010):
+            ends = np.cumsum(edges[order] + free) - free
+            spots = np.empty(4)
+            spots[order] = ends - edges[order] / 2
+            middles.append(spots)
+            lengths.append(ends[-1])
+    return np.array(middles), np.array(lengths)
+
+
+def rows_beside(scene: dict[str, Item], name: str, spare: float = 0.0) -> np.ndarray:
+    """Places of the four blocks in every row that can be built beside one of them, which stays where it is: in line with
+    either pair of its sides, on the surface it stands on, ``spare`` from the rim of a stand, or on the table within reach of
+    a hand and 1.5 cm clear of what lies there."""
+    block, (middles, lengths) = scene[name], _orders()
+    mine, found = list(BLOCK).index(name), []
+    start = np.array(block.pos[:2])
+    for turned in (block.yaw, block.yaw + 90):
+        along = np.array([math.cos(math.radians(turned)), math.sin(math.radians(turned))])
+        spots = start + (middles - middles[:, [mine]])[..., None] * along
+        centres = start + (lengths / 2 - middles[:, mine])[:, None] * along
+        if block.on == "table":
+            fixed = [scene[other] for other in ("large_stand", "small_stand", "ruler")]
+            near = np.linalg.norm(spots[:, :, None] - np.array([[-0.30, -0.45], [0.30, -0.45]]), axis=3).min(axis=2)
+            fits, known = near.max(axis=1) <= 0.60, {}
+            for index in np.flatnonzero(fits):
+                key = (round(float(lengths[index]), 4), round(float(middles[index, mine]), 4))
+                if key not in known:
+                    row = Item("row", "", (key[0], 0.04, 0.03), (*centres[index], 0.0), turned)
+                    known[key] = all(clear(row, other) >= 0.015 for other in fixed)
+                fits[index] = known[key]
+        else:
+            stand, across = scene[block.on], np.array([-along[1], along[0]])
+            corners = [
+                centres + end * lengths[:, None] / 2 * along + side * BIG["size"][1] / 2 * across
+                for end in (-1, 1)
+                for side in (-1, 1)
+            ]
+            local = (np.stack(corners, axis=1) - np.array(stand.pos[:2])) @ stand.rotation
+            fits = ((local / (np.array(stand.size[:2]) / 2 - spare)) ** 2).sum(axis=2).max(axis=1) <= 1
+        found.append(spots[fits])
+    return np.concatenate(found)
+
+
+def by_hand(scene: dict[str, Item], surface: str, spare: float = 0.0) -> tuple[int, float, float, float]:
+    """What a row costs that is set down block by block, without the ruler: blocks picked up, kilograms lifted, metres
+    carried, and metres times weight (a small block counts as 1). Each is the least that any row needs. One block of the
+    surface can stay if a row beside it has room; without one all four have to be picked up."""
+    places, mass = np.array([scene[n].pos[:2] for n in BLOCK]), np.array([BLOCK[n]["mass"] for n in BLOCK])
+    way, work = ways_to(scene, surface)
+    picked, lifted = 4, float(mass.sum())
+    for index, name in enumerate(BLOCK):
+        spots = rows_beside(scene, name, spare) if scene[name].on == surface else ()
+        if len(spots):
+            ways = np.linalg.norm(spots - places, axis=2)
+            anchored = float(ways.sum(axis=1).min()), float((ways * mass / SMALL["mass"]).sum(axis=1).min())
+            way, work = (min(way, anchored[0]), min(work, anchored[1])) if picked == 3 else anchored
+            picked, lifted = 3, min(lifted, float(mass.sum() - mass[index]))
+    return picked, round(lifted, 3), way, work
+
+
 def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
-    """Whether a surface wins by every cost a sensible person could have in mind: weight moved, distance and work (weight
-    times distance), while none needs fewer blocks moved."""
+    """Whether a surface wins by every cost a sensible person could have in mind, for a row that is pushed straight with the
+    ruler and for one that is set down by hand: weight, distance and work (weight times distance), while none needs fewer
+    blocks moved or picked up."""
     weight, count = weight_to_move(scene), blocks_to_move(scene)
     others = [name for name in weight if name != surface]
     if any(weight[name] <= weight[surface] or count[name] < count[surface] for name in others):
         return False
     way, work = ways_to(scene, surface)
-    return all(there[0] >= way + 0.02 and there[1] >= 1.05 * work for there in (ways_to(scene, n) for n in others))
+    there = {name: ways_to(scene, name) for name in others}
+    if any(there[name][0] < way + 0.02 or there[name][1] < 1.05 * work for name in others):
+        return False
+    picked, lifted, way, work = by_hand(scene, surface, HAND_SPARE)
+    for name in others:
+        rival = by_hand(scene, name)
+        if rival[0] < picked or rival[1] < lifted:
+            return False
+        if min(rival[2], there[name][0]) < way + 0.02 or min(rival[3], there[name][1]) < 1.05 * work:
+            return False
+    return True
 
 
 def align(rng: np.random.Generator, share: float) -> list[Item]:
@@ -334,28 +412,41 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
     placed["ruler"] = draw(ruler)
 
     def standing(surface: Item, names: tuple[str, ...]) -> list[Item]:
-        """One or two blocks anywhere on a stand, with room for fingers between them, neither parallel to each other nor
-        lined up with the stand."""
+        """One or two blocks anywhere on a stand, with room for fingers between them, neither parallel to each other or to
+        the table nor lined up with the stand. On the best stand the first one, a big one, can stay where it is when a row is set down by
+        hand; otherwise that would take four grasps there and three on the table."""
         found: list[Item] = []
-        for name in names:
+
+        def one(name: str) -> Item:
             radius = np.sqrt(rng.uniform(0, 1))
             angle = rng.uniform(0, 2 * math.pi)
             # Its middle is at least 1 cm and half its edge from the rim, so further out no draw could hold.
             half = (np.array(surface.size[:2]) / 2 - 0.010 - BLOCK[name]["size"][0] / 2) * radius
             x, y = surface.rotation @ (half * (math.cos(angle), math.sin(angle))) + np.array(surface.pos[:2])
             block = Item(name, pos=(x, y, surface.top), yaw=float(rng.uniform(0, 360)), on=surface.name, **BLOCK[name])
+            need(turn(block.yaw) >= 5)
+            local = (
+                block.corners - np.array(surface.pos[:2])
+            ) @ surface.rotation  # a quick look first: most draws end here
+            need(((local / (np.array(surface.size[:2]) / 2 - 0.010)) ** 2).sum(axis=1).max() <= 1)
             need(all(turn(block.yaw, other.yaw) >= 12 and across_stand(block, other, surface) >= 10 for other in found))
             need(inset(block, surface) >= 0.010 and all(clear(block, other) >= 0.020 for other in found))
-            found.append(block)
+            if names is there and not found:
+                need(len(rows_beside({name: block, surface.name: surface}, name, HAND_SPARE)) > 0)
+            return block
+
+        for name in names:
+            found.append(draw(partial(one, name), 100))
         return found
 
     def lying_on_table(raised: list[Item]) -> Item:
-        """In or behind the gap between the stands."""
-        spot = (rng.uniform(-0.15, -0.05), rng.uniform(-0.05, 0.07), 0.0)
+        """Behind the gap between the stands or in front of it, far enough off the way from one to the other that a row
+        beside this block takes longer ways than one on the best stand."""
+        spot = (rng.uniform(-0.17, -0.03), rng.uniform(*((0.00, 0.08) if behind else (-0.32, -0.22))), 0.0)
         from task.RoboDojo.next_gen.pilots.moves import within_grasp
 
         block = Item(loose, pos=spot, yaw=float(rng.uniform(0, 360)), **BLOCK[loose])
-        need(min(clear(block, other) for other in placed.values()) >= 0.030)
+        need(turn(block.yaw) >= 5 and min(clear(block, other) for other in placed.values()) >= 0.030)
         need(within_grasp(block, placed.values()))
         need(all(out_of_line(block, *two) >= 0.012 for two in combinations(raised, 2)))
         return block
@@ -368,7 +459,7 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
         need(all(out_of_line(*three) >= 0.012 for three in combinations(found, 3)))
         return found
 
-    raised = draw(blocks, 20)
+    raised, behind = draw(blocks, 20), rng.random() < 0.5
     items = [*placed.values(), *raised, *([draw(partial(lying_on_table, raised))] if loose else [])]
     scene = {item.name: item for item in items}
     need(nothing_beats(scene, best_surface(scene)))

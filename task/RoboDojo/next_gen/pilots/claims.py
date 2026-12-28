@@ -48,6 +48,7 @@ def align_facts(scene: dict) -> dict:
     others = [name for name in ("table", *STANDS) if name != best]
     weight, count = layouts.weight_to_move(scene), layouts.blocks_to_move(scene)
     ways = {name: layouts.ways_to(scene, name) for name in weight}
+    hand = {name: layouts.by_hand(scene, name, layouts.HAND_SPARE if name == best else 0.0) for name in weight}
     raised = [block for block in blocks if block.on != "table"]
     loose = [block for block in blocks if block.on == "table"]
     there = Counter(block.on for block in blocks)
@@ -58,6 +59,11 @@ def align_facts(scene: dict) -> dict:
         "more_blocks": min(count[name] for name in others) - count[best],
         "longer_ways_cm": 100 * (min(ways[name][0] for name in others) - ways[best][0]),
         "more_work": min(ways[name][1] for name in others) / ways[best][1] - 1,
+        "by_hand_grasps": hand[best][0],
+        "by_hand_more_grasps": min(hand[name][0] for name in others) - hand[best][0],
+        "by_hand_more_lifted_kg": min(hand[name][1] for name in others) - hand[best][1],
+        "by_hand_longer_ways_cm": 100 * (min(hand[name][2] for name in others) - hand[best][2]),
+        "by_hand_more_work": min(hand[name][3] for name in others) / hand[best][3] - 1,
         "large_is_best": best == "large_stand",
         "small_is_best": best == "small_stand",
         "table_is_best": best == "table",
@@ -357,6 +363,11 @@ CLAIMS = {
         ("block_to_block_deg", ">=", 11.99, "two blocks on one stand are not parallel"),
         ("off_the_stands_axis_deg", ">=", 9.99, "nor lined up with the stand"),
         ("out_of_line_cm", ">=", 1.19, "nor do any three blocks stand in line"),
+        ("by_hand_grasps", "<=", 3, "set down by hand, a row on the best stand takes three grasps: one block can stay"),
+        ("by_hand_more_grasps", ">=", 0, "no other surface needs fewer, straightening included"),
+        ("by_hand_more_lifted_kg", ">=", 0, "nor less weight lifted"),
+        ("by_hand_longer_ways_cm", ">=", 1.99, "and every other surface takes longer ways"),
+        ("by_hand_more_work", ">=", 0.049, "and more weight times distance"),
         ("block_inset_cm", ">=", 0.99, "every block starts fully on its stand"),
         ("clearance_on_table_cm", ">=", 2.99, "fingers fit round the block on the table"),
         ("x_reach_cm", "<=", 45.0, "everything lies in the range of align_blocks, left to right"),
