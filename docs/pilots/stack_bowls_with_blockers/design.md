@@ -1,7 +1,8 @@
 # stack_bowls_with_blockers: design
 
-Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`). The design before that, with its reviews,
-is `design_until_2026-12-27.md`.
+Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`) and changed after review rounds 6, 8 and 9. The
+last one found nothing major that the user has not to decide. The design before that, with its reviews, is
+`design_until_2026-12-27.md`.
 
 ## Instruction
 
@@ -20,7 +21,8 @@ one arm cannot build the stack alone and what "in order" means for five dolls an
    other side has to change hands, in the air or by being put down between the arms. All of this scores the same.
 3. **Where the dolls belong.** Five mats lie in a row. Three of them carry dolls that stand in order of height. The two
    from the bowls complete the row, but in four of five scenes the free mats are not where they belong: one of the
-   standing dolls has to move up first.
+   standing dolls has to move up first. In the fifth the free mats are right, and a robot that fills them without comparing
+   gets everything. So results should be reported apart for the scenes with and without a doll to move.
 
 ## Layout
 
@@ -55,7 +57,7 @@ there is an order, and nothing about them tells which doll goes where.
 ## Executions that must score the same
 
 Dolls or bowls first, as long as no bowl is set on a doll; either doll first; a doll carried or slid; the row falling to the
-left or to the right, though turning it round takes more grasps; any order of the three bowls, the right way up or upside
+left or to the right, though turning it round takes more grasps and can cost up to 3 points; any order of the three bowls, the right way up or upside
 down; the stack anywhere; a bowl passed over in the air or put down in between; either arm where both reach; arms drawn back to
 where they started or further.
 
@@ -70,11 +72,11 @@ one stack of 18 fell, at 0.5 m/s a second one, neither of them stacked by size (
 | C | largest angle at which a doll or a bowl leaned while no hand held it | 29° | 52° |
 | O | half for the bowls: how many rest steadily on another one, middles within 4 cm, upright or upside down, and not on a doll. Half for the dolls: how many more of the five stand upright on the mats than at the start. One that lies there or was shoved off its mat counts as missing | two bowls, all five dolls | none |
 | P | which doll stands on which mat: share of the dolls that were out of place that end on their own mat in a complete row by height, whichever way it runs | all | none |
-| E | grasps that it takes (one for each doll that has to move, two for the bowls, three if the small one is in the middle, since it takes that many then to stack by size), divided by those made. One more is free. Sliding is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 5, 6 or 7 | falls in proportion |
+| E | grasps that it takes (one for each doll that has to move, two for the bowls, three if the small one is in the middle, since it takes that many then to stack by size), divided by those made. Three more are free: two for setting both dolls down on the table first, one for a better grasp. Sliding or steadying a thing is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 7, 8 or 9 | falls in proportion |
 
 "In order" is read as in order of height, because that is how the dolls on the mats stand. A tenth of O waits until both arms
 are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of the table than it started. Further
-back, further out or higher up is retracted as well, and two centimetres further back make up for three closer to the middle.
+back, further out or higher up is retracted as well, and two centimetres further back make up for three closer to the middle or lower down.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.
@@ -91,10 +93,10 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 | each arm sets its bowl on the one in the middle, whatever the sizes (`onto_the_middle_one`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | small bowl into the medium one, then both into the big one (`small_bowl_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | turns the bowls over and nests them on their rims, the biggest outside (`upside_down`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 12.3 | 96 to 98 |
-| fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 11.5 | 94 to 98 |
-| sorts the row in the other direction, for which more dolls have to move (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 12.3 | 93 to 100 |
-| sets the small bowl on the doll in the medium one, takes it off again and does it properly (`sees_the_doll_too_late`) | yes | 0 | 10 | 40 | 20 | 12.1 | 81 to 83 |
+| sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 14.3 | 97 to 100 |
+| sorts the row in the other direction, for which more dolls have to move (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 14.8 | 97 to 100 |
+| sets the small bowl on the doll in the medium one, takes it off again and does it properly (`sees_the_doll_too_late`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
 | the right plan, but a doll of the row falls over and is stood up again (`knocks_a_doll_over`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | the right plan, but a doll of the row is knocked over and stays where it fell, across its mat (`leaves_a_doll_lying`) | no | 15 | 0 | 30 | 12.6 | 15 | 40 to 43.3 |
 | puts the two dolls on the two free mats, the taller one towards the tall end: the row is not in order (`fills_free_mats`) | no | 15 | 10 | 40 | 4.3 | 15 | 40 to 46.7 |
@@ -107,6 +109,17 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds stack_bowls_with_blockers`).
 What the robot did in the simulator is in `rollouts.md`.
+
+## For the user to decide
+
+The instruction is the user's, word for word, but for "finished" instead of "finish". This is not changed until the user says
+so.
+
+- **"At the end all five dolls stand on the mats in order of height."** Now it says "Leave everything else in order", and it is read as in
+  order of height. A robot that puts the two dolls on the two free mats, whatever the order, can say that it did what it was
+  told. It fails, with 40 to 50 points. All six reviewers of the last three rounds asked for such a sentence. The shorter "Leave the
+  dolls on the mats in order of height" does not do: it is also met by leaving the three alone and the two others on the
+  table.
 
 ## Reviews
 
@@ -134,3 +147,16 @@ one and would score 100.
 | three grasps for the bowls were allowed in the wrong scenes | both, minor | they are needed only if the small bowl is in the middle; the count follows that |
 | two of the lures are seen at a glance; the row of mats is a regular thing in the scene | both, minor | said openly above |
 | whether the hands get everywhere was argued, not shown | B, minor | every script now runs through the reach check in all 50 scenes, with bowls that hang askew in the fingers as they do in the simulator |
+
+Round 9, two new reviewers with the design as it was after round 8 (`reviews/round9_*`). **No blocker and no major finding** but for the
+sentence that is the user's; both plans were the intended one and would score 100.
+
+| Finding | By | What was done |
+| :-- | :-- | :-- |
+| "Leave everything else in order" need not mean "by height" | both, for the user, blocker | **open, for the user** |
+| the sentence proposed instead is also met by leaving two dolls on the table | both, for the user, major | the proposal is a better one now: "At the end all five dolls stand on the mats in order of height" |
+| E charges for caution: both dolls set down first, bowls lifted one by one, a better grasp; and the page called "bowls first" equal | both, minor | three grasps are free now instead of one |
+| filling the free mats is right in 21% of the scenes | both, minor | said above, with the advice to report those scenes apart |
+| P counts dolls on their mats, so a row further from order can get more than one closer to it | A, minor | stays: both fail, and in points they differ by 7. What counts is what is left to do |
+| reach is shown as a distance, not with the arm's kinematics; only finished stacks were tried | A, minor | the rehearsal with the kinematics of the arm finds a way for every script in all 50 scenes, and the simulator's runs are in `rollouts.md` |
+| two bowls side by side and the big one across both would be a steady structure, too | B, minor | tried in the simulator next |

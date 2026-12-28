@@ -206,10 +206,11 @@ metrics:
       use: count_ratio
       count: grasps
       best: $fewest_grasps
-      free: 1
+      free: 3
       doc: >-
-        grasps that it takes to put the dolls away and to stack the bowls by size, and one more, divided by those made.
-        Whether a bowl is passed from hand to hand or put down between the arms makes no difference
+        grasps that it takes to put the dolls away and to stack the bowls by size, and three more, divided by those made:
+        two for setting both dolls down on the table until the bowls are stacked, one for a better grasp. Whether a bowl is
+        passed from hand to hand or put down between the arms makes no difference
   care:
     - id: nothing_falls_over
       use: peak

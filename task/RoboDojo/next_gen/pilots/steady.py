@@ -2,9 +2,10 @@
 
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.steady
 
-"Steady" is a word of the instruction of the bowls pilot, so it is measured: every order of the bowls, and the bowls on
-top of the dolls, is set up a few millimetres off centre, let go, and then knocked harder and harder, by giving the
-lowest bowl a speed. No cameras, no robot motion. Writes ``rollouts/steady/results.json``.
+"Steady" is a word of the instruction of the bowls pilot, so it is measured: every order of the bowls, the bowls on top of
+the dolls, and the big bowl across the rims of the two others, which stand side by side, is set up a few millimetres off
+centre, let go, and then knocked harder and harder, by giving the lowest bowl a speed. No cameras, no robot motion. Writes
+``rollouts/steady/results.json``.
 """
 
 import argparse
@@ -114,6 +115,14 @@ def scenes(folder: Path, variants: int) -> list[str]:
                 above = {"bowl_big": "bowl_medium", "bowl_medium": "bowl_small"}[name]
                 base += stands + scene[doll].size[2] - layouts.BOWL_FLOOR[above] + 0.002
         written.append(("dolls", tuple(layouts.BOWL_ASSET), variant, items))
+        # A bridge: the medium and the small bowl, which are equally high, with 2 to 14 mm between their rims.
+        items, gap = {**scene, **row}, 0.002 + 0.004 * variant
+        reach = {name: scene[name].size[0] / 2 for name in ("bowl_medium", "bowl_small")}
+        for name, side in (("bowl_medium", -1), ("bowl_small", 1)):
+            items[name] = replace(scene[name], pos=(middle[0] + side * (gap / 2 + reach[name]), middle[1], 0.0005))
+        rim = max(scene[name].size[2] for name in reach)
+        items["bowl_big"] = replace(scene["bowl_big"], pos=(*off(), 0.0005 + rim + 0.003))
+        written.append(("bridge", ("bowl_medium", "bowl_small", "bowl_big"), variant, items))
     paths = []
     for kind, order, variant, items in written:
         path = folder / f"{kind}_{'-'.join(name[5:] for name in order)}_{variant}.json"
