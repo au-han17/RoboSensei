@@ -128,8 +128,8 @@ the best place; arms drawn back to where they started or further.
 | E (economy) | the shortest distance that does the job (the right blocks straight to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it), divided by the distance over which blocks were moved, the spare one included, unless it ends on red that the other two leave showing | up to 1.25 times the shortest distance | falls in proportion |
 
 A block lies on a shape if more than half of the smaller of the two is covered by the other. For the unmatched area every block
-counts that covers more red than it sticks out; one that lies elsewhere adds nothing. S follows from O in a run that passes; it is there to tell a robot in training that clearing the
-shape was a step in the right direction.
+counts that covers more red than it sticks out; one that lies elsewhere adds nothing. S follows from O in a run that passes; it
+is there to tell a robot in training that clearing the shape was a step in the right direction.
 
 **The third block.** The instruction asks for a block on each shape and for the least unmatched area. It does not say what to do
 with the third one, so the area decides: a run passes if it leaves no more than the best pair may, whichever blocks lie there. No
@@ -140,8 +140,9 @@ their edges meet, in 480 scenes:
   the best pair leaves showing, and cover up to 10 cm² more than what sticks out of it. A robot that does so gets the same 100
   points: the way of that block is not counted, and it may be carried there.
 - **All three without the best pair.** In 123 of the 480 scenes (13 of the 50 saved ones) two blocks side by side on one shape and
-  the third on the other leave no more than the best pair may. It takes three exact pushes instead of two: in half of these scenes
-  there are 3 cm² to spare at most. In four of the 480 this leaves less than the best pair alone, by 0.7 cm² at most.
+  the third on the other leave no more than the best pair may. The robot's hands can do it in 8 of the 13. It takes three exact pushes
+  instead of two: in half of these scenes there are 3 cm² to spare at most. In four of the 480 this leaves less than the best pair
+  alone, by 0.7 cm² at most.
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
 forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
@@ -153,7 +154,7 @@ The instruction says "push". So a block that a hand *carried* onto a red shape, 
 there: one such block takes half of O, two take all of it. What counts is how it came onto the shape. For this check alone, it
 has arrived once it covers half of the shape, or once its middle (the balance point) is within 5 cm of the shape's, whichever
 way it points. A block that is set down beside the shape and pushed on counts, even if it had been carried onto the shape
-before, and so does one that was pushed on and is lifted a little there to turn it or to set it right. Pushed blocks rise by 0.1
+before, and so does one that was pushed on and is lifted a little there to turn it or to set it right. Pushed blocks rise by 0.2
 mm at most in the simulator.
 
 Why the limit of O stays below what the next pair leaves, though P judges the pair anyway: otherwise two results that leave the same

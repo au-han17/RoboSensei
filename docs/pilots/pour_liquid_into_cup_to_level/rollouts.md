@@ -1,11 +1,12 @@
 # pour_liquid_into_cup_to_level: rollouts
 
-Recorded in Isaac Sim 6.1 on 29 December 2026 with the scripts in `task/RoboDojo/next_gen/pilots/acts/pour_liquid_into_cup_to_level.py`,
-on the scenes as they are after the last review round. The scripts read the poses of the objects from the simulator, which a
-policy cannot do: a rollout shows that an execution is possible and what it scores, not that it is easy to see. "Designed" is
-the score of the same execution on paper, on the same scene. "Original check" is RoboDojo's weaker look at the final scene. A
-command lasts 0.04 s. The head camera's videos are in `rollouts/`, at three times the real speed. What was recorded with the
-designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
+Recorded in Isaac Sim 6.1 on 29 December 2026 with the scripts in
+`task/RoboDojo/next_gen/pilots/acts/pour_liquid_into_cup_to_level.py`, on the scenes as they are after the last review round.
+The scripts read the poses of the objects from the simulator, which a policy cannot do: a rollout shows that an execution is
+possible and what it scores, not that it is easy to see. "Designed" is the score of the same execution on paper, on the same
+scene. "Original check" is RoboDojo's weaker look at the final scene. A command lasts 0.04 s. The head camera's videos are in
+`rollouts/`, at three times the real speed. What was recorded with the designs before the notes of 28 December is in
+`rollouts_until_2026-12-27.md`.
 
 <!-- rollouts: begin -->
 | Execution | Scene | Designed | In the simulator | Points in percent | Original check | Commands | Note |
@@ -46,10 +47,10 @@ Of the executions that the robot can carry out, fewer than three rollouts: `look
 - **The intended execution passes with 100** in all scenes that were filmed. In every run that passes both mugs together end 0.8 to
   2.2 mm from the lines; the best that is possible is 1.3 to 1.4 mm. It can be less where the best end is over the line, because a few
   drops stay in the bottle.
-- **The robot can stop at the line.** It fills the first mug to within half a millimetre, and a normal pour loses less than 0.5% of the
-  liquid.
-- **Equal ways get equal scores:** either mug first, two small blocks instead of the big one, blocks in one mug or shared between both,
-  the miss in one mug or shared, or pouring from the fuller mug into the other one until they are even.
+- **The robot can stop at the line.** It fills the first mug to within half a millimetre, and a normal pour loses less than 0.5%
+  of the liquid.
+- **Equal ways get equal scores:** either mug first, two small blocks instead of the big one, blocks in one mug or shared
+  between both, the miss in one mug or shared, or pouring from the fuller mug into the other one until they are even.
 - **The reset works in the middle of an episode**, and what was learned before it counts. `learns_from_the_first` fails at first,
   has the scene reset, puts the right blocks in and passes with 100. `repeats_the_failure` does the same thing twice and gets 39.
 - **A wrong set of blocks fails** with 40 points at most, however exactly it is poured. RoboDojo's own check of the final scene gives
@@ -68,5 +69,5 @@ Of the executions that the robot can carry out, fewer than three rollouts: `look
 
 ## Only on paper
 
-`fills_by_eye`, `spills_a_little`, `swaps`, `tips_out_the_rest` and `one_hand_stays_out` have no script for the robot. These hands cannot
-take a block out of a mug again, which is why undoing a wrong choice costs the reset.
+`fills_by_eye`, `spills_a_little`, `swaps`, `tips_out_the_rest` and `one_hand_stays_out` have no script for the robot. These
+hands cannot take a block out of a mug again, which is why undoing a wrong choice costs the reset.
