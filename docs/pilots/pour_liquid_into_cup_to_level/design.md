@@ -16,7 +16,7 @@ was changed after round 10 has not been reviewed again. The design before the no
    light inner wall of its neck, a beige disc in the open mouth, the same in every scene; a camera held over the mouth sees
    nothing but black. The robot finds out by pouring: when the bottle has run dry, the gap to the lines is in plain sight.
    Only one thing hints at it earlier, and only to a robot that has poured from this bottle many times: how far it has to be
-   tipped until something runs. In 23 recorded pours over the mug that was 96.8 to 97.5 degrees with 154 to 187 ml, whatever the
+   tipped until something runs. In 26 recorded pours over a mug that was 96.4 to 97.5 degrees with 154 to 187 ml, whatever the
    amount, but 98.7 and 99.3 degrees with 137 ml. A robot that relies on it and is right passes (`reads_the_tilt` below, 85 points).
 2. **That something other than liquid can raise the level**, by how much, and that it never works out. Two small blocks and
    a big one lie on the table. No set of them makes up for what is missing. The best one ends a little short or a little over.
