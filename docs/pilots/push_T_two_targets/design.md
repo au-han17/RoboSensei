@@ -17,22 +17,22 @@ outside of the red, over both shapes.
    the robot can only choose the one that leaves the least in total. The red shapes are T's of other proportions than the
    blocks: the longest is 20 cm long and 8 wide, the widest 10 long and 16 wide. So neither the order of sizes nor the best fit for
    one shape alone settles it. In six of ten scenes the two shapes are about equally large, the smaller one at least 86% of the
-   bigger one, and the big block belongs on the *smaller* one in half of those. In another three of ten it fits the smaller one
-   better than any block fits any shape, but then nothing is left that fits the bigger one.
+   bigger one, and the big block belongs on the *smaller* one in half of those. In another three of ten the big block fits
+   the smaller shape better than any block fits any shape, but then nothing is left that fits the bigger one.
    There is a way to see it without adding up all six pairs, and that is what the task is after: lay the big block on either
    shape in thought. It belongs where less of it sticks out, or nowhere if both shapes are far smaller than it. The other blocks
-   follow from what is left. This is right in every scene, and it takes a look at how length *and* width compare. The size does not
-   do, nor does the length or the width alone.
+   follow from what is left. This reasoning is right in every scene. It compares length *and* width: the area alone is not enough,
+   nor is the length or the width alone.
 2. **Whether the block that lies across the smaller shape stays there.** In four of ten scenes it belongs there and only
    has to be moved into place. In the others it is in the way: it goes to the bigger shape or, where it is not needed, just aside.
-   It covers 10 to 34% of the shape, and the head camera does not see 10 to 40% of it (20% in the middle). What tells the length and
+   It covers 10 to 34% of the shape, and the head camera does not see 10 to 40% of it (median 20%). What tells the length and
    the width stays in view: at least 8 mm of the far side of the bar, of one end of the bar and of the end of the stem. The
    reference clears the shape first, looks at it whole and then compares.
 
 How to lay a block that does not fit does not have to be worked out anew in every scene. The outer edges of the two bars flush
 and the stems in line is the best place for any block on any of these shapes, because all of them only get narrower from the bar to
 the end of the stem. What is left is to be exact: with both blocks 1 mm and 1° off, 1.5 cm² more stay unmatched, with 2 mm and 2°
-4.4 cm², with 3 mm and 3° 7.7 cm² (middle values).
+4.4 cm², with 3 mm and 3° 7.7 cm² (medians).
 
 ## Layout
 
@@ -42,14 +42,14 @@ stem x across it.
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| bigger red shape | 61 to 104 cm², or 31 to 38; its length and width vary apart from each other | the middle (0.01, -0.085) in half of the scenes, else the side (0.25, -0.225) | ±0.03, ±0.02, any heading; at the side ±0.025 in y | Within reach of both arms, or in front of one. At least 24 cm from the other one, and larger than it by 4% at least. |
-| smaller red shape | 51 to 77 cm², or 13 to 22; varied in the same way | the side or, 2.5 cm nearer than the bigger one, the middle (0.01, -0.110) | the same | A block lies across its far side and has to stay in reach. |
+| bigger red shape | 61 to 104 cm², in 7% of the scenes 31 to 38; length and width vary independently | the middle (0.01, -0.085) in half of the scenes, else the side (0.25, -0.225) | ±0.03, ±0.02, any heading; at the side ±0.025 in y | Within reach of both arms, or in front of one. At least 24 cm from the other one, and larger than it by 4% at least. |
+| smaller red shape | 51 to 77 cm², in 14% of the scenes 13 to 22; varied in the same way | the side or, 2.5 cm nearer than the bigger one, the middle (0.01, -0.110) | the same | A block lies across its far side and has to stay in reach. |
 | big T | 12.8 x 9.6 x 1.5 cm, 61 cm², 0.90 kg | across the smaller shape, or one of the two places below | | |
 | medium T | 10.4 x 7.8 x 1.5 cm, 41 cm², 0.59 kg | across the smaller shape, or one of the two places below | | |
 | small T | 8.0 x 6.0 x 1.5 cm, 24 cm², 0.35 kg | one of the two places below | | |
-| the block across the smaller shape | the big or the medium one | 4.5 to 11 cm behind the shape | covers 10 to 34% of it | If another one belongs there, it has to give way by 2 cm at least before that fits; if it belongs there itself, it has 4 cm to go at least. Its middle is 5.5 cm or more from the middle of the shape, so it does not count as having arrived there. The head camera sees 8 mm or more of every edge that tells the size. |
+| the block across the smaller shape | the big or the medium one | 4.5 to 11 cm behind the shape | covers 10 to 34% of it | If another block belongs there, this one has to move at least 2 cm before the other fits. If it belongs there itself, it still has at least 4 cm to go. Its middle is 5.5 cm or more from the middle of the shape, so it does not count as having arrived there. The head camera sees 8 mm or more of every edge that tells the size. |
 | the near one | the others | (0.07, -0.235) | ±0.05, ±0.035 | Close to both shapes. |
-| the far one | the others | (-0.255, -0.205) | ±0.03, ±0.045 | On the far side of the table. |
+| the far one | the others | (-0.255, -0.205) | ±0.03, ±0.045 | On the other side of the table, far from both shapes. |
 
 Every block starts 35 to 145° from the heading it needs. Nothing is parallel to anything else or to the table, by 8° at least.
 Things that do not overlap by design are at least 2 cm apart. There is a way past the other blocks that is at most 15% longer
@@ -57,19 +57,19 @@ than the straight one, and upright hands reach all of it, checked with the arm's
 
 ## The choice
 
-What the pairs leave at least, over 480 scenes; the 50 saved ones hold the same shares to within 2%. "Next" is the second-best pair,
+What the pairs leave at least, over 480 scenes; in the 50 saved ones the shares are the same to within 2%. "Next" is the second-best pair,
 and it leaves at least 15 cm² more in every scene:
 
-| Share | Areas of the red shapes (cm²) | Best pair: bigger shape, smaller shape | It leaves | Next leaves more by, middle value | Stays out | Across the smaller shape |
+| Share | Areas of the red shapes (cm²) | Best pair: bigger shape, smaller shape | It leaves | The next pair leaves more by (median) | Stays out | Across the smaller shape |
 | --: | :-- | :-- | --: | --: | :-- | :-- |
-| 30% | 64 to 80, 60 to 76: about equal | **medium, big** | 30 to 54 cm² | 16 cm² | small | medium (16%), big (14%): the big one belongs there |
-| 28% | 62 to 84, 56 to 77: about equal | big, medium | 22 to 57 | 16 | small | big (14%), medium (14%): the medium one belongs there |
-| 28% | 71 to 104, 51 to 69 | big, medium, though the big one fits the smaller shape best of all | 22 to 63 | 16 | small | big (14%), medium (14%): the medium one belongs there |
+| 30% | 64 to 80, 60 to 76: about equal | **medium, big** | 30 to 54 cm² | 16 cm² | small | the big one (14% of all scenes), which belongs there, or the medium one (16%) |
+| 28% | 62 to 84, 56 to 77: about equal | big, medium | 22 to 57 | 16 | small | the medium one (14%), which belongs there, or the big one (14%) |
+| 28% | 71 to 104, 51 to 69 | big, medium, though the big one fits the smaller shape best of all | 22 to 63 | 16 | small | the medium one (14%), which belongs there, or the big one (14%) |
 | 7% | 61 to 76, 16 to 22 | big, small | 8 to 24 | 17 | medium | medium |
 | 7% | 31 to 38, 13 to 22 | medium, small | 7 to 19 | 18 | big | medium |
 
-How large a lead of 15 cm² is: both red shapes together measure 139 cm² in the middle, so it is 11% of them there and 9% at least, and
-it is more than three times what blocks laid 2 mm and 2° off cost (4.4 cm²). It cannot be much larger with these blocks: exchanging
+How large is a lead of 15 cm²? Both red shapes together measure 139 cm² (median), so it is 11% of them, and 9% at least. And it is
+more than three times what blocks laid 2 mm and 2° off cost (4.4 cm²). It cannot be much larger with these blocks: exchanging
 the medium and the small one changes the total by 16.6 cm² at most, the difference of their areas.
 
 The same two blocks are best if what is short is set off against what is over instead of adding both up; which of them goes where
@@ -80,9 +80,9 @@ points the same way as the shape was checked by laying it down in every directio
 
 ## Lures, and what rules them out
 
-Every rule of thumb is right in some scenes, none in more than 72 of 100. Most of them fail in every scene of at least one kind, so
-a robot that follows one shows itself when results are listed by kind of scene. The three that go by one measure are wrong in about
-four of ten scenes of two kinds or more. The columns are the best pair, the block for the bigger shape first; "equal" are the scenes in
+Each rule of thumb in this table is right in some scenes, none in more than 72 of 100. Most of them fail in every scene of at least one kind, so
+a robot that follows one shows itself when results are listed by kind of scene. The three that go by the length, the width
+or the proportions alone are wrong in four to six of ten scenes of at least two kinds. The columns are the best pair, the block for the bigger shape first; "equal" are the scenes in
 which both shapes are about equally large, "fits the smaller" those in which the big block fits the smaller shape best of all; 480 scenes:
 
 | Lure | What is tempting | medium, big; equal | big, medium; equal | big, medium; fits the smaller | big, small | medium, small | All | The 50 saved ones |
@@ -100,15 +100,16 @@ which both shapes are about equally large, "fits the smaller" those in which the
 | first the block that fits one shape best, then what is left | each looks right by itself | 100% | 100% | 0% | 100% | 97% | 72% | 70% |
 | first the smaller shape, with what fits it best | each looks right by itself | 100% | 25% | 0% | 100% | 100% | 51% | 50% |
 
-The closest that a single measure comes: the bigger block on the shape whose *shorter* side is the longer one, whichever side that is,
-in 86% (82% of the saved scenes). That is half of the comparison the task is after. Whoever knows the sizes of both shapes, but not their
-proportions, and the answers of 480 other scenes, is right in 80%. A wrong pair leaves 15 to 75 cm² more than the best one, 17 cm² in
-the middle.
+One rule that is not in the table does better: compare the *shorter* side of both shapes, be it the length or the width, and put the
+bigger block where that side is longer. It is right in 86% (82% of the saved scenes), but it is already half of the reasoning that the
+task is after. Whoever knows the sizes of both shapes, but not their
+proportions, and the answers of 480 other scenes, is right in 80%. A wrong pair leaves 15 to 75 cm² more than the best one
+(median 17).
 
 ## Executions that must score the same
 
-Either shape first; either arm; pushing with closed fingers or holding a block by its stem and sliding it; turning it before, on or
-after the way; lifting a block that was pushed onto its shape by a centimetre to set it right or to turn it there; brushing another block by up to 5 mm; pushing the block across the smaller shape only half way first; letting the
+Either shape first; either arm; pushing with closed fingers or holding a block by its stem and sliding it; turning it before,
+while or after pushing; lifting a block that was pushed onto its shape by a centimetre to set it right or to turn it there; brushing another block by up to 5 mm; pushing the block across the smaller shape only half way first; letting the
 block that belongs there shove it off; any place for the block that is not needed, and lifting that one instead of pushing it;
 lifting a block that is needed and setting it down beside its shape, if it is pushed on from there; laying both blocks 3 mm and 3°
 beside the best place; arms drawn back to where they started or further.
@@ -117,24 +118,24 @@ beside the best place; arms drawn back to where they started or further.
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | how far the block that lay across the smaller shape has left that place, for its own one or out of the way, pushed, lifted or shoved | 2 cm: nothing fits there before | not moved |
-| C | how far a block that already lay on a red shape was shoved by another one | 5 mm | 5 cm |
-| O | the total unmatched area, against the least that is possible in this scene; half of it at most as long as a shape has no block, however small that shape is | what the right blocks leave if both lie 3 mm and 3° off in the worst direction: 3 to 14 cm² more than the least, by the size of blocks and shapes, 12 in the middle. 4 mm and 4° pass in 44 of 100 cases; the next best pair leaves 15 more at least | both shapes stay empty |
-| P | which block lies on which shape in the end, however it came there | the pair that leaves the least | any other |
-| E | the straight ways of the right blocks to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it, divided by how far all blocks were moved. A spare block that is moved far away counts | up to 1.25 times that | falls in proportion |
+| S (staging) | how far the block that lay across the smaller shape has moved from there, towards its own shape or aside. Pushed, lifted or shoved, it counts the same | 2 cm: before that nothing else fits there | not moved |
+| C (care) | how far a block that already lay on a red shape was shoved by another one | 5 mm | 5 cm |
+| O (outcome) | the total unmatched area, compared with the least that is possible in this scene. As long as one shape has no block, at most half of the marks, however small that shape is | what the right blocks leave if both lie 3 mm and 3° off in the worst direction: 3 to 14 cm² more than the least, depending on the sizes (median 12). 4 mm and 4° pass in 44 of 100 cases; the next best pair leaves 15 more at least | both shapes stay empty |
+| P (plan) | which block lies on which shape in the end, however it came there | the pair that leaves the least | any other |
+| E (economy) | the shortest distance that does the job (the right blocks straight to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it), divided by the distance over which blocks were moved, the spare one included | up to 1.25 times the shortest distance | falls in proportion |
 
 A block lies on a shape if more than half of the smaller of the two is covered by the other. One block per shape counts, dealt out as
 it is best for the robot; a spare one that lies on the red as well neither helps nor harms. S follows from O in a run that
 passes; it is there to tell a robot in training that clearing the shape was a step in the right direction.
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two centimetres further
-back make up for three closer to the middle or lower down. A hand that stays just above the block it pushed last is not
+than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further
+back make up for 3 cm closer to the middle or lower down. A hand that stays just above the block it pushed last is not
 retracted, on whichever of the two shapes that is.
 
 The instruction says "push". So a block that a hand *carried* onto a red shape, more than 5 mm above the table, does not count there:
-one such block takes half of O, two take all of it. What counts is how it came onto the shape. It has arrived there once it covers half of
-it, or once its middle (the balance point) is within 5 cm of the shape's, whichever way it points. A block that is set down beside the
+one such block takes half of O, two take all of it. What counts is how it came onto the shape. For this check alone, it has
+arrived once it covers half of the shape, or once its middle (the balance point) is within 5 cm of the shape's, whichever way it points. A block that is set down beside the
 shape and pushed on counts, even if it had been carried onto the shape before, and so does one that was pushed on and is lifted a
 little there to turn it or to set it right. Pushed blocks rise by 0.1 mm at most in the simulator.
 
@@ -149,7 +150,7 @@ that leaves less always gets more.
 that passes gets 60 or more.
 
 Points per measurement, mean over 60 scenes; the last column is the range of the total. A lure is listed with the scenes in which it is
-wrong; where it happens to be right it does the same as the reference and gets its 100 points:
+wrong; where it happens to be right it does the same as the first row and gets 100 points:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
@@ -184,8 +185,8 @@ wrong; where it happens to be right it does the same as the reference and gets i
 | the biggest block onto the bigger shape without a comparison, then the best of the others (`biggest_on_biggest`) | no | 15 | 10 | 34.8 | 0 | 15 | 16 to 39.4 |
 | the biggest block onto the bigger shape, the second biggest onto the smaller one (`by_order_of_size`) | no | 15 | 10 | 33.1 | 0 | 15 | 4.3 to 39.6 |
 | serves the bigger shape and leaves the smaller one as it is (`one_shape_only`) | no | 15 | 10 | 19.5 | 0 | 15 | 18 to 20 |
-| as the reference, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
-| as the reference, but the hand stays just above the last block, on whichever side that is (`hand_stays_there`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
+| as the first row, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
+| as the first row, but the hand stays just above the last block, on whichever side that is (`hand_stays_there`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds push_T_two_targets`).
 What the robot did in the simulator is in `rollouts.md`.
@@ -198,7 +199,7 @@ says so.
 - **"Minimise unmatched area (red left showing plus block sticking out)."** All eight reviewers since the notes said that the sentence
   can also mean the red that stays visible alone. Read like that, the same pair is the single best in 86 of 100 scenes; in the
   others, those with a small red shape, another pair leaves as little red and fails.
-- **Short and over are added up.** In the example of the notes 10 cm² short and 8 cm² over make 2. Built: 18. If they were set off
+- **Short and over are added up.** In the example of the notes, 10 cm² short and 8 cm² over give 2 cm². Built: 18 cm². If they were set off
   against each other, a block laid down askew would cost nothing, and the two best blocks could be exchanged. Which two are
   best is the same either way.
 - **"Push, without lifting."** Three reviewers, one of them with weight: whoever reads "push" as "put" lifts the blocks onto the shapes and

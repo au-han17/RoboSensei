@@ -568,7 +568,7 @@ CASES = [
     Case(
         "one_hand_stays_out",
         common.hand_stays_out(best_pair),
-        "as the reference, but one hand stays out over the table",
+        "as the first row, but one hand stays out over the table",
         success=False,
         low=55.5,
         high=56.5,
@@ -577,7 +577,7 @@ CASES = [
     Case(
         "hand_stays_there",
         hand_stays_there,
-        "as the reference, but the hand stays just above the last block, on whichever side that is",
+        "as the first row, but the hand stays just above the last block, on whichever side that is",
         success=False,
         low=55.5,
         high=56.5,

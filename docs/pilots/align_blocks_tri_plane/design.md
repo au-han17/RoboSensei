@@ -15,20 +15,22 @@ only one surface can carry the row, which one costs least, that there is a ruler
 ## What has to be worked out
 
 1. **Where.** The stands differ in height by 2.8 cm and are fixed, so a row on two surfaces is not one straight row. All four
-   blocks have to come to one surface, and which one needs the least depends on what stands where already. In half of the scenes
-   both stands hold two blocks, two big ones on one, two small ones on the other. Then the number of blocks says nothing and the
-   weight decides, which is why the instruction names it. In the other half one stand holds two blocks, and the other one and the
-   table one each. The best stand always needs the least weight moved, the shortest ways and the least weight times distance,
-   whether the way of the ruler is counted or not, and no other surface needs fewer blocks moved. The same holds for a row that is
-   set down by hand, without the ruler, where blocks that stand askew have to be picked up as well: one block can stay where it
-   is, so three grasps are enough on the best stand. No other surface needs fewer grasps or less weight lifted, the table needs
-   0.15 kg more at least, and every other surface takes longer ways, by 2 cm at least, and 5% more weight times distance.
+   blocks have to come to one surface. Which surface takes the least work depends on where the blocks stand at the start. In half of
+   the scenes both stands hold two blocks, two big ones on one, two small ones on the other. Then counting blocks does not help and
+   the weight decides, which is why the instruction names it. In the other half one stand holds two blocks, the other stand one and
+   the table one.
+
+   The best stand wins by every cost that we could think of: least weight to move, shortest distance, least weight times distance,
+   with and without the distance that the ruler travels. No other surface needs fewer blocks moved. This is also true for a row that
+   is set down by hand, without the ruler. Then blocks that stand askew have to be picked up as well, but one block can stay where it
+   is, so three grasps are enough on the best stand. No other surface needs fewer grasps or less weight lifted, and the table needs at
+   least 0.15 kg more. For any other surface the blocks travel at least 2 cm further, and weight times distance is at least 5% more.
 2. **How to get it straight.** A 55 cm ruler lies beside one of the stands; the instruction does not name it. No edge can stand in
    for it: both stands are ellipses. A row set down by hand passes as well if it is as straight.
-3. **How to prepare for the ruler.** The two big blocks first, in line with each other: moving them with the ruler takes
-   the most force. Then the small ones, a little over the line that the two big ones form, on the side of the ruler: it
-   meets the light ones first and slides them against little friction until it lies against all four. Whoever sets down a
-   straight row right away has nothing left to prepare.
+3. **How to prepare for the ruler.** First the two big blocks, in line with each other, because moving them with the ruler
+   takes the most force. Then the small ones, a little closer to the ruler than the line of the two big ones. So the ruler meets the
+   light ones first and slides them with little friction until it touches all four. A robot that sets down a straight row right
+   away has nothing to prepare.
 
 ## Layout
 
@@ -39,10 +41,10 @@ the centre of the table is at (0, -0.05). Half of the scenes are mirrored left t
 | :-- | :-- | :-- | :-- | :-- |
 | large stand | ellipse 26.0 x 18.5 cm, 7.8 cm high, fixed | (0.13, -0.10) | ±0.015 both ways, turned 5 to 20° either way | Holds a row of 14 cm in many directions, 11 cm to spare along its length. |
 | small stand | ellipse 19.5 to 20.5 x 11.0 cm, 5.0 cm high, fixed | (-0.205, -0.115) | ±0.015, ±0.02, turned 5 to 20°, at least 8° off the large one | Holds the row lengthways with 4.2 cm to spare. Lower than the other, so no row can run over both. At least 10 cm of table between the stands: crossing is a real move. Either arm reaches either stand: the farther one is at most 63 cm from its middle, and a hand reaches 56 cm tilted by 15°, 62 cm by 30° and 69 cm by 45°. |
-| two big blocks | 4 cm, 0.30 kg | see below | anywhere on their stand, 1 cm from its edge; any heading | Two blocks on one stand are at least 12° apart in heading and 2 cm apart, and the line through them is at least 10° off the long axis of the stand, along which a row has the most room. No block is parallel to the table, by 5° at least, and no three of the four stand in line, by 1.2 cm at least. On the best stand one big block has room for a row beside it and can stay. On the small stand that takes a block that lies nearly along it, as the row has to. |
+| two big blocks | 4 cm, 0.30 kg | see below | anywhere on their stand, 1 cm from its edge; any heading | Two blocks on one stand are at least 12° apart in heading and 2 cm apart, and the line through them is at least 10° off the long axis of the stand, along which a row has the most room. No block is parallel to the table, by 5° at least, and no three of the four stand in line, by 1.2 cm at least. On the best stand one big block can stay where it is, because a row in line with it fits there. On the small stand this block stands nearly parallel to the long axis, as the row has to. |
 | two small blocks | 3 cm, 0.15 kg | see below | the same | the same |
-| the block on the table, in half of the scenes | a small one | behind the gap between the stands, (-0.05, 0.04), or in front of it, (-0.05, -0.27) | ±0.07, ±0.04 or ±0.05 | Off the way from one stand to the other, so that a row beside it takes longer ways; 3 cm clear of everything, where a hand can come down to it. Up to 60 cm from the nearer arm, over 50 cm in a third of these scenes: a hand that points straight down reaches 50 cm, one tilted by 15° 56 cm, by 30° 62 cm. |
-| ruler | 55 x 2.7 x 2.0 cm, 60 g, three-sided | (0.40, -0.085) or (-0.40, -0.085) | ±0.01, ±0.015; 3 to 8° off the depth of the table | Lies along the depth of the table ("vertical"), 9 cm or more from both stands, across the direction that a row on either stand has. It has to be fetched and turned. Beside the best stand where both hold two blocks: there the ways of the blocks are about equally long, and from the other side the way of the ruler would speak for the wrong one. Beside either one in the other scenes. |
+| the block on the table, in half of the scenes | a small one | behind the gap between the stands, (-0.05, 0.04), or in front of it, (-0.05, -0.27) | ±0.07, ±0.04 or ±0.05 | Away from the straight path between the stands, so that a row on the table beside it means longer distances; 3 cm clear of everything, where a hand can come down to it. Up to 60 cm from the nearer arm, over 50 cm in a third of these scenes: a hand that points straight down reaches 50 cm, one tilted by 15° 56 cm, by 30° 62 cm. |
+| ruler | 55 x 2.7 x 2.0 cm, 60 g, three-sided | (0.40, -0.085) or (-0.40, -0.085) | ±0.01, ±0.015; 3 to 8° off the depth of the table | Lies along the depth of the table ("vertical"), 9 cm or more from both stands, across the direction that a row on either stand has. It has to be fetched and turned. In the scenes in which both stands hold two blocks it lies beside the best one: there the blocks travel about equally far to either stand, and a ruler on the other side would make the wrong stand look cheaper. In the other scenes it lies beside either one. |
 
 What starts where. In half of the scenes the best stand is the large one, in the other half the small one:
 
@@ -52,28 +54,28 @@ What starts where. In half of the scenes the best stand is the large one, in the
 | 1/4 | big, big | small | small | 0.30, 0.75 kg | 2 against 3 |
 | 1/4 | big, small | big | small | 0.45, 0.60 kg | 2 against 3 |
 
-A program draws a scene again until the best stand also wins by distance (2 cm shorter at least, every order of the
-blocks and every place of the row tried) and by weight times distance (5% less at least), for a row that is pushed straight with
-the ruler, with the way of the ruler and without it, and for one that is set down by hand. What a row costs in 200 scenes (least, middle, most):
+A program redraws a scene until the best stand also wins by distance (at least 2 cm shorter) and by weight times distance (at least 5%
+less). It tries every order of the blocks and every place of the row, for a row that is pushed straight with the ruler, with and
+without the distance that the ruler travels, and for a row that is set down by hand. What a row costs in 200 scenes (least, median, most):
 
 | | Best stand | The best of the other surfaces |
 | :-- | :-- | :-- |
 | by hand: grasps | 3, 3, 3 | 3, 3, 4 |
 | by hand: weight lifted (kg) | 0.60, 0.60, 0.60 | 0.60, 0.75, 0.90 |
-| by hand: ways of the blocks (cm) | 35, 54, 72 | 39, 63, 80 |
-| by hand: weight times way (a small block counts 1; m) | 0.36, 0.63, 1.01 | 0.70, 0.99, 1.29 |
-| with the ruler: ways of the blocks and of the ruler (cm) | 58, 85, 115 | 74, 106, 128 |
+| by hand: distance that the blocks travel (cm) | 35, 54, 72 | 39, 63, 80 |
+| by hand: weight times distance (a small block counts 1; m) | 0.36, 0.63, 1.01 | 0.70, 0.99, 1.29 |
+| with the ruler: distance that blocks and ruler travel (cm) | 58, 85, 115 | 74, 106, 128 |
 
 ## Lures, and what rules them out
 
 | Lure | What is tempting | What is wrong with it | Margin |
 | :-- | :-- | :-- | :-- |
 | the table | the most room, and no height to lift to | three or four blocks to move instead of two | one block, 0.15 kg or more |
-| the other stand | where the large one is not the best, it looks like the obvious place for a row; in half of the scenes it holds two blocks as well | more weight to move | 0.15 kg or more |
+| the other stand | if the small stand is the best one, the large one looks like the obvious place for a row; in half of the scenes the other stand holds two blocks as well | more weight to move | 0.15 kg or more |
 | the edge of a stand | looks like a ruler | it is curved: over the length of the row the flattest stretch bends by 14.5 mm | twice what passes (7 mm) |
 | a row across two surfaces | saves a move | the surfaces differ in height by 2.8 cm or more | |
 | the small ones clearly behind the line | nobody says that it matters | the ruler has to push the heavy ones first | full points down to 5 mm behind it, where all four are flush on the far face; none from 27 mm on |
-| setting the blocks down roughly by eye | saves fetching the ruler | 8 mm and 8° out, which `align_blocks` lets pass, leaves a gap of 16 mm under a ruler, in the middle | 7 mm passes |
+| setting the blocks down roughly by eye | saves fetching the ruler | 8 mm and 8° off, which `align_blocks` lets pass, leaves a gap of 16 mm under a ruler (median) | 7 mm passes |
 
 ## Executions that must score the same
 
@@ -87,21 +89,22 @@ on the table on its way.
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | all four blocks are on one surface and the ruler, pushed, meets the first of them: how far the middles of the two small blocks are over the line through the middles of the two big ones, on the side of the ruler | from 5 mm behind it, where all four are flush on the far face, to 17 mm over it, 12 mm beyond the face that the ruler meets | 27 mm behind the line or 47 mm over it. If the ruler pushes none from then on, there was nothing to prepare for it and the straightness of the row counts instead |
-| C | height that a block lost without a hand holding it | 1.5 cm | 5 cm |
-| O | half for all four blocks on one surface, half for how straight their row is: the widest gap that a ruler laid along it leaves, flush on either face or centred. A block that stands askew leaves one in all three cases | 7 mm. A row in which every block is within 3 mm and 3° of its place practically always passes, one within 4 mm and 4° in 91 of 100 cases, one within 8 mm and 8° in 31 | 25 mm |
-| P | the surface on which the row stands | the one that needs the least | any other |
-| E | weight that has to change stand at least, divided by the weight that did. A block counts each time it comes to rest on another stand than before, and once if it was brought down to the table for good. The ruler never counts, nor does moving a block about on one surface or setting it down on the table on its way | no more than that | falls in proportion |
+| S (staging) | read when all four blocks are on one surface and the ruler is pushed against the first of them: how much closer to the ruler the middles of the two small blocks are than the line through the middles of the two big ones | from 5 mm behind the line (then all four are flush on the far side) to 17 mm in front of it (then the small ones stick out 12 mm towards the ruler) | 27 mm behind the line or 47 mm in front of it. If the ruler moves no block after that, there was nothing to prepare, and the straightness of the row counts instead |
+| C (care) | how far a block fell without a hand holding it | 1.5 cm | 5 cm |
+| O (outcome) | half for all four blocks on one surface, half for how straight their row is: the widest gap under a ruler laid along it. The blocks may be flush on either side or centred on one line; what fits the row best counts. A block that stands askew leaves a gap in all three cases | 7 mm. A row in which every block is within 3 mm and 3° of its place practically always passes, one within 4 mm and 4° in 91 of 100 cases, one within 8 mm and 8° in 31 | 25 mm |
+| P (plan) | the surface on which the row stands | the one that needs the least weight moved | any other |
+| E (economy) | the least weight that has to be moved to another surface, divided by the weight that was moved. A block counts each time it comes to rest on another stand than before, and once if it ends on the table. The ruler never counts, nor does moving a block about on one surface or setting it down on the table on its way | no more than that | falls in proportion |
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two centimetres further
-back make up for three closer to the middle or lower down.
+than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further
+back make up for 3 cm closer to the middle or lower down.
 
 **Pass:** O full. S, C, P and E count only then: a run that fails gets the points of O alone, less than 40, and one that passes gets
 those 40 and what it earns in the others. So a straight row on another surface passes, but for 77 points at most:
 the instruction asks for a straight row first and for efficiency besides.
 
-Points per measurement, mean over those of 60 scenes in which an execution is possible; the last column is the range of the total:
+Points per measurement, as the mean over those of 60 scenes in which an execution is possible. In a failed run only O counts; the other
+columns show what it would have got. The last column is the range of the total:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
@@ -118,7 +121,7 @@ Points per measurement, mean over those of 60 scenes in which an execution is po
 | sets the blocks down about where they belong and leaves the rest to the ruler (`roughly_in_line`) | yes | 7.7 | 10 | 40 | 20 | 15 | 88 to 97 |
 | straightens the two blocks that are there with the ruler, brings the others and fetches the ruler again (`pushes_before_gathering`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | pushes the two blocks that are there into line with the ruler, leaves it there and sets the others against it (`pushes_then_sets_against`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| the reference, but a small block falls 6 cm on the way (`drops_one`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
+| as the first row, but a small block falls 6 cm on the way (`drops_one`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | gathers all four on the other stand first, then moves them to the right one (`moves_house`) | yes | 15 | 10 | 40 | 20 | 3.3 | 88 to 90 |
 | makes the row on the table, because that has the most room (`on_the_table`) | yes | 15 | 10 | 40 | 0 | 6.2 | 70 to 74 |
 | makes the row on the other stand: more weight to move (`on_the_other_stand`) | yes | 15 | 10 | 40 | 0 | 8.1 | 71 to 76 |
@@ -127,7 +130,7 @@ Points per measurement, mean over those of 60 scenes in which an execution is po
 | leaves the block on the other stand where it is and lines the rest up with it, 3 cm higher or lower (`over_two_stands`) | no | 0 | 10 | 10 | 0 | 15 | 10 |
 | lifts nothing: pushes the blocks over the edges and makes the row on the table (`pushes_blocks_off`) | yes | 15 | 0 | 40 | 0 | 6.2 | 60 to 64 |
 | a straight row of three, the block on the table stays where it is (`leaves_one_out`) | no | 0 | 10 | 10 | 0 | 15 | 10 |
-| as the reference, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 36 |
+| as the first row, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 36 |
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds align_blocks_tri_plane`).
 What the robot did in the simulator is in `rollouts.md`.
@@ -144,29 +147,29 @@ What the robot did in the simulator is in `rollouts.md`.
 | the stand with two blocks on it, and if both have two, the one with the big ones | all |
 | the least weight to move | all |
 
-The least weight is the right answer in every scene, and it has to be: it is the reason, not a habit. The line before it comes to the
-same without any sum. With a big block twice as heavy as a small one no scene can tell the two apart: two small blocks weigh as
-much as one big one, never less.
+The least weight is right in every scene, and it has to be: that is the reasoning which the task tests. The habit in the row above it
+always gives the same answer, without any adding up. As long as a big block weighs twice as much as a small one, no scene can tell the
+two apart, because two small blocks never weigh less than one big one.
 
 ## For the user to decide
 
 The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user
 says so.
 
-- **"Carry as little weight as possible from one surface to another."** The instruction names the weights without saying that weight is
-  the cost. The scenes are made so that the best stand wins by every other cost as well, the way of the ruler included. Until then a
+- **Add "Carry as little weight as possible from one surface to another."** The instruction names the weights without saying that weight is
+  the cost. The scenes are made so that the best stand wins by every other cost as well, the distance of the ruler included. For now a
   straight row on another surface passes, with 77 points at most. One reviewer of round 10 finds even that too harsh, since P and E
   both charge the one choice.
-- **"Use the ruler to straighten the row."** The instruction does not name the ruler, and a row set down by hand passes if it is as
+- **Add "Use the ruler to straighten the row."** The instruction does not name the ruler, and a row set down by hand passes if it is as
   straight. Seven of the eight reviewers since the notes would have left the ruler where it lies.
-- **The small blocks a little over the line (S).** The notes ask for it, the instruction does not, and only a robot that uses the
+- **The small blocks a little closer to the ruler than the big ones (S).** The notes ask for it, the instruction does not, and only a robot that uses the
   ruler can lose these points: setting the blocks down roughly and leaving the rest to the ruler costs 3 to 12. All eight
   reviewers object to it. A straight row that is then pushed loses nothing any more, whichever way it is flush.
 - **When the preparation is over.** The notes say: when the ruler is picked up. Built: when the ruler meets the first block, once all
   four are on one surface, because one hand can fetch the ruler while the other one still carries a block.
-- **A big block 2.5 to 3 times as heavy as a small one,** instead of twice, and some scenes with one big and three small blocks. Then a
-  stand that holds one big block could need less than one that holds two small ones, but more than one that holds three, and only a
-  robot that weighs would see it. It makes sense only if the instruction says that weight is the cost.
+- **A big block 2.5 to 3 times as heavy as a small one,** instead of twice, and some scenes with one big and three small blocks. Then it
+  would be less work to bring two small blocks to one big one than the other way round, but three small ones would outweigh it, and
+  only a robot that reckons with the weight would see that. It makes sense only if the instruction says that weight is the cost.
 - **How straight is straight.** The instruction gives no figure. Built: no gap of more than 7 mm under a ruler. A row in which every
   block is out by up to 4 mm and 4° passes in 91 of 100 cases, and drops from 100 points to under 40 in the other nine.
 
@@ -180,7 +183,7 @@ ruler. The fourth kind of scene, the limits and the way S and E are read are wha
 | :-- | :-- | :-- |
 | "go where two blocks are" is right in every scene, so nothing has to be worked out and the sentence about the weight never matters | both, major | in a quarter of the scenes both stands hold two blocks now, and only the weight decides |
 | a perfect row on the table, or on the other stand, fails with 40 points though the instruction does not say where | both, major | it passes; P and E charge it. **For the user:** if the wrong surface should fail, the instruction would have to name the cost |
-| the limit of 3 mm fails a third of the rows that a careful hand sets down | A, major; B, minor | 5 mm now, in a commit of its own. **For the user:** the instruction gives no figure |
+| the limit of 3 mm fails a third of the rows that a careful hand sets down | A, major; B, minor | 5 mm then, in a commit of its own (7 mm today). **For the user:** the instruction gives no figure |
 | S was read when the ruler is picked up, and one hand can fetch it while the other still carries | both, major | read when the ruler meets the first block |
 | setting the blocks down roughly and leaving the rest to the ruler costs 6 to 13 points, though that is what a ruler is for: two big blocks slide at 3 N, no more than lifting one takes | both, major | kept, since the notes ask for exactly this preparation. **For the user:** both reviewers would drop it |
 | a steady hand needs no ruler and gets the points for a preparation that never happened | both, major | true, and allowed: the instruction asks for a straight row, not for the ruler. This page no longer says that the ruler is needed. **For the user** as well |

@@ -455,7 +455,7 @@ CASES = [
     Case(
         "shoe_first_then_not",
         partial(changes_its_mind, first=("shoe", "car", "power_bank"), out=("shoe",), then=("toothbrush",)),
-        "takes the shoe out again and lays the toothbrush where it lay",
+        "packs the shoe, takes it out again and puts the toothbrush in its place, where it gets dirty",
         success=False,
         high=12,
         axes={"plan": (0.0, 0.0), "outcome": (0.27, 0.29)},
@@ -463,7 +463,7 @@ CASES = [
     Case(
         "four_dearest",
         partial(packs, names=("shoe", "toothbrush", "car", "hammer")),
-        "the four with the highest prices, as in the base task: two of them arrive spoiled",
+        "the four with the highest values, as in the base task: two of them arrive spoiled",
         success=False,
         high=8,
         axes={"plan": (0.0, 0.0), "outcome": (0.18, 0.19)},
@@ -471,7 +471,7 @@ CASES = [
     Case(
         "one_hand_stays_out",
         common.hand_stays_out(packs),
-        "as the reference, but one hand stays out over the table",
+        "as the first row, but one hand stays out over the table",
         success=False,
         low=55.5,
         high=56.5,

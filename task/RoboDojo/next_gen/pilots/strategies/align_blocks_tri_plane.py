@@ -465,7 +465,7 @@ CASES = [
     Case(
         "drops_one",
         drops_one,
-        "the reference, but a small block falls 6 cm on the way",
+        "as the first row, but a small block falls 6 cm on the way",
         success=True,
         low=89,
         high=91,
@@ -542,7 +542,7 @@ CASES = [
     Case(
         "one_hand_stays_out",
         common.hand_stays_out(heavy_first),
-        "as the reference, but one hand stays out over the table",
+        "as the first row, but one hand stays out over the table",
         success=False,
         low=35.5,
         high=36.5,

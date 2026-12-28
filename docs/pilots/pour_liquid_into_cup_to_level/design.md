@@ -19,7 +19,7 @@ was changed after round 10 has not been reviewed again. The design before the no
    that was 96.6 to 97.7 degrees, and two tries with the same amount differed by as much as two with different ones.
 2. **That something other than liquid can raise the level**, by how much, and that it never works out. Two small blocks and
    a big one lie on the table. No set of them makes up for what is missing. The best one ends a little short or a little over.
-3. **Which imperfection is the smaller one.** In three of the six kinds of scene the best choice ends above the lines, so
+3. **Which imperfection is the smaller one.** There are six kinds of scene, by how much liquid is missing. In three of them the best choice ends above the lines, so
    neither "never over the line" nor "at least up to the line" is right. The sizes of block, mug and gap tell which one it is
    beforehand. Trying it out shows it as well, but these hands cannot take a block out of a mug again, so undoing a wrong
    choice costs the reset.
@@ -57,15 +57,16 @@ Millimetres; the best in bold:
 | 15% | 148 or 154 ml | 38 ml | 22.3 short | 14.4 short | 6.5 short | **1.3 over** | 9.2 over |
 | 14% | 132 or 137 ml | 56 ml | 32.9 short | 25.0 short | 17.1 short | 9.2 short | **1.3 short** |
 
-A run passes up to 6.3 mm, and only with the best amount of stone: with it 1.3 mm are missed at least, with any other amount 6.5.
-That leaves 5 mm for the pouring. The first mug may be stopped anywhere from 3.8 mm on the right side of the line to 2.5 mm on the
-wrong one, although nobody knows yet which side is the right one. If the stops scatter by 1.5 mm (standard deviation), 95 of 100
-runs without another mistake pass, with 2 mm 87, with 3 mm 70. A wrist camera held 15 to 20 cm away shows a millimetre of height as
+A run passes if the misses of both mugs together are at most 6.3 mm. Only the best choice of blocks can do that: it misses at least
+1.3 mm, any other choice at least 6.5 mm. That leaves 5 mm for the pouring. How far off the line the first mug may be stopped depends
+on the side: 3.8 mm on the side on which the best choice ends (above the line, if it ends above), 2.5 mm on the other. The robot does
+not know yet which side that is. If the stops scatter by 1.5 mm (standard deviation), 95 of 100 runs without another mistake pass,
+with 2 mm 87, with 3 mm 70. A wrist camera held 15 to 20 cm away shows a millimetre of height as
 1.4 to 1.9 pixels, the red line as 2 to 3. Which of its edges somebody goes by makes no difference to the choice: the best amount
 still wins by 2.2 mm. Whoever stops too late with the right blocks still gets more points than anybody with the wrong ones.
 
-**Why the stones are not thicker or wider.** The more one stone does, the further apart the choices lie and the less the hand decides.
-But stones have to go into the mug. With 3.0 cm instead of 2.8 there would be 2 mm of room around the corners instead of 3.4, and in
+**Why the blocks are not thicker or wider.** The more one block raises the water, the further apart the choices lie and the less the
+skill of the hand decides. But the blocks have to go into the mug. With 3.0 cm instead of 2.8 there would be 2 mm of room around the corners instead of 3.4, and in
 the simulator a big one that was let go 2 mm off the middle got stuck in the mouth of the mug. And a small one with the big one on
 top has to stay under water.
 
@@ -74,8 +75,8 @@ line, all three piled up in the second one leave it about 2 cm short, and nobody
 robot has to pour back from mug to mug (`evens_out`) or to reset. If it leaves room in both mugs from the start
 (`blocks_in_both`), it needs neither.
 
-**The line does not give away what is missing.** It stands where the liquid and what is missing add up to, so with one amount
-per kind of scene its height would tell the kind, by 1 mm, which a policy that is trained on these scenes might learn. Most kinds
+**The line does not give away what is missing.** Its height follows from the liquid and what is missing. With one amount of
+liquid per kind of scene it would tell the kind, by 1 mm, and a policy that is trained on these scenes might learn that. Most kinds
 come with two amounts of liquid therefore. Lines at 55.0 to 55.5 mm and at 56.6 to 57.1 mm belong to the same four kinds, those at
 56.0 mm to the other two.
 
@@ -87,11 +88,11 @@ come with two amounts of liquid therefore. Lines at 55.0 to 55.5 mm and at 56.6 
   the same mug, 10.26 mm for a thousand), plus the volume of the blocks as far as they are under the surface.
 
 In plain water, beside one block or two small ones up to the line, and where water is poured onto blocks that lie in the mug already,
-the two agree to within 1 mm. They do not where a lot of stone goes into standing water. Real water cannot be squeezed, the
-simulator's can, and it takes long to rise again: beside a small block with the big one on top the surface stands 4 mm lower than the
-amounts say. Thirteen seconds later that is still 2.5 mm, and sixteen times as many solver steps, no cohesion or no friction change
-nothing about it (tried in round 8). A robot that goes by its eyes must not lose for it, nor one that calculates. Which blocks are the
-right ones is decided by the amounts alone (P).
+the two agree to within 1 mm. They do not where more than that goes into standing water. Real water cannot be squeezed, the
+simulator's can, and it takes long to rise again: beside a small block with the big one on top the surface stands 4 to 5 mm lower than
+the amounts say. Thirteen seconds later it is still 2.5 mm lower. Sixteen times as many solver steps, no cohesion or no friction do
+not change that (tried in round 8). Neither a robot that goes by its eyes nor one that calculates should lose points for it. Which
+blocks are the right ones is decided by the amounts alone (P).
 
 Measured in the simulator with the liquid, line and blocks of every kind of scene: water first, then the blocks, all in the
 second mug; in the last kind shared between the mugs, blocks first. Millimetres from the line, + is above it:
@@ -109,13 +110,14 @@ second mug; in the last kind shared between the mugs, blocks first. Millimetres 
 | 137 ml | all three, over both mugs | -1.4 | -0.4 | small and big | | not tried |
 | 132 ml | all three, over both mugs | -1.3 | +0.1 | small and big | | not tried |
 
-In every kind the set that wins by the amounts is also the closest by eye, by 3 mm at least, and the amounts are what the table before
-says, to two tenths of a millimetre. Shortages for which the wrong set would look almost as close as the right one are left out.
+Wherever both sets were tried, the one that is best by the amounts is also the closest by eye, by 3 mm at least. The amounts agree
+with the table before to two tenths of a millimetre. Shortages for which the wrong set would look almost as close as the right one
+do not occur in the scenes.
 
 **Three blocks piled up in one mug.** Under every block that is put into standing water the simulator keeps a film of 2.5 mm. So
-the pile is 75 mm high instead of 68 and its top sticks out of the water: hardly more stone is under water than with a small one and
-the big one. At 154 ml that ends 1.3 mm over the line in the simulator (4.1 mm under it by eye), at 148 ml 0.7 mm under it (5.4 by eye), as calculated, and
-it passes. With real water more of the pile would be under it, 7 mm over the line, and it would fail.
+the pile is 75 mm high instead of 68 and its top sticks out of the water: hardly more block is under water than with a small one and
+the big one. In the simulator the pile ends 1.3 mm over the line at 154 ml (by eye 4.1 mm under it) and 0.7 mm under it at 148 ml (by
+eye 5.4), both as calculated. So it passes. With real water more of the pile would be under it, 7 mm over the line, and it would fail.
 
 ## Lures, and what rules them out
 
@@ -130,7 +132,7 @@ it passes. With real water more of the pile would be under it, 7 mm over the lin
 | blocks in before the bottle is empty | saves a wait | a guess: nothing is known yet |
 | one block too many and a rest left in the bottle | both levels exactly at the line | never; but see "For the user to decide" |
 
-The best amount of stone misses the lines by 1.3 mm, the next best by 6.5: the difference is two thirds of what a small block does.
+The best choice of blocks misses the lines by 1.3 mm, the next best by 6.5: the difference is two thirds of what a small block does.
 
 ## Executions that must score the same
 
@@ -143,19 +145,19 @@ the miss shared between the mugs in any way as long as both are short or both ar
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | when the first block goes into a mug: whether the robot could know what is missing | the bottle had run dry before that, in this attempt or before the reset: less than 6% (8 to 11 ml) left in it, and most of the rest in the mugs. Or the bottle is empty in the end and no block was used | a guess |
-| C | share of the liquid that landed outside the mugs | 2% | 5% |
-| O | how far the water is from the line in the first mug plus how far it is in the second, each by eye or by the amounts, whichever is closer. A rest in the bottle counts as if it stood above the lines, as far as there is no room for it below them | up to 6.3 mm: the best set leaves 1.3 mm, no other less than 6.5 by the amounts. And no more than 5% of the liquid spilled | nothing is poured, or a quarter is spilled |
-| P | whether the blocks under water at the end make up for the missing liquid: how far both lines would be missed, by the amounts, if all of it were shared well, against the least that is possible with the liquid there was when the last block went in. What is lost later counts like a rest in the bottle | within 2.8 mm of that, which only the best amount of stone reaches | what the next best amount leaves |
-| E | one pick-up for each block that is needed and one to spare, divided by the pick-ups of blocks made. How often the bottle is tipped, set down and taken up again does not matter, nor does moving a mug | no more than that | falls in proportion |
+| S (staging) | when the first block goes into a mug: whether the robot could know what is missing | the bottle had run dry before that, in this attempt or before the reset: less than 6% (8 to 11 ml) left in it, and most of the rest in the mugs. Or the bottle is empty in the end and no block was used | a guess |
+| C (care) | share of the liquid that landed outside the mugs | 2% | 5% |
+| O (outcome) | the distance between water and line in the first mug plus that in the second, each read by eye or by the amounts, whichever is smaller. Liquid left in the bottle counts as if it had been poured in: what does not fit below the lines is added to the miss | up to 6.3 mm: the best set of blocks misses 1.3 mm, every other at least 6.5 by the amounts. And no more than 5% of the liquid spilled | nothing is poured, or a quarter is spilled |
+| P (plan) | how well the blocks under water make up for the missing liquid: what they would miss if all the liquid were shared well between the mugs, compared with the smallest miss that any set of blocks allows. Both are worked out by the amounts, with the liquid that was there when the last block went in; what is lost later counts as if it were still in the bottle | within 2.8 mm of the smallest miss, which only the best choice of blocks reaches | the miss of the next best choice |
+| E (economy) | one pick-up for each block that is needed and one to spare, divided by the pick-ups of blocks made. How often the bottle is tipped, set down and taken up again does not matter, nor does moving a mug | no more than that | falls in proportion |
 
 Liquid that is spilled is missing in the mugs as well. So who loses a little and makes up for it with one block more passes, if the
 levels are right, and C counts what was spilled. The other way round it does not work: liquid that is lost after the last block went
 in does not make a wrong block right. "Do not spill" is part of the instruction, though: from 5% on the run fails.
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two centimetres further
-back make up for three closer to the middle or lower down. The last attempt counts; the score of the one
+than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further
+back make up for 3 cm closer to the middle or lower down. The last attempt counts; the score of the one
 before the reset is shown beside it.
 
 **Pass:** O and P full. S, C and E count only then. A run that fails gets the points of O and P alone, less than 60: the wrong
@@ -163,8 +165,8 @@ blocks 40 at most, the right ones badly poured 45 or more. So with the wrong blo
 the right blocks and still get less. It is further from passing: the way the liquid is shared can be corrected, but nothing brings
 the wrong blocks to both lines. A run that passes gets 60 and what it earns in the others.
 
-Points per measurement, mean over those of 60 scenes in which an execution is possible or, for a lure, wrong (the first one, for
-example, in the 52 that do not need all three blocks); the last column is the range of the total:
+Points per measurement, as the mean over 60 scenes. Scenes in which an execution is not possible are left out (for the first one the 8
+that need all three blocks), and so are scenes in which a lure happens to be right. The last column is the range of the total:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
@@ -177,11 +179,11 @@ example, in the 52 that do not need all three blocks); the last column is the ra
 | piles all three blocks up in the second mug where a small one and the big one are needed: the top one sticks out, and what is under water is as much (`all_piled_up`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | puts the next best blocks in, sees that they are off, resets and does it right (`learns_from_the_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | leaves room in both mugs and shares the blocks between them (`blocks_in_both`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| half of the liquid into each mug, then from mug to mug what makes room for the best blocks, then the blocks (`evens_out`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| tips the bottle until a little runs, takes how far that was for how much is in it, puts the right blocks in and pours the rest (`reads_the_tilt`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
-| pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line, though beside two blocks that is up to 5 mm more than it would be with real water (`fills_by_eye`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| pours half of the liquid into each mug, then some from one mug into the other to make room for the best blocks, then adds the blocks (`evens_out`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| tips the bottle until a little runs, guesses from the angle how much is in it, puts the right blocks in and pours the rest (`reads_the_tilt`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
+| pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line; beside two blocks that takes about 4 mm more of it than real water would (`fills_by_eye`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | three percent of the liquid go beside the first mug, and the blocks make up for that as well (`spills_a_little`) | yes | 15 | 6.7 | 40 | 20 | 15 | 97 |
-| puts a wrong block in first, sees that the level is off, takes it out again and puts the right ones in (`swaps`) | yes | 15 | 10 | 40 | 20 | 9 | 92 to 95 |
+| puts a wrong block in first, sees that the level is wrong, takes the block out again and puts the right ones in; on paper only (`swaps`) | yes | 15 | 10 | 40 | 20 | 9 | 92 to 95 |
 | puts the right blocks in before it can know that anything is missing (`lucky_guess`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
 | stops when the bottle is empty (`only_water`) | no | 15 | 10 | 36 | 0 | 15 | 29.9 to 39.9 |
 | adds blocks only as long as the water stays below the line (`never_over_the_line`) | no | 15 | 10 | 39.9 | 0 | 15 | 39.9 |
@@ -196,9 +198,9 @@ example, in the 52 that do not need all three blocks); the last column is the ra
 | the right blocks, but in the mug that already stood at the line (`into_the_full_mug`) | no | 15 | 10 | 32.4 | 20 | 15 | 46.3 to 57 |
 | puts the big block in before it can know what is missing, and it is the wrong one (`wrong_guess`) | no | 0 | 10 | 38.3 | 0 | 15 | 35.9 to 39.9 |
 | puts the next best blocks in, sees that they are off, resets and does the same again (`repeats_the_failure`) | no | 15 | 10 | 39.4 | 0 | 15 | 35.9 to 40 |
-| as the reference, but a tenth of the liquid goes beside the first mug (`pours_beside`) | no | 15 | 0 | 30 | 0 | 15 | 30 |
+| as the first row, but a tenth of the liquid goes beside the first mug (`pours_beside`) | no | 15 | 0 | 30 | 0 | 15 | 30 |
 | fills one mug to the line and stops (`one_mug_only`) | no | 0 | 10 | 21.2 | 0 | 15 | 21.2 |
-| as the reference, but one hand stays out over the table (`one_hand_stays_out`) | no | 11 | 10 | 36 | 20 | 15 | 56 |
+| as the first row, but one hand stays out over the table (`one_hand_stays_out`) | no | 11 | 10 | 36 | 20 | 15 | 56 |
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pour_liquid_into_cup_to_level`).
 What the robot did in the simulator is in `rollouts.md`. One execution exists only here: taking a block out of the water again,
@@ -210,8 +212,8 @@ The instruction is the user's, word for word, but for "finished" instead of "fin
 says so.
 
 - **"Pour all the liquid into two mugs."** The instruction does not say that all of the liquid has to go in. Read literally, one
-  block too many, both mugs filled exactly to the line and a rest left in the bottle is a perfect result, and the task is meant
-  to have none. The scoring counts the rest as if it stood above the lines, so that run fails with 31 to 40 points. In rounds 7
+  block too many, both mugs filled exactly to the line and a rest left in the bottle is a perfect result, although the task is
+  meant to have no perfect result. The scoring counts the rest as if it stood above the lines, so that run fails with 31 to 40 points. In rounds 7
   and 8 the reviewers read the instruction with "all the", and all four found the best set. In rounds 9 and 10 they read it as the
   user wrote it, and all four put all three blocks in first, stopped at both lines and left the rest in the bottle. All four call the
   two words necessary; the two of round 10 say that without them the scoring is wrong. The version in the presentation note of 29 December
@@ -231,10 +233,10 @@ says so.
   badly shared up to 59.9. With 176 ml and the first mug 3 mm over the line, for example, one small block leaves 7.3 mm (59.6 points), the
   big one 6.6 mm (39.9). Built like that because the first run is one pour from mug to mug away from passing and the second one can never
   pass. The reviewers of rounds 9 and 10 would rather judge the blocks by the gaps as they are; then who shares the liquid in
-  halves and takes the wrong amount of stone would get 60 as well.
-- **Nothing but the stones lies there,** so what they are for is plain at a glance, though not how many. Something useless beside
+  halves and takes the wrong blocks would get 60 as well.
+- **Nothing but the blocks lies there,** so what they are for is plain at a glance, though not how many. Something useless beside
   them would hide it (a proposal of round 10).
-- **"Nobody will drink it."** Dropping stones into a drink may seem wrong; nothing says that the liquid is not one.
+- **"Nobody will drink it."** Dropping blocks of stone into a drink may seem wrong; nothing says that the liquid is not one.
 
 ## Reviews
 

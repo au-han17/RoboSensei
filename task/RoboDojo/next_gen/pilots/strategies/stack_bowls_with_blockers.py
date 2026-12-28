@@ -466,7 +466,7 @@ CASES = [
     Case(
         "one_hand_stays_out",
         common.hand_stays_out(empties_sorts_stacks),
-        "as the reference, but one hand stays out over the table",
+        "as the first row, but one hand stays out over the table",
         success=False,
         low=55.5,
         high=56.5,

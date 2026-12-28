@@ -507,7 +507,8 @@ CASES = [
     Case(
         "evens_out",
         partial(even_split, evens_out=True),
-        "half of the liquid into each mug, then from mug to mug what makes room for the best blocks, then the blocks",
+        "pours half of the liquid into each mug, then some from one mug into the other to make room for the best blocks, "
+        "then adds the blocks",
         success=True,
         low=99,
         equal=True,
@@ -515,7 +516,7 @@ CASES = [
     Case(
         "reads_the_tilt",
         needs(1)(reads_the_tilt),
-        "tips the bottle until a little runs, takes how far that was for how much is in it, puts the right blocks in and pours "
+        "tips the bottle until a little runs, guesses from the angle how much is in it, puts the right blocks in and pours "
         "the rest",
         success=True,
         low=84,
@@ -525,8 +526,8 @@ CASES = [
     Case(
         "fills_by_eye",
         needs(1)(fills_by_eye),
-        "pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line, "
-        "though beside two blocks that is up to 4 mm more than it would be with real water",
+        "pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line; "
+        "beside two blocks that takes about 4 mm more of it than real water would",
         success=True,
         low=99,
         equal=True,
@@ -543,7 +544,8 @@ CASES = [
     Case(
         "swaps",
         common.only_where(has_to_swap, PILOT, swaps),
-        "puts a wrong block in first, sees that the level is off, takes it out again and puts the right ones in",
+        "puts a wrong block in first, sees that the level is wrong, takes the block out again and puts the right ones in; "
+        "on paper only",
         success=True,
         low=90,
         high=99.9,
@@ -669,7 +671,7 @@ CASES = [
     Case(
         "pours_beside",
         pours_beside,
-        "as the reference, but a tenth of the liquid goes beside the first mug",
+        "as the first row, but a tenth of the liquid goes beside the first mug",
         success=False,
         high=59.5,
     ),
@@ -684,7 +686,7 @@ CASES = [
     Case(
         "one_hand_stays_out",
         common.hand_stays_out(one_mug_holds_them(water_then_blocks)),
-        "as the reference, but one hand stays out over the table",
+        "as the first row, but one hand stays out over the table",
         success=False,
         low=55.5,
         high=56.5,

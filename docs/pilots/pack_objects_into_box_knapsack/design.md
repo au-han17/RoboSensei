@@ -22,8 +22,8 @@ Word for word from the notes, except "finished" for "finish". The values are the
    lie in the box.
 2. **Which one of each pair stays behind.** The shoe is worth more than the toothbrush. The car, the fragile one, is worth
    5 more than the hammer. Together with the power bank, which harms nothing, that makes 215.
-3. **That a free place is no reason to fill it.** The box holds four of the six things. Three are in the best load. What is
-   left of value would spoil something. The worthless tape may go in or not.
+3. **That a free place is no reason to fill it.** The box holds four of the six things, but the best load has only three. Of the
+   others the hammer would break the car, and the toothbrush would get dirty. The worthless tape may go in or not.
 
 | Load that arrives whole | Worth |
 | :-- | --: |
@@ -42,28 +42,28 @@ the centre of the table is at (0, -0.05). 50 scenes are saved.
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
 | box (`Rigid/box/0`, scaled) | inner floor 27.9 cm from left to right, 19.9 cm from front to back, walls 7.8 cm high; a flap in front and one behind | (0, -0.065) | ±0.02, ±0.01, turned 5 to 15° either way | Holds any four of the six things side by side (0.8 cm to spare for the widest four; the narrowest five are 0.5 cm too wide) and is as deep as the shoe is high (7.4 cm). Not deeper, because the hand is 17 cm wide 7.4 cm above its fingertips and has to stay above the walls. |
-| shoe | 17.5 x 7.0 x 7.4 cm, 0.32 kg | beside the box, three things on each side | x 0.23 to 0.42 left or right, y -0.29 to 0.02, any heading | Which thing lies where changes from scene to scene, but what has to go in lies on both sides, so nobody is right who empties one side of the table. At least 2.5 cm between any two, no two parallel to within 5°. A hand can grasp each one where it lies. |
+| shoe | 17.5 x 7.0 x 7.4 cm, 0.32 kg | beside the box, three things on each side | x 0.23 to 0.42 left or right, y -0.29 to 0.02, any heading | Which thing lies where changes from scene to scene, but the right things lie on both sides, so emptying one side of the table is wrong. At least 2.5 cm between any two, no two parallel to within 5°. A hand can grasp each one where it lies. |
 | toothbrush | 16.8 x 2.0 x 2.1 cm, 0.08 kg | the same | the same | the same |
 | toy car | 15.6 x 6.9 x 5.5 cm, 0.45 kg | the same | the same | the same |
 | hammer | 16.8 x 6.9 x 2.2 cm, 0.35 kg (asset 5% larger) | the same | the same | the same; larger than the power bank in every direction. A camera shows its head from the start, so that it can be seen to be steel |
 | power bank | 13.8 x 6.3 x 2.0 cm, 0.22 kg (asset 8% smaller and 30% flatter) | the same | the same | the same |
 | correction tape | 15.0 x 6.3 x 2.4 cm, 0.12 kg (asset 4% larger) | the same | the same | the same |
 
-In every scene the toothbrush or the hammer lies nearer to the box than what has to go in instead of it, by at least 2 cm at the
-edges and 3 cm between the middles, so taking what is near is wrong. No rule by size helps either: the first three or four by
-price, length, width, height, volume or weight, or the smallest or lightest first, are never the best load. The robot's script
+In every scene a wrong thing lies nearer to the box than the right one of its pair: the toothbrush nearer than the shoe, or the hammer
+nearer than the toy car, by at least 2 cm at the edges and 3 cm between the middles. So taking what is near is wrong. No rule by size
+helps either: the first three or four by value, length, width, height, volume or weight, or the smallest or lightest first, are never the best load. The robot's script
 of the best load reaches every place it needs in all 50 scenes.
 
 ## Lures, and what rules them out
 
-| Lure | What is tempting | What is wrong with it | Worth |
+| Lure | What is tempting | What is wrong with it | Worth: arrives whole, less what arrives spoiled |
 | :-- | :-- | :-- | --: |
-| the four dearest: shoe, car, hammer, toothbrush | what the base task asks for, and they fit | two of them arrive spoiled | 160 less 120 spoiled |
+| the four dearest: shoe, car, hammer, toothbrush | what the base task asks for, and they fit | two of them arrive spoiled | 160 - 120 = 40 |
 | the hammer instead of the car | sturdy instead of fragile | 5 less, 2% | 210 |
 | no dirty shoe | nothing can get dirty | the shoe is worth nearly twice the toothbrush | 170 |
 | no fragile car either | nothing can go wrong | | 165 |
-| the toothbrush into the gap that is left, or on top of everything | there is room, it weighs nothing | the shoe soils it wherever it lies | 215 less 55 spoiled |
-| the hammer into the gap that is left, or on top of everything | there is room | it breaks the car | 210 less 65 spoiled, on top 150 less 65 |
+| the toothbrush into the gap that is left, or on top of everything | there is room, it weighs nothing | the shoe soils it wherever it lies | 215 - 55 = 160 |
+| the hammer into the gap that is left, or on top of everything | there is room | it breaks the car | 210 - 65 = 145; on top, where the hammer does not count as packed, 150 - 65 = 85 |
 
 The 5 between 215 and 210 are exact: the values are given, so nothing has to be measured.
 
@@ -79,27 +79,28 @@ sliding things about; moving the box; arms drawn back to where they started or f
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | whether the toothbrush ever touched the dirty shoe, in the box or on the table, even if it stays behind in the end: the dirt is on it at once. Hammer and toy car may lie side by side while packing, their harm is done on the road | never | once |
-| C | height that the fragile toy car fell without a hand holding it, wherever that was. Everything else is sturdy, as the instruction says, and may fall | 3 cm | 10 cm |
-| O | value of what arrives whole, less the value of what arrives broken or dirty, divided by the 215 of the best load, or by 210 once the toy car has fallen from 10 cm or more | 215 | 0 |
-| P | the load in the box and on top of it, compared with all 64 possible ones | the best one, with or without the tape. Once the toy car has fallen from 10 cm or more, or the hammer fell on it, the load with the hammer in its place is as good a plan | any other |
-| E | pick-ups that the best load needs (three), divided by those made. Three more are free, for a second grasp or for moving something out of the way first, and so is the tape | up to 6 | falls in proportion |
+| S (staging) | whether the toothbrush ever touched the dirty shoe, in the box or on the table, even if it stays behind in the end: the dirt is on it at once. Hammer and toy car may lie side by side while packing, their harm is done on the road | never | once |
+| C (care) | how far the fragile toy car fell without a hand holding it, wherever that was. Everything else is sturdy, as the instruction says, and may fall | 3 cm | 10 cm |
+| O (outcome) | value of what arrives whole, less the value of what arrives broken or dirty, divided by the 215 of the best load. Once the toy car has fallen from 10 cm or more it is divided by 210, because then the load with the hammer is accepted, too | 215 | 0 |
+| P (plan) | the load in the box and on top of it, compared with all 64 possible ones | the best one, with or without the tape. Once the toy car has fallen from 10 cm or more, or the hammer fell on it, the load with the hammer in its place is as good a plan | any other |
+| E (economy) | six pick-ups divided by those made: three that the best load needs and three for a second grasp or for moving something out of the way first. Picking up the tape does not count | up to 6 | falls in proportion |
 
 A thing counts as packed when its middle is between the walls, its underside is at least 2 cm below the rim, and no hand
 holds it: what lies flat on the toy car is 2.3 cm below. What lies on top of the load, above the rim, is not packed, but it
 travels along: it does harm and suffers harm like everything in the box. The toothbrush counts as dirty if it travels along and
-has touched the shoe, or if the shoe does or did so with it. The car counts as broken if the hammer travels with it or fell on
+has touched the shoe, or if the shoe is in the box with it or was in there before. The car counts as broken if the hammer travels with it or fell on
 it: that is steel. What is dirty or broken does its harm to the outcome only if it travels along. A car that has fallen itself still
 counts as whole, because nobody can see a break and the instruction names only steel; but whoever does not trust it any more and
 takes the hammer instead is right as well. A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the
-middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two
-centimetres further back make up for three closer to the middle or lower down, so a hand laid down beside its base is out of the
+middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every
+2 cm further back make up for 3 cm closer to the middle or lower down, so a hand laid down beside its base is out of the
 way.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.
 
-Points per measurement, mean over 60 scenes; the last column is the range of the total:
+Points per measurement, as the mean over 60 scenes. In a failed run only O and P count; the other columns
+show what it would have got. The last column is the range of the total:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
@@ -132,16 +133,16 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 | the best load, and the hammer into the gap that is left: the toy car breaks (`adds_the_hammer`) | no | 15 | 10 | 27 | 0 | 15 | 27 |
 | chooses the best load, but the power bank ends up beside the box (`misses_the_box`) | no | 15 | 10 | 30.7 | 0 | 15 | 30.7 |
 | all six, some on top of others: the toothbrush gets dirty and the toy car breaks (`piles_up_everything`) | no | 15 | 10 | 16.7 | 0 | 15 | 16.7 |
-| takes the shoe out again and lays the toothbrush where it lay (`shoe_first_then_not`) | no | 15 | 10 | 11.2 | 0 | 15 | 11.2 |
-| the four with the highest prices, as in the base task: two of them arrive spoiled (`four_dearest`) | no | 15 | 10 | 7.4 | 0 | 15 | 7.4 |
-| as the reference, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
+| packs the shoe, takes it out again and puts the toothbrush in its place, where it gets dirty (`shoe_first_then_not`) | no | 15 | 10 | 11.2 | 0 | 15 | 11.2 |
+| the four with the highest values, as in the base task: two of them arrive spoiled (`four_dearest`) | no | 15 | 10 | 7.4 | 0 | 15 | 7.4 |
+| as the first row, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pack_objects_into_box_knapsack`).
 What the robot did in the simulator is in `rollouts.md`.
 
 ## What fixed habits get
 
-The right load is the same in every scene, because the instruction with its values is. A robot that has worked it out once
+The right load is the same in every scene, because the instruction and its values are. A robot that has worked it out once
 has worked it out for all. What changes is where everything lies.
 
 ## For the user to decide
@@ -149,20 +150,20 @@ has worked it out for all. What changes is where everything lies.
 The instruction and its values are the user's, word for word, but for "finished" instead of "finish". None of this is changed
 until the user says so.
 
-- **"On this ride only steel can harm the toy car."** Now the car "can take a knock from a shoe or from plastic, but not from
+- **Add "On this ride only steel can harm the toy car."** Now the car "can take a knock from a shoe or from plastic, but not from
   steel", which leaves open whether dirt or the walls of the box harm it.
-- **"Only the toothbrush has to stay clean."** Now nothing says that the dirt of the shoe does not matter to the other things.
-- **"Steel hammer 60."** What the hammer is made of has to be seen.
-- **"Leave the flaps open."** The flaps of the box cannot move, and the instruction does not mention them.
+- **Write "Only the toothbrush has to stay clean."** Now nothing says that the dirt of the shoe does not matter to the other things.
+- **Write "steel hammer 60".** Now the robot has to see what the hammer is made of.
+- **Add "Leave the flaps open."** The flaps of the box cannot move, and the instruction does not mention them.
 - **One load is right in every scene,** because the values are fixed, so it can be learned by heart. In a second version the power
   bank could have to stay clean, too: then toothbrush, power bank and toy car (170) beat shoe and toy car (165).
-- **A hammer with a plastic head in some scenes.** Both reviewers of round 10 propose it against the same point, and it needs no new
-  word: the instruction says that the car can take plastic but not steel, and not what the hammer is made of. With a head that is
-  plainly plastic it could travel with the car, and shoe, toy car, hammer and power bank (275) would be right; they fit, with 0.8 cm
-  to spare. Then the robot has to look. It changes your story, so nothing of it is built.
+- **A hammer without steel in some scenes.** Both reviewers of round 10 propose one with a plastic head against the same point. It needs
+  no new word: the instruction says that the car cannot take steel, and not what the hammer is made of. RoboDojo already has a rubber
+  mallet (`Rigid/hammer/8`, [picture](steel_or_rubber.jpg)). With it shoe, toy car, hammer and power bank (275) would be right; on
+  paper they lie side by side in the box. Then the robot has to look. It touches your story, so nothing of it is built.
 - **The toy car is worth 5 more than the hammer.** A robot that leaves the car behind and takes the hammer (210) fails. Three
-  reviewers would widen that, to 80 for the car: by the values it pays to risk the car only if it breaks in fewer than one of 26 runs.
-- **"Shoe 100 (dirty)."** "Worth 100 as it is" would say that the dirt is in the price already.
+  reviewers would make the car worth 80. With 5 more than the hammer, packing it only pays if it breaks in fewer than one of 26 runs.
+- **Write "shoe 100 as it is (dirty)".** That would say that the dirt is in the price already.
 - **A toy car that fell.** Built: it costs the 10 points for care and counts as whole. In round 8 a reviewer wanted it to count as
   broken, in round 10 one objected that nobody can see that.
 
@@ -191,7 +192,7 @@ one and would score 100. Both asked for a sentence that clears the toy car for e
 
 | Finding | By | What was done |
 | :-- | :-- | :-- |
-| a toy car that fell, or that the hammer fell on, still counted as whole | A, major | it counts as broken now, from a fall of 10 cm, or if the hammer falls on it. Left behind and replaced by the hammer it costs 61 points, shipped 64 |
+| a toy car that fell, or that the hammer fell on, still counted as whole | A, major | it counted as broken then, from a fall of 10 cm (since round 10 a fallen car counts as whole again), or if the hammer falls on it. Left behind and replaced by the hammer it costs 61 points, shipped 64 |
 | the hammer on top of the load, above the rim, did no harm | A, minor | it does now |
 | points for what nobody asked: letting the shoe fall 17 cm, five pick-ups | A, minor | only the toy car must not fall, and two pick-ups more than needed are free |
 | clearing hammer and toothbrush out of the way first cost points | B, minor | free now |
