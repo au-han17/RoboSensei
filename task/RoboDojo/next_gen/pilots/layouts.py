@@ -786,13 +786,15 @@ BOX_FLOOR = (0.199, 0.279)  # inner floor along the items, from flap to flap, an
 BOX_FLOOR_AT = (-0.0053, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
 BOX_BASE = 0.0028  # thickness of the bottom
 BOX_RIM = 0.0804  # height of the two walls without a flap, above the table
-GOODS = {  # name: (asset, mass)
-    "shoe": ("Rigid/shoe/6", 0.32),
-    "toothbrush": ("Rigid/electric_toothbrush/0", 0.08),
-    "car": ("Rigid/car/0", 0.45),
-    "hammer": ("Rigid/hammer/2", 0.35),
-    "power_bank": ("Rigid/power_bank/2", 0.22),
-    "tape": ("Rigid/correction_tape/0", 0.12),
+# The hammer is longer, wider, higher and heavier than the power bank. Else "the biggest things first" would pack the
+# best load without a thought about what harms what.
+GOODS = {  # name: (asset, mass, scale)
+    "shoe": ("Rigid/shoe/6", 0.32, (1.0, 1.0, 1.0)),
+    "toothbrush": ("Rigid/electric_toothbrush/0", 0.08, (1.0, 1.0, 1.0)),
+    "car": ("Rigid/car/0", 0.45, (1.0, 1.0, 1.0)),
+    "hammer": ("Rigid/hammer/2", 0.35, (1.05, 1.05, 1.05)),
+    "power_bank": ("Rigid/power_bank/2", 0.22, (0.92, 0.92, 0.70)),
+    "tape": ("Rigid/correction_tape/0", 0.12, (1.04, 1.04, 1.0)),
 }
 VALUES = {"shoe": 100, "toothbrush": 55, "car": 65, "hammer": 60, "power_bank": 50, "tape": 0}  # as instructed
 SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]  # packed together, the third is lost
@@ -808,9 +810,14 @@ def arrives(names) -> int:
     return sum(VALUES[name] for name in names if name not in spoiled(names))
 
 
+def good(name: str, pos=(0.0, 0.0), yaw: float = 0.0) -> Item:
+    asset, mass, scale = GOODS[name]
+    return lying(name, asset, pos, yaw, scale=scale, mass=mass, value=VALUES[name])
+
+
 def width(names) -> float:
     """Room that items take side by side."""
-    return sum(lying(name, GOODS[name][0], (0, 0)).size[1] for name in names)
+    return sum(good(name).size[1] for name in names)
 
 
 @lru_cache(1)
@@ -820,6 +827,28 @@ def loads() -> list[tuple[int, tuple[str, ...]]]:
     sets = [names for count in range(1, len(GOODS) + 1) for names in combinations(GOODS, count)]
     whole = [names for names in sets if width(names) <= BOX_FLOOR[1] and not spoiled(names)]
     return sorted(((arrives(names), names) for names in whole), key=lambda load: (-load[0], len(load[1])))
+
+
+def nearer(box: Item, first: Item, second: Item) -> bool:
+    """Whether the first item lies clearly nearer to the box than the second, from edge to edge and between the middles."""
+    middles = [math.dist(box.pos[:2], item.pos[:2]) for item in (first, second)]
+    return clear(box, first) <= clear(box, second) - 0.02 and middles[0] <= middles[1] - 0.03
+
+
+def by_measure() -> dict[str, list[str]]:
+    """The goods in the order in which simple rules of packing take them."""
+    items = {name: good(name) for name in GOODS}
+    keys = {
+        "dearest": lambda i: -i.value,
+        "longest": lambda i: -i.size[0],
+        "widest": lambda i: -i.size[1],
+        "tallest": lambda i: -i.size[2],
+        "bulkiest": lambda i: -math.prod(i.size),
+        "heaviest": lambda i: -i.mass,
+        "lightest": lambda i: i.mass,
+        "smallest": lambda i: math.prod(i.size),
+    }
+    return {rule: sorted(items, key=lambda name, key=key: key(items[name])) for rule, key in keys.items()}
 
 
 def pack(rng: np.random.Generator, share: float) -> list[Item]:
@@ -834,9 +863,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
     placed = {"box": box}
 
     def beside(name: str, side: float) -> Item:
-        asset, mass = GOODS[name]
-        spot = side * rng.uniform(0.23, 0.42), rng.uniform(-0.29, 0.02)
-        item = lying(name, asset, spot, rng.uniform(0, 360), mass=mass, value=VALUES[name])
+        item = good(name, (side * rng.uniform(0.23, 0.42), rng.uniform(-0.29, 0.02)), rng.uniform(0, 360))
         need(all(clear(item, other) >= 0.025 for other in placed.values()))
         need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed.values()))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
@@ -848,8 +875,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         side = -1.0 if index % 2 else 1.0
         placed[name] = draw(lambda name=name, side=side: beside(name, side))
     # Of what has to stay behind, one thing at least lies nearer to the box than what goes in instead.
-    far = {name: clear(box, placed[name]) for name in GOODS}
-    need(any(far[left] < far[taken] for taken, left in STAYS_FOR.items()))
+    need(any(nearer(box, placed[left], placed[taken]) for taken, left in STAYS_FOR.items()))
     from task.RoboDojo.next_gen.pilots.moves import within_grasp
 
     for name in GOODS:
@@ -1276,6 +1302,8 @@ def episode_params(items: dict[str, Item]) -> dict:
         # Two dolls and two bowls; stacked by size, a big bowl on the outside has to come to the middle as well, or the bowl
         # from the other side has to change hands.
         params["fewest_grasps"] = 4 + len(to_shift(items)) + (middle_bowl(items) != "bowl_big")
+    if "power_bank" in items:
+        params["widths"] = [round(items[name].size[1], 4) for name in GOODS]
     if "t_big" in items:
         least = pairings(items)
         params["shapes"] = {name: rectangles(items[name]) for name in (*TEES, "outline_big", "outline_small")}

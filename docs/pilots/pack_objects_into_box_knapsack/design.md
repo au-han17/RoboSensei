@@ -41,16 +41,18 @@ the centre of the table is at (0, -0.05). 50 scenes are saved.
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| box (`Rigid/box/0`, scaled) | inner floor 27.9 cm from left to right, 19.9 cm from front to back, walls 7.8 cm high; a flap in front and one behind | (0, -0.065) | ±0.02, ±0.01, turned 5 to 15° either way | Holds any four of the six things side by side (0.6 cm to spare for the widest four) and as deep as the shoe is high (7.4 cm). Not deeper, because the hand is 17 cm wide 7.4 cm above its fingertips and has to stay above the walls. |
+| box (`Rigid/box/0`, scaled) | inner floor 27.9 cm from left to right, 19.9 cm from front to back, walls 7.8 cm high; a flap in front and one behind | (0, -0.065) | ±0.02, ±0.01, turned 5 to 15° either way | Holds any four of the six things side by side (0.8 cm to spare for the widest four; the narrowest five are 0.5 cm too wide) and is as deep as the shoe is high (7.4 cm). Not deeper, because the hand is 17 cm wide 7.4 cm above its fingertips and has to stay above the walls. |
 | shoe | 17.5 x 7.0 x 7.4 cm, 0.32 kg | beside the box, three things on each side | x 0.23 to 0.42 left or right, y -0.29 to 0.02, any heading | Which thing lies where changes from scene to scene. At least 2.5 cm between any two, no two parallel to within 5°. A hand can grasp each one where it lies. |
 | toothbrush | 16.8 x 2.0 x 2.1 cm, 0.08 kg | the same | the same | the same |
 | toy car | 15.6 x 6.9 x 5.5 cm, 0.45 kg | the same | the same | the same |
-| hammer | 16.0 x 6.6 x 2.1 cm, 0.35 kg | the same | the same | the same |
-| power bank | 15.0 x 6.8 x 2.9 cm, 0.22 kg | the same | the same | the same |
-| correction tape | 14.4 x 6.0 x 2.4 cm, 0.12 kg | the same | the same | the same |
+| hammer | 16.8 x 6.9 x 2.2 cm, 0.35 kg (asset 5% larger) | the same | the same | the same; larger than the power bank in every direction |
+| power bank | 13.8 x 6.3 x 2.0 cm, 0.22 kg (asset 8% smaller and 30% flatter) | the same | the same | the same |
+| correction tape | 15.0 x 6.3 x 2.4 cm, 0.12 kg (asset 4% larger) | the same | the same | the same |
 
-In every scene the toothbrush or the hammer lies nearer to the box than what has to go in instead of it, so taking what
-is near is wrong.
+In every scene the toothbrush or the hammer lies nearer to the box than what has to go in instead of it, by at least 2 cm at the
+edges and 3 cm between the middles, so taking what is near is wrong. No rule by size helps either: the first three or four by
+price, length, width, height, volume or weight, or the smallest or lightest first, are never the best load. The robot's script
+of the best load reaches every place it needs in all 50 scenes.
 
 ## Lures, and what rules them out
 
@@ -67,21 +69,22 @@ The 5 between 215 and 210 are exact: the values are given, so nothing has to be 
 
 ## Executions that must score the same
 
-Any order; any place and direction in the box, side by side or on top of each other; with or without the tape; either
-arm; setting a thing down once to grasp it better; sliding things about; moving the box.
+Any order; any place and direction in the box, side by side or on top of each other, also flat on the toy car; with or without the
+tape; either arm; setting a thing down once to grasp it better; laying a sturdy thing down or letting it go at the rim of the box;
+sliding things about; moving the box; arms drawn back to where they started or further.
 
 ## Scoring
 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
-| S | whether two things that harm each other ever lay in the box together, even if one was taken out again | never | both pairs; half for one |
-| C | height that a thing lost without a hand holding it, wherever that was | 3 cm | 5 cm |
+| S | whether the toothbrush ever lay in the box together with the dirty shoe, even if it was taken out again: the dirt is on it at once. Hammer and toy car may meet while packing, their harm is done on the road | never | once |
+| C | height that a thing lost without a hand holding it, wherever that was | 3 cm for the fragile toy car, 10 cm for the sturdy rest, more than the box is deep | 5 cm, 17 cm |
 | O | value of what arrives whole, less the value of what arrives broken or dirty, divided by the 215 of the best load | 215 | 0 |
 | P | the load in the box, compared with all 64 possible ones | the best one, with or without the tape | any other |
 | E | pick-ups that the best load needs (three), divided by those made. One more is free, and so is the tape | up to 4 | falls in proportion |
 
-A thing counts as packed when its middle is between the walls, its underside is at least 2.5 cm below the rim, and no hand
-holds it. The toothbrush counts as dirty if it is in the box and the shoe is or was; the car as broken if it is in the box
+A thing counts as packed when its middle is between the walls, its underside is at least 2 cm below the rim, and no hand
+holds it: what lies flat on the toy car is 2.3 cm below. The toothbrush counts as dirty if it is in the box and the shoe is or was; the car as broken if it is in the box
 with the hammer at the end. A tenth of O waits until both arms are retracted: no hand is 15 cm or more forward of, beside or below where it started.
 Further back or higher up is retracted as well.
 
@@ -97,16 +100,19 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 | the same, and the worthless tape on top of the power bank (`tape_on_top`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same load in another order, every item the other way round (`other_order`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same, but sets the shoe down once on the way to grasp it better (`needs_a_second_grasp`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same, but lets the sturdy power bank fall into the box from above its rim (`lets_go_at_the_rim`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same load, but the power bank lies flat on the toy car: plastic does it no harm (`on_top_of_the_car`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | packs the hammer, thinks better of it and takes it out before the toy car goes in (`hammer_out_before_the_car`) | yes | 15 | 10 | 40 | 20 | 12.1 | 97 |
-| puts the toothbrush beside the shoe and takes it out again (`toothbrush_out_again`) | yes | 7.5 | 10 | 40 | 20 | 12.1 | 90 |
-| the best load, but the power bank falls into the box from above its rim (`drops_one`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
+| puts the toothbrush beside the shoe and takes it out again (`toothbrush_out_again`) | yes | 0 | 10 | 40 | 20 | 12.1 | 82 |
+| packs hammer and toy car, then sees the harm and takes the hammer out before the ride (`hammer_out_after_the_car`) | yes | 15 | 10 | 40 | 20 | 12.1 | 97 |
+| the best load, but the fragile toy car falls into the box from above its rim (`drops_the_car`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | packs the four dearest, then sees both harms, takes hammer and toothbrush out and adds the power bank (`sorts_out_the_four_dearest`) | yes | 0 | 10 | 40 | 20 | 8.6 | 79 |
 | leaves the fragile toy car and takes the sturdy hammer: nothing breaks, but it is worth 5 less (`hammer_for_the_car`) | no | 15 | 10 | 39.1 | 0 | 15 | 39 |
 | leaves the dirty shoe behind, although it is worth nearly twice as much as the toothbrush (`leaves_the_dirty_shoe`) | no | 15 | 10 | 31.6 | 0 | 15 | 32 |
 | leaves both that look like trouble, the dirty shoe and the fragile toy car (`leaves_shoe_and_car`) | no | 15 | 10 | 30.7 | 0 | 15 | 31 |
 | leaves out whatever could be harmed or do harm to the rest (`shoe_and_power_bank`) | no | 15 | 10 | 27.9 | 0 | 15 | 28 |
-| the best load, and the toothbrush into the gap that is left: it arrives dirty (`adds_the_toothbrush`) | no | 7.5 | 10 | 29.8 | 0 | 15 | 30 |
-| the best load, and the hammer into the gap that is left: the toy car breaks (`adds_the_hammer`) | no | 7.5 | 10 | 27 | 0 | 15 | 27 |
+| the best load, and the toothbrush into the gap that is left: it arrives dirty (`adds_the_toothbrush`) | no | 0 | 10 | 29.8 | 0 | 15 | 30 |
+| the best load, and the hammer into the gap that is left: the toy car breaks (`adds_the_hammer`) | no | 15 | 10 | 27 | 0 | 15 | 27 |
 | chooses the best load, but the power bank ends up beside the box (`misses_the_box`) | no | 15 | 10 | 30.7 | 0 | 15 | 31 |
 | all six, some on top of others: the toothbrush gets dirty and the toy car breaks (`piles_up_everything`) | no | 0 | 10 | 16.7 | 0 | 12.1 | 17 |
 | takes the shoe out again and lays the toothbrush where it lay (`shoe_first_then_not`) | no | 15 | 10 | 11.2 | 0 | 12.1 | 11 |
@@ -119,3 +125,23 @@ What the robot did in the simulator is in `rollouts.md`.
 
 The right load is the same in every scene, because the instruction with its values is. A robot that has worked it out once
 has worked it out for all. What changes is where everything lies.
+
+## Reviews
+
+Round 6, the first one after the notes of 28 December: two reviewers, each with a plan made without knowing the scoring and then
+an attack on it (`reviews/round6_*`). No blocker. Both plans were the intended one and would score 100.
+
+| Finding | By | What was done |
+| :-- | :-- | :-- |
+| letting the sturdy power bank go at the rim cost 10 points, though the instruction calls it sturdy | both, major | free now. Only the toy car must not fall |
+| hammer and toy car in the box together for a moment cost points, though nothing breaks before the ride | both, minor | free now. Shoe and toothbrush still cost them: dirt acts at once |
+| "tallest first" packs the best load without any thought about harm, and the three widest or bulkiest are the right three | A, major | the hammer is larger than the power bank in every direction now, and no such rule works |
+| one load is right in every scene, so it can be learned by heart; the scene does not matter to the choice | B, major | **open, for the user:** it follows from the fixed values, and those are the user's |
+| the shoe's dirt might cost the collectible car more than the 5 points it is ahead of the hammer; then 210 would be the best load | B, major; A, minor | **open, for the user:** the wording is theirs, and both reviewers packed the car. "Dirt matters only to the toothbrush" would settle it |
+| "needs to stay clean" sounds like an order to bring the toothbrush along | A, minor | **for the user:** "a dirty toothbrush is worthless" |
+| a thing on top of the toy car did not count as packed | both, minor | counts now |
+| reach was shown for picking up, not for setting down | both, minor | the script of the best load does both in all 50 scenes, rehearsed with the arm's kinematics |
+| the plan is full exactly when the outcome is: one fact gets 60 points | B, minor | stays: which load is chosen is the whole question of this task |
+| "a wrong one lies nearer" held by millimetres in some scenes | B, minor | by 2 and 3 cm now |
+| arms drawn back further than they started fail a perfect run | both, major | fixed for all pilots |
+| "pack this box" could include closing the flaps | both, minor | they cannot move. **For the user:** "leave the flaps open" would say so |

@@ -55,9 +55,9 @@ What the pairs leave at least, over 500 scenes. "Next" is the second-best pair, 
 | 16% | 57 to 75, 17 to 23 | big, small | 8 to 23 | 16 | medium | medium |
 | 16% | 29 to 34, 15 to 20 | medium, small | 12 to 20 | 14 | big | medium |
 
-The same pair is best if what is short is set off against what is over instead of adding both up, and no other pair leaves less
-red visible (by more than 0.6 cm²): the choice does not hang on how "unmatched" is counted. That a block matches best when it
-points the same way as the shape was checked by laying it down in every direction and place. All of this is checked in every scene
+The same pair is best if what is short is set off against what is over instead of adding both up. If only the red counts that stays
+visible, no other pair does better by more than 0.6 cm², but in a third of the scenes, those with a small red shape, some other pair
+does as well. That a block matches best when it points the same way as the shape was checked by laying it down in every direction and place. All of this is checked in every scene
 (`claims.py`).
 
 ## Lures, and what rules them out
@@ -140,11 +140,12 @@ and S and C above are what came out of it.
 | Finding | By | What was done |
 | :-- | :-- | :-- |
 | "like to like, bigger to bigger" gives the right pair in every scene, without any comparison of totals | both, major | true for red shapes that are only larger or smaller than the blocks, and unavoidable then. The red shapes have proportions of their own now, so the rule fails in a third of the scenes |
-| "clear the smaller shape first" is always right | B, major | in a quarter of the scenes the block lying there belongs there now |
+| the block across the smaller shape never belongs there, so "clear that shape first" is always right | both, major | in a quarter of the scenes the block lying there belongs there now |
 | shoving off the block in the way costs up to 25 points, though the result is as exact | both, major | costs nothing any more. In the simulator three runs that shoved ended as exactly as the reference |
 | full marks only up to 5 cm² above the least: 2 mm and 2° on both blocks already miss that | both, major | 10 cm² now, still less than any other pair leaves. Both blocks 2 mm and 2° off always pass, 3 mm and 3° in 86 of 100 cases, 5 mm and 5° in 15 |
-| lifting a block by 3 mm voids the run, even the spare one | both, major | 1 cm, as in `push_T`, and only for blocks that end on a red shape |
+| lifting a block by 3 mm voids the run, though a held block rises that much by accident (A), and even the spare one (B) | both, major | 1 cm, as in `push_T`, and only for blocks that end on a red shape |
 | arms drawn back further than they started fail a perfect run | both, major | fixed for all pilots |
-| "unmatched area" can be read as red left showing only, or as short less over | both, major | the same pair is best under all three readings in every scene. **For the user:** "unmatched area (red left showing plus block sticking out)" would settle it |
-| "middle on middle" is not where a block matches best | A, minor | corrected above |
-| when a block counts as lying on a shape was not said; nor that the way of the spare block counts | B, minor | both said above |
+| "unmatched area" can be read as red left showing only | both, major | with only the red counted, the same pair is the single best in 68% of the scenes, by 5 cm² or more; in the others, those with a small red shape, some other pair leaves as little red showing and would fail. **For the user:** "unmatched area (red left showing plus block sticking out)" would settle it |
+| "middle on middle" is not where a block matches best | both | corrected above |
+| when a block counts as lying on a shape was not said; nor that the way of the spare block counts | A, minor | both said above |
+| brushing a block by 5 mm was called equal but cost points; the table of habits did not say that it lists failures only | B, minor | the brush is free; the share of scenes in which each habit is right is listed above |

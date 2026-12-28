@@ -186,8 +186,20 @@ def pack_facts(scene: dict) -> dict:
         "best_and_tape_to_spare_cm": 100 * (layouts.BOX_FLOOR[1] - layouts.width({*best, "tape"})),
         "deeper_than_the_shoe_mm": 1000 * (layouts.BOX_RIM - layouts.BOX_BASE - scene["shoe"].size[2]),
         "longest_to_spare_cm": 100 * (layouts.BOX_FLOOR[0] - max(item.size[0] for item in goods)),
+        "a_rule_of_thumb_packs_it": any(
+            {*order[:count]} - {"tape"} == set(best) for order in layouts.by_measure().values() for count in (3, 4)
+        ),
+        "hammer_over_power_bank": min(
+            [a / b for a, b in zip(scene["hammer"].size, scene["power_bank"].size, strict=True)]
+            + [scene["hammer"].mass / scene["power_bank"].mass]
+        ),
         "a_wrong_one_is_nearer": any(
-            clear(box, scene[left]) < clear(box, scene[taken]) for taken, left in layouts.STAYS_FOR.items()
+            layouts.nearer(box, scene[left], scene[taken]) for taken, left in layouts.STAYS_FOR.items()
+        ),
+        "nearest_are_right": any(
+            {*sorted(layouts.GOODS, key=lambda name: math.dist(scene[name].pos, box.pos))[:count]} - {"tape"}
+            == set(best)
+            for count in (3, 4)
         ),
         "apart_deg": min(turn(a.yaw, b.yaw) for a, b in combinations([box, *goods], 2)),
         "to_table_deg": min(turn(item.yaw) for item in [box, *goods]),
@@ -362,7 +374,14 @@ CLAIMS = {
             5,
             "nor is what a rule of thumb packs: the four dearest, no harm, no victims",
         ),
-        ("a_wrong_one_is_nearer", ">=", 1, "toothbrush or hammer lies nearer to the box than what goes in instead"),
+        ("a_rule_of_thumb_packs_it", "<=", 0, "nor what is packed by price, size or weight, the first three or four"),
+        ("hammer_over_power_bank", ">=", 1.09, "the hammer is longer, wider, higher and heavier than the power bank"),
+        (
+            "a_wrong_one_is_nearer",
+            ">=",
+            1,
+            "toothbrush or hammer lies nearer to the box than what goes in instead, by 2 cm at the edges and 3 cm at the middles",
+        ),
         ("apart_deg", ">=", 4.99, "nothing is parallel to anything else"),
         ("to_table_deg", ">=", 4.99, "nor to the table"),
         ("clearance_cm", ">=", 2.49, "fingers fit between any two things"),
@@ -440,6 +459,9 @@ SHARES = {
         ("habit_leaves_the_one_that_lies_there", 0.15, 0.35, "the one that lies on the smaller shape stays there"),
         ("the_one_there_is_right", 0.15, 0.35, "the block across the smaller shape belongs there in one scene of four"),
         ("biggest_on_the_smaller", 0.25, 0.42, "the biggest block belongs on the smaller shape in one of three"),
+    ],
+    "pack_objects_into_box_knapsack": [
+        ("nearest_are_right", 0.0, 0.1, "the three or four things nearest to the box are hardly ever the right ones"),
     ],
     "pour_liquid_into_cup_to_level": [
         ("right_nothing", 0.1, 0.25, "every choice is right in some of the scenes: no block at all"),

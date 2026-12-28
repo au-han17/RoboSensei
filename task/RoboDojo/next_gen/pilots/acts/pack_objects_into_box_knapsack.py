@@ -34,7 +34,7 @@ WARY = {"box": 0.004}  # fingers keep 2 mm off its walls (a rehearsal lets 2 mm 
 HELD = 0.007  # of an item's height that the fingers need at least
 LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
 # A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers.
-HANDLE, HANDLE_THICK, BALANCE = 0.016, 0.013, 0.015
+HANDLE, HANDLE_THICK, BALANCE = np.array([0.016, 0.013, 0.015]) * layouts.GOODS["hammer"][2][0]
 
 
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
@@ -310,13 +310,13 @@ def changes_its_mind(hands: Hands, scene, *, first, taken_out, then=()) -> None:
     finish(hands)
 
 
-def drops_one(hands: Hands, scene) -> None:
-    """The power bank is let go above the rim of the box, the last of all."""
+def lets_go(hands: Hands, scene, *, last: str) -> None:
+    """One item, the last of all, is let go above the rim of the box."""
 
     def fill(hands: Hands, names) -> None:
         spots = lanes(scene, names)
-        for name in sorted(names, key=lambda n: (n == "power_bank", scene[n].size[2])):
-            lay(hands, scene, name, spots[name], fall=0.09 if name == "power_bank" else 0.0)
+        for name in sorted(names, key=lambda n: (n == last, scene[n].size[2])):
+            lay(hands, scene, name, spots[name], fall=0.09 if name == last else 0.0)
 
     in_a_row(hands, scene, BEST, fill)
     finish(hands)
@@ -339,7 +339,8 @@ ACTS = {  # the names of the cases in strategies/; the toothbrush cannot be take
     "hammer_out_before_the_car": partial(
         changes_its_mind, first=("shoe", "power_bank", "hammer"), taken_out="hammer", then=("car",)
     ),
-    "drops_one": drops_one,
+    "lets_go_at_the_rim": partial(lets_go, last="power_bank"),
+    "drops_the_car": partial(lets_go, last="car"),
     "hammer_for_the_car": partial(packs, names=("shoe", "hammer", "power_bank")),
     "leaves_the_dirty_shoe": partial(packs, names=("toothbrush", "car", "power_bank")),
     "leaves_shoe_and_car": partial(packs, names=("toothbrush", "hammer", "power_bank")),

@@ -111,7 +111,7 @@ an attack on it (`reviews/round6_*`). No blocker. Both plans were the intended o
 | "Leave everything else in order" need not mean "by height"; filling the two free mats is a fair reading, too | both, major | **Open, for the user:** the sentence is theirs. "Leave the dolls on the mats in order of height" would settle it without giving away that one of them has to move up. Such a run still fails, but it now gets 40 to 50 points instead of 20 to 33, because the dolls are put away |
 | arms drawn back further than they started fail a perfect run | both, major | fixed for all pilots: further back or higher up is retracted |
 | the bowls need no reasoning: everything onto the middle one is right | B, major | true, and stated above now. All six orders stand in the simulator, so none can be ruled out |
-| stacking by size takes a grasp more than the count allows if the big bowl stands outside | both, minor | the count is one higher in those scenes |
+| stacking by size takes a grasp more than the count allows if the big bowl stands outside, so setting a bowl down again costs points | both, minor | the count is one higher in those scenes |
 | outcome and plan read the same thing, the order of the dolls | both, minor | the outcome now asks whether the dolls stand on the mats, the plan which doll stands where |
 | the text did not say what a doll costs that is knocked over and left lying | both, minor | it counts as missing: 36 of 40 for the outcome, no pass |
 | an upside-down nest stands as well | B, minor | counts now |

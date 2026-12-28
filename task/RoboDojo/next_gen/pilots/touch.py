@@ -398,7 +398,7 @@ def _round(asset: str) -> list:
 def main() -> None:
     kinds = ("/bowl/", "/matryoshka_dolls/", "/wuliangye/", "/minus/")
     rounds = [name for name in layouts.FRAMES if any(kind in name for kind in kinds)]
-    long = [asset for name, (asset, _) in layouts.GOODS.items() if name != "tape"]
+    long = [asset for name, (asset, *_) in layouts.GOODS.items() if name != "tape"]
     found = {"hand": _hand(), "forearm": _forearm(), "round": {name: _round(name) for name in rounds}}
     found["long"] = {name: _long(name) for name in long}
     SHAPES.write_text(json.dumps(found, separators=(",", ":")) + "\n", encoding="utf-8")

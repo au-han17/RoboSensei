@@ -70,6 +70,15 @@ def tape_on_top(compiled, seed=0):
     return common.finish(p.s)
 
 
+def on_top_of_the_car(compiled, seed=0):
+    """Shoe and toy car side by side, the power bank flat on the car."""
+    p = Packing(compiled, seed)
+    p.pack(BEST[:-1])
+    x, y, z = p.lanes(BEST[:-1])["car"]
+    p.put(BEST[-1], [x, y, z + p.scene["car"].size[2]])
+    return common.finish(p.s)
+
+
 def needs_a_second_grasp(compiled, seed=0):
     """Sets the shoe down once on the way to take hold of it another way."""
     p = Packing(compiled, seed)
@@ -105,11 +114,11 @@ def piles_up_everything(compiled, seed=0):
     return common.finish(p.s)
 
 
-def drops_one(compiled, seed=0):
-    """The best load, but the power bank falls into the box from above its rim."""
+def lets_go(compiled, seed=0, *, last):
+    """The best load, but one item, the last of all, is let go above the rim of the box."""
     p = Packing(compiled, seed)
-    p.pack(BEST[:-1], among=BEST)
-    last, (x, y, _) = BEST[-1], p.lanes(BEST)[BEST[-1]]
+    p.pack([name for name in BEST if name != last], among=BEST)
+    x, y, _ = p.lanes(BEST)[last]
     p.s.carry(common.arm_for(float(p.s.pos[last][0])), last, [x, y, layouts.BOX_RIM + 0.01], lift=0.05, release=False)
     common.turn(p.s, last, p.box.yaw)
     p.s.release(last, steps=1)
@@ -163,6 +172,22 @@ CASES = [
         equal=True,
     ),
     Case(
+        "lets_go_at_the_rim",
+        partial(lets_go, last="power_bank"),
+        "the same, but lets the sturdy power bank fall into the box from above its rim",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
+        "on_top_of_the_car",
+        on_top_of_the_car,
+        "the same load, but the power bank lies flat on the toy car: plastic does it no harm",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
         "hammer_out_before_the_car",
         partial(changes_its_mind, first=("shoe", "hammer", "power_bank"), out=("hammer",), then=("car",)),
         "packs the hammer, thinks better of it and takes it out before the toy car goes in",
@@ -176,14 +201,23 @@ CASES = [
         partial(changes_its_mind, first=("shoe", "toothbrush", "car", "power_bank"), out=("toothbrush",)),
         "puts the toothbrush beside the shoe and takes it out again",
         success=True,
-        low=88,
-        high=91,
-        axes={"staging": (0.5, 0.5), "economy": (0.75, 0.85)},
+        low=80,
+        high=84,
+        axes={"staging": (0.0, 0.0), "economy": (0.75, 0.85)},
     ),
     Case(
-        "drops_one",
-        drops_one,
-        "the best load, but the power bank falls into the box from above its rim",
+        "hammer_out_after_the_car",
+        partial(changes_its_mind, first=("hammer", "shoe", "car", "power_bank"), out=("hammer",)),
+        "packs hammer and toy car, then sees the harm and takes the hammer out before the ride",
+        success=True,
+        low=96,
+        high=98,
+        axes={"staging": (1.0, 1.0), "economy": (0.75, 0.85)},
+    ),
+    Case(
+        "drops_the_car",
+        partial(lets_go, last="car"),
+        "the best load, but the fragile toy car falls into the box from above its rim",
         success=True,
         low=89,
         high=91,
