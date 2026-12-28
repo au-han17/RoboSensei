@@ -183,11 +183,11 @@ def aside_first(hands: Hands, scene) -> None:
     go_on(hands, scene, name)
 
 
-def askew(hands: Hands, scene) -> None:
-    """The best pair, but both blocks stay where they first stop: 6 mm and 7 degrees off."""
+def off_by(hands: Hands, scene, way: float, angle: float) -> None:
+    """The best pair, but both blocks end that far beside where they should lie (m and degrees)."""
     for name, points, yaw in layouts.pushes(scene):
         if name in layouts.best_pair(scene):
-            points, yaw = [*points[:-1], points[-1] + (0.006, 0.0)], yaw + 7.0
+            points, yaw = [*points[:-1], points[-1] + (way, 0.0)], yaw + angle
         slide(hands, scene, name, points, yaw)
 
 
@@ -235,7 +235,15 @@ def one_shape_only(hands: Hands, scene) -> None:
             break
 
 
-HABITS = ("leaves_the_one_that_lies_there", "best_single_fit_first", "biggest_on_biggest", "by_order_of_size")
+HABITS = (
+    "leaves_the_one_that_lies_there",
+    "like_to_like",
+    "without_the_least_alike",
+    "smaller_shape_first",
+    "best_single_fit_first",
+    "biggest_on_biggest",
+    "by_order_of_size",
+)
 ACTS = {
     "best_pair": play,
     "leaning_hand": partial(play, pitch=65.0),
@@ -245,7 +253,8 @@ ACTS = {
     "looks_then_nudges": looks_then_nudges,
     "corrects_itself": corrects_itself,
     "shoves_it_off": shoves_it_off,
-    "askew": askew,
+    "a_little_off": partial(off_by, way=0.002, angle=2.0),
+    "askew": partial(off_by, way=0.009, angle=10.0),
     **{habit: partial(tempted, habit=habit) for habit in HABITS},
     "one_shape_only": one_shape_only,
 }

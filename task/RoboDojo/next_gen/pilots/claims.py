@@ -19,6 +19,7 @@ import sys
 
 import numpy as np
 
+from kata import geometry as geo
 from task.RoboDojo.next_gen.pilots import layouts, sight
 from task.RoboDojo.next_gen.pilots.layouts import clear, heading, inset, sample, turn
 
@@ -75,6 +76,32 @@ def align_facts(scene: dict) -> dict:
 # push_T_two_targets ---------------------------------------------------------------------------------------
 
 
+def least_by_trying(kind: str, scale: tuple[float, float]) -> float:
+    """The least area (m2) a block leaves unmatched on a red shape, found by laying it down in every direction and
+    everywhere on a grid, and closer and closer around the best places. ``layouts.best_fit`` only tries one direction."""
+    block, red = (
+        layouts.rectangles(item) for item in (layouts.tee(kind, "", 0, 0, 0), layouts.pad(scale, "", 0, 0, 0))
+    )
+
+    def left(poses: np.ndarray) -> np.ndarray:
+        place = np.concatenate([poses[:, :2], np.zeros((len(poses), 1))], axis=1)
+        there = geo.rect_corners(block, place, np.radians(poses[:, 2]))
+        fixed = geo.rect_corners(red, 0 * place, np.zeros(len(poses)))
+        shared = sum(geo.convex_overlap(there[:, i], fixed[:, j]) for i in range(len(block)) for j in range(len(red)))
+        return layouts.flat_area(block) + layouts.flat_area(red) - 2 * shared
+
+    def around(poses: np.ndarray, way: float, angle: float, steps: int) -> np.ndarray:
+        s = np.linspace(-1.0, 1.0, steps)
+        moves = np.stack([axis.ravel() for axis in np.meshgrid(way * s, way * s, angle * s)], axis=1)
+        return (poses[:, None] + moves[None]).reshape(-1, 3)
+
+    turns = np.stack([np.zeros(24), np.zeros(24), np.arange(0, 360, 15)], axis=1)
+    poses = around(turns, 0.04, 0.0, 9)
+    for way, angle in ((0.005, 5.0), (0.002, 2.0), (0.0008, 0.8), (0.0003, 0.3)):
+        poses = around(poses[np.argsort(left(poses))[:12]], way, angle, 5)
+    return float(left(poses).min())
+
+
 def push_t_facts(scene: dict) -> dict:
     red = {name: scene[name] for name in ("outline_big", "outline_small")}
     blocks = [scene[name] for name in layouts.TEES]
@@ -89,7 +116,13 @@ def push_t_facts(scene: dict) -> dict:
     direct = sum(math.dist(scene[name].pos[:2], points[-1]) for name, points, _ in straight)
     habits = layouts.tempting_pairs(scene)
     net = min(least, key=lambda names: abs(layouts.net_unmatched(scene, names)))
-    single = [layouts.best_fit(block.name[2:], shape.scale[0])[0] for block in blocks for shape in red.values()]
+    fits = [(block.name[2:], shape.scale[:2]) for block in blocks for shape in red.values()]
+    single = [layouts.best_fit(*fit)[0] for fit in fits]
+    in_the_way = first != pair[1]
+    laid = [
+        layouts.covered(homes[name], shape) * layouts.flat_area(layouts.rectangles(shape))
+        for name, shape in zip(pair, red.values(), strict=True)
+    ]
     apart = [clear(a, b) for a, b in combinations(blocks, 2)]
     apart += [clear(a, b) for a in blocks for b in red.values() if (a.name, b.name) != (first, "outline_small")]
     return {
@@ -97,9 +130,21 @@ def push_t_facts(scene: dict) -> dict:
         "next_leaves_more_cm2": 1e4 * (second - best),
         "next_leaves_more_share": second / best - 1,
         "a_block_on_a_shape_leaves_cm2": 1e4 * min(single),
+        "trying_finds_less_cm2": 1e4 * max(fit - least_by_trying(*how) for fit, how in zip(single, fits, strict=True)),
+        "less_red_elsewhere_cm2": 1e4
+        * (layouts.red_left(scene, pair) - min(layouts.red_left(scene, names) for names in least)),
+        "bigger_by": layouts.flat_area(layouts.rectangles(red["outline_big"]))
+        / layouts.flat_area(layouts.rectangles(red["outline_small"])),
+        "lies_on_it": min(
+            area / layouts.flat_area(layouts.rectangles(part))
+            for area, name, shape in zip(laid, pair, red.values(), strict=True)
+            for part in [min((homes[name], shape), key=lambda item: layouts.flat_area(layouts.rectangles(item)))]
+        ),
         "covered": layouts.covered(scene[first], red["outline_small"]),
-        "must_give_way_mm": 1000 * layouts.must_give_way(scene[first], homes[pair[1]]),
-        "the_one_there_is_wrong": first != pair[1],
+        "must_give_way_mm": 1000 * layouts.must_give_way(scene[first], homes[pair[1]]) if in_the_way else math.inf,
+        "moves_from_there_cm": 100 * (math.inf if in_the_way else math.dist(scene[first].pos, homes[first].pos)),
+        "the_one_there_is_right": not in_the_way,
+        "biggest_on_the_smaller": pair[1] == "t_big",
         "turn_needed_deg": min(heading(scene[name].yaw, home.yaw) for name, home in homes.items()),
         "off_the_table_deg": min(turn(item.yaw) for item in scene.values()),
         "off_each_other_deg": min(turn(a.yaw, b.yaw) for a, b in combinations(scene.values(), 2)),
@@ -276,14 +321,23 @@ CLAIMS = {
         ("x_reach_cm", "<=", 45.0, "everything lies in the range of align_blocks, left to right"),
     ],
     "push_T_two_targets": [
-        ("a_block_on_a_shape_leaves_cm2", ">=", 1.5, "no block matches either red shape"),
-        ("best_leaves_cm2", ">=", 8.0, "so even the best pair leaves something unmatched"),
-        ("next_leaves_more_cm2", ">=", 10.0, "and every other pair leaves clearly more"),
+        ("a_block_on_a_shape_leaves_cm2", ">=", 1.99, "no block matches either red shape"),
+        ("best_leaves_cm2", ">=", 6.0, "so even the best pair leaves something unmatched"),
+        ("next_leaves_more_cm2", ">=", 10.99, "and every other pair leaves clearly more"),
+        ("trying_finds_less_cm2", "<=", 0.15, "no other way to lay a block matches better than the one scored as best"),
+        (
+            "lies_on_it",
+            ">=",
+            0.8,
+            "where it matches best, a block covers most of the shape or lies on it with most of itself",
+        ),
         ("short_and_over_set_off", ">=", 1, "the same pair is best if what is short is set off against what is over"),
-        ("the_one_there_is_wrong", ">=", 1, "the block that lies across the smaller shape never belongs on it"),
-        ("covered", ">=", 0.10, "it really is in the way"),
-        ("covered", "<=", 0.41, "and leaves enough of the red visible to judge its size"),
-        ("must_give_way_mm", ">=", 19.9, "nothing gets onto the smaller shape before it has moved by 2 cm"),
+        ("less_red_elsewhere_cm2", "<=", 0.61, "and if only the red counts that stays visible"),
+        ("bigger_by", ">=", 1.039, "one red shape is bigger than the other"),
+        ("covered", ">=", 0.09, "the block across the smaller shape really lies on it (10%, on a 2 mm grid)"),
+        ("covered", "<=", 0.37, "and leaves enough of the red visible to judge its size (35% covered)"),
+        ("must_give_way_mm", ">=", 19.9, "if another one belongs there, that does not fit before it has moved by 2 cm"),
+        ("moves_from_there_cm", ">=", 4.0, "if it belongs there itself, it has to be moved by more than that"),
         ("turn_needed_deg", ">=", 34.99, "both blocks have to be turned"),
         ("off_the_table_deg", ">=", 7.99, "nothing is parallel to the table"),
         ("off_each_other_deg", ">=", 7.99, "nor to anything else, and no turn is a multiple of 90 degrees"),
@@ -363,14 +417,29 @@ SHARES = {
         ("where_two_blocks_are", 1.0, 1.0, "it is always the stand that holds two blocks already"),
     ],
     "push_T_two_targets": [
-        ("leaves_out_the_big_one", 0.2, 0.5, "each of the three blocks is the one to leave out: the big one"),
-        ("leaves_out_the_medium_one", 0.2, 0.5, "the medium one"),
-        ("leaves_out_the_small_one", 0.2, 0.5, "the small one"),
+        (
+            "leaves_out_the_big_one",
+            0.1,
+            0.25,
+            "each of the three blocks is the one to leave out in some scenes: the big one",
+        ),
+        ("leaves_out_the_medium_one", 0.1, 0.25, "the medium one"),
+        (
+            "leaves_out_the_small_one",
+            0.6,
+            0.75,
+            "mostly the small one, but which of the others goes where is open then",
+        ),
         ("habit_biggest_on_biggest", 0.0, 0.7, "no habit is right everywhere: the biggest on the biggest"),
         ("habit_by_order_of_size", 0.0, 0.7, "the two biggest, in order"),
         ("habit_best_single_fit_first", 0.0, 0.7, "the best single fit first"),
+        ("habit_like_to_like", 0.0, 0.7, "each shape gets the block nearest to it in size"),
+        ("habit_without_the_least_alike", 0.0, 0.7, "the block least like either shape stays out"),
+        ("habit_smaller_shape_first", 0.0, 0.7, "the smaller shape gets what fits it best"),
         ("habit_nearest_blocks", 0.0, 0.3, "the nearest blocks"),
-        ("habit_leaves_the_one_that_lies_there", 0.0, 0.0, "the one that lies on the smaller shape stays there"),
+        ("habit_leaves_the_one_that_lies_there", 0.15, 0.35, "the one that lies on the smaller shape stays there"),
+        ("the_one_there_is_right", 0.15, 0.35, "the block across the smaller shape belongs there in one scene of four"),
+        ("biggest_on_the_smaller", 0.25, 0.42, "the biggest block belongs on the smaller shape in one of three"),
     ],
     "pour_liquid_into_cup_to_level": [
         ("right_nothing", 0.1, 0.25, "every choice is right in some of the scenes: no block at all"),

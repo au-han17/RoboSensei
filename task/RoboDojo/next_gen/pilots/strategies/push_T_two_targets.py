@@ -96,14 +96,39 @@ def grazes(compiled, seed=0):
     return common.finish(p.s)
 
 
-def askew(compiled, seed=0):
-    """The best pair, but both blocks stay where they first stop: 6 mm and 7 degrees off."""
+def off_by(way: float, angle: float):
+    """The best pair, but both blocks end that far beside where they should lie (m and degrees)."""
+
+    def build(compiled, seed=0):
+        p = Push(compiled, seed)
+        for name, points, yaw in layouts.pushes(p.scene):
+            if name in p.best:
+                points = [*points[:-1], points[-1] + (way, 0.0)]
+                yaw += angle
+            p.bring(name, points, yaw)
+        return common.finish(p.s)
+
+    return build
+
+
+a_little_off, askew = off_by(0.002, 2.0), off_by(0.009, 10.0)
+
+
+def shoves_it_out_again(compiled, seed=0):
+    """The second block runs into the first one, which already lies in its place, and takes it 3 cm along."""
     p = Push(compiled, seed)
-    for name, points, yaw in layouts.pushes(p.scene):
-        if name in p.best:
-            points = [*points[:-1], points[-1] + (0.006, 0.0)]
-            yaw += 7.0
+    ways = layouts.pushes(p.scene)
+    for name, points, yaw in ways[:-1]:
         p.bring(name, points, yaw)
+    laid, (name, points, yaw) = next(each for each in p.best if each != ways[-1][0]), ways[-1]
+    home = p.s.pos[laid][:2].copy()
+    begin = p.s.pos[name][:2].copy()
+    ahead = (home - begin) / np.linalg.norm(home - begin)
+    p.slide(name, home - 0.10 * ahead, steps=10)
+    p.slide(name, home - 0.07 * ahead, steps=6, also={laid: home + 0.03 * ahead})
+    p.slide(name, begin, steps=8)
+    p.slide(laid, home, steps=6)
+    p.bring(name, points, yaw)
     return common.finish(p.s)
 
 
@@ -175,13 +200,18 @@ def one_shape_only(compiled, seed=0):
     return common.finish(p.s)
 
 
-needed = partial(common.only_where, lambda scene: layouts.across_small(scene) in layouts.best_pair(scene), PILOT)
+def in_the_way(scene) -> bool:
+    """Whether the block that lies across the smaller shape has to make room for another one."""
+    return layouts.across_small(scene) != layouts.best_pair(scene)[1]
+
+
+needed = partial(common.only_where, lambda scene: layouts.across_small(scene) == layouts.best_pair(scene)[0], PILOT)
 
 
 def restarts(scene) -> bool:
     """Whether the biggest block is the wrong one for the bigger shape and can be brought there and back."""
     wrong = layouts.tempting_pairs(scene)["biggest_on_biggest"]
-    if wrong == layouts.best_pair(scene):
+    if wrong[0] == layouts.best_pair(scene)[0]:
         return False
     try:
         return bool(layouts.pushes(scene, wrong, 2.5))
@@ -256,19 +286,35 @@ CASES = [
     ),
     Case(
         "shoves_it_off",
-        shoves_it_off,
-        "the best pair, but the block that comes to the smaller shape shoves off the one that lies across it",
+        common.only_where(in_the_way, PILOT, shoves_it_off),
+        SAME + "but the block that comes to the smaller shape shoves off the one that lies across it",
         success=True,
-        low=60,
-        high=80,
-        axes={"staging": (0.0, 0.2), "care": (0.0, 0.1), "plan": (1.0, 1.0)},
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "a_little_off",
+        a_little_off,
+        SAME + "both blocks 2 mm and 2 degrees off, as a careful robot leaves them",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "shoves_it_out_again",
+        shoves_it_out_again,
+        "the best pair, but the second block shoves the first one 3 cm out of its place, and it is brought back",
+        success=True,
+        low=88,
+        high=98,
+        axes={"care": (0.0, 0.8), "plan": (1.0, 1.0)},
     ),
     Case(
         "askew",
         askew,
-        "the best pair, but both blocks stay where they first stop, 6 mm and 7 degrees off",
+        "the best pair, but both blocks stay where they first stop, 9 mm and 10 degrees off",
         success=False,
-        low=40,
+        low=30,
         high=59.9,
         axes={"plan": (1.0, 1.0)},
     ),
@@ -276,6 +322,30 @@ CASES = [
         "leaves_the_one_that_lies_there",
         tempted("leaves_the_one_that_lies_there"),
         "straightens the block that already lies on the smaller shape and brings the best of the others to the bigger one",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "like_to_like",
+        tempted("like_to_like"),
+        "gives each shape the block nearest to it in size; if both want the same one, the bigger goes on the bigger",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "without_the_least_alike",
+        tempted("without_the_least_alike"),
+        "leaves out the block that is least like either shape and lays the others in order of size",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "smaller_shape_first",
+        tempted("smaller_shape_first"),
+        "gives the smaller shape the block that fits it best and the bigger one the best of the others",
         success=False,
         high=40,
         axes={"plan": (0.0, 0.0)},
@@ -306,7 +376,7 @@ CASES = [
     ),
     Case(
         "one_shape_only",
-        one_shape_only,
+        common.only_where(in_the_way, PILOT, one_shape_only),
         "serves the bigger shape and leaves the smaller one as it is",
         success=False,
         high=40,

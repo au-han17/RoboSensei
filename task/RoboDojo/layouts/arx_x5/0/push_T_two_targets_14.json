@@ -10,55 +10,17 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_big",
-    "default_pos": [
-     0.240441,
-     -0.169972,
-     0.7725
-    ],
-    "default_ori": [
-     0.99506335,
-     0.0,
-     0.0,
-     0.09924178
-    ],
-    "scale": [
-     1.6,
-     1.6,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.896
-    },
-    "visual": {
-     "color": [
-      0.1,
-      0.17,
-      0.33
-     ]
-    }
-   },
-   {
-    "category": "t",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
     "label": "t_medium",
     "default_pos": [
-     -0.245174,
-     -0.233254,
+     0.209701,
+     -0.173786,
      0.7725
     ],
     "default_ori": [
-     -0.99078535,
+     0.86717428,
      0.0,
      0.0,
-     0.13544149
+     0.49800479
     ],
     "scale": [
      1.3,
@@ -88,15 +50,15 @@
     "need_check_stable": true,
     "label": "t_small",
     "default_pos": [
-     0.028256,
-     -0.221502,
+     -0.246331,
+     -0.181956,
      0.7725
     ],
     "default_ori": [
-     -0.21402688,
+     0.08467197,
      0.0,
      0.0,
-     0.97682777
+     0.99640888
     ],
     "scale": [
      1.0,
@@ -106,6 +68,44 @@
     "physics": {
      "type": "rigid",
      "mass": 0.35
+    },
+    "visual": {
+     "color": [
+      0.1,
+      0.17,
+      0.33
+     ]
+    }
+   },
+   {
+    "category": "t",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "t_big",
+    "default_pos": [
+     0.049777,
+     -0.262294,
+     0.7725
+    ],
+    "default_ori": [
+     -0.85513,
+     0.0,
+     0.0,
+     0.51841363
+    ],
+    "scale": [
+     1.6,
+     1.6,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.896
     },
     "visual": {
      "color": [
@@ -130,19 +130,19 @@
     "need_check_stable": true,
     "label": "outline_big",
     "default_pos": [
-     0.000373,
-     -0.088846,
+     -0.019904,
+     -0.075821,
      0.76505
     ],
     "default_ori": [
-     -0.90398429,
+     0.36777576,
      0.0,
      0.0,
-     0.42756567
+     0.92991451
     ],
     "scale": [
-     1.636,
-     1.636,
+     1.335,
+     2.015,
      1.0
     ],
     "physics": {
@@ -168,19 +168,19 @@
     "need_check_stable": true,
     "label": "outline_small",
     "default_pos": [
-     0.256638,
-     -0.225248,
+     0.239206,
+     -0.222984,
      0.76505
     ],
     "default_ori": [
-     -0.53390781,
+     0.98949881,
      0.0,
      0.0,
-     0.84554269
+     0.14454103
     ],
     "scale": [
-     1.469,
-     1.469,
+     1.539,
+     1.542,
      1.0
     ],
     "physics": {
@@ -343,43 +343,43 @@
    ],
    "outline_big": [
     [
-     -0.068712,
-     -0.035992,
-     -0.055624,
-     0.055624
+     -0.05607,
+     -0.02937,
+     -0.06851,
+     0.06851
     ],
     [
-     -0.035992,
-     0.068712,
-     -0.01636,
-     0.01636
+     -0.02937,
+     0.05607,
+     -0.02015,
+     0.02015
     ]
    ],
    "outline_small": [
     [
-     -0.061698,
-     -0.032318,
-     -0.049946,
-     0.049946
+     -0.064638,
+     -0.033858,
+     -0.052428,
+     0.052428
     ],
     [
-     -0.032318,
-     0.061698,
-     -0.01469,
-     0.01469
+     -0.033858,
+     0.064638,
+     -0.01542,
+     0.01542
     ]
    ]
   },
-  "miss_big_medium": 0.002563,
-  "miss_medium_big": 0.0036856,
-  "miss_big_small": 0.004219,
-  "miss_small_big": 0.0053416,
-  "miss_medium_small": 0.006307,
-  "miss_small_medium": 0.006307,
-  "least_unmatched": 0.002563,
-  "unmatched_span": 0.0102,
-  "shortest_push": 0.9146,
-  "across_big": 1.0,
-  "across_medium": 0.0
+  "miss_medium_big": 0.0035523,
+  "miss_big_medium": 0.0047727,
+  "miss_small_big": 0.0052083,
+  "miss_big_small": 0.0064287,
+  "miss_medium_small": 0.0069108,
+  "miss_small_medium": 0.0069108,
+  "least_unmatched": 0.0035523,
+  "unmatched_span": 0.0098145,
+  "shortest_push": 0.5893,
+  "across_big": 0.0,
+  "across_medium": 1.0
  }
 }
