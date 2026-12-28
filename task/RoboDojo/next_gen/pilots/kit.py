@@ -70,7 +70,9 @@ if not args.cameras:
 def run(play, layouts: list[int], files: dict[int, str] | None = None) -> None:
     """Call ``play(env, index)`` after the reset of each episode. ``layouts`` names a saved layout per episode;
     ``files`` replaces the saved layouts by other files."""
-    make_env = client.create_eval_env
+    make_env, read_config = client.create_eval_env, client.process_config
+    # A task's own number of episodes is its limit in an evaluation; here the caller says how many there are.
+    client.process_config = lambda *given, **named: (read_config(*given, **named)[0], len(EPISODES))
 
     def create_eval_env(config, app, resume_state=None):
         env = make_env(config, app, resume_state=resume_state)

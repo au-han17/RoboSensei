@@ -641,19 +641,26 @@ class Paper:
             self.run_out()
 
     def run_out(self) -> None:
-        """A rough stand-in for the water: past an angle that grows as the bottle empties, it runs into a mug."""
-        position, quaternion = self.at["bottle"]
-        axis = rotation_of(quaternion)[:, 2]
-        tilt = math.degrees(math.acos(float(np.clip(axis[2], -1, 1))))
-        left = self.water["bottle"]
-        flow = min(left, 0.0001 * max(0.0, tilt - 84 - 45 * (1 - left / layouts.water_of(self.scene))), 0.0015)
-        if flow > 0:
-            mouth = position + self.scene["bottle"].size[2] * axis
+        """A rough stand-in for the water: past an angle that grows as the bottle or a mug empties, it runs into a mug."""
+        for source, left in list(self.water.items()):
+            position, quaternion = self.at[source]
+            turned = rotation_of(quaternion)
+            axis, high = turned[:, 2], self.scene[source].size[2]
+            tilt = math.degrees(math.acos(float(np.clip(axis[2], -1, 1))))
+            if source == "bottle":
+                starts, lip = 84 + 45 * (1 - left / layouts.water_of(self.scene)), position + high * axis
+            else:
+                starts = math.degrees(math.atan2(layouts.MUG_DEPTH - left, layouts.MUG_RADIUS))
+                down = layouts.MUG_RADIUS * axis[:2] / max(float(np.hypot(*axis[:2])), 1e-9)
+                lip = position + turned[:, :2] @ layouts.MUG_AXIS + high * axis + (*down, 0.0)
+            flow = min(left, 0.0001 * max(0.0, tilt - starts), 0.0015)
+            if flow <= 0:
+                continue
             for name, (place, facing) in self.at.items():
                 middle = place[:2] + rotation_of(facing)[:2, :2] @ layouts.MUG_AXIS
-                if name.startswith("mug") and np.hypot(*(mouth[:2] - middle)) < layouts.MUG_RADIUS:
+                if name.startswith("mug") and name != source and np.hypot(*(lip[:2] - middle)) < layouts.MUG_RADIUS:
                     self.water[name] = self.water.get(name, 0.0) + flow
-            self.water["bottle"] = left - flow
+            self.water[source] -= flow
 
     def level(self, mug: str) -> float:
         inside = [self.scene[name].size for name in layouts.BLOCKS if self.over(name, mug)]
