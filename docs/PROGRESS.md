@@ -175,6 +175,8 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
 | bowls | 19 | 12 | 19 | 19 | 100 in 5 of 5 |
 | pack | 19 | 13 | 19 | 19 | 100 in 4 of 4 |
 
+- **The scenes stand as they were designed.** All 250 saved scenes come to rest in the simulator. Nothing moves by more than 3 mm or
+  turns by more than 3°, except a doll in its bowl in five scenes of bowls, by 3.1 mm and 4.1° at most (`settle.py`).
 - The two films whose score is further off are failures, as designed: a row pushed along the edge of a stand (32 points instead of 20)
   and a pour beside the mug (25 instead of 30). Each pilot's `rollouts.md` says why.
 - What the simulator corrected:
