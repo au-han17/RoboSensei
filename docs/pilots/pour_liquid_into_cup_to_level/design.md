@@ -100,18 +100,22 @@ second mug; in the last kind shared between the mugs, blocks first. Millimetres 
 | --: | :-- | --: | --: | :-- | --: | --: |
 | 187 ml | nothing | -1.4 | -1.2 | one small | +6.4 | +6.0 |
 | 181 ml | one small | +1.3 | +1.3 | nothing | -6.7 | -6.3 |
-| 176 ml | one small | -1.4 | -1.3 | the big one / both small | +6.4 / +6.4 | +5.4 / +4.7 |
+| 176 ml, 11 ml missing | one small | +1.2 | +1.3 | nothing | -6.7 | -6.1 |
+| 176 ml, 16 ml missing | one small | -1.4 | -1.3 | the big one / both small | +6.4 / +6.4 | +5.4 / +4.7 |
+| 170 ml | one small | -1.4 | -1.1 | the big one / both small | +6.4 / +6.5 | +5.7 / +5.3 |
 | 165 ml | the big one / both small | +1.2 / +1.3 | +0.8 / +0.7 | one small | -6.6 | -6.0 |
 | 154 ml | small and big | +1.3 | -2.7 | the big one / both small | -6.6 / -6.6 | -6.9 / -7.6 |
+| 148 ml | small and big | +1.3 | -3.4 | the big one / both small | -6.6 / -6.6 | -6.6 / -7.6 |
+| 137 ml | all three, over both mugs | -1.4 | -0.4 | small and big | | not tried |
 | 132 ml | all three, over both mugs | -1.3 | +0.1 | small and big | | not tried |
 
 In every kind the set that wins by the amounts is also the closest by eye, by 3 mm at least, and the amounts are what the table before
-says, to a tenth of a millimetre. Shortages for which the wrong set would look almost as close as the right one are left out.
+says, to two tenths of a millimetre. Shortages for which the wrong set would look almost as close as the right one are left out.
 
 **Three blocks piled up in one mug.** Under every block that is put into standing water the simulator keeps a film of 2.5 mm. So
 the pile is 75 mm high instead of 68 and its top sticks out of the water: hardly more stone is under water than with a small one and
-the big one. At 154 ml that ends 1.4 mm over the line by the calculation and 1.3 mm over it (4.1 mm under it by eye) in the simulator, and it passes. With real
-water more of the pile would be under it, 7 mm over the line, and it would fail.
+the big one. At 154 ml that ends 1.3 mm over the line in the simulator (4.1 mm under it by eye), at 148 ml 0.7 mm under it (5.4 by eye), as calculated, and
+it passes. With real water more of the pile would be under it, 7 mm over the line, and it would fail.
 
 ## Lures, and what rules them out
 
