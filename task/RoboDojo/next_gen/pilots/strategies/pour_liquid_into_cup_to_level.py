@@ -383,8 +383,8 @@ CASES = [
         needs(1, 2)(swaps),
         "puts a wrong block in first, sees that the level is off, takes it out again and puts the right ones in",
         success=True,
-        low=94,
-        equal=False,
+        low=99.9,
+        equal=True,
     ),
     Case(
         "lucky_guess",

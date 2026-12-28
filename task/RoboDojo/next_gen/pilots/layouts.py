@@ -25,6 +25,8 @@ import zlib
 
 import numpy as np
 
+from kata.geometry import ellipse_distance
+
 ROOT = Path(__file__).resolve().parents[4]
 OUTPUT = ROOT / "task/RoboDojo/layouts/arx_x5"
 TABLE_TOP = 0.765
@@ -55,7 +57,7 @@ class Item:
     scale: tuple[float, float, float] = (1.0, 1.0, 1.0)
     on: str = "table"
     visual: dict = field(default_factory=dict)
-    outline: str = "box"  # "box", "disc", or "t" for a T whose bar is at the -x end
+    outline: str = "box"  # "box", "disc", "ellipse", or "t" for a T whose bar is at the -x end
     value: int | None = None  # what the instruction says it is worth
 
     @property
@@ -77,6 +79,10 @@ class Item:
             angles = np.radians(np.arange(0, 360, 20))
             radius = max(self.size[:2]) / 2
             return [np.array(self.pos[:2]) + radius * np.stack([np.cos(angles), np.sin(angles)], axis=1)]
+        if self.outline == "ellipse":  # with the 32 sides of the mat it is made from
+            angles = np.radians(np.arange(32) * 11.25)
+            rim = np.array(self.size[:2]) / 2 * np.stack([np.cos(angles), np.sin(angles)], axis=1)
+            return [np.array(self.pos[:2]) + rim @ self.rotation.T]
         return [
             np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) @ self.rotation.T + np.array(self.pos[:2])
             for x0, x1, y0, y1 in rectangles(self)
@@ -128,6 +134,8 @@ def clear(first: Item, second: Item) -> float:
 def inset(item: Item, surface: Item) -> float:
     """How far the footprint of ``item`` stays inside the edges of ``surface`` (negative if it sticks out)."""
     local = (item.corners - np.array(surface.pos[:2])) @ surface.rotation
+    if surface.outline == "ellipse":
+        return -float(ellipse_distance(local, np.array(surface.size[:2]) / 2).max())
     return float((np.array(surface.size[:2]) / 2 - np.abs(local)).min())
 
 
@@ -173,137 +181,188 @@ def either_way(rng, low: float, high: float) -> float:
 
 # align_blocks_tri_plane -----------------------------------------------------------------------------------
 
-STAND_ASSET, STAND_SIZE = "Geometry/laptop_stand/1", (0.307, 0.123, 0.078)
-# The small stand comes in two kinds that look alike: the 14 cm row does not fit on one and fits on the other.
-SMALL_STAND_LENGTH = {"short": (0.112, 0.122), "long": (0.157, 0.167)}
-SMALL_STAND_DEPTH = 0.090
+# Both stands are ellipses, so that no edge can serve as a ruler: the round mat of RoboDojo (8 cm across, 5 mm thick)
+# scaled to about the area of the laptop stand and of the smaller one that were there before. They are rounder than
+# those were long: along the flat side of an ellipse 35 cm long and 14 deep, a row would still be nearly straight.
+STAND_ASSET = "Geometry/cube_cushion/1"
+STAND_COLOR = [0.07, 0.075, 0.085]
+LARGE_STAND = (0.260, 0.185, 0.078)
+SMALL_STAND = ((0.180, 0.192), 0.100, 0.050)  # length, depth, height: lower, so no row runs over both stands
+STAND_GAP = 0.10
 BIG = {"asset": "Rigid/block/7", "size": (0.04, 0.04, 0.04), "mass": 0.30}
 SMALL = {"asset": "Rigid/block/20", "size": (0.03, 0.03, 0.03), "mass": 0.15}
-STAND_GAP = 0.10
-# Largest heading of the block that stays on the large stand. The set square meets its corner and turns it flush only
-# while it pushes; the corner rubs along the edge, and beyond some 30 degrees the block slides on without turning.
-STANDING_TURN = 22
-
-
-ROW = 0.14  # length of the four blocks shoulder to shoulder
 BLOCK = {"big0": BIG, "big1": BIG, "small0": SMALL, "small1": SMALL}
-# How much heavier a big block is than a small one; the instruction says it, in words, and it differs from scene to scene.
-RATIOS = {1.5: "one and a half times", 2: "twice", 3: "three times"}
-# The kinds of scene: up to which share, how long the small stand is, what starts on it, on the large stand and on the
-# table, and how heavy a big block is. The least weight has to move, in this order, to the small stand (twice), the
-# large one (three times), and the table (twice). In the last two kinds the same picture has another answer, depending on
-# whether two small blocks weigh more than a big one.
-ALIGN_KINDS = [
-    (0.10, "long", ("big0", "small0"), ("big1",), "small1", 3),
-    (0.20, "long", ("big0", "small0"), ("small1",), "big1", 2),
-    (0.27, "short", ("big0", "small0"), ("big1",), "small1", 1.5),
-    (0.35, "long", ("big1",), ("big0", "small0"), "small1", 2),
-    (0.45, "short", ("big0", "small0"), ("small1",), "big1", 2),
-    (0.71, "long", ("big0",), ("small0", "small1"), "big1", 1.5),
-    (1.00, "short", ("big0",), ("small0", "small1"), "big1", 3),
-]
+ROW = 0.14  # length of the four blocks shoulder to shoulder
+RULER = (0.55, 0.027, 0.020)
+# What starts where: on the stand with two blocks, on the other one, on the table. The first is the surface that needs the
+# least: two blocks have to come instead of three, and less weight, whichever of the three kinds it is.
+ALIGN_KINDS = (
+    (("big0", "big1"), "small0", "small1"),
+    (("big0", "small0"), "big1", "small1"),
+    (("big0", "small0"), "small1", "big1"),
+)
+
+
+def ellipse(name: str, size, x: float, y: float, yaw: float) -> Item:
+    """A stand: the round mat, stretched."""
+    scale = tuple(float(v) for v in np.array(size) / FRAMES[STAND_ASSET]["size"])
+    size = tuple(float(v) for v in size)
+    return Item(
+        name, STAND_ASSET, size, (x, y, 0.0), yaw, scale=scale, visual={"color": STAND_COLOR}, outline="ellipse"
+    )
 
 
 def weight_to_move(scene: dict[str, Item]) -> dict[str, float]:
-    """Kilograms that are not yet on each surface the row fits on."""
-    fits = {"table": True, "large_stand": True, "small_stand": scene["small_stand"].size[0] >= ROW}
+    """Kilograms that are not yet on each surface."""
     return {
         surface: round(sum(scene[name].mass for name in BLOCK if scene[name].on != surface), 3)
-        for surface in fits
-        if fits[surface]
+        for surface in ("table", "large_stand", "small_stand")
+    }
+
+
+def blocks_to_move(scene: dict[str, Item]) -> dict[str, int]:
+    """How many blocks are not yet on each surface."""
+    return {
+        surface: sum(scene[name].on != surface for name in BLOCK) for surface in ("table", "large_stand", "small_stand")
     }
 
 
 def best_surface(scene: dict[str, Item]) -> str:
-    """The surface to which the least weight has to be moved."""
-    weight = weight_to_move(scene)
-    return min(weight, key=weight.__getitem__)
+    """The surface that needs the least: fewest blocks, least weight and, see ``align``, the shortest ways."""
+    return min(weight := weight_to_move(scene), key=weight.__getitem__)
+
+
+def rows_on(scene: dict[str, Item], surface: str):
+    """Places (middle, heading) for a row on a surface: anywhere on a stand, or on the table within reach of both
+    arms, where fingers and a ruler have 5 cm around it."""
+    if surface == "table":
+        spots = np.stack(np.meshgrid(np.arange(-0.30, 0.31, 0.03), np.arange(-0.33, 0.07, 0.03)), axis=-1).reshape(
+            -1, 2
+        )
+        return np.array([(x, y, turned) for x, y in spots for turned in range(0, 180, 30)])
+    stand, found = scene[surface], []
+    corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (ROW / 2, BIG["size"][1] / 2)
+    for turned in range(0, 180, 15):
+        c, s = math.cos(math.radians(turned)), math.sin(math.radians(turned))
+        for spot in np.stack(np.meshgrid(*[np.arange(-0.05, 0.051, 0.025)] * 2), axis=-1).reshape(-1, 2):
+            if ellipse_distance(corners @ np.array([[c, s], [-s, c]]) + spot, np.array(stand.size[:2]) / 2).max() <= 0:
+                found.append((*(stand.rotation @ spot + np.array(stand.pos[:2])), turned + stand.yaw))
+    return np.array(found)
+
+
+def ways_to(scene: dict[str, Item], surface: str) -> tuple[float, float]:
+    """The shortest ways of the four blocks to a row on a surface, seen from above: metres, and metres times weight (a
+    small block counts as 1). Every order in the row is tried, and the two sums may have different rows."""
+    edges, places = np.array([BLOCK[name]["size"][0] for name in BLOCK]), np.array([scene[n].pos[:2] for n in BLOCK])
+    weights = np.array([BLOCK[name]["mass"] for name in BLOCK]) / SMALL["mass"]
+    orders = []
+    for order in permutations(range(4)):
+        ends = np.cumsum(edges[list(order)])
+        spots = np.empty(4)
+        spots[list(order)] = ends - edges[list(order)] / 2 - ROW / 2
+        orders.append(spots)
+    rows = rows_on(scene, surface)
+    along = np.stack([np.cos(np.radians(rows[:, 2])), np.sin(np.radians(rows[:, 2]))], axis=1)
+    slots = rows[:, None, None, :2] + np.array(orders)[None, :, :, None] * along[:, None, None, :]
+    distance = np.linalg.norm(slots - places, axis=3)
+    least = []
+    for total in ((distance.sum(axis=2)).min(axis=1), (distance * weights).sum(axis=2).min(axis=1)):
+        for index in np.argsort(total):
+            x, y, turned = rows[index]
+            row = Item("row", "", (ROW, 0.04, 0.03), (x, y, 0.0), turned)
+            fixed = ("large_stand", "small_stand", "ruler")
+            if surface != "table" or all(clear(row, scene[name]) >= 0.05 for name in fixed):
+                least.append(float(total[index]))
+                break
+    return least[0], least[1]
+
+
+def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
+    """Whether a surface wins by every cost a sensible person could have in mind: blocks moved, weight moved, distance
+    and work (weight times distance)."""
+    weight, count = weight_to_move(scene), blocks_to_move(scene)
+    others = [name for name in weight if name != surface]
+    if any(weight[name] <= weight[surface] or count[name] <= count[surface] for name in others):
+        return False
+    way, work = ways_to(scene, surface)
+    return all(there[0] >= way + 0.02 and there[1] >= 1.05 * work for there in (ways_to(scene, n) for n in others))
 
 
 def align(rng: np.random.Generator, share: float) -> list[Item]:
-    kind, on_small, on_large, on_table, ratio = next(row[1:] for row in ALIGN_KINDS if share < row[0])
-    blocks = {
-        name: {**block, "mass": round(ratio * SMALL["mass"], 3)} if block is BIG else block
-        for name, block in BLOCK.items()
-    }
-    length = rng.uniform(*SMALL_STAND_LENGTH[kind])
-    size = (round(float(length), 4), SMALL_STAND_DEPTH, STAND_SIZE[2])
+    kinds = 2 * len(ALIGN_KINDS)
+    index = min(int(share * kinds), kinds - 1)
+    pair, single, loose = ALIGN_KINDS[index // 2]
+    starts = (
+        {"large_stand": pair, "small_stand": (single,)}
+        if index % 2
+        else {"large_stand": (single,), "small_stand": pair}
+    )
 
-    def stands() -> tuple[Item, Item]:
-        large = Item(
+    def stands() -> dict[str, Item]:
+        length, depth, height = SMALL_STAND
+        large = ellipse(
             "large_stand",
-            STAND_ASSET,
-            STAND_SIZE,
-            (0.12 + rng.uniform(-0.02, 0.02), -0.10 + rng.uniform(-0.015, 0.015), 0.0),
-            either_way(rng, 8, 16),
+            LARGE_STAND,
+            0.085 + rng.uniform(-0.015, 0.015),
+            -0.10 + rng.uniform(-0.015, 0.015),
+            either_way(rng, 5, 20),
         )
-        small = Item(
+        small = ellipse(
             "small_stand",
-            STAND_ASSET,
-            size,
-            (-0.215 + rng.uniform(-0.02, 0.02), -0.12 + rng.uniform(-0.02, 0.02), 0.0),
-            # Turned further to the left, its far end is out of the right hand's reach for the set square.
-            float(rng.uniform(-25, -10) if rng.random() < 0.5 else rng.uniform(10, 16)),
-            scale=(size[0] / STAND_SIZE[0], size[1] / STAND_SIZE[1], 1.0),
+            (round(float(rng.uniform(*length)), 4), depth, height),
+            -0.250 + rng.uniform(-0.015, 0.015),
+            -0.115 + rng.uniform(-0.02, 0.02),
+            either_way(rng, 5, 20),
         )
-        need(turn(large.yaw, small.yaw) >= 8 and gap(large.corners, small.corners) >= STAND_GAP)
-        return large, small
+        need(turn(large.yaw, small.yaw) >= 8 and clear(large, small) >= STAND_GAP)
+        return {"large_stand": large, "small_stand": small}
 
-    large, small = draw(stands)
+    placed = draw(stands)
 
-    def set_square() -> Item:
-        spot = (rng.uniform(-0.03, 0.03), -0.275 + rng.uniform(-0.01, 0.01), 0.0)
-        yaw = either_way(rng, 3, 8)
-        ruler = Item("ruler", "Rigid/triangular_prism/0", (0.55, 0.027, 0.020), spot, yaw, mass=0.06)
-        need(min(turn(yaw, stand.yaw) for stand in (large, small)) >= 3)
-        need(min(gap(ruler.corners, other.corners) for other in (large, small)) >= 0.025)
-        return ruler
+    def ruler() -> Item:
+        """Lies along the depth of the table, beside the large stand: across every row that is quick to make."""
+        spot = (0.360 + rng.uniform(-0.01, 0.01), -0.085 + rng.uniform(-0.015, 0.015), 0.0)
+        item = Item("ruler", "Rigid/triangular_prism/0", RULER, spot, 90 + either_way(rng, 3, 8), mass=0.06)
+        need(all(clear(item, stand) >= 0.090 for stand in placed.values()))  # room for the hand beside it
+        return item
 
-    ruler = draw(set_square)
+    placed["ruler"] = draw(ruler)
 
-    def on(surface: Item, name: str, kind: dict, margin: float, most: float = 45) -> Item:
-        """A block anywhere on a stand, turned against its edges. Its heading decides how much room is left."""
-        yaw = surface.yaw + either_way(rng, 12, most)
-        half = (
-            kind["size"][0]
-            / 2
-            * (abs(math.cos(math.radians(yaw - surface.yaw))) + math.sin(math.radians(turn(yaw, surface.yaw))))
-        )
-        room = np.array(surface.size[:2]) / 2 - margin - half
-        need(bool((room > 0).all()))
-        x, y = surface.rotation @ rng.uniform(-room, room) + np.array(surface.pos[:2])
-        block = Item(name, pos=(x, y, surface.top), yaw=(yaw + 90 * rng.integers(4)) % 360, on=surface.name, **kind)
-        need(inset(block, surface) >= margin - 1e-9)
-        return block
-
-    def standing(surface: Item, names: tuple[str, ...], margin: float, most: float) -> list[Item]:
-        """One or two blocks on a stand; the first is turned by at most ``most``."""
-        placed = [on(surface, name, blocks[name], margin, most if i == 0 else 45) for i, name in enumerate(names)]
-        if len(placed) == 2:
-            first, second = placed
-            need(turn(first.yaw, second.yaw) >= 10)
-            # Two squares closer than their inner circles plus the gap cannot be far enough apart.
-            need(math.dist(first.pos, second.pos) >= 0.02 + 0.015 + 0.015)
-            need(gap(first.corners, second.corners) >= 0.015)
-        return placed
+    def standing(surface: Item, names: tuple[str, ...]) -> list[Item]:
+        """One or two blocks anywhere on a stand, not parallel and with room for fingers between them."""
+        found: list[Item] = []
+        for name in names:
+            radius = np.sqrt(rng.uniform(0, 1))
+            angle = rng.uniform(0, 2 * math.pi)
+            half = np.array(surface.size[:2]) / 2 * radius
+            x, y = surface.rotation @ (half * (math.cos(angle), math.sin(angle))) + np.array(surface.pos[:2])
+            block = Item(name, pos=(x, y, surface.top), yaw=float(rng.uniform(0, 360)), on=surface.name, **BLOCK[name])
+            need(inset(block, surface) >= 0.010)
+            need(all(clear(block, other) >= 0.020 and turn(block.yaw, other.yaw) >= 12 for other in found))
+            found.append(block)
+        return found
 
     def lying_on_table() -> Item:
-        # Between the stands: behind the large one a hand cannot come down without touching it.
-        spot = (rng.uniform(-0.14, -0.07), rng.uniform(0.0, 0.08), 0.0)
-        block = Item(on_table, pos=spot, yaw=float(rng.uniform(0, 90)), **blocks[on_table])
-        need(min(turn(block.yaw, other.yaw) for other in (large, small, ruler)) >= 12)
-        need(min(gap(block.corners, other.corners) for other in (large, small, ruler)) >= 0.025)
+        """In or behind the gap between the stands."""
+        spot = (rng.uniform(-0.15, -0.05), rng.uniform(-0.05, 0.07), 0.0)
+        block = Item(loose, pos=spot, yaw=float(rng.uniform(0, 360)), **BLOCK[loose])
+        need(min(clear(block, other) for other in placed.values()) >= 0.030)
         return block
 
-    first = draw(lambda: standing(small, on_small, 0.008, 45), 4000)
+    def blocks() -> list[Item]:
+        found = [block for name, names in starts.items() for block in standing(placed[name], names)]
+        # Neither the two big ones and a third nor all but one happen to be in line already.
+        need(all(out_of_line(*three) >= 0.012 for three in combinations(found, 3)))
+        return found
 
-    def rest() -> list[Item]:
-        blocks = standing(large, on_large, 0.015, STANDING_TURN)
-        # The three blocks on the stands do not happen to be in line already.
-        need(out_of_line(*first, *blocks) >= 0.012)
-        return blocks
-
-    return [large, small, *first, *draw(rest, 4000), draw(lying_on_table), ruler]
+    items = [*placed.values(), *draw(blocks, 4000), draw(lying_on_table)]
+    scene = {item.name: item for item in items}
+    need(nothing_beats(scene, best_surface(scene)))
+    if rng.random() < 0.5:  # neither arm is favoured
+        for item in items:
+            item.pos = (-item.pos[0], *item.pos[1:])
+            item.yaw = (180.0 - item.yaw) % 360
+    return items
 
 
 # push_T_two_targets ---------------------------------------------------------------------------------------
@@ -1146,8 +1205,6 @@ PROCESS = "Process"  # key of a layout file with what KATA has to know about thi
 def worded(instruction: str, params: dict) -> str:
     """The instruction as the robot gets it: with the values of this scene, if it names any."""
     known = dict(zip(GOODS, params.get("values", ()), strict=False))
-    if "big_weight" in params:
-        known["ratio"] = RATIOS[round(params["big_weight"] / SMALL["mass"], 2)]
     return " ".join(instruction.format(**known).split())
 
 
@@ -1157,8 +1214,6 @@ def episode_params(items: dict[str, Item]) -> dict:
     if "small_stand" in items:
         params["small_top"] = [round(edge, 4) for edge in items["small_stand"].size[:2]]
         params["least_weight"] = min(weight_to_move(items).values())
-        params["big_weight"] = items["big0"].mass
-        params["weights"] = [items[name].mass for name in ("big0", "small0", "small1", "big1")]
     if "doll_in_big" in items:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}

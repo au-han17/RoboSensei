@@ -211,7 +211,7 @@ class Region:
     name: str
     kind: str
     attach: str | None
-    shape: str  # "box" | "disc"
+    shape: str  # "box" | "disc" | "ellipse"
     half: tuple[float, float]
     offset: tuple[float, float]
     top: float
@@ -573,7 +573,21 @@ def _load_regions(spec: ProcessSpec, where: str) -> None:
             raise SpecError("'table' is built in", where=here)
         if not isinstance(value, dict):
             raise SpecError("a region is a mapping", where=here)
-        allowed = {"on", "kind", "size", "radius", "offset", "top", "yaw", "band", "tag", "grid", "array", "doc"}
+        allowed = {
+            "on",
+            "kind",
+            "size",
+            "radius",
+            "shape",
+            "offset",
+            "top",
+            "yaw",
+            "band",
+            "tag",
+            "grid",
+            "array",
+            "doc",
+        }
         extra = set(value) - allowed
         if extra:
             raise SpecError(f"unknown region keys {sorted(extra)}", where=here)
@@ -601,8 +615,12 @@ def _load_regions(spec: ProcessSpec, where: str) -> None:
                     raise SpecError(f"episode parameter {size} is not declared under params", where=here)
                 size = declared["example"]
             size = _pair(size, here, "size")
-            shape, half = "box", (0.5 * size[0], 0.5 * size[1])
+            shape, half = value.get("shape", "box"), (0.5 * size[0], 0.5 * size[1])
+            if shape not in ("box", "ellipse"):
+                raise SpecError(f"a region with a size is a box or an ellipse, not {shape!r}", where=here)
         else:
+            if "shape" in value:
+                raise SpecError("a region with a radius is a disc: leave out shape", where=here)
             radius = float(value["radius"])
             shape, half = "disc", (radius, radius)
         if min(half) <= 0:

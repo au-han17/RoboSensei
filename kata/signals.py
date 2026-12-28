@@ -276,6 +276,8 @@ class RunContext:
         local, _ = self.region_local(entity, region_name)
         if region.shape == "disc":
             return np.maximum(np.hypot(local[:, 0], local[:, 1]) - region.half[0], 0.0)
+        if region.shape == "ellipse":
+            return np.maximum(geo.ellipse_distance(local, region.half), 0.0)
         return geo.point_rect_distance(local, region.half)
 
     def exit_distance(self, entity: str, region_name: str) -> np.ndarray:
@@ -284,6 +286,8 @@ class RunContext:
         local, _ = self.region_local(entity, region_name)
         if region.shape == "disc":
             return np.maximum(region.half[0] - np.hypot(local[:, 0], local[:, 1]), 0.0)
+        if region.shape == "ellipse":
+            return np.maximum(-geo.ellipse_distance(local, region.half), 0.0)
         margin = np.minimum(region.half[0] - np.abs(local[:, 0]), region.half[1] - np.abs(local[:, 1]))
         return np.maximum(margin, 0.0)
 
@@ -1069,6 +1073,26 @@ def _line_residual(ctx, of):
     return geo.line_residual(_points(ctx, of))
 
 
+@op("row_error", (("of", GROUP),))
+def _row_error(ctx, of):
+    """How far a row of cubes is from straight: the gap a ruler laid along it leaves at most (m). Flush on either side
+    and centred are equally good, and a cube turned against the row counts with its corner."""
+    if missing := [name for name in of if name not in ctx.spec.cubes]:
+        raise TraceError(f"row_error needs things declared as cubes under assets, {missing} are not")
+    yaw = np.stack([geo.quat_yaw(ctx.quat(name)) for name in of], axis=1)
+    return geo.row_error(_points(ctx, of), yaw, [ctx.spec.cubes[name] for name in of])
+
+
+@op("beyond", (("of", ENT), ("line", GROUP)))
+def _beyond(ctx, of, line):
+    """Distance of an entity from the line through two others, seen from above (m): positive on the left of the way
+    from the first to the second, negative on the right."""
+    if len(line) != 2:
+        raise TraceError(f"beyond needs a line through two things, got {line}")
+    start, end = (ctx.pos(name)[:, :2] for name in line)
+    return geo.beyond_line(ctx.pos(of)[:, :2], start, end)
+
+
 @op("anchor_offset", (("of", GROUP),))
 def _anchor_offset(ctx, of):
     """Distance of the remaining members to the line through the two farthest-apart members."""
@@ -1149,8 +1173,8 @@ def _on(ctx, a, region):
 def _overhang(ctx, a, region, side):
     """How far a square footprint of the given side sticks out over the region's edges (m), 0 if it does not."""
     spec = ctx.region(region)
-    if spec.shape == "disc":
-        raise TraceError(f"overhang needs a rectangular region, {region!r} is a disc")
+    if spec.shape != "box":
+        raise TraceError(f"overhang needs a rectangular region, {region!r} is not one")
     local, _ = ctx.region_local(a, region)
     _, frame = ctx.region_pose(region)
     turn = geo.quat_yaw(ctx.quat(a)) - frame
@@ -1450,6 +1474,12 @@ def _neg(ctx, value):
 def _abs(ctx, value):
     """|value|."""
     return np.abs(value)
+
+
+@op("sign", (("value", SIG),))
+def _sign(ctx, value):
+    """1 where the value is positive, -1 where it is negative, 0 where it is 0."""
+    return np.sign(value)
 
 
 @op("not", (("value", SIG),))

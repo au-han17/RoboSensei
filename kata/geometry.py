@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
+import math
 
 import numpy as np
 
@@ -156,6 +157,37 @@ def anchor_offset(points: np.ndarray) -> np.ndarray:
     return out
 
 
+def row_error(points: np.ndarray, yaw: np.ndarray, edges: Sequence[float]) -> np.ndarray:
+    """How far a row of upright cubes is from straight: the gap that a ruler laid along it leaves at most, ``[T]``.
+
+    ``points`` are the middles ``[T, n, 2]``, ``yaw`` the headings ``[T, n]``, ``edges`` the lengths of the sides. The
+    ruler may lie against the faces on one side, against those on the other, or through the middles, whichever fits
+    best: cubes of different sizes are in a row when they are flush and also when they are centred. Quarter turns are
+    the same. A cube that is turned against the row counts with its corner.
+    """
+    points, half = np.asarray(points, dtype=float), np.asarray(edges, dtype=float) / 2.0
+    direction, centred = _principal_frame(points)
+    along = np.arctan2(direction[:, 1], direction[:, 0])
+    turned = wrap_angle(np.asarray(yaw, dtype=float) - along[:, None], np.pi / 2.0)
+    off = np.radians(np.arange(-15.0, 15.01, 0.25))  # headings of the ruler that are tried, against that line
+    angle = along[:, None] + off
+    middle = -np.sin(angle)[:, :, None] * centred[:, None, :, 0] + np.cos(angle)[:, :, None] * centred[:, None, :, 1]
+    lean = turned[:, None, :] - off[None, :, None]
+    corner, face = np.abs(half * np.sin(lean)), half * np.cos(lean)
+    widths = [
+        (middle + side * face + corner).max(axis=2) - (middle + side * face - corner).min(axis=2)
+        for side in (-1.0, 0.0, 1.0)
+    ]
+    return np.min(widths, axis=(0, 2))
+
+
+def beyond_line(point: np.ndarray, start: np.ndarray, end: np.ndarray) -> np.ndarray:
+    """Distance of ``[T, 2]`` points from the line ``start`` to ``end``, positive on its left."""
+    chord, away = end - start, point - start
+    length = np.linalg.norm(chord, axis=1)
+    return (chord[:, 0] * away[:, 1] - chord[:, 1] * away[:, 0]) / np.maximum(length, EPS)
+
+
 def spread(points: np.ndarray) -> np.ndarray:
     """Largest pairwise distance among ``[T, n, d]`` points."""
     points = np.asarray(points, dtype=float)
@@ -189,6 +221,24 @@ def point_rect_distance(local_xy: np.ndarray, half: Sequence[float]) -> np.ndarr
     dx = np.maximum(np.abs(local_xy[..., 0]) - half[0], 0.0)
     dy = np.maximum(np.abs(local_xy[..., 1]) - half[1], 0.0)
     return np.hypot(dx, dy)
+
+
+def ellipse_distance(local_xy: np.ndarray, half: Sequence[float]) -> np.ndarray:
+    """Distance of ``[T, 2]`` points to the edge of an ellipse with these half axes, negative inside."""
+    a, b = float(half[0]), float(half[1])
+    # The nearest point of the edge, by the angle at which it lies: a few steps along the evolute, for any ellipse.
+    x, y = np.abs(np.asarray(local_xy, dtype=float)).T
+    cos = sin = np.full(len(x), math.sqrt(0.5))
+    for _ in range(6):
+        ex, ey = (a * a - b * b) * cos**3 / a, (b * b - a * a) * sin**3 / b
+        reach = np.hypot(a * cos - ex, b * sin - ey)
+        qx, qy = x - ex, y - ey
+        away = np.maximum(np.hypot(qx, qy), EPS)
+        cos, sin = np.clip((qx * reach / away + ex) / a, 0.0, 1.0), np.clip((qy * reach / away + ey) / b, 0.0, 1.0)
+        norm = np.maximum(np.hypot(cos, sin), EPS)
+        cos, sin = cos / norm, sin / norm
+    distance = np.hypot(a * cos - x, b * sin - y)
+    return np.where((x / a) ** 2 + (y / b) ** 2 <= 1.0, -distance, distance)
 
 
 def rect_corners(rects: Sequence[Sequence[float]], pos: np.ndarray, yaw: np.ndarray) -> np.ndarray:
