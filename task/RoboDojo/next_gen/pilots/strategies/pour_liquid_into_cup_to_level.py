@@ -184,16 +184,27 @@ def looks_then_resets(compiled, seed=0):
     return [water_then_blocks(compiled, seed, blocks="nothing"), blocks_first(compiled, seed)]
 
 
+def overdoes_it(compiled, seed=0):
+    """All the water first, then one small block's worth too much. Only a reset mends that: this hand gets no block out of
+    a mug again."""
+    t = Table(compiled, seed)
+    t.pour("mug_a", t.line)
+    t.pour("mug_b", t.left())
+    t.bottle_back()
+    second, first = into_which(one_too_many(t.scene))
+    t.put_in(second, "mug_b")
+    t.put_in(first, "mug_a")
+    return t.done()
+
+
 def learns(compiled, seed=0):
-    """Puts in what looks like enough, sees that it is not the best, resets and does better."""
-    t = layouts.sample(PILOT, seed)
-    return [water_then_blocks(compiled, seed, blocks=other_way(t)), blocks_first(compiled, seed)]
+    """Puts too much in, sees it, resets and does better."""
+    return [overdoes_it(compiled, seed), blocks_first(compiled, seed)]
 
 
 def repeats(compiled, seed=0):
     """Fails, resets, and does the same again."""
-    wrong = other_way(layouts.sample(PILOT, seed))
-    return [water_then_blocks(compiled, seed, blocks=wrong), water_then_blocks(compiled, seed, blocks=wrong)]
+    return [overdoes_it(compiled, seed), overdoes_it(compiled, seed)]
 
 
 def reads_the_tilt(compiled, seed=0):
@@ -369,6 +380,11 @@ def one_too_many(scene) -> tuple[str, ...]:
     return layouts.BLOCK_SETS[amounts[amounts.index(layouts.best_blocks(scene)) + 1]]
 
 
+def into_which(names) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What goes into the mug that is short and what into the one that is full: in a pile of three the top one sticks out."""
+    return names[-2:], names[:-2]
+
+
 def other_way(scene) -> str:
     """The better of the sets that are not the best: on the other side of the line."""
     off = layouts.misses(scene)
@@ -490,8 +506,8 @@ CASES = [
     ),
     Case(
         "learns_from_the_first",
-        learns,
-        "puts the next best blocks in, sees that they are off, resets and does it right",
+        one_mug_holds_them(learns),
+        "puts a small block's worth too much in, which the hand cannot take out again, resets and does it right",
         success=True,
         low=99,
         equal=True,
@@ -663,8 +679,8 @@ CASES = [
     ),
     Case(
         "repeats_the_failure",
-        repeats,
-        "puts the next best blocks in, sees that they are off, resets and does the same again",
+        one_mug_holds_them(repeats),
+        "puts a small block's worth too much in, which the hand cannot take out again, resets and does the same again",
         success=False,
         high=40,
     ),

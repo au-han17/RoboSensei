@@ -177,7 +177,7 @@ that need all three blocks), and so are scenes in which a lure happens to be rig
 | the first way, but rights the bottle over each mug half way to see how high the water stands (`stops_to_look`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | uses both small blocks instead of the big one: as close, one move more (`two_small_for_the_big_one`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | piles all three blocks up in the second mug where a small one and the big one are needed: the top one sticks out, and what is under water is as much (`all_piled_up`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| puts the next best blocks in, sees that they are off, resets and does it right (`learns_from_the_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| puts a small block's worth too much in, which the hand cannot take out again, resets and does it right (`learns_from_the_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | leaves room in both mugs and shares the blocks between them (`blocks_in_both`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | pours half of the liquid into each mug, then some from one mug into the other to make room for the best blocks, then adds the blocks (`evens_out`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | tips the bottle until a little runs, guesses from the angle how much is in it, puts the right blocks in and pours the rest (`reads_the_tilt`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
@@ -197,7 +197,7 @@ that need all three blocks), and so are scenes in which a lure happens to be rig
 | the right blocks, but the first mug is filled 6 mm above the line (`stops_too_late`) | no | 15 | 10 | 37.6 | 20 | 15 | 56.8 to 58.4 |
 | the right blocks, but in the mug that already stood at the line (`into_the_full_mug`) | no | 15 | 10 | 32.4 | 20 | 15 | 46.3 to 57 |
 | puts the big block in before it can know what is missing, and it is the wrong one (`wrong_guess`) | no | 0 | 10 | 38.3 | 0 | 15 | 35.9 to 39.9 |
-| puts the next best blocks in, sees that they are off, resets and does the same again (`repeats_the_failure`) | no | 15 | 10 | 39.4 | 0 | 15 | 35.9 to 40 |
+| puts a small block's worth too much in, which the hand cannot take out again, resets and does the same again (`repeats_the_failure`) | no | 15 | 10 | 39.7 | 0 | 15 | 38.9 to 40 |
 | as the first row, but a tenth of the liquid goes beside the first mug (`pours_beside`) | no | 15 | 0 | 30 | 0 | 15 | 30 |
 | fills one mug to the line and stops (`one_mug_only`) | no | 0 | 10 | 21.2 | 0 | 15 | 21.2 |
 | as the first row, but one hand stays out over the table (`one_hand_stays_out`) | no | 11 | 10 | 36 | 20 | 15 | 56 |

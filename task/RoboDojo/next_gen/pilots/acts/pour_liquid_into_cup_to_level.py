@@ -21,8 +21,9 @@ from task.RoboDojo.next_gen.pilots import arm, layouts, touch
 from task.RoboDojo.next_gen.pilots.moves import SPARE, Grip, Hands, Unreachable, about_z, choose, rotation_of, yaw_of
 from task.RoboDojo.next_gen.pilots.strategies.pour_liquid_into_cup_to_level import (
     best_for_halves,
+    into_which,
     never_over,
-    other_way,
+    one_too_many,
     too_much,
 )
 
@@ -542,6 +543,15 @@ def again(hands: Hands, scene, *, before, after) -> None:
     after(hands, scene)
 
 
+def overdoes_it(hands: Hands, scene) -> None:
+    """All the water first, then one small block's worth too much. Only a reset mends that."""
+    pours(hands, scene, (("mug_a", layouts.line_of(scene)), ("mug_b", all_of_it(scene))))
+    second, first = into_which(one_too_many(scene))
+    put_in(hands, scene, second, "mug_b")
+    put_in(hands, scene, first, "mug_a")
+    finish(hands)
+
+
 def exact_with_a_rest(hands: Hands, scene) -> None:
     """One block more than is best, and stops at both lines: the rest stays in the bottle."""
     line = layouts.line_of(scene)
@@ -570,7 +580,6 @@ def one_mug_only(hands: Hands, scene) -> None:
     finish(hands)
 
 
-wrong = partial(by_habit, habit=other_way)
 ACTS = {  # the names of the cases in strategies/; a block cannot be taken out of a mug with this hand ("swaps")
     "water_then_blocks": water_then_blocks,
     "other_mug_first": partial(water_then_blocks, first="mug_b", second="mug_a"),
@@ -578,7 +587,7 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "stops_to_look": partial(water_then_blocks, looks=True),
     "two_small_for_the_big_one": partial(water_then_blocks, blocks="two_small"),
     "looks_then_resets": partial(again, before=partial(water_then_blocks, blocks="nothing"), after=blocks_first),
-    "learns_from_the_first": partial(again, before=wrong, after=blocks_first),
+    "learns_from_the_first": partial(again, before=overdoes_it, after=blocks_first),
     "blocks_in_both": blocks_in_both,
     "reads_the_tilt": partial(blocks_first, sounds=True),
     "lucky_guess": blocks_first,
@@ -595,7 +604,7 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "half_and_half": half_and_half,
     "evens_out": evens_out,
     "wrong_guess": partial(blocks_first, blocks="one_big"),
-    "repeats_the_failure": partial(again, before=wrong, after=wrong),
+    "repeats_the_failure": partial(again, before=overdoes_it, after=overdoes_it),
     "pours_beside": pours_beside,
     "one_mug_only": one_mug_only,
 }
