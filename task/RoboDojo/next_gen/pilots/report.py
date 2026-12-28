@@ -67,7 +67,7 @@ def report(pilot: str, base: Path) -> int:
     target = docs / "rollouts"
     target.mkdir(parents=True, exist_ok=True)
     lines = [
-        "| Execution | Seed | Designed | In the simulator | Axes | Original check | Commands | Note |",
+        "| Execution | Scene | Designed | In the simulator | Points in percent | Original check | Commands | Note |",
         "| :-- | --: | :-- | :-- | :-- | --: | --: | :-- |",
     ]
     manifest, compiled = [], run.compile_pilot(pilot)
