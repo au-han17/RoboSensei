@@ -238,7 +238,9 @@ class Robot:
             raise Refused("The hand is left, right or both.")
         for side in SIDES if hand == "both" else (hand,):
             if not self.hands.at_home(side):
-                self.hands.home(side)
+                self.hands.up(side, 0.18)
+                for joints in self._curve({side: arm.HOME}, SPEEDS[1] / 100):
+                    self.hands._all_to(joints)
         self.hands.wait(0.2)
         return self.state(), self._see(pictures)
 

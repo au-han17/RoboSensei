@@ -23,7 +23,7 @@ import numpy as np
 
 from src.agent_eval import agents
 from src.agent_eval.episode import GAUGE, attend
-from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation, tools
+from src.agent_eval.robot import CAMERAS, OVER, SPEEDS, TOOLS, Robot, angles, rotation, tools
 from src.agent_eval.scripted import SCRIPTS, Client, Remote, play
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots import arm, layouts, sight
@@ -142,13 +142,19 @@ def hands_keep_to_the_speed() -> None:
     """A bowl that was carried on a curved way at 90 cm/s swung out and swept a doll off its mat."""
     for straight in (True, False):
         table = Table()
-        table.client.call("move", left={"x": -45, "y": -10, "z": 12, "tilt": 0})
-        for x, y, speed in ((-5, -15, 40), (-45, -10, 10)):
+
+        def top_speed(tool: str, table=table, **arguments) -> float:
             start, before = table.hands.tip("left")[0], len(table.hands.world.log)
-            table.client.call("move", left={"x": x, "y": y}, speed=speed, straight=straight)
+            table.client.call(tool, **arguments)
             way = np.array([start, *(place["left"] for place in table.hands.world.log[before:])])
-            top = 100 * np.linalg.norm(np.diff(way, axis=0), axis=1).max() / STEP
-            assert 0.9 * speed < top < 1.02 * speed, f"{top:.0f} instead of {speed} cm/s, straight {straight}"
+            return 100 * np.linalg.norm(np.diff(way, axis=0), axis=1).max() / STEP
+
+        for x, y, speed in ((-52, -10, 20), (0, -15, 40), (-45, -10, 10)):
+            top = top_speed("move", left={"x": x, "y": y, "z": 12, "tilt": 0}, speed=speed, straight=straight)
+            assert top < 1.02 * speed and (speed == 20 or top > 0.9 * speed), (straight, speed, top)
+        table.client.call("move", left={"x": 0, "y": -15}, straight=straight)
+        assert (top := top_speed("go_home")) < 1.02 * SPEEDS[1], top
+        assert table.hands.at_home("left")
 
 
 def the_script_keeps_its_pace() -> None:
