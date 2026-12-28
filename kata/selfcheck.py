@@ -266,6 +266,27 @@ def test_critical_axes_and_a_success_condition_exclude_each_other():
         raise AssertionError(f"{changes} compiled")
 
 
+def test_a_few_more_actions_can_be_free():
+    raw = _spec("align_blocks_tri_plane").spec.raw
+    actions = {"sum": [{"ge": ["elapsed", float(second)]} for second in range(1, 6)]}  # one more every second, up to 5
+
+    def spent(**options) -> np.ndarray:
+        economy = [{"id": "actions", "use": "count_ratio", "count": actions, "best": 2, "gate": "none", **options}]
+        evaluation = (
+            compiled := _variant("align_blocks_tri_plane", metrics={**raw["metrics"], "economy": economy})
+        ).run(idle_trace(compiled, steps=150))
+        return evaluation.metric_series["economy.actions"][[int((n + 0.5) / evaluation.dt) for n in range(1, 6)]]
+
+    for free, marks in ((0, [1, 1, 2 / 3, 2 / 4, 2 / 5]), (1, [1, 1, 1, 3 / 4, 3 / 5]), (2, [1, 1, 1, 1, 4 / 5])):
+        assert np.allclose(spent(free=free), marks), (free, spent(free=free))
+    for wrong in (-1, 1.5, True):
+        try:
+            spent(free=wrong)
+        except SpecError:
+            continue
+        raise AssertionError(f"free: {wrong} compiled")
+
+
 def test_the_lesser_miss_is_the_better_choice():
     """No option reaches the goal; the marks follow how much more the chosen one misses it than the best."""
     raw = _spec("align_blocks_tri_plane").spec.raw
@@ -579,14 +600,16 @@ def test_an_arm_is_retracted_when_it_is_back_or_further_back_or_out():
     compiled = _spec("align_blocks_tri_plane")
     inwards = np.array([
         [0.0, 0.0, 0.0], [0.08, 0.10, -0.05], [0.0, -0.24, 0.0], [0.0, 0.0, 0.30], [-0.24, -0.24, 0.10], [-0.24, 0.0, 0.0],
+        [0.23, -0.06, 0.0], [0.30, -0.11, 0.20],
         [0.0, 0.16, 0.0], [0.16, 0.0, 0.0], [0.0, 0.0, -0.16], [0.24, -0.05, 0.30], [-0.24, 0.16, 0.0], [-0.24, 0.0, -0.16],
+        [0.30, -0.09, 0.0], [0.0, -0.24, -0.16],
     ])  # fmt: skip
     for hand, side in (("left_ee", 1.0), ("right_ee", -1.0)):
         trace = idle_trace(compiled, steps=len(inwards))
         assert np.sign(trace.pos[hand][0][0]) == -side
         trace.pos[hand] = trace.pos[hand] + inwards * (side, 1.0, 1.0)
         (home,) = compiled.series(trace, "arms_home").values()
-        assert list(home) == [1] * 6 + [0] * 6, (hand, home)
+        assert list(home) == [1] * 8 + [0] * 8, (hand, home)
 
 
 def test_distance_to_the_edge_of_an_ellipse():

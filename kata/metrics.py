@@ -483,17 +483,20 @@ def _time_ratio(program: Program, cfg: dict[str, Any], where: str, env: dict[str
 @metric(
     "count_ratio",
     required=("best",),
-    optional=("signal", "count", "from", "to", "slack"),
+    optional=("signal", "count", "from", "to", "slack", "free"),
     interval=True,
-    summary="Fewest possible actions divided by the actions actually used (moves, strokes, presses).",
+    summary="Fewest possible actions divided by the actions actually used (moves, strokes, presses); "
+    "'free' is how many more than the fewest still earn full marks.",
 )
 def _count_ratio(program: Program, cfg: dict[str, Any], where: str, env: dict[str, str]) -> Series:
     counter = _counter(program, cfg, where, env)
     best = _best(program, cfg, where, env)
-    slack = _slack(cfg, where)
+    slack, free = _slack(cfg, where), cfg.get("free", 0)
+    if isinstance(free, bool) or not isinstance(free, int) or free < 0:
+        raise SpecError("free must be a whole number >= 0", where=where)
 
     def series(ctx: RunContext) -> np.ndarray:
-        floor = max(slack * best(ctx), EPS)
+        floor = max(slack * best(ctx) + free, EPS)
         return floor / np.maximum(counter(ctx), floor)
 
     return series

@@ -53,6 +53,25 @@ def only_where(there: Callable[[dict], bool], pilot_id: str, build: Callable) ->
     return played
 
 
+def hand_stays_out(build: Callable, **options) -> Callable:
+    """The same execution, but the hand that worked last stays where it was over the table."""
+
+    def played(compiled, **where):
+        trace = build(compiled, **where, **options)
+        out = {}
+        for hand in ("left_ee", "right_ee"):
+            way = np.linalg.norm(trace.pos[hand] - trace.pos[hand][0], axis=1)
+            out[hand] = int(np.flatnonzero(way >= 0.8 * way.max())[-1]) if way.max() > 0.2 else -1
+        hand = max(out, key=out.__getitem__)
+        assert out[hand] >= 0, "no hand ever left its place"
+        trace.pos[hand][out[hand] :] = trace.pos[hand][out[hand]]
+        return trace
+
+    if hasattr(build, "applies"):
+        played.applies = build.applies
+    return played
+
+
 def arm_for(x: float) -> str:
     return "left" if x < 0.0 else "right"
 

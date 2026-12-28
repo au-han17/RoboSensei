@@ -41,14 +41,15 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
 - **The reward of a step** is the change of the score in it. It follows the critical measurements all the way, adds the
   points of the others at the moment of the pass, and takes them back if the pass is lost.
 - **An arm is retracted** when its hand is no more than 15 cm further forward, further in or lower than it started. Further
-  back, further out or higher up is fine.
+  back, further out or higher up is fine, and two centimetres further back make up for three further in: an arm drawn
+  straight back from the middle of the table is out of the way.
 
 ## The 25 measurements
 
 | | Align | Pour | Push T | Pack | Bowls |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block | liquid had run out of the bottle before the first block went in, so the shortage could be known | the block that lay across the smaller shape has left that place | the toothbrush never lay in the box together with the dirty shoe | no bowl was let go on top of a doll |
-| **C** | height a block fell | liquid spilled | how far a block that already lay on a red shape was shoved by another one | height the toy car fell; sturdy things may fall further | how far a doll or bowl leaned |
+| **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block | liquid had run out of the bottle before the first block went in, so the shortage could be known | the block that lay across the smaller shape has left that place | the toothbrush never touched the dirty shoe | no bowl was let go on top of a doll |
+| **C** | height a block fell | liquid spilled | how far a block that already lay on a red shape was shoved by another one | height the toy car fell | how far a doll or bowl leaned |
 | **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs | unmatched area, over both red shapes | value that arrives, less the value of what arrives spoiled | bowls that rest steadily on each other, dolls on the mats, any mats |
 | **P** | the surface that needs the least weight moved | blocks in the water that make up for what is missing as closely as anything can | the pair of blocks that leaves the least unmatched | the load that is worth most on arrival | dolls on the right mats: those they have in a complete row |
 | **E** | weight moved between surfaces | pick-ups of the bottle and the blocks | distance pushed | pick-ups | grasps |
