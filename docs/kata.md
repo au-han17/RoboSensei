@@ -5,35 +5,42 @@ trace (poses, who holds what, contacts, channels such as the water level). One f
 `task/RoboDojo/next_gen/pilots/specs/<pilot>.yml`, says what is measured in it and when. The compiler checks the file and
 makes an evaluator of it, which gives a verdict, five scores and a reward for every step.
 
+This is the version after the user's notes of 28 December 2026. The one before it is in commit `8847b41`.
+
 ## The score
 
-| | Question | Share |
-| :-- | :-- | --: |
-| **S**taging | Was the scene prepared before the step that depends on it? | 15 |
-| **C**are | Was anything knocked over, spilled or spoiled on the way? | 10 |
-| **O**utcome | Is the final scene right? | 40 |
-| **P**lan | Was the best of the options the scene offers chosen? | 20 |
-| **E**conomy | How much did it take, compared with the best plan? | 15 |
+| | Question | Share | Counts |
+| :-- | :-- | --: | :-- |
+| **S**taging | Was the scene prepared before the step that depends on it? | 15 | after a pass |
+| **C**are | Was anything knocked over, spilled or spoiled on the way? | 10 | after a pass |
+| **O**utcome | Is the final scene right? | 40 | always |
+| **P**lan | Was the best of the options the scene offers chosen? | 20 | always |
+| **E**conomy | How much did it take, compared with the best plan? | 15 | after a pass |
 
 Each pilot has one measurement per letter, a number between 0 and 1. The score is the sum of share times number.
 
-- **The verdict is separate.** "Pass" is a list of conditions that all have to hold at the end, and no rule may be broken.
-  It does not follow from the score: a failed run can have 97 points and a passed one 85. This is open question 4 in
-  `PROGRESS.md`.
-- **Doing nothing is worth nothing.** Care and economy count only in proportion to the stages that were reached, so a
-  robot that never moves gets 0 and not the points for having spilled nothing.
+- **Two critical steps decide.** A run passes when outcome and plan are both full. Staging, care and economy count only
+  then. So a failed run stays below 60 points, a passed one gets 60 or more, and no failed run can beat a passed one.
+- **Doing nothing is worth nothing.** Outcome is the share of the way from the untouched scene to the best result this
+  scene allows. A tenth of it waits until both arms are back.
 - **A choice is compared with the best one of this scene**, which is found by going through all options with the true
   poses, sizes and weights. The robot has to find it from the pictures and the instruction.
+- **There need not be a perfect result.** In pour and push T no option reaches the goal. The options are ranked by how far
+  they miss it, and the best result is the smallest miss that is possible.
+- **A reset starts a new attempt.** The last attempt counts, and the score of the one before is shown beside it. What the
+  robot could learn before the reset, for example how much liquid the bottle holds, still counts as known after it.
+- **The reward of a step** is the change of the score in it. It follows outcome and plan all the way, adds the points of the
+  other three at the moment of the pass, and takes them back if the pass is lost.
 
 ## The 25 measurements
 
 | | Align | Pour | Push T | Pack | Bowls |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| **S** | blocks gathered when the ruler began its last push | the bottle was tipped before the first stone went in | the big T had left the small pad when the matching one came | items not set on the tape or on each other and taken out again | bowls that were empty when another went in |
-| **C** | height a block fell | water spilled | how far a block was shoved that should not be | height an item fell | how far a doll or bowl leaned |
-| **O** | straightness of the row, share of blocks the ruler pushed | distance of the water from the line in each mug | how exactly the right block covers each pad | value that arrives, against the best load's | bowls seated, dolls on mats, row in order |
-| **P** | the surface that needs the least weight moved | the smallest stone that does it, or none | the block of the right size on the small pad | the load that is worth most on arrival | dolls on the mats they have in a complete row |
-| **E** | weight moved between surfaces | pours | distance pushed | lifts | lifts |
+| **S** | the small blocks stand a little over the line of the two big ones when the ruler is picked up | the bottle had been tipped before the first block went in, so the shortage could be known | the block that lay across the smaller shape had been moved off it before another one came there | things that harm each other never lay in the box together | no bowl was let go on top of a doll |
+| **C** | height a block fell | liquid spilled | how far a block was shoved by another one | height a thing fell | how far a doll or bowl leaned |
+| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs | unmatched area, over both red shapes | value that arrives, less the value of what arrives spoiled | bowls that rest steadily on each other, dolls in their places |
+| **P** | the surface that needs the least weight moved | the set of blocks that misses the lines the least | the pair of blocks that leaves the least unmatched | the load that is worth most on arrival | dolls on the mats they have in a complete row |
+| **E** | weight moved between surfaces | pours and moves of blocks | distance pushed | pick-ups | pick-ups |
 
 Limits, reasons and the score of every execution we could think of are in `docs/pilots/<pilot>/design.md`, section
 "Scoring".
@@ -41,10 +48,10 @@ Limits, reasons and the score of every execution we could think of are in `docs/
 ## Try it
 
 ```bash
-PY=~/anaconda3/envs/dojo6/bin/python
+PY=~/anaconda3/envs/dojo6/bin/python; export PYTHONPATH=.
 $PY -m kata selfcheck                                    # the parts of KATA against known answers
 $PY -m task.RoboDojo.next_gen.pilots.run                 # every execution of the five pilots, on paper
-$PY -m task.RoboDojo.next_gen.pilots.report push_T_two_targets       # score the recorded films again after a change
+$PY -m task.RoboDojo.next_gen.pilots.seeds push_T_two_targets --seeds 60 --table   # the same over many scenes
 ```
 
 After a change in a spec, the last two show at once which scores and verdicts move. To score a run of your own in the
@@ -54,7 +61,7 @@ simulator, see `docs/agents.md`, `--agent none`.
 
 - **It needs the simulator's true state.** Poses, contacts and the water level come from Isaac Sim, not from the cameras.
 - **It measures what somebody thought of.** Executions nobody listed are scored by the same rules, but no one has checked
-  that the result is fair. Five rounds of reviews were meant to find such cases, and each round found some.
+  that the result is fair. The rounds of reviews were meant to find such cases, and each round found some.
 - **The reward for every step has not been used for training.** It adds up to the score; whether a policy learns from it
   has not been tried.
 
