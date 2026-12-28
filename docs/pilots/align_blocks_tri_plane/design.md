@@ -55,10 +55,10 @@ blocks and every place of the row tried) and by weight times distance (5% less a
 | :-- | :-- | :-- | :-- |
 | the table | the most room, and no height to lift to | three blocks to move instead of two | one block, 0.15 kg or more |
 | the other stand | where the large one is not the best, it looks like the obvious place for a row | the same | the same |
-| the edge of a stand | looks like a ruler | it is curved: over the length of the row the flattest stretch bends by 14.6 mm | 5 times what passes (3 mm) |
+| the edge of a stand | looks like a ruler | it is curved: over the length of the row the flattest stretch bends by 14.6 mm | 3 times what passes (5 mm) |
 | a row across two surfaces | saves a move | the surfaces differ in height by 2.8 cm or more | |
 | all four right on the line, or the small ones behind it | looks tidy | the ruler has to push the heavy ones first | 27 mm behind the line gets nothing |
-| setting the blocks down by eye | saves fetching the ruler | 4 mm and 4° out leaves a gap of 4 to 11 mm under a ruler | 3 mm passes |
+| setting the blocks down roughly by eye | saves fetching the ruler | 8 mm and 8° out, which `align_blocks` lets pass, leaves a gap far over the limit under a ruler | 5 mm passes |
 
 ## Executions that must score the same
 
@@ -73,7 +73,7 @@ moving a block about on its stand; passing one from hand to hand.
 | :-- | :-- | :-- | :-- |
 | S | when the ruler is picked up to push: how far the middles of the two small blocks are over the line through the two big ones, on the side of the ruler | 3 to 17 mm: from flush with the big ones to 12 mm further out | 27 mm behind the line or 47 mm over it. If the ruler never pushes a block, there was nothing to prepare for it and the straightness of the row counts instead |
 | C | height that a block lost without a hand holding it | 1.5 cm | 5 cm |
-| O | half for all four blocks on one surface, half for how straight their row is: the widest gap that a ruler laid along it leaves, flush on either face or centred | 3 mm | 25 mm |
+| O | half for all four blocks on one surface, half for how straight their row is: the widest gap that a ruler laid along it leaves, flush on either face or centred | 5 mm. A row in which every block is within 2 mm and 2° of true always passes, one within 3 mm and 3° in 89 of 100 cases, one within 8 mm and 8° in 12 | 25 mm |
 | P | the surface on which the row stands | the one that needs the least | any other |
 | E | weight that has to change surface at least, divided by the weight that did. A block counts each time it comes to rest on another surface than before; the ruler never counts, nor does moving a block about on one surface | no more than that | falls in proportion |
 

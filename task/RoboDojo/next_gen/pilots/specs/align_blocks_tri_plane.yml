@@ -59,7 +59,7 @@ signals:
   n_together: {n_common: blocks}
   gathered: {ge: [n_together, 4]}
   crooked: {row_error: blocks}
-  straight: {closeness: {value: crooked, scale: 0.025, tol: 0.003}}
+  straight: {closeness: {value: crooked, scale: 0.025, tol: 0.005}}
   # The ruler pushes a block for the first time, and the last moment before that at which it was picked up. If nobody
   # picked it up, the push itself counts.
   ruler_held: {held: ruler}
@@ -149,7 +149,7 @@ metrics:
           - {sum: [0.9, {mul: [0.1, arms_home]}]}
       doc: >-
         half for all four blocks on one surface, half for how straight their row is: the widest gap that a ruler laid
-        along it leaves. Full marks up to 3 mm, none from 25 mm on. Blocks may be flush on either side or centred, with
+        along it leaves. Full marks up to 5 mm, none from 25 mm on. Blocks may be flush on either side or centred, with
         gaps between them or without. A tenth waits for the arms to be back
   plan:
     - id: surface_choice

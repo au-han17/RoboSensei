@@ -315,7 +315,7 @@ CLAIMS = {
             2.0,
             "a straight row of the four blocks fits on either stand, in the right direction",
         ),
-        ("edge_bends_mm", ">=", 12.0, "no edge is a ruler: along it a row is bent by four times what passes, or more"),
+        ("edge_bends_mm", ">=", 12.0, "no edge is a ruler: along it a row is bent by more than twice what passes"),
         ("more_blocks", ">=", 1, "one surface needs fewer blocks moved than any other"),
         ("more_weight_kg", ">=", 0.149, "less weight"),
         ("longer_ways_cm", ">=", 1.99, "shorter ways"),
