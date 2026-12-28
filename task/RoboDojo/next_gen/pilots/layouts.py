@@ -247,18 +247,63 @@ def rows_on(scene: dict[str, Item], surface: str):
     """Places (middle, heading) for a row on a surface: anywhere on a stand, or on the table within reach of both
     arms, where fingers and a ruler have 5 cm around it."""
     if surface == "table":
-        spots = np.stack(np.meshgrid(np.arange(-0.30, 0.31, 0.03), np.arange(-0.33, 0.10, 0.03)), axis=-1).reshape(
-            -1, 2
-        )
-        return np.array([(x, y, turned) for x, y in spots for turned in range(0, 180, 30)])
-    stand, found = scene[surface], []
-    corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (ROW / 2, BIG["size"][1] / 2)
+        return _table_rows()
+    stand, (corners, tries) = scene[surface], _stand_rows()
+    fits = ellipse_distance(corners.reshape(-1, 2), np.array(stand.size[:2]) / 2).reshape(-1, 4).max(axis=1) <= 0
+    rotation, middle = stand.rotation, np.array(stand.pos[:2])
+    return np.array([(*(rotation @ tries[i][:2] + middle), tries[i][2] + stand.yaw) for i in np.flatnonzero(fits)])
+
+
+@lru_cache
+def _stand_rows() -> tuple[np.ndarray, np.ndarray]:
+    """Rows to try on a stand, in its own frame: their corners, and middle and heading."""
+    corners, tries = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (ROW / 2, BIG["size"][1] / 2), []
+    spots = np.stack(np.meshgrid(*[np.arange(-0.05, 0.051, 0.025)] * 2), axis=-1).reshape(-1, 2)
     for turned in range(0, 180, 15):
         c, s = math.cos(math.radians(turned)), math.sin(math.radians(turned))
-        for spot in np.stack(np.meshgrid(*[np.arange(-0.05, 0.051, 0.025)] * 2), axis=-1).reshape(-1, 2):
-            if ellipse_distance(corners @ np.array([[c, s], [-s, c]]) + spot, np.array(stand.size[:2]) / 2).max() <= 0:
-                found.append((*(stand.rotation @ spot + np.array(stand.pos[:2])), turned + stand.yaw))
-    return np.array(found)
+        tries += [(corners @ np.array([[c, s], [-s, c]]) + spot, (*spot, turned)) for spot in spots]
+    return np.array([where for where, _ in tries]), np.array([row for _, row in tries])
+
+
+@lru_cache
+def _table_rows() -> np.ndarray:
+    spots = np.stack(np.meshgrid(np.arange(-0.30, 0.31, 0.03), np.arange(-0.33, 0.10, 0.03)), axis=-1).reshape(-1, 2)
+    return np.array([(x, y, turned) for x, y in spots for turned in range(0, 180, 30)])
+
+
+@lru_cache(maxsize=16)
+def _room_beside(pos: tuple, yaw: float, size: tuple, outline: str) -> list[bool | None]:
+    """For every row on the table, whether a thing that stands there leaves it 5 cm; None where only a closer look tells."""
+    rows, parts = _table_rows(), Item("", "", size, pos, yaw, outline=outline).parts
+    away = np.min([_distance_to(rows[:, :2], polygon) for polygon in parts], axis=0)
+    # A row reaches 2 cm from its middle in every direction, and nowhere further than half its diagonal.
+    return [
+        False if d < 0.05 + 0.02 - 1e-6 else True if d > 0.05 + math.hypot(ROW, 0.04) / 2 + 1e-6 else None for d in away
+    ]
+
+
+def _distance_to(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
+    """Distance of points to a convex polygon, 0 inside."""
+    edges = np.roll(polygon, -1, axis=0) - polygon
+    away = points[:, None] - polygon[None]
+    side = edges[:, 0] * away[..., 1] - edges[:, 1] * away[..., 0]
+    share = np.clip((away * edges).sum(-1) / (edges * edges).sum(-1), 0.0, 1.0)
+    off = np.linalg.norm(away - share[..., None] * edges, axis=2).min(axis=1)
+    return np.where((side >= 0).all(axis=1) | (side <= 0).all(axis=1), 0.0, off)
+
+
+def _free_on_table(scene: dict[str, Item], index: int, names: tuple[str, ...]) -> bool:
+    """Whether row ``index`` of those on the table has 5 cm of room around it."""
+    x, y, turned = _table_rows()[index]
+    for thing in (scene[name] for name in names):
+        known = _room_beside(
+            tuple(map(float, thing.pos)), float(thing.yaw), tuple(map(float, thing.size)), thing.outline
+        )
+        if known[index] is None:
+            known[index] = clear(Item("row", "", (ROW, 0.04, 0.03), (x, y, 0.0), turned), thing) >= 0.05
+        if not known[index]:
+            return False
+    return True
 
 
 def ways_to(scene: dict[str, Item], surface: str, ruler: bool = False) -> tuple[float, float]:
@@ -284,9 +329,7 @@ def ways_to(scene: dict[str, Item], surface: str, ruler: bool = False) -> tuple[
     least = []
     for total in (way, work):
         for index in np.argsort(total):
-            x, y, turned = rows[index]
-            row = Item("row", "", (ROW, 0.04, 0.03), (x, y, 0.0), turned)
-            if surface != "table" or all(clear(row, scene[name]) >= 0.05 for name in fixed):
+            if surface != "table" or _free_on_table(scene, index, fixed):
                 least.append(float(total[index]))
                 break
     return least[0], least[1]
