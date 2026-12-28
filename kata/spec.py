@@ -168,6 +168,8 @@ _TOP_LEVEL_KEYS = {
     "metrics",
     "rules",
     "success",
+    "critical",
+    "remembers",
     "weights",
     "shaping",
     "notes",
@@ -271,6 +273,8 @@ class ProcessSpec:
     metrics: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     rules: list[dict[str, Any]] = field(default_factory=list)
     success: dict[str, Any] = field(default_factory=dict)
+    critical: tuple[str, ...] = ()  # axes that alone decide the verdict; the others count only in a run that passes
+    remembers: tuple[str, ...] = ()  # signals whose last value a robot takes along when it resets the scene
     weights: dict[str, float] = field(default_factory=dict)
     shaping: dict[str, Any] = field(default_factory=dict)
 
@@ -341,7 +345,7 @@ def load_spec(source: str | Path | dict[str, Any]) -> ProcessSpec:
     unknown = sorted(set(raw) - _TOP_LEVEL_KEYS)
     if unknown:
         raise SpecError(f"unknown top-level keys: {unknown}", where=where)
-    missing = [key for key in _REQUIRED_KEYS if key not in raw]
+    missing = [key for key in _REQUIRED_KEYS if key not in raw and not (key == "success" and "critical" in raw)]
     if missing:
         raise SpecError(f"missing required keys: {missing}", where=where)
 
@@ -744,9 +748,23 @@ def _load_tables(spec: ProcessSpec, where: str) -> None:
         rule_ids.add(rule["id"])
     spec.rules = rules
 
-    success = raw.get("success")
+    critical = raw.get("critical")
+    if critical is not None:
+        if not isinstance(critical, list) or not critical or set(critical) - set(AXES) or len(critical) == len(AXES):
+            raise SpecError(f"critical lists some, not all, of the axes {AXES}", where=where)
+        if "success" in raw:
+            raise SpecError("critical axes decide the verdict: a spec that names them has no 'success'", where=where)
+        spec.critical = tuple(axis for axis in AXES if axis in critical)
+    remembers = raw.get("remembers") or []
+    if not isinstance(remembers, list) or any(name not in spec.signals for name in remembers):
+        raise SpecError("remembers lists signals of this spec", where=where)
+    spec.remembers = tuple(remembers)
+
+    success = {"all": []} if spec.critical else raw.get("success")
     keys = {"all", "events", "decisions"}
-    if not isinstance(success, dict) or set(success) - keys or not any(success.get(key) for key in keys):
+    if spec.critical:
+        pass
+    elif not isinstance(success, dict) or set(success) - keys or not any(success.get(key) for key in keys):
         raise SpecError(
             "success needs 'all: [boolean signals]', 'events: [event names]' and/or 'decisions: {id: minimum quality}'",
             where=where,

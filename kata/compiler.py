@@ -9,7 +9,7 @@ scorecard and a dense reward stream.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,7 @@ from kata.scorecard import (
     StageScore,
     dense_reward,
 )
-from kata.signals import Program, Requirements, RunContext, SignalFn
+from kata.signals import Program, Requirements, RunContext, SignalFn, remembered_param
 from kata.spec import AXES, ProcessSpec, load_spec
 from kata.trace import Trace, pair_key
 
@@ -140,19 +140,28 @@ class CompiledSpec:
 
         # Process rules: graded violations scale the outcome axis; a broken rule fails the episode.
         last = ctx.steps - 1
+        critical = self.spec.critical
         rule_scores: list[RuleScore] = []
         compliance = np.ones(ctx.steps)
         for rule in self.rules:
             violated = np.asarray(rule.seconds(ctx), dtype=float)
-            factor = 1.0 - np.clip(violated / rule.budget, 0.0, 1.0)
+            free = rule.grace if critical else 0.0  # what does not break the rule must not cost a critical point
+            factor = 1.0 - np.clip((violated - free) / (rule.budget - free), 0.0, 1.0)
             compliance *= factor
             rule_scores.append(
                 RuleScore(rule.id, float(factor[last]), float(violated[last]), bool(violated[last] > rule.grace + 1e-9))
             )
         axis_series["outcome"] = axis_series["outcome"] * compliance
-        score = sum(self.weights[axis] * axis_series[axis] for axis in AXES)
+        if critical:
+            # The critical axes decide: a run passes when they are full, and only then do the others count. So a run
+            # that fails stays below the share of the critical axes, and one that passes never does.
+            passed = np.all([axis_series[axis] >= 1.0 - 1e-9 for axis in critical], axis=0)
+            score = sum(self.weights[axis] * axis_series[axis] * (1.0 if axis in critical else passed) for axis in AXES)
+        else:
+            passed = None
+            score = sum(self.weights[axis] * axis_series[axis] for axis in AXES)
 
-        success = (
+        success = bool(passed[last]) if critical else (
             all(bool(signal(ctx)[last] > 0.5) for signal in self.success_signals)
             and all(event(ctx) is not None for event in self.success_events)
             and all(
@@ -173,6 +182,7 @@ class CompiledSpec:
             stages=[StageScore(node.id, *stage_times[node.id]) for node in self.program.stage_nodes],
             steps=ctx.steps,
             seconds=ctx.steps * ctx.dt,
+            critical=critical,
         )
         return Evaluation(
             scorecard=card,
@@ -186,6 +196,26 @@ class CompiledSpec:
 
     def evaluate(self, trace: Trace) -> Scorecard:
         return self.run(trace).scorecard
+
+    def remember(self, trace: Trace) -> dict[str, float]:
+        """What a robot takes along when it resets the scene after ``trace``: parameters for the next attempt."""
+        if not self.spec.remembers:
+            return {}
+        ctx = RunContext(self.program, trace)
+        return {remembered_param(name): float(ctx.signal(name)[-1]) for name in self.spec.remembers}
+
+    def evaluate_attempts(self, traces: Sequence[Trace]) -> Scorecard:
+        """Score an episode in which the robot reset the scene: the last attempt counts, the others are shown."""
+        *earlier, final = traces
+        known: dict[str, float] = {}
+        cards = []
+        for trace in earlier:
+            cards.append(self.evaluate(replace(trace, params={**trace.params, **known})))
+            for name, value in self.remember(trace).items():
+                known[name] = max(value, known.get(name, 0.0))
+        card = self.evaluate(replace(final, params={**final.params, **known}))
+        card.earlier = cards
+        return card
 
     def probe(self, trace: Trace, names: Sequence[str], step: int = -1) -> dict[str, float]:
         """Values of named signals at one step (default: the last); handy when tuning a spec."""

@@ -433,6 +433,55 @@ def _option_table(program: Program, name: str, cfg: dict[str, Any], where: str) 
     return DecisionNode(name, "option_table", "", evaluate, commit or first_choice, lump=True)
 
 
+@oracle(
+    "least_miss",
+    required=("options", "chosen", "zero_at"),
+    optional=("tie",),
+    summary="No option reaches the goal: which one misses it by the least? Each option states the least it can miss by. "
+    "Full marks for the smallest miss and all within 'tie' of it, none for one that misses by 'zero_at' more. "
+    "Read off the state at every step, so a choice that is corrected counts as corrected.",
+)
+def _least_miss(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
+    options, chosen = cfg["options"], cfg["chosen"]
+    if not isinstance(options, dict) or not isinstance(chosen, dict) or set(options) != set(chosen) or len(options) < 2:
+        raise SpecError("options and chosen must be mappings over the same (two or more) option names", where=where)
+    readers = {key: program.number(value, f"{where}.options.{key}") for key, value in options.items()}
+    indicators = {key: program.signal(value, f"{where}.chosen.{key}") for key, value in chosen.items()}
+    zero_at = program.number(cfg["zero_at"], f"{where}.zero_at")
+    tie = program.number(cfg.get("tie", 0.0), f"{where}.tie")
+
+    def evaluate(ctx: RunContext, when: int | None) -> DecisionResult:
+        step = ctx.steps - 1 if when is None else when
+        miss = {key: reader(ctx) for key, reader in readers.items()}
+        best = min(miss.values())
+        span = zero_at(ctx)
+        if span <= tie(ctx):
+            raise TraceError(f"decision {name}: zero_at has to exceed tie")
+        known = {
+            "optimal_cost": best,
+            "reference_cost": best + span,
+            "optimal_choice": min(miss, key=miss.get),
+            "detail": {"miss": {key: _round(value) for key, value in miss.items()}},
+        }
+        pick = next((key for key, indicator in indicators.items() if indicator(ctx)[step] > 0.5), None)
+        if pick is None:
+            return _undecided(name, "least_miss", **known)
+        more = miss[pick] - best
+        regret = 0.0 if more <= tie(ctx) + 1e-12 else min(1.0, more / span)
+        return DecisionResult(
+            id=name,
+            oracle="least_miss",
+            quality=1.0 - regret,
+            regret=regret,
+            progress=1.0,
+            observed_cost=miss[pick],
+            choice=pick,
+            **known,
+        )
+
+    return DecisionNode(name, "least_miss", "", evaluate, None, lump=False)
+
+
 # --------------------------------------------------------------------------------------
 # assignments and orders
 

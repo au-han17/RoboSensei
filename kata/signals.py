@@ -657,6 +657,8 @@ class Program:
                 self.req.held.add(member)
         elif op_name == "grip":
             self.req.grip.add(static["arm"])
+        elif op_name == "remembered" and static["signal"] not in self.spec.remembers:
+            raise SpecError(f"{static['signal']!r} is not listed under remembers", where=where)
         if op_name in ("tilt", "order_error") and static.get("axis") not in ("x", "y", "z"):
             raise SpecError(f"axis must be x, y or z, got {static.get('axis')!r}", where=where)
 
@@ -1450,6 +1452,17 @@ def _frac(ctx, value, total):
 def _latch(ctx, value):
     """True from the first step the boolean holds."""
     return _f(np.maximum.accumulate(_b(value)))
+
+
+def remembered_param(name: str) -> str:
+    """The episode parameter that carries a signal of an earlier attempt over a reset of the scene."""
+    return f"remembered/{name}"
+
+
+@op("remembered", (("signal", TEXT),))
+def _remembered(ctx, signal):
+    """What a signal listed under ``remembers`` read when the robot reset the scene; 0 in a first attempt."""
+    return ctx.const(float(ctx.trace.params.get(remembered_param(signal), 0.0)))
 
 
 @op("hold", (("value", SIG), ("gate", SIG)))

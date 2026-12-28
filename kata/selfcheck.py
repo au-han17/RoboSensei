@@ -14,6 +14,7 @@ the final score), and the scripted strategies with their stated expectations.
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
+import copy
 from functools import cache
 import math
 from pathlib import Path
@@ -229,6 +230,91 @@ def test_dense_reward_sums_to_the_score_and_shaping_cancels():
     assert _close(float(reward.shaping.sum()), -float(reward.potential[0]), 1e-9)
     assert np.all(np.isfinite(reward.reward)) and reward.reward[0] == 0.0
     assert np.count_nonzero(np.abs(reward.score_increment) > 1e-12) > 10  # a dense signal, not one terminal bit
+
+
+# --------------------------------------------------------------------------------------
+# critical steps, the lesser miss, a scene that was reset
+
+
+def _variant(spec_id: str, **changes) -> CompiledSpec:
+    """A spec of the library with some of its top-level entries replaced; ``None`` drops one."""
+    raw = {**copy.deepcopy(_spec(spec_id).spec.raw), **changes}
+    return compile_spec({key: value for key, value in raw.items() if value is not None})
+
+
+def test_critical_steps_decide_and_no_failed_run_reaches_a_passed_one():
+    failed, passed = [], []
+    for spec_id in dict.fromkeys(compiled.id for compiled, _ in _scripted_cases(per_spec=1)):
+        compiled = _variant(spec_id, critical=["outcome", "plan"], success=None)
+        for case in strategies.load_cases(spec_id):
+            evaluation = compiled.run(case.build(compiled))
+            card = evaluation.scorecard
+            assert card.success == (min(card.axes["outcome"], card.axes["plan"]) >= 1.0 - 1e-9), (spec_id, case.name)
+            assert _close(sum(card.points(axis) for axis in AXES), card.total, 1e-6), (spec_id, case.name)
+            assert _close(float(dense_reward(evaluation).score_increment.sum()), card.total / 100 - evaluation.score[0])
+            (passed if card.success else failed).append(card.total)
+    assert len(passed) >= 50 and len(failed) >= 50, (len(passed), len(failed))
+    assert max(failed) < 60.0 <= min(passed) + 1e-6, (max(failed), min(passed))
+
+
+def test_critical_axes_and_a_success_condition_exclude_each_other():
+    for changes in ({"critical": ["outcome", "plan"]}, {"critical": list(AXES), "success": None}, {"success": None}):
+        try:
+            _variant("align_blocks_tri_plane", **changes)
+        except SpecError:
+            continue
+        raise AssertionError(f"{changes} compiled")
+
+
+def test_the_lesser_miss_is_the_better_choice():
+    """No option reaches the goal; the marks follow how much more the chosen one misses it than the best."""
+    raw = _spec("align_blocks_tri_plane").spec.raw
+    chosen = {
+        "best": {"and": [{"ge": ["elapsed", 1.0]}, {"lt": ["elapsed", 2.0]}]},
+        "as_good": {"and": [{"ge": ["elapsed", 2.0]}, {"lt": ["elapsed", 3.0]}]},
+        "worse": {"and": [{"ge": ["elapsed", 3.0]}, {"lt": ["elapsed", 4.0]}]},
+        "far_off": {"ge": ["elapsed", 4.0]},
+    }
+    miss = {"best": 1.5, "as_good": 1.9, "worse": 3.5, "far_off": 9.0}
+    decision = {"oracle": "least_miss", "options": miss, "chosen": chosen, "zero_at": 4.0, "tie": 0.5}
+    compiled = _variant("align_blocks_tri_plane", decisions={**raw["decisions"], "plane": decision}, metrics={
+        **raw["metrics"], "economy": [{"id": "travel", "use": "excess", "signal": "ruler_touch", "allow": 1}]
+    })  # fmt: skip
+    evaluation = compiled.run(idle_trace(compiled, steps=120))
+    plan = evaluation.axis_series["plan"]
+    for seconds, value in ((0.5, 0.0), (1.5, 1.0), (2.5, 1.0), (3.5, 0.5), (5.0, 0.0)):
+        assert _close(plan[int(seconds / evaluation.dt)], value), (seconds, plan[int(seconds / evaluation.dt)])
+    card = evaluation.scorecard.decisions[0]
+    assert card["choice"] == "far_off" and card["optimal_choice"] == "best" and card["optimal_cost"] == 1.5
+
+
+def test_what_was_seen_before_a_reset_still_counts_after_it():
+    raw = _spec("align_blocks_tri_plane").spec.raw
+    signals = {
+        **raw["signals"],
+        "seen": {"latch": {"gt": ["elapsed", 2.0]}},
+        "known": {"or": ["seen", {"remembered": "seen"}]},
+    }
+    staging = [{"id": "knew", "use": "level", "signal": "known", "at": "start"}]
+    compiled = _variant(
+        "align_blocks_tri_plane",
+        signals=signals,
+        remembers=["seen"],
+        metrics={**raw["metrics"], "staging": staging},
+        critical=["outcome", "plan"],
+        success=None,
+    )
+    short, long = idle_trace(compiled, steps=20), idle_trace(compiled, steps=80)
+    assert compiled.evaluate(long).axes["staging"] == 0.0
+    assert compiled.evaluate_attempts([short, long]).axes["staging"] == 0.0
+    card = compiled.evaluate_attempts([long, short])
+    assert card.axes["staging"] == 1.0 and len(card.earlier) == 1 and card.earlier[0].axes["staging"] == 0.0
+    assert "earlier_attempts" in card.to_dict() and "attempt 1" in card.format()
+    try:
+        _variant("align_blocks_tri_plane", signals={**raw["signals"], "known": {"remembered": "line_err"}})
+    except SpecError:
+        return
+    raise AssertionError("a signal that is not listed under remembers was accepted")
 
 
 def test_the_reward_of_a_step_does_not_depend_on_what_follows():

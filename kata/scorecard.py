@@ -53,6 +53,13 @@ class Scorecard:
     stages: list[StageScore] = field(default_factory=list)
     steps: int = 0
     seconds: float = 0.0
+    critical: tuple[str, ...] = ()  # the axes that decide the verdict; () = the spec has a separate success condition
+    earlier: list[Scorecard] = field(default_factory=list)  # attempts before the robot reset the scene
+
+    def points(self, axis: str) -> float:
+        """What an axis adds to the total: one that is not critical adds nothing to a failed run."""
+        counts = not self.critical or axis in self.critical or self.success
+        return 100.0 * self.weights[axis] * self.axes[axis] if counts else 0.0
 
     @property
     def success_weighted(self) -> float:
@@ -67,6 +74,7 @@ class Scorecard:
             "success_weighted": round(self.success_weighted, 3),
             "axes": {axis: round(self.axes[axis], 4) for axis in AXES},
             "weights": {axis: round(self.weights[axis], 4) for axis in AXES},
+            **({"critical": list(self.critical)} if self.critical else {}),
             "metrics": [
                 {
                     "id": m.id,
@@ -90,6 +98,7 @@ class Scorecard:
             "stages": [{"id": s.id, "started_at": s.started_at, "done_at": s.done_at} for s in self.stages],
             "steps": self.steps,
             "seconds": round(self.seconds, 3),
+            **({"earlier_attempts": [card.to_dict() for card in self.earlier]} if self.earlier else {}),
         }
 
     def format(self, *, detail: bool = True) -> str:
@@ -97,9 +106,13 @@ class Scorecard:
         lines = [
             f"{self.task}: SCOPE {self.total:5.1f}/100   success={'yes' if self.success else 'no'}   [{profile}]",
         ]
+        lines += [f"  attempt {i}: {card.total:5.1f}/100, then a reset" for i, card in enumerate(self.earlier, start=1)]
         if detail:
             for axis in SCOPE_ORDER:
-                lines.append(f"  {axis:<8} {self.axes[axis]:.3f}  (weight {self.weights[axis]:.2f})")
+                note = ""
+                if self.critical:
+                    note = ", critical" if axis in self.critical else "" if self.success else ", not counted: no pass"
+                lines.append(f"  {axis:<8} {self.axes[axis]:.3f}  (weight {self.weights[axis]:.2f}{note})")
                 for m in self.metrics:
                     if m.axis == axis:
                         lines.append(f"      {m.id:<34} {m.value:.3f}  w={m.weight:.2f}  [{m.use}]")

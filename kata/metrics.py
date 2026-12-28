@@ -14,7 +14,7 @@ Anchoring rules ("no credit without commitment") -- a policy that does nothing s
   maintenance condition and counts in proportion to the stages completed;
 * an *economy* metric with ``to: <event>`` is 0 until the interval closes;
 * any other economy or care metric is multiplied by the share of completed stages,
-  unless the spec sets ``gate`` explicitly;
+  unless the spec sets ``gate`` explicitly, or names critical axes, which are the gate then;
 * a *staging* quality must be sampled at an event (``at``).
 """
 
@@ -169,6 +169,8 @@ def _anchor(
     if definition.interval and axis == "economy" and "to" in entry:
         closes = program.event(entry["to"], f"{where}.to", env)
     default_gate = "progress" if axis in ("economy", "care") and closes is None and "at" not in entry else "none"
+    if program.spec.critical and axis not in program.spec.critical:
+        default_gate = "none"  # the pass is the gate: these axes count only in a run that passes
     gate = entry.get("gate", default_gate)
     relative = axis == "outcome" and definition.name in INSTANT and "at" not in entry
     baseline = entry.get("baseline", "initial" if relative else "none")
