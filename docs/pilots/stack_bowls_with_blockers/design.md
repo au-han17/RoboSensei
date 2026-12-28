@@ -67,8 +67,8 @@ one stack of 18 fell, at 0.5 m/s a second one, neither of them stacked by size (
 | E | grasps that it takes (one for each doll that has to move, two for the bowls, three if the big one stands outside, since it takes that many to stack by size), divided by those made. One more is free. Sliding is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 5, 6 or 7 | falls in proportion |
 
 "In order" is read as in order of height, because that is how the dolls on the mats stand. A tenth of O waits until both arms
-are retracted: no hand is 15 cm or more forward of, beside or below where it started. Further back or higher up is retracted as
-well.
+are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of the table than it started. Further
+back, further out or higher up is retracted as well.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.

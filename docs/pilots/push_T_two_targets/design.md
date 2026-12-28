@@ -95,8 +95,8 @@ laying both blocks 2 mm and 2° beside the best place; arms drawn back to where 
 A block lies on a shape if more than half of the smaller of the two is covered by the other. S follows from O in a run that
 passes; it is there to tell a robot in training that clearing the shape was a step in the right direction.
 
-A tenth of O waits until both arms are retracted: no hand is 15 cm or more forward of, beside or below where it started.
-Further back or higher up is retracted as well. The instruction says "push": a block that was lifted by more than 1 cm for longer
+A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of
+the table than it started. Further back, further out or higher up is retracted as well. The instruction says "push": a block that was lifted by more than 1 cm for longer
 than 0.2 s does not count on a red shape. `push_T` has the same limit, and below 1.5 cm, their own height, blocks cannot be
 carried over each other. Sliding lifts a block by 0.1 mm at most.
 

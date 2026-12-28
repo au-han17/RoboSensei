@@ -85,8 +85,8 @@ sliding things about; moving the box; arms drawn back to where they started or f
 
 A thing counts as packed when its middle is between the walls, its underside is at least 2 cm below the rim, and no hand
 holds it: what lies flat on the toy car is 2.3 cm below. The toothbrush counts as dirty if it is in the box and the shoe is or was; the car as broken if it is in the box
-with the hammer at the end. A tenth of O waits until both arms are retracted: no hand is 15 cm or more forward of, beside or below where it started.
-Further back or higher up is retracted as well.
+with the hammer at the end. A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward,
+lower or closer to the middle of the table than it started. Further back, further out or higher up is retracted as well.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.

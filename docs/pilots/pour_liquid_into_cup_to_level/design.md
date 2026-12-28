@@ -93,8 +93,8 @@ tipped the bottle before, in this attempt or the one before the reset.
 | P | the set of blocks in the mugs once the bottle is empty, by the miss it leaves if the liquid is shared well | the least miss; the big block and both small ones are equal | 5.7 mm more than that; half for 2.8 mm more |
 | E | one pour for each mug and one move for each block that is needed, divided by the pours and moves made. A pour lasts until the bottle is tipped over the other mug or put down, however often it stops to look | half as many more are free | falls in proportion |
 
-A tenth of O waits until both arms are retracted: no hand is 15 cm or more forward of, beside or below where it started.
-Further back or higher up is retracted as well. The last attempt counts; the score of the one
+A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of
+the table than it started. Further back, further out or higher up is retracted as well. The last attempt counts; the score of the one
 before the reset is shown beside it.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
