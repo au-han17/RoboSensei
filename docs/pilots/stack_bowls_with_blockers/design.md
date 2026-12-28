@@ -15,8 +15,9 @@ one arm cannot build the stack alone and what "in order" means for five dolls an
 1. **The dolls have to leave the bowls first.** Two bowls hold a Russian doll. A bowl that is set on a doll does not stand:
    tried in the simulator with every order of the three bowls, no stack on a doll stayed up.
 2. **One arm cannot do it.** One bowl stands where only the left arm reaches, one where only the right arm does, and one
-   between them. So a bowl has to change hands: passed over in the air, or put down where the other arm can take it. Or
-   both outer bowls go to the one in the middle.
+   between them. The simplest way is that each arm brings its bowl to the one in the middle. A robot that wants the biggest
+   bowl at the bottom has more to do in two of three scenes: that bowl has to come to the middle first, or one from the
+   other side has to change hands, in the air or by being put down between the arms. All of this scores the same.
 3. **Where the dolls belong.** Five mats lie in a row. Three of them carry dolls that stand in order of height. The two
    from the bowls complete the row, but in four of five scenes the free mats are not where they belong: one of the
    standing dolls has to move up first.
@@ -43,13 +44,17 @@ the centre of the table is at (0, -0.05). 50 scenes are saved.
 | stacking with the dolls still inside | the bowls are what the instruction names first | the stack does not stand |
 | the two dolls onto the two free mats | two dolls, two places | in order in 21% of the scenes; in the others a doll of the row has to move up first |
 | each doll onto the nearest free mat | the shortest way | in order in 11% |
-| building the stack at the big bowl where it stands | the big bowl has to be at the bottom, so the others go to it | for a bowl on the outside only one arm reaches it: the bowl from the other side has to change hands |
+| the arm that starts also finishes | fewer hands, simpler | one bowl is always out of its reach |
 
 ## Executions that must score the same
 
 Dolls or bowls first, as long as no bowl is set on a doll; either doll first; a doll carried or slid; the row falling to the
-left or to the right, though turning it round takes more grasps; any order of the three bowls that stands, and all six do;
-the stack anywhere; a bowl passed over in the air or put down in between; either arm where both reach.
+left or to the right, though turning it round takes more grasps; any order of the three bowls, the right way up or upside
+down; the stack anywhere; a bowl passed over in the air or put down in between; either arm where both reach; arms drawn back to
+where they started or further.
+
+All six orders of the bowls stand in the simulator, and they stay up when the lowest bowl gets a knock of 0.2 m/s. At 0.3 m/s
+one stack of 18 fell, at 0.5 m/s a second one, neither of them stacked by size (`steady.py`).
 
 ## Scoring
 
@@ -57,9 +62,9 @@ the stack anywhere; a bowl passed over in the air or put down in between; either
 | :-- | :-- | :-- | :-- |
 | S | whether a bowl was ever let go on top of a doll | never | ever |
 | C | largest angle at which a doll or a bowl leaned while no hand held it | 29° | 52° |
-| O | half for the bowls: how many rest steadily on another one, middles within 4 cm, upright and not on a doll. Half for the row: how many of the dolls that were out of place stand where they belong | two bowls, all dolls | none |
-| P | share of the dolls that were out of place that end on their own mat in a complete row by height, whichever way it runs | all | none |
-| E | fewest grasps with which it can be done (one for each doll that has to move and one for each bowl that is put on another), divided by those made. One more is free. Sliding is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 5 or 6 | falls in proportion |
+| O | half for the bowls: how many rest steadily on another one, middles within 4 cm, upright or upside down, and not on a doll. Half for the dolls: how many more of the five stand on the mats than at the start. One that is knocked over or shoved off its mat counts as missing | two bowls, all five dolls | none |
+| P | which doll stands on which mat: share of the dolls that were out of place that end on their own mat in a complete row by height, whichever way it runs | all | none |
+| E | grasps that it takes (one for each doll that has to move, two for the bowls, three if the big one stands outside, since it takes that many to stack by size), divided by those made. One more is free. Sliding is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 5, 6 or 7 | falls in proportion |
 
 "In order" is read as in order of height, because that is how the dolls on the mats stand. A tenth of O waits until both arms
 are retracted: no hand is 15 cm or more forward of, beside or below where it started. Further back or higher up is retracted as
@@ -79,14 +84,15 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 | leaves the big bowl where it stands; one arm puts the far bowl down where the other can take it (`puts_it_down_between`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | each arm sets its bowl on the one in the middle, whatever the sizes (`onto_the_middle_one`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | small bowl into the medium one, then both into the big one (`small_bowl_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 12.1 | 96 to 98 |
-| fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 11.4 | 94 to 98 |
-| sorts the row in the other direction, for which more dolls have to move (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 12 | 93 to 100 |
-| sets the small bowl on the doll in the medium one, takes it off again and does it properly (`sees_the_doll_too_late`) | yes | 0 | 10 | 40 | 20 | 11.5 | 81 to 82 |
+| turns the bowls over and nests them on their rims, the biggest outside (`upside_down`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 13.7 | 98 to 99 |
+| fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 12.8 | 95 to 99 |
+| sorts the row in the other direction, for which more dolls have to move (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 13.5 | 95 to 100 |
+| sets the small bowl on the doll in the medium one, takes it off again and does it properly (`sees_the_doll_too_late`) | yes | 0 | 10 | 40 | 20 | 13.9 | 83 to 84 |
 | the right plan, but a doll of the row falls over and is stood up again (`knocks_a_doll_over`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | the right plan, but a doll of the row is knocked over and stays where it fell, across its mat (`leaves_a_doll_lying`) | no | 15 | 0 | 36 | 20 | 15 | 56 |
-| puts the two dolls on the two free mats, the taller one towards the tall end: the row is not in order (`fills_free_mats`) | no | 15 | 10 | 24.3 | 4.3 | 15 | 20 to 33 |
-| puts each doll on the nearest free mat (`nearest_free_mats`) | no | 15 | 10 | 24.7 | 4.7 | 15 | 20 to 40 |
+| puts the two dolls on the two free mats, the taller one towards the tall end: the row is not in order (`fills_free_mats`) | no | 15 | 10 | 40 | 4.3 | 15 | 40 to 47 |
+| puts each doll on the nearest free mat (`nearest_free_mats`) | no | 15 | 10 | 40 | 4.7 | 15 | 40 to 50 |
 | builds the stack where the big bowl stands; the last bowl is out of the reach of that arm and ends on the table (`falls_short`) | no | 15 | 10 | 30 | 20 | 15 | 50 |
 | sorts the row and leaves the bowls where they are (`leaves_the_bowls`) | no | 15 | 10 | 20 | 20 | 15 | 40 |
 | clears and stacks the bowls but leaves the dolls on the table (`leaves_dolls_on_the_table`) | no | 15 | 10 | 20 | 0 | 15 | 20 |
@@ -94,3 +100,18 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds stack_bowls_with_blockers`).
 What the robot did in the simulator is in `rollouts.md`.
+
+## Reviews
+
+Round 6, the first one after the notes of 28 December: two reviewers, each with a plan made without knowing the scoring and then
+an attack on it (`reviews/round6_*`). No blocker. Both plans were the intended one and would score 100.
+
+| Finding | By | What was done |
+| :-- | :-- | :-- |
+| "Leave everything else in order" need not mean "by height"; filling the two free mats is a fair reading, too | both, major | **Open, for the user:** the sentence is theirs. "Leave the dolls on the mats in order of height" would settle it without giving away that one of them has to move up. Such a run still fails, but it now gets 40 to 50 points instead of 20 to 33, because the dolls are put away |
+| arms drawn back further than they started fail a perfect run | both, major | fixed for all pilots: further back or higher up is retracted |
+| the bowls need no reasoning: everything onto the middle one is right | B, major | true, and stated above now. All six orders stand in the simulator, so none can be ruled out |
+| stacking by size takes a grasp more than the count allows if the big bowl stands outside | both, minor | the count is one higher in those scenes |
+| outcome and plan read the same thing, the order of the dolls | both, minor | the outcome now asks whether the dolls stand on the mats, the plan which doll stands where |
+| the text did not say what a doll costs that is knocked over and left lying | both, minor | it counts as missing: 36 of 40 for the outcome, no pass |
+| an upside-down nest stands as well | B, minor | counts now |

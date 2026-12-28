@@ -38,7 +38,9 @@ params:
   turned_mats:
     example: {doll_row0: [slot4], doll_row1: [slot3], doll_row2: [slot1], doll_in_big: [slot2], doll_in_medium: [slot0]}
     doc: "the same for a row in the other direction, for which more dolls have to move"
-  fewest_grasps: {example: 4, doc: "one for each doll that has to move and one for each bowl that is put on another"}
+  fewest_grasps:
+    example: 5
+    doc: "one for each doll that has to move, two for the bowls, three if the big one stands outside and they are stacked by size"
 
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
@@ -102,19 +104,25 @@ signals:
           do: {and: [{lt: [{dist_xy: [b, d]}, 0.05]}, {gt: [{dz: [b, d]}, 0.02]}, {not: {held: b}}]}
           reduce: any
       reduce: sum
-  upright: {each: {of: bowls, as: b, do: {lt: [{tilt: b}, 0.35]}, reduce: all}}
+  upright: {each: {of: bowls, as: b, do: {lt: [{tilt: {of: b, unsigned: true}}, 0.35]}, reduce: all}}  # or upside down
   # 0, 1 or 2 bowls rest steadily on another one.
   n_steady: {mul: [upright, {clip: [{sub: [n_piled, n_on_dolls]}, 0, 2]}]}
   ever_on_a_doll: {latch: {ge: [{duration: {gt: [n_on_dolls, 0]}}, 0.2]}}
   # A doll that has fallen over does not stand on a mat, even if it lies across one.
   n_standing: {each: {of: dolls, as: it, do: {lt: [{tilt: it}, 0.5]}, reduce: sum}}
+  n_on_mats: {n_allowed: {of: dolls, slots: slot, allowed: {}}}
+  put_away: {clip: [{div: [{sub: [n_on_mats, {initial: n_on_mats}]}, {sub: [5, {initial: n_on_mats}]}]}, 0, 1]}
   in_own_place: {n_allowed: {of: dolls, slots: slot, allowed: $own_mats}}
   placed_right: {clip: [{div: [{sub: [in_own_place, {initial: in_own_place}]}, {sub: [5, {initial: in_own_place}]}]}, 0, 1]}
   in_turned_place: {n_allowed: {of: dolls, slots: slot, allowed: $turned_mats}}
   placed_turned: {clip: [{div: [{sub: [in_turned_place, {initial: in_turned_place}]}, {sub: [5, {initial: in_turned_place}]}]}, 0, 1]}
   in_the_row: {max: [placed_right, placed_turned]}
   sorted: {and: [{ge: [in_the_row, 1]}, {ge: [n_standing, 5]}]}
-  leaning: {cummax: {each: {of: things, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
+  leaning:
+    cummax:
+      max:
+        - {each: {of: dolls, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}
+        - {each: {of: bowls, as: it, do: {mul: [{tilt: {of: it, unsigned: true}}, {not: {held: it}}]}, reduce: max}}
   # An arm takes hold of a thing: it holds it more than 1.5 cm above the height at which it last stood. What goes from
   # hand to hand counts for either arm, in the air as well as by way of the table; dragging and sliding are free.
   grasps:
@@ -159,11 +167,12 @@ metrics:
       use: level
       signal:
         mul:
-          - {mean: [{frac: [n_steady, 2]}, {mul: [in_the_row, {frac: [n_standing, 5]}]}]}
+          - {mean: [{frac: [n_steady, 2]}, {mul: [put_away, {frac: [n_standing, 5]}]}]}
           - {sum: [0.9, {mul: [0.1, arms_home]}]}
       doc: >-
-        half for the bowls, by how many rest steadily on another one, half for the row, by how many of the dolls that were
-        out of place stand where they belong. A tenth waits for the arms to be back
+        half for the bowls, by how many rest steadily on another one, half for the dolls, by how many more of them stand on
+        the mats than at the start. Which doll stands on which mat is the business of the plan. A tenth waits for the arms to
+        be retracted
   plan:
     - id: dolls_in_their_own_places
       use: level
@@ -184,8 +193,8 @@ metrics:
       best: $fewest_grasps
       slack: 1.25
       doc: >-
-        fewest grasps with which it can be done, divided by those made. One more is free. Whether a bowl is passed from
-        hand to hand or put down between the arms makes no difference
+        grasps that it takes to put the dolls away and to stack the bowls by size, divided by those made. One more is free.
+        Whether a bowl is passed from hand to hand or put down between the arms makes no difference
   care:
     - id: nothing_falls_over
       use: peak

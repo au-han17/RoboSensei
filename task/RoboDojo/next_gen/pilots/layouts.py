@@ -1215,7 +1215,9 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}
         params["heights"] = [round(items[name].size[2], 4) for name in DOLLS]
-        params["fewest_grasps"] = 4 + len(to_shift(items))  # two dolls and two bowls
+        # Two dolls and two bowls; stacked by size, a big bowl on the outside has to come to the middle as well, or the bowl
+        # from the other side has to change hands.
+        params["fewest_grasps"] = 4 + len(to_shift(items)) + (middle_bowl(items) != "bowl_big")
     if "t_big" in items:
         least = pairings(items)
         params["shapes"] = {name: rectangles(items[name]) for name in (*TEES, "outline_big", "outline_small")}

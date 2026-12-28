@@ -155,6 +155,18 @@ def small_bowl_first(compiled, seed=0):
     return common.finish(t.s)
 
 
+def upside_down(compiled, seed=0):
+    """A nest of bowls that stand on their rims, the smallest inside."""
+    t = Table(compiled, seed)
+    t.dolls()
+    spot = t.s.pos[layouts.middle_bowl(t.scene)][:2].copy()
+    for name, height in zip(BY_SIZE[::-1], (0.060, 0.072, 0.095), strict=True):
+        t.bowl(name, [*spot, height], release=False)
+        t.s.quat[name] = np.array([0.0, 1.0, 0.0, 0.0])
+        t.s.release(name)
+    return common.finish(t.s)
+
+
 def dolls_on_the_table_first(compiled, seed=0):
     """Both dolls stand on the table while the bowls are stacked, and go to the row last."""
     t = Table(compiled, seed)
@@ -336,13 +348,21 @@ CASES = [
         equal=True,
     ),
     Case(
+        "upside_down",
+        upside_down,
+        "turns the bowls over and nests them on their rims, the biggest outside",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
         "dolls_on_the_table_first",
         dolls_on_the_table_first,
         "sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more",
         success=True,
         low=95,
-        high=99,
-        axes={"plan": (1.0, 1.0), "economy": (0.7, 0.9)},
+        high=99.5,
+        axes={"plan": (1.0, 1.0), "economy": (0.7, 0.95)},
     ),
     Case(
         "sorts_again",
@@ -350,8 +370,8 @@ CASES = [
         "fills the free mats, sees that the row is not in order, and sorts it then",
         success=True,
         low=91,
-        high=99,
-        axes={"plan": (1.0, 1.0), "economy": (0.45, 0.9)},
+        high=99.5,
+        axes={"plan": (1.0, 1.0), "economy": (0.45, 0.95)},
     ),
     Case(
         "turns_the_row_round",
@@ -395,16 +415,18 @@ CASES = [
         gap(fills_free_mats),
         "puts the two dolls on the two free mats, the taller one towards the tall end: the row is not in order",
         success=False,
-        high=34,
-        axes={"plan": (0.0, 0.34), "outcome": (0.5, 0.67)},
+        low=40,
+        high=47,
+        axes={"plan": (0.0, 0.34), "outcome": (1.0, 1.0)},
     ),
     Case(
         "nearest_free_mats",
         gap(nearest_free_mats),
         "puts each doll on the nearest free mat",
         success=False,
-        high=41,
-        axes={"plan": (0.0, 0.5), "outcome": (0.5, 0.75)},
+        low=40,
+        high=51,
+        axes={"plan": (0.0, 0.5), "outcome": (1.0, 1.0)},
     ),
     Case(
         "falls_short",
