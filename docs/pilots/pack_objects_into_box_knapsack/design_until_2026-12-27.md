@@ -2,7 +2,7 @@
 
 Status: candidate 6. Candidate 5 went through a fifth round of reviews on 26 December: no blocker, one major finding from
 each reviewer, answered below, but no new reviewer has seen the answers. Scene claims hold on 200 seeds and the scripted
-executions score as below on 50 seeds. The results from the simulator are in `rollouts.md`.
+executions score as below on 50 seeds. The results from the simulator are in `rollouts_until_2026-12-27.md`.
 
 ## Instruction
 

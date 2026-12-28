@@ -64,7 +64,7 @@ All films are from 26 December, on the scenes that were drawn that day.
 
 - The reference passes with 100, in either order across the box, and with the tape dropped beside the box. Without cameras
   it also passed on ten more scenes, seeds 3 to 12, each time with 100.
-- All 50 scenes come to rest as drawn (`design.md`).
+- All 50 scenes come to rest as drawn (`design_until_2026-12-27.md`).
 - Late corrections pass with fewer points, as designed: the car taken out again for the power bank (94), the tape cleared
   only after the first item lay on it (85 with two items in the best load, 89 with three).
 - Every wrong load fails, with 49 to 79 points. RoboDojo's own check only counts the items: it gives 100 to all of them but

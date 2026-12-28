@@ -4,7 +4,7 @@ Status: candidate 4, **clean**: the fourth review round, with two new reviewers,
 rule has been made stricter since then (a doll that lies does not count, see below), and on 26 December every scene was
 drawn again, because in 44 of 50 the hand at rest hid more than 30% of a bowl or doll (see "Layout").
 Scene claims hold on 200 seeds, the scripted executions score as below on 40 seeds. In the simulator the reference passes
-with 100 on all 13 of the new scenes that were played. The results are in `rollouts.md`.
+with 100 on all 13 of the new scenes that were played. The results are in `rollouts_until_2026-12-27.md`.
 
 ## Instruction
 
@@ -180,7 +180,7 @@ score 100.
 | Dolls carried less than 3.5 cm high are moved for free. | A, B | minor | A lift counts from 1.5 cm above the height at which the object stood. New case: sorting again with low carries costs 4 to 7 points. |
 | Whoever slides the doll of the row has a lift to waste. | A, B | minor | The fewest lifts are one less then. |
 | "Seated" and "back where they started" have no tolerance. | A, B | minor | Stated above. |
-| Fingers between the rims while nesting; carrying a bowl 14 cm high at 61 cm of reach. | A, B | minor | Needs the simulator; see `rollouts.md`. |
+| Fingers between the rims while nesting; carrying a bowl 14 cm high at 61 cm of reach. | A, B | minor | Needs the simulator; see `rollouts_until_2026-12-27.md`. |
 | Three dolls start in order. | B | minor | Deliberate, and said so above. |
 | Staging separates nothing that outcome does not. | A | minor | True for these executions. The five measurements and their shares are fixed, so it stays. It does tell a bowl that was set on a doll and taken off again. |
 

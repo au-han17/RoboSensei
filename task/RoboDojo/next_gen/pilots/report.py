@@ -1,8 +1,8 @@
 """Compare recorded rollouts with the design and store what belongs into git.
 
-    python -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane
+    python -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane --base rollouts/2026-12-28
 
-Reads ``rollouts/<pilot>/<script>/seed<k>/`` as written by ``rollout.py`` and scores the traces again with the present
+Reads ``<base>/<pilot>/<script>/seed<k>/`` as written by ``rollout.py`` and scores the traces again with the present
 spec, so that a rule that was corrected after a recording counts for it, too. Writes to ``docs/pilots/<pilot>/rollouts/``
 the scorecard and the head-camera video of every rollout and ``manifest.json``, and puts the table into
 ``docs/pilots/<pilot>/rollouts.md`` between its two markers; the text around them is written by hand.
@@ -20,7 +20,7 @@ from task.RoboDojo.next_gen.pilots import layouts, run
 ROOT = Path(__file__).resolve().parents[4]
 BEGIN, END = "<!-- rollouts: begin -->", "<!-- rollouts: end -->"
 KEEP = ("script", "seed", "commit", "actions", "kata_success", "total", "axes", "original_success", "original_score")
-KEEP += ("original_conditions_open", "note", "unlike_the_design")
+KEEP += ("original_conditions_open", "note", "unlike_the_design", "resets")
 LETTERS = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
 
 
@@ -42,7 +42,8 @@ def row(result: dict, card) -> str:
     design = f"{verdict(card.success)} {card.total:.0f}" if card else "-"
     measured = f"{verdict(result['kata_success'])} {result['total']:.0f}"
     same = card and card.success == result["kata_success"] and abs(card.total - result["total"]) <= 5
-    note = result["note"] or ("" if same else "differs")
+    notes = [result["note"], "" if same else "differs", "one reset" if result.get("resets") else ""]
+    note = ", ".join(filter(None, notes))
     cells = [f"`{result['script']}`", str(result["seed"]), design, measured, axes]
     cells += [f"{result['original_score']:.0f}", str(result["actions"]), note]
     return "| " + " | ".join(cells) + " |"
@@ -55,8 +56,8 @@ def shrink(video: Path, copy: Path) -> None:
     subprocess.run([ffmpeg, "-v", "error", "-y", "-i", video, *options, copy], check=True)
 
 
-def report(pilot: str) -> int:
-    source, docs = ROOT / "rollouts" / pilot, ROOT / "docs/pilots" / pilot
+def report(pilot: str, base: Path) -> int:
+    source, docs = base / pilot, ROOT / "docs/pilots" / pilot
     order = [case.name for case in run.cases_of(pilot)]
     found = [json.loads(path.read_text()) | {"folder": path.parent} for path in source.glob("*/seed*/result.json")]
     if not found:
@@ -72,7 +73,8 @@ def report(pilot: str) -> int:
     manifest, compiled = [], run.compile_pilot(pilot)
     for result in found:
         folder, name = result.pop("folder"), f"{result['script']}_seed{result['seed']}"
-        now, then = compiled.evaluate(Trace.load(folder / "trace.npz")), result["total"]
+        attempts = [Trace.load(path) for path in sorted(folder.glob("trace_attempt*.npz"))]
+        now, then = compiled.evaluate([*attempts, Trace.load(folder / "trace.npz")]), result["total"]
         (target / f"{name}.json").write_text(json.dumps(now.to_dict(), indent=1))
         result |= {"kata_success": now.success, "total": now.total, "axes": now.to_dict()["axes"]}
         video = folder / "video_cam_head_all.mp4"
@@ -80,7 +82,7 @@ def report(pilot: str) -> int:
             shrink(video, target / f"{name}.mp4")
         card = designed(pilot, result["script"], result["seed"])
         lines.append(row(result, card))
-        kept = {key: result[key] for key in KEEP}
+        kept = {key: result[key] for key in KEEP if key in result}
         if abs(now.total - then) > 0.05:
             print(f"{name}: scored {then} when it was recorded, {now.total:.2f} now")
             kept["total_when_recorded"] = then
@@ -108,7 +110,9 @@ def report(pilot: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilots", nargs="*", default=sorted(layouts.PILOTS))
-    return max(report(pilot) for pilot in parser.parse_args().pilots)
+    parser.add_argument("--base", type=Path, default=ROOT / "rollouts", help="the folder that rollout.py wrote to")
+    args = parser.parse_args()
+    return max(report(pilot, args.base) for pilot in args.pilots)
 
 
 if __name__ == "__main__":

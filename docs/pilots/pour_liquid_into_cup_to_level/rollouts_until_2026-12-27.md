@@ -71,7 +71,7 @@ present spec.
 Fewer than three rollouts: `stops_to_look` (0), `solid_then_levels` (0), `levels_then_solid` (0), `cylinder_between_for_nothing` (0), `swaps` (0), `first_mug_off` (0), `reads_the_tilt` (0), `solid_and_no_water` (0).
 <!-- rollouts: end -->
 
-The films are from 27 December, on scenes with a stone cylinder where a cube of 3.7 cm was before (`design.md`, "Why a
+The films are from 27 December, on scenes with a stone cylinder where a cube of 3.7 cm was before (`design_until_2026-12-27.md`, "Why a
 flat cylinder"). They replace all earlier ones.
 
 ## Confirmed in the simulator

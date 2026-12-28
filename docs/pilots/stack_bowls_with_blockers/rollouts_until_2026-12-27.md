@@ -52,7 +52,7 @@ All films are from 26 December, on the scenes that were drawn that day.
 - Taking detours (setting a doll down on the way, nesting first, turning the row round) passes with 94 to 98.
 - Filling the two free mats fails with 57 to 64 points although the original check accepts it with 100, and so does
   leaving the dolls on the table, with 47.5.
-- All 50 scenes come to rest as drawn (`design.md`).
+- All 50 scenes come to rest as drawn (`design_until_2026-12-27.md`).
 
 ## Different from what was designed
 

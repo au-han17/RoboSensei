@@ -53,7 +53,7 @@ The films are from 26 December, after the tops of the stands were painted grey. 
 
 - The reference passes with 100, on the table and on the large stand. Without cameras it passed on 20 of 20 seeds before
   the tops were grey, each time with 100, and moved exactly the least weight the scene allows. Seed 19 first got 57.5, because the scoring took a
-  push high on the blocks for none; the rule was wrong and has been corrected (see `design.md`). Of 58 recorded runs no
+  push high on the blocks for none; the rule was wrong and has been corrected (see `design_until_2026-12-27.md`). Of 58 recorded runs no
   other changes its score.
 - The ruler makes a straight row: 1.5 to 3.1 mm off one line where 8 are allowed, and 0.2 degrees at most where 8 are
   allowed. Up to 2.5 mm of that is the difference in size of blocks that lie flush.

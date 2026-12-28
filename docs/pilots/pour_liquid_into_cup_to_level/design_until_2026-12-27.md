@@ -4,7 +4,7 @@ Status: candidate 8. Candidate 6 went through a fifth round of reviews on 26 Dec
 each reviewer, three different ones in all. They are answered below, but no new reviewer has seen the answers. Candidate 8
 has a flat stone cylinder where candidate 7 had a cube of 3.7 cm, and two higher lines ("Why a flat cylinder"); no reviewer
 has seen that either. The claims about the scenes hold on 2000 seeds and the scripted executions score as below on 40 seeds.
-The results from the simulator are in `rollouts.md`.
+The results from the simulator are in `rollouts_until_2026-12-27.md`.
 
 ## Instruction
 
@@ -233,7 +233,7 @@ Where the bottle runs dry, all of the water is used, so what the first mug gets 
 stone that sticks out of the water the difference shows more, up to 1.4 times as much beside the small cube under the low
 lines; above a stone under water it does not. With the right stone the first mug may be 1.7 to 2.1 mm off under the low lines
 and 2.5 to 3 mm under the high ones, in the worse direction, for the second to end within the 3.3 mm of the pass. If it is not, a pour from mug to mug puts both right and costs 5 points. The levels that the scripted
-reference reached in the simulator are in `rollouts.md`.
+reference reached in the simulator are in `rollouts_until_2026-12-27.md`.
 
 ## Reviews
 
@@ -319,7 +319,7 @@ reviews are `reviews/round5_*.md`.
 | The height of the line is a clue: a low one means enough water in 75% of the scenes. | A, B | minor | 71% now. For the kind of gap it is right in 60%. |
 | At the moment when the bottle runs dry, one glance at the second mug tells the stone. | A | minor | True, and said under "Open points". |
 | Moving an empty mug first is not in the list of equal executions. | B | minor | It is now. |
-| No run is reported of a stone lowered into standing water, or of water poured onto the 3.7 cm cube. | A, B | minor | The stone after the water is the reference, which passes in the simulator, see `rollouts.md`. Water is poured onto the larger stone, a cylinder by now, in `solid_before` on seed 1 and in `cylinder_before`; the levels come out right there, too. |
+| No run is reported of a stone lowered into standing water, or of water poured onto the 3.7 cm cube. | A, B | minor | The stone after the water is the reference, which passes in the simulator, see `rollouts_until_2026-12-27.md`. Water is poured onto the larger stone, a cylinder by now, in `solid_before` on seed 1 and in `cylinder_before`; the levels come out right there, too. |
 
 ## Open points
 

@@ -39,7 +39,7 @@ NAMES = {
         "toothbrush": "electric toothbrush",
     },
     "pour_liquid_into_cup_to_level": {
-        "mug_a": "mug 1 (5.8 cm wide and 6.9 cm deep inside, with a red line around the inner wall {line:.1f} cm above its floor)",
+        "mug_a": "mug 1 ({width:.1f} cm wide and {depth:.1f} cm deep inside, with a red line around the inner wall {line:.1f} cm above its floor)",
         "mug_b": "mug 2 (like mug 1)",
         "bottle": "bottle (opaque, open at the top, with liquid in it)",
         "block_small_1": "block 1 (stone)",
@@ -90,7 +90,8 @@ def brief(pilot: str, seed: int) -> str:
             names.update(zip(group, map(str, dealt)))
     params = layouts.episode_params(scene)
     if "line" in params:
-        names["mug_a"] = names["mug_a"].format(line=100 * params["line"])
+        inside = {"width": 200 * layouts.MUG_RADIUS, "depth": 100 * layouts.MUG_DEPTH}
+        names["mug_a"] = names["mug_a"].format(line=100 * params["line"], **inside)
     lines = ["# Instruction", "", run.compile_pilot(pilot).spec.instruction, ""]
     lines += ["# Objects at the start", ""]
     lines += [
@@ -110,11 +111,13 @@ def brief(pilot: str, seed: int) -> str:
     ]
     for name, item in sorted(scene.items(), key=lambda pair: names[pair[0]]):
         size = " x ".join(f"{100 * edge:.1f}" for edge in item.size)
-        mass = f"{item.mass:g}" if item.mass and name not in ("large_stand", "small_stand", "bottle") else "-"
+        mass = f"{item.mass:.3g}" if item.mass and name not in ("large_stand", "small_stand", "bottle") else "-"
         on = names[item.on].split(" (")[0] if item.on in names else item.on
         if area:
             mass = f"{1e4 * layouts.flat_area(layouts.rectangles(item)):.0f} | {mass}"
-        lines.append(f"| {names[name]} | {size} | {mass} | {100 * item.pos[0]:.0f}, {100 * item.pos[1]:.0f} | {on} |")
+        lines.append(
+            f"| {names[name]} | {size} | {mass} | {round(100 * item.pos[0])}, {round(100 * item.pos[1])} | {on} |"
+        )
     more = ["", RESET] if "bottle" in scene else []
     return "\n".join([*lines, "", "# The robot", "", ROBOT, *more, ""])
 

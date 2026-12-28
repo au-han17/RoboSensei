@@ -2,7 +2,7 @@
 
 Status: candidate 6. Candidate 5 went through a fifth round of reviews on 26 December: no blocker, one major finding from
 one reviewer, about a word in the instruction. It is answered below, but no new reviewer has seen the answer. The scenes
-are those of candidate 5. Scene claims hold on 200 seeds and the scripted executions score as below on 60 seeds. The results from the simulator are in `rollouts.md`; two rules
+are those of candidate 5. Scene claims hold on 200 seeds and the scripted executions score as below on 60 seeds. The results from the simulator are in `rollouts_until_2026-12-27.md`; two rules
 were corrected because of them, see "Pass".
 
 ## Instruction
