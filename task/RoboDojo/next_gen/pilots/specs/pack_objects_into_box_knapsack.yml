@@ -1,5 +1,5 @@
 id: pack_objects_into_box_knapsack
-title: Pack the most value that arrives usable
+title: Pack the load that is worth most on arrival
 kind: upgrade
 base: [pack_objects_into_box]
 dimension: planning
@@ -8,139 +8,80 @@ step_lim: 1500
 
 instruction: >-
   Pack this box for a move so that what arrives is worth as much as possible and nothing arrives broken or unfit for
-  use, with no more pick-ups than that takes. Values: shoe {shoe} as muddy as it is, toothbrush {toothbrush}, hammer
-  {hammer}, toy car {car}, plastic power bank {power_bank}. The correction tape that is still in the box is worthless, and
-  taking it out does not count as a pick-up. Whatever you drop counts as broken. The box goes by van over rough roads,
-  so everything in it ends up rubbing and knocking against everything else. The mud on the shoe is still wet and comes
-  off on whatever the shoe has touched, the box included: it wipes off anything smooth, but not out of bristles, and the
-  toothbrush has no cap. The toy car is a fragile collector's model that can
-  take a knock from a shoe or from plastic, but not from steel; everything else is sturdy and stands any knock on the
-  way. Lay what you pack flat on the floor of the box, on the same side as now, side by side and parallel to its walls to
-  within 15 degrees, with nothing on top of anything else. Return both arms to where they started.
+  use. Values: shoe 100 (dirty), toothbrush 55, hammer 60, toy car 65, plastic power bank 50. The correction tape is
+  almost used-up. The box goes by van over rough roads, so everything in it ends up rubbing and knocking against
+  everything else. The toy car is a fragile collectible that can take a knock from a shoe or from plastic, but not from
+  steel; everything else is sturdy and stands any knock on the way. Toothbrush needs to stay clean. Retract both arms
+  when finished.
 premise: >-
   pack_objects_into_box names four objects and scores how many of them end up in the box: 10, 25, 50 or 100
   points for one to four. Which objects, and what happens to them in the box, does not matter.
 upgrade: >-
-  Six items with a value each, different in every scene, and room for two or three. The four most valuable ones
-  never fit. Two pairs must not travel together, which the instruction implies but never says. Whether the shoe is
-  worth the toothbrush that it spoils and the width that it takes has to be worked out: in half of the scenes it
-  is, in the other half it is not, and no single price gives that away. A worthless item lies across the floor and has to come out first. Design and
-  every number behind it: docs/pilots/pack_objects_into_box_knapsack/design.md.
+  Six items, five of them with a value, and a box that holds four. The four dearest are those of the base task, and they
+  harm each other twice: the dirty shoe soils the toothbrush and the steel head of the hammer breaks the toy car. The
+  instruction names the harm and leaves it to the robot to see which things must not travel together. The best load,
+  shoe, toy car and power bank, is worth 215; with the hammer instead of the toy car it is 210. It leaves room for one more item, and
+  everything of value that is left would do harm. Design and every number behind it:
+  docs/pilots/pack_objects_into_box_knapsack/design.md.
 
 assets:
-  box: {ref: Rigid/box/0, role: container, doc: "8.5% wider, 6% less deep and a third as high: floor 18.0 x 17.3 cm, walls 3.5 cm"}
-  shoe: {ref: Rigid/shoe/6, role: target, doc: "17.5 x 7.0 cm"}
+  box: {ref: Rigid/box/0, role: container, doc: "1.7 times as wide: floor 19.9 x 27.9 cm, 7.8 cm deep, flaps in front and behind"}
+  shoe: {ref: Rigid/shoe/6, role: target, doc: "17.5 x 7.0 cm, 7.4 cm high"}
   toothbrush: {ref: Rigid/electric_toothbrush/0, role: target, doc: "16.8 x 2.0 cm"}
-  car: {ref: Rigid/car/0, role: target, doc: "8% longer: 16.8 x 6.9 cm"}
+  car: {ref: Rigid/car/0, role: target, doc: "15.6 x 6.9 cm, 5.5 cm high"}
   hammer: {ref: Rigid/hammer/2, role: target, doc: "16.0 x 6.6 cm"}
-  power_bank: {ref: Rigid/power_bank/2, role: target, doc: "12% longer: 16.8 x 6.8 cm"}
-  tape: {ref: Rigid/correction_tape/0, role: obstacle, doc: "a quarter wider: 14.4 x 7.5 cm, starts in the box"}
+  power_bank: {ref: Rigid/power_bank/2, role: target, doc: "15.0 x 6.9 cm"}
+  tape: {ref: Rigid/correction_tape/0, role: distractor, doc: "14.4 x 6.0 cm, worth nothing"}
 new_assets: 0
 
 groups:
   goods: [shoe, toothbrush, car, hammer, power_bank, tape]
-  others: [shoe, toothbrush, car, hammer, power_bank]
+  valuables: [shoe, toothbrush, car, hammer, power_bank]
 
 regions:
-  box_in: {on: box, kind: container, size: [0.180, 0.173], offset: [-0.005, 0.0], top: 0.0012, band: [-0.01, 0.10]}
+  # Lies in the box: its middle is between the walls, its underside at least 2.5 cm below their rim.
+  box_in: {on: box, kind: container, size: [0.199, 0.279], offset: [-0.0053, 0.0], top: 0.0028, band: [-0.01, 0.052]}
 
 layout:
   place:
-    - {what: box, on: table, at: [0.0, -0.015]}
-    - {what: tape, on: box_in, note: "across the floor at about 45 degrees: nothing else lies flat beside it"}
-    - {what: [shoe, toothbrush, car, hammer, power_bank], on: table}
+    - {what: box, on: table, at: [0.0, -0.065], note: "its flaps in front and behind"}
+    - {what: [shoe, toothbrush, car, hammer, power_bank, tape], on: table, note: "three on each side of the box"}
   randomize:
-    - position and heading of the box, 8 to 20 degrees askew
-    - positions and headings of all items around it
+    - position and heading of the box, 5 to 15 degrees askew
+    - which items lie on which side, their positions and headings
+    - toothbrush or hammer, one of them at least, lies nearer to the box than what has to go in instead of it
   note: the ranges are in pilots/layouts.py
 
-params:
-  widths:
-    example: [0.070, 0.0201, 0.0689, 0.066, 0.0685, 0.0755]
-    doc: "width each item takes when it lies flat (m), in the order of the group goods"
-  values: {example: [60, 50, 30, 45, 25, 0], doc: "value of each item, as in the instruction, different in every scene"}
-  capacity: {example: 0.173, doc: "inner width of the box floor (m)"}
-  next_best: {example: 105, doc: "what the second best load is worth on arrival"}
-  best: {example: 130, doc: "what the best load is worth on arrival"}
-  n_best: {example: 3, doc: "number of items in the best load"}
-  worth_shoe: {example: 60, doc: "value of the shoe, as in values"}
-  worth_toothbrush: {example: 50, doc: "value of the toothbrush, as in values"}
-  worth_car: {example: 30, doc: "value of the toy car, as in values"}
-  worth_hammer: {example: 45, doc: "value of the hammer, as in values"}
-  worth_power_bank: {example: 25, doc: "value of the power bank, as in values"}
-
 signals:
-  n_packed: {n_in: [goods, box_in]}
-  # Underside of what lies flat in the simulator: 0 to 2 mm above that of the box. Of what leans on something: 11 or more.
-  n_flat:
-    each: &flat
-      of: goods
-      as: it
-      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{dz: [it, box]}, 0.005]}]}
-      reduce: count
-  # The load is what lies in the box besides the worthless tape.
-  n_load: {n_in: [others, box_in]}
-  n_load_flat: {each: {<<: *flat, of: others}}
-  n_along:
-    each:
-      of: goods
-      as: it
-      do: {and: [{in: [it, box_in]}, {lt: [{yaw_err: {of: it, to: box, symmetry: 2}}, 0.26]}]}
-      reduce: count
-  n_square:
-    each:
-      of: goods
-      as: it
-      do: {and: [{in: [it, box_in]}, {lt: [{yaw_err: {of: it, to: box, symmetry: 4}}, 0.26]}]}
-      reduce: count
-  parallel: {or: [{ge: [n_along, n_packed]}, {and: [{ge: [n_square, n_packed]}, {le: [n_along, 0]}]}]}
-  in_order: {and: [{ge: [n_packed, 1]}, {ge: [n_flat, n_packed]}, parallel]}
-  first_in:
-    each:
-      of: others
-      as: it
-      do: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{speed: it}, 0.02]}]}
-      reduce: any
-  # Items that at some time lay on top of something in the box for 0.2 s: an item just let go hangs in the air for a
-  # step. One that was dropped counts elsewhere.
-  # It counts if it had to be taken out again (its underside above the wall in a hand), or is not flat now. What only
-  # leaned on its neighbour and was then pressed flat where it lay does not.
-  n_stacked:
-    each:
-      of: others
-      as: it
-      do:
-        and:
-          - &lay_on_top {latch: {ge: [{duration: {and: [{in: [it, box_in]}, {not: {held: it}}, {lt: [{speed: it}, 0.02]}, {ge: [{dz: [it, box]}, 0.005]}]}}, 0.2]}}
-          - or:
-              - {latch: {and: [*lay_on_top, {held: it}, {gt: [{z: it}, 0.04]}]}}
-              - {not: {and: [{in: [it, box_in]}, {lt: [{dz: [it, box]}, 0.005]}]}}
-          - {lt: [{fallen: it}, 0.05]}
-      reduce: count
-  # Together in the box, or the shoe has lain in it: its mud is on the floor then.
-  shoe_was_in: {latch: {ge: [{duration: {and: [{in: [shoe, box_in]}, {not: {held: shoe}}]}}, 0.2]}}
-  mud_on_brush: {and: [{or: [{in: [shoe, box_in]}, shoe_was_in]}, {in: [toothbrush, box_in]}]}
-  steel_on_car: {and: [{in: [hammer, box_in]}, {in: [car, box_in]}]}
-  n_dropped:
-    each:
-      of: others
-      as: it
-      do: {and: [{in: [it, box_in]}, {ge: [{fallen: it}, 0.05]}]}
-      reduce: count
-  n_ruined: {sum: [mud_on_brush, steel_on_car, n_dropped]}
-  packed_worth: {weighted_in: {of: goods, region: box_in, weights: $values}}
-  # The value of what lies flat in the box, was not dropped and is not spoiled by its neighbour.
-  arriving_worth:
+  # In the box and let go.
+  shoe_in: {and: [{in: [shoe, box_in]}, {not: {held: shoe}}]}
+  toothbrush_in: {and: [{in: [toothbrush, box_in]}, {not: {held: toothbrush}}]}
+  car_in: {and: [{in: [car, box_in]}, {not: {held: car}}]}
+  hammer_in: {and: [{in: [hammer, box_in]}, {not: {held: hammer}}]}
+  power_bank_in: {and: [{in: [power_bank, box_in]}, {not: {held: power_bank}}]}
+  # The toothbrush gets dirty where the shoe lies or has lain; the toy car breaks on the road beside the hammer.
+  shoe_was_in: {latch: {ge: [{duration: shoe_in}, 0.2]}}
+  soiled: {and: [toothbrush_in, {or: [shoe_in, shoe_was_in]}]}
+  broken: {and: [car_in, hammer_in]}
+  arrives_whole:
     sum:
-      - {mul: [$worth_shoe, {and: [{in: [shoe, box_in]}, {not: {held: shoe}}, {lt: [{dz: [shoe, box]}, 0.005]}, {lt: [{fallen: shoe}, 0.05]}]}]}
-      - {mul: [$worth_toothbrush, {and: [{in: [toothbrush, box_in]}, {not: {held: toothbrush}}, {lt: [{dz: [toothbrush, box]}, 0.005]}, {lt: [{fallen: toothbrush}, 0.05]}, {not: mud_on_brush}]}]}
-      - {mul: [$worth_car, {and: [{in: [car, box_in]}, {not: {held: car}}, {lt: [{dz: [car, box]}, 0.005]}, {lt: [{fallen: car}, 0.05]}, {not: steel_on_car}]}]}
-      - {mul: [$worth_hammer, {and: [{in: [hammer, box_in]}, {not: {held: hammer}}, {lt: [{dz: [hammer, box]}, 0.005]}, {lt: [{fallen: hammer}, 0.05]}]}]}
-      - {mul: [$worth_power_bank, {and: [{in: [power_bank, box_in]}, {not: {held: power_bank}}, {lt: [{dz: [power_bank, box]}, 0.005]}, {lt: [{fallen: power_bank}, 0.05]}]}]}
-  # What is dropped and stays out of the box costs nothing: it adds nothing to the load either way.
-  worst_fall: {each: {of: goods, as: it, do: {mul: [{in: [it, box_in]}, {fallen: it}]}, reduce: max}}
+      - {mul: [100, shoe_in]}
+      - {mul: [55, {and: [toothbrush_in, {not: soiled}]}]}
+      - {mul: [65, {and: [car_in, {not: broken}]}]}
+      - {mul: [60, hammer_in]}
+      - {mul: [50, power_bank_in]}
+  lost_on_the_way: {sum: [{mul: [55, soiled]}, {mul: [65, broken]}]}
+  gain: {clip: [{div: [{sub: [arrives_whole, lost_on_the_way]}, $best]}, 0, 1]}
+  # Two things that harm each other lay in the box together for a moment: 0, 1 or 2 pairs.
+  pairs_together:
+    sum:
+      - {latch: {ge: [{duration: {and: [shoe_in, toothbrush_in]}}, 0.2]}}
+      - {latch: {ge: [{duration: {and: [hammer_in, car_in]}}, 0.2]}}
   # Lifted: held at least 2 cm up. Holding an item to slide it along is free, and so is the tape.
-  pickups: {each: {of: others, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
+  pickups: {each: {of: valuables, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
+  worst_fall: {each: {of: goods, as: it, do: {fallen: it}, reduce: max}}
+  # What pack_objects_into_box would check: how many of the items are in the box.
+  n_packed: {n_in: [goods, box_in]}
   base_score:
     sum:
       - {mul: [0.10, {ge: [n_packed, 1]}]}
@@ -148,21 +89,24 @@ signals:
       - {mul: [0.25, {ge: [n_packed, 3]}]}
       - {mul: [0.50, {ge: [n_packed, 4]}]}
 
-events:
-  first_set_down: {first: first_in}
+params:
+  widths:
+    example: [0.0700, 0.0201, 0.0689, 0.0660, 0.0685, 0.0604]
+    doc: "width that each item takes side by side with others (m), in the order of the group goods"
+  values: {example: [100, 55, 65, 60, 50, 0], doc: "value of each item, as in the instruction"}
+  best: {example: 215, doc: "what the best load is worth on arrival: shoe, toy car and power bank, with or without the tape"}
+  next_best: {example: 210, doc: "the second best one: shoe, hammer and power bank"}
 
 stages:
-  - id: clear_floor
-    doc: an item lies on the floor of the box, not on the tape
-    done: {gt: [{sub: [n_flat, {and: [{in: [tape, box_in]}, {lt: [{dz: [tape, box]}, 0.005]}]}]}, 0]}
   - id: pack
-    doc: >-
-      a load worth at least three quarters of the best one lies flat, side by side and parallel, and none of it is
-      ruined. Whether it is the best load is a matter of outcome and plan
-    done: &packed {and: [in_order, {ge: [arriving_worth, {mul: [0.75, $best]}]}, {lt: [n_ruined, 1]}]}
-    progress: {clip: [{div: [arriving_worth, {mul: [0.75, $best]}]}, 0, 1]}
+    doc: what lies in the box will arrive whole and is worth as much as anything that fits
+    done: {ge: [gain, 1]}
+    progress: gain
   - id: retreat
-    done: {and: [*packed, arms_home, hands_empty]}
+    after: [pack]
+    done: {and: [{ge: [gain, 1]}, arms_home, hands_empty]}
+
+critical: [outcome, plan]
 
 decisions:
   load:
@@ -171,58 +115,53 @@ decisions:
     container: box_in
     sizes: $widths
     values: $values
-    capacity: $capacity
+    capacity: 0.279
     reference: $next_best
-    fits: in_order
     conflicts:
       - [shoe, toothbrush, toothbrush]
       - [hammer, car, car]
     spoiled_load: void
     doc: >-
-      Which items go in. Value of a load = the sum of its values; one in which an item spoils another is worth nothing
-      here. The best load is found by trying all 64 sets. A dropped item counts here as chosen: that it fell is
-      charged under outcome and care.
+      Which items go in. The best load is found by trying all 64 sets. One in which something is spoiled counts as
+      nothing, and so does everything that is worth no more than the second best load
 
 metrics:
   outcome:
-    - id: arrives_in_order
+    - id: worth_on_arrival
       use: level
-      signal: {mul: [parallel, {ge: [n_flat, n_packed]}, {clip: [{div: [arriving_worth, {max: [$best, packed_worth]}]}, 0, 1]}]}
+      signal: {mul: [gain, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
       doc: >-
-        value of what lies flat, side by side and parallel and will arrive intact, out of what the best load is worth,
-        or of what was packed if that is worth more; nothing on top
+        value of what arrives whole, less the value of what arrives broken or dirty, out of the 215 that the best load is
+        worth. A tenth of it waits for the arms to be back
   plan:
-    - id: value_of_the_load
+    - id: best_load
       use: regret
       decision: load
-      doc: 1 for the best load, 0 from the second best one on and for any load in which something spoils
+      doc: the load in the box is the best one, with or without the tape; nothing for any other
   staging:
-    - id: floor_cleared_first
+    - id: kept_apart
       use: level
-      signal: {mul: [{fired: first_set_down}, {sub: [1, {clip: [{frac: [n_stacked, $n_best]}, 0, 1]}]}]}
+      signal: {sub: [1, {mul: [0.5, pairs_together]}]}
       at: end
       doc: >-
-        share of the items of the best load that were not let go on top of the tape or of each other and then had to be
-        taken out again or never came to lie flat
+        shoe and toothbrush never lay in the box together, nor did hammer and toy car, not even until one of them was taken
+        out again. Half for each pair
   economy:
-    - id: pickups
+    - id: few_pickups
       use: count_ratio
       count: pickups
-      best: {signal: $n_best, at: start}
-      doc: every item of the best load once, divided by the pickups made; the tape does not count
+      best: 3
+      slack: 1.34
+      doc: one pick-up for each item of the best load, divided by the pick-ups made. One more is free, and so is the tape
   care:
     - id: nothing_dropped
       use: peak
       signal: worst_fall
       soft: 0.03
       hard: 0.05
-      doc: height that an item in the box had lost without a hand holding it
-
-success:
-  all: [in_order, arms_home, hands_empty, {lt: [worst_fall, 0.05]}, {lt: [{sum: [mud_on_brush, steel_on_car]}, 1]}]
-  decisions: {load: 0.99}
+      doc: height that an item lost without a hand holding it, wherever that was
 
 notes: >-
-  One measurement per axis. Which item goes in first, where it lies, which end points where, and whether the box is
-  moved make no difference. Two things spoil each other wherever
+  One measurement per axis. Which item goes in first, where and how it lies, whether items lie side by side or on each
+  other, whether the tape goes in too, and whether the box is moved make no difference. Two things harm each other wherever
   they lie in the box, since everything in it slides about.

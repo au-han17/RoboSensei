@@ -717,13 +717,14 @@ def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
 
 # pack_objects_into_box_knapsack ---------------------------------------------------------------------------
 
-# Wider, so that the best set goes in with 2 cm to spare, a little less deep, and low: the gripper's fingers get
-# down between an item and a wall only where the wall is low.
-BOX_SCALE = (1.085, 0.9425, 0.36)
-BOX_FLOOR = (0.180, 0.173)  # inner floor along and across the box, after scaling
-BOX_FLOOR_AT = (-0.005, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
-BOX_BASE = 0.0012  # thickness of the bottom
-MUD = [0.045, 0.022, 0.008]  # the instruction calls the shoe muddy, so it has to look like that
+# The box of the base task with its flaps in front and behind. Any four of the six items lie side by side in it and no
+# five do, and it is 7.8 cm deep, for a shoe that is 7.4 cm high. Not deeper: the housing of the gripper is 17 cm wide
+# and sits 7.4 cm above the fingertips, so next to a wall it has to stay above it.
+BOX_SCALE = (1.70, 1.07, 0.82)
+BOX_FLOOR = (0.199, 0.279)  # inner floor along the items, from flap to flap, and across them
+BOX_FLOOR_AT = (-0.0053, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
+BOX_BASE = 0.0028  # thickness of the bottom
+BOX_RIM = 0.0804  # height of the two walls without a flap, above the table
 GOODS = {  # name: (asset, mass)
     "shoe": ("Rigid/shoe/6", 0.32),
     "toothbrush": ("Rigid/electric_toothbrush/0", 0.08),
@@ -732,117 +733,63 @@ GOODS = {  # name: (asset, mass)
     "power_bank": ("Rigid/power_bank/2", 0.22),
     "tape": ("Rigid/correction_tape/0", 0.12),
 }
+VALUES = {"shoe": 100, "toothbrush": 55, "car": 65, "hammer": 60, "power_bank": 50, "tape": 0}  # as instructed
 SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]  # packed together, the third is lost
-# As it is, the tape would all but fit in beside the best set. The power bank and the car are made too long to lie
-# beside the handle of the hammer: with its head behind them there is not enough floor.
-SCALES = {"tape": (1.0, 1.25, 1.0), "power_bank": (1.0, 1.12, 1.0), "car": (1.08, 1.0, 1.0)}
+STAYS_FOR = {"shoe": "toothbrush", "car": "hammer"}  # what has to stay behind for what
 
 
-def arrives(names, values: dict[str, int]) -> int:
+def spoiled(names) -> set[str]:
+    return {loser for a, b, loser in SPOILS if a in names and b in names}
+
+
+def arrives(names) -> int:
     """What a load is worth after the ride."""
-    lost = {loser for a, b, loser in SPOILS if a in names and b in names}
-    return sum(values[name] for name in names if name not in lost)
+    return sum(VALUES[name] for name in names if name not in spoiled(names))
 
 
-def loads(items: dict[str, Item]) -> list[tuple[int, tuple[str, ...]]]:
-    """Every load that fits side by side, the best one first; of two that are worth the same, the smaller one."""
-    values = {name: items[name].value for name in GOODS}
-    sets = [names for count in range(1, len(GOODS) + 1) for names in combinations(GOODS, count)]
-    fitting = [names for names in sets if sum(items[name].size[1] for name in names) <= BOX_FLOOR[1]]
-    return sorted(((arrives(names, values), names) for names in fitting), key=lambda load: (-load[0], len(load[1])))
-
-
-# The kinds of scene, by what is worth taking. No habit ("shoe out", "the three that lie lowest", "the dearest of
-# each pair", "neither mud nor steel") is right in more than half of them.
-LOADS = [
-    (1 / 4, ("toothbrush", "hammer", "power_bank")),
-    (1 / 2, ("toothbrush", "car", "power_bank")),
-    (2 / 3, ("shoe", "power_bank")),
-    (5 / 6, ("shoe", "hammer")),
-    (1.0, ("shoe", "car")),
-]
-LEAD = (1.03, 1.08)  # the best load over the second best one
+def width(names) -> float:
+    """Room that items take side by side."""
+    return sum(lying(name, GOODS[name][0], (0, 0)).size[1] for name in names)
 
 
 @lru_cache(1)
-def price_lists() -> dict[tuple[str, ...], np.ndarray]:
-    """For each kind of scene every list of values that makes it the best load by ``LEAD``, in the order of ``GOODS``."""
-    ranges = [range(35, 125, 5), range(30, 85, 5), range(15, 75, 5), range(15, 75, 5), range(10, 75, 5)]
-    lists = np.array(np.meshgrid(*ranges, indexing="ij")).reshape(5, -1).T
-    ordered = np.sort(lists, axis=1)
-    lists = lists[(np.diff(ordered, axis=1) > 0).all(axis=1) & (lists[:, 0] == ordered[:, -1])]
-    column = {name: lists[:, i] for i, name in enumerate(list(GOODS)[:5])}
-    wanted = [names for _, names in LOADS]
-    worth = np.stack([sum(column[name] for name in names) for names in wanted], axis=1)
-    lead = np.sort(worth, axis=1)[:, -1] / np.sort(worth, axis=1)[:, -2]
-    close = (LEAD[0] <= lead) & (lead <= LEAD[1])
-    found = {names: close & (worth.argmax(axis=1) == i) for i, names in enumerate(wanted)}
-    # Who forgets that steel breaks the car takes the hammer instead of the power bank.
-    found["toothbrush", "car", "power_bank"] &= column["hammer"] > column["power_bank"]
-    return {names: lists[chosen] for names, chosen in found.items()}
-
-
-def shoe_against_the_rest(lists: np.ndarray) -> np.ndarray:
-    """What the shoe is worth more than the toothbrush, plus what else would have to stay out for the shoe: the lesser
-    of the power bank and the dearer one of car and hammer; as a share of the shoe's value. The first has to outweigh
-    the second for the shoe to pay off."""
-    shoe, toothbrush, car, hammer, power_bank = lists.T
-    return (shoe - toothbrush + np.minimum(power_bank, np.maximum(car, hammer))) / shoe
-
-
-def prices(rng: np.random.Generator, items: dict[str, Item], wanted: tuple[str, ...]) -> None:
-    """Values with which ``wanted`` is the best load. The two sides of the sum are drawn from the same range for every
-    kind of scene, so that neither of them, nor a glance at one price, tells the kind."""
-    lists = price_lists()[wanted]
-    away = np.abs(shoe_against_the_rest(lists) - rng.uniform(0.4, 1.0))
-    alike = lists[away <= max(0.03, away.min())]
-    worth = dict(zip(GOODS, alike[rng.integers(len(alike))].tolist(), strict=False))
-    for name, item in items.items():
-        item.value = 0 if name == "tape" else worth.get(name)
-    ranked = loads(items)
-    need(all(set(wanted) <= set(names) for value, names in ranked if value == ranked[0][0]))  # no ties
-    second = next(value for value, _ in ranked if value < ranked[0][0])
-    need(LEAD[0] <= ranked[0][0] / second <= LEAD[1])
+def loads() -> list[tuple[int, tuple[str, ...]]]:
+    """Every load that fits side by side and arrives as it was packed, the best one first; of two that are worth the
+    same, the smaller one."""
+    sets = [names for count in range(1, len(GOODS) + 1) for names in combinations(GOODS, count)]
+    whole = [names for names in sets if width(names) <= BOX_FLOOR[1] and not spoiled(names)]
+    return sorted(((arrives(names), names) for names in whole), key=lambda load: (-load[0], len(load[1])))
 
 
 def pack(rng: np.random.Generator, share: float) -> list[Item]:
     box = lying(
         "box",
         "Rigid/box/0",
-        (rng.uniform(-0.02, 0.02), rng.uniform(-0.10, -0.07)),
-        either_way(rng, 8, 20),
+        (rng.uniform(-0.02, 0.02), rng.uniform(-0.075, -0.055)),
+        90 + either_way(rng, 5, 15),
         scale=BOX_SCALE,
         mass=0.8,
     )
-    inside = box.rotation @ (np.array(BOX_FLOOR_AT) + rng.uniform(-0.003, 0.003, 2)) + np.array(box.pos[:2])
-    asset, mass = GOODS["tape"]
-    tape = lying(
-        "tape", asset, (*inside, BOX_BASE), box.yaw + either_way(rng, 38, 46), scale=SCALES["tape"], mass=mass, on="box"
-    )
-    placed = [box]
+    placed = {"box": box}
 
-    def beside(name: str) -> Item:
-        zone = rng.integers(5)
-        if zone == 4:
-            x, y = rng.uniform(-0.14, 0.14), rng.uniform(-0.31, -0.27)
-        else:
-            x, y = rng.uniform(0.22, 0.40) * (1 if zone % 2 else -1), rng.uniform(-0.27, -0.03)
+    def beside(name: str, side: float) -> Item:
         asset, mass = GOODS[name]
-        visual = {"color": MUD} if name == "shoe" else {}
-        scale = SCALES.get(name, (1.0, 1.0, 1.0))
-        item = lying(name, asset, (x, y), rng.uniform(0, 360), scale=scale, mass=mass, visual=visual)
-        need(all(clear(item, other) >= 0.025 for other in placed))
-        need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed))
+        spot = side * rng.uniform(0.23, 0.42), rng.uniform(-0.29, 0.02)
+        item = lying(name, asset, spot, rng.uniform(0, 360), mass=mass, value=VALUES[name])
+        need(all(clear(item, other) >= 0.025 for other in placed.values()))
+        need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed.values()))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
         need(in_sight(item))
         return item
 
-    for name in rng.permutation(["shoe", "toothbrush", "hammer", "car", "power_bank"]):
-        placed.append(draw(lambda name=name: beside(str(name))))
-    items = {item.name: item for item in [placed[0], tape, *placed[1:]]}
-    wanted = next(names for upto, names in LOADS if share < upto)
-    draw(lambda: prices(rng, items, wanted) or True, 4000)
-    return list(items.values())
+    names = [str(name) for name in rng.permutation(list(GOODS))]
+    for index, name in enumerate(names):  # three on each side
+        side = -1.0 if index % 2 else 1.0
+        placed[name] = draw(lambda name=name, side=side: beside(name, side))
+    # Of what has to stay behind, one thing at least lies nearer to the box than what goes in instead.
+    far = {name: clear(box, placed[name]) for name in GOODS}
+    need(any(far[left] < far[taken] for taken, left in STAYS_FOR.items()))
+    return [placed[name] for name in ("box", *GOODS)]
 
 
 # stack_bowls_with_blockers --------------------------------------------------------------------------------
@@ -1228,13 +1175,6 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["unmatched_span"] = round(red - min(least.values()), 7)
         params["shortest_push"] = round(shortest_push(items), 4)
         params |= {f"across_{name[2:]}": float(name == across_small(items)) for name in ("t_big", "t_medium")}
-    if "tape" in items:
-        ranked = loads(items)
-        params["values"] = [items[name].value for name in GOODS]
-        params |= {f"worth_{name}": items[name].value for name in GOODS if name != "tape"}
-        params["best"] = ranked[0][0]
-        params["n_best"] = len(ranked[0][1])
-        params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
     if "bottle" in items:
         off = misses(items)
         params["line"], params["water"] = line_of(items), water_of(items)

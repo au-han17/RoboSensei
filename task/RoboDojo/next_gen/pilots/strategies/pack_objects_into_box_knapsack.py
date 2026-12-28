@@ -13,6 +13,8 @@ from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, layouts
 
 PILOT = "pack_objects_into_box_knapsack"
+BEST = layouts.loads()[0][1]
+FLOOR = layouts.BOX_BASE
 
 
 class Packing:
@@ -20,309 +22,266 @@ class Packing:
         self.s = common.scenario(compiled, PILOT, seed=seed)
         self.scene = layouts.sample(PILOT, seed)
         self.box = self.scene["box"]
-        self.best = layouts.loads(self.scene)[0][1]
 
-    def spot(self, x, y, z=layouts.BOX_BASE):
-        """A point on the floor of the box: x along it, y across it."""
+    def spot(self, x, y, z=FLOOR):
+        """A point in the box: x along the items, y across them."""
         xy = self.box.rotation @ (np.array(layouts.BOX_FLOOR_AT) + (x, y)) + np.array(self.box.pos[:2])
         return [*xy, z]
 
     def lanes(self, names):
-        """Where the items lie when they are set down side by side with equal gaps (or overlap: nested shapes)."""
+        """Where the items lie when they are set down side by side with equal gaps."""
         room = layouts.BOX_FLOOR[1]
         widths = [self.scene[name].size[1] for name in names]
         space = (room - sum(widths)) / (len(names) + 1)
         at, spots = -room / 2, {}
-        for name, width in zip(names, widths, strict=True):
-            middle = at + space + width / 2
-            spots[name] = self.spot(0.0, middle)
-            at += space + width
+        for name, item_width in zip(names, widths, strict=True):
+            spots[name] = self.spot(0.0, at + space + item_width / 2)
+            at += space + item_width
         return spots
 
-    def put(self, name, goal, yaw):
-        arm = common.arm_for(float(self.s.pos[name][0]))
-        common.place(self.s, name, goal, lift=0.16, arm=arm)
-        common.turn(self.s, name, yaw)
-        self.s.step(3)
+    def put(self, name, goal, yaw=None):
+        common.place(self.s, name, goal, lift=0.16)
+        common.turn(self.s, name, self.box.yaw if yaw is None else yaw)
+        self.s.step(6)
 
-    def tape_out(self):
-        self.put("tape", [0.0, 0.16, 0.0], self.scene["tape"].yaw)
+    def aside(self, name):
+        """Back to where the item came from."""
+        self.put(name, self.scene[name].pos, self.scene[name].yaw)
 
-    def pack(self, names, *, turned=0.0, order=None, z=layouts.BOX_BASE):
-        spots = self.lanes(names)
-        for name in order or names:
-            self.put(name, [*spots[name][:2], z], self.box.yaw + turned)
+    def pack(self, names, *, among=None, yaw=0.0):
+        """Lay items into the box one after the other, each in its lane ``among`` all that will lie there."""
+        spots = self.lanes(among or names)
+        for name in names:
+            self.put(name, spots[name], self.box.yaw + yaw)
 
 
-def packs(compiled, seed=0, *, names=None, other_way=False, extra=(), extra_first=False, fall=0.0):
+def packs(compiled, seed=0, *, names=BEST, among=None, yaw=0.0):
     p = Packing(compiled, seed)
-    names = names or (*p.best, *extra)
-    if fall:  # lets go of the tape above the table
-        p.s.carry("left", "tape", [-0.35, 0.05, fall], lift=0.05, release=False)
-        p.s.release("tape", steps=1)
-        p.s.pos["tape"][2] = 0.0
-        p.s.step(4)
-    else:
-        p.tape_out()
-    if other_way:
-        p.pack(names[::-1], turned=180.0, order=names)
-    elif extra_first:
-        p.pack(names, order=(*extra, *p.best))
-    else:
-        p.pack(names)
+    p.pack(names, among=among, yaw=yaw)
     return common.finish(p.s)
 
 
-def leaves_the_tape(compiled, seed=0, *, names=("toothbrush", "hammer")):
-    """Pushes the tape to the side and fills what is left of the floor."""
+def tape_on_top(compiled, seed=0):
+    """The tape goes in as well, on top of the power bank."""
     p = Packing(compiled, seed)
-    names = ("tape", *names)
-    goal = p.lanes(names)["tape"]
-    common.slide(p.s, "left", "tape", goal[:2], yaw_from=p.scene["tape"].yaw, yaw_to=p.box.yaw, steps=8)
-    p.pack(names, order=names[1:])
+    p.pack(BEST)
+    x, y, z = p.lanes(BEST)["power_bank"]
+    p.put("tape", [x, y, z + p.scene["power_bank"].size[2]])
     return common.finish(p.s)
 
 
-def packs_on_top_of_the_tape(compiled, seed=0):
+def needs_a_second_grasp(compiled, seed=0):
+    """Sets the shoe down once on the way to take hold of it another way."""
     p = Packing(compiled, seed)
-    p.pack(p.best, z=layouts.BOX_BASE + 0.0242)
+    x, y, _ = p.scene["shoe"].pos
+    p.put("shoe", [x, y - 0.03, 0.0], p.box.yaw)
+    p.pack(BEST)
     return common.finish(p.s)
 
 
-def clears_the_tape_late(compiled, seed=0):
-    """Sets the first item on the tape, takes it off again, then goes on as it should."""
+def changes_its_mind(compiled, seed=0, *, first, out, then=()):
+    """Packs ``first``, takes ``out`` of the box again and adds ``then``."""
     p = Packing(compiled, seed)
-    first = p.best[0]
-    goal = p.lanes((first,))[first]
-    p.put(first, [*goal[:2], layouts.BOX_BASE + 0.0242], p.box.yaw)
-    p.put(first, [-0.05, -0.27, 0.0], p.box.yaw)
-    p.tape_out()
-    p.pack(p.best)
+    # The lanes are those of the first load; what is added takes the place of what was taken out, or what is left.
+    spots = p.lanes(first)
+    for name in first:
+        p.put(name, spots[name])
+    for name in out:
+        p.aside(name)
+    for name, free in zip(then, out, strict=False):
+        p.put(name, spots[free])
     return common.finish(p.s)
 
 
-def swaps_the_car_late(compiled, seed=0):
-    """Packs the car beside the hammer, notices what the road will do, and changes the load."""
+def piles_up_everything(compiled, seed=0):
+    """All six: four side by side, the two flattest on top of the others."""
     p = Packing(compiled, seed)
-    p.tape_out()
-    p.pack(("toothbrush", "car", "hammer"))
-    p.put("car", [0.05, 0.2, 0.0], 15.0)
-    p.put("power_bank", p.lanes(("toothbrush", "power_bank", "hammer"))["power_bank"], p.box.yaw)
-    return common.finish(p.s)
-
-
-def packs_across(compiled, seed=0):
-    """The row lies across the box: without the shoe every item is short enough for that."""
-    p = Packing(compiled, seed)
-    p.tape_out()
-    room, widths = layouts.BOX_FLOOR[0], [p.scene[name].size[1] for name in p.best]
-    space, at = (room - sum(widths)) / (len(p.best) + 1), -room / 2
-    for name, width in zip(p.best, widths, strict=True):
-        p.put(name, p.spot(at + space + width / 2, 0.0), p.box.yaw + 90.0)
-        at += space + width
-    return common.finish(p.s)
-
-
-def presses_one_flat(compiled, seed=0):
-    """The last item leans on its neighbour when it is let go; a fingertip presses it down where it lies."""
-    p = Packing(compiled, seed)
-    p.tape_out()
-    p.pack(p.best[:-1])
-    goal = p.lanes(p.best)[p.best[-1]]
-    p.put(p.best[-1], [*goal[:2], layouts.BOX_BASE + 0.012], p.box.yaw)
-    p.s.step(20)
-    p.s.pos[p.best[-1]][2] = layouts.BOX_BASE
-    p.s.step(10)
-    return common.finish(p.s)
-
-
-def shoe_first_then_not(compiled, seed=0):
-    """Puts the shoe in, thinks better of it, takes it out and packs the clean load onto the muddy floor."""
-    p = Packing(compiled, seed)
-    p.tape_out()
-    p.put("shoe", p.lanes(("shoe",))["shoe"], p.box.yaw)
-    p.put("shoe", [0.05, 0.2, 0.0], 15.0)
-    p.pack(p.best)
+    lower = ("shoe", "car", "power_bank", "tape")
+    p.pack(lower)
+    spots = p.lanes(lower)
+    for name, under in (("hammer", "power_bank"), ("toothbrush", "tape")):
+        x, y, z = spots[under]
+        p.put(name, [x, y, z + p.scene[under].size[2]])
     return common.finish(p.s)
 
 
 def drops_one(compiled, seed=0):
+    """The best load, but the power bank falls into the box from above its rim."""
     p = Packing(compiled, seed)
-    p.tape_out()
-    *others, last = sorted(p.best, key=lambda name: p.scene[name].size[2])  # the highest goes in last
-    spots = p.lanes(p.best)
-    for name in others:
-        p.put(name, [*spots[name][:2], layouts.BOX_BASE], p.box.yaw)
-    arm = common.arm_for(float(p.s.pos[last][0]))
-    p.s.carry(arm, last, [*spots[last][:2], 0.10], lift=0.05, release=False)
+    p.pack(BEST[:-1], among=BEST)
+    last, (x, y, _) = BEST[-1], p.lanes(BEST)[BEST[-1]]
+    p.s.carry(common.arm_for(float(p.s.pos[last][0])), last, [x, y, layouts.BOX_RIM + 0.01], lift=0.05, release=False)
     common.turn(p.s, last, p.box.yaw)
     p.s.release(last, steps=1)
-    p.s.pos[last][2] = layouts.BOX_BASE
-    p.s.step(4)
+    p.s.pos[last][2] = FLOOR
+    p.s.step(6)
     return common.finish(p.s)
 
 
-def where(*kinds):
-    """In scenes whose best load is one of ``kinds`` (numbers of ``layouts.LOADS``) only."""
-    wanted = [set(layouts.LOADS[kind][1]) for kind in kinds]
-    return partial(common.only_where, lambda scene: set(layouts.loads(scene)[0][1]) in wanted, PILOT)
+def misses_the_box(compiled, seed=0):
+    """The best load was chosen, but the power bank ends up beside the box."""
+    p = Packing(compiled, seed)
+    p.pack(BEST[:-1], among=BEST)
+    side = np.sign(p.scene["power_bank"].pos[0])
+    x, y, _ = p.spot(0.0, 0.0)
+    p.put("power_bank", [x + side * 0.19, y, 0.0], 90.0)
+    return common.finish(p.s)
 
-
-no_shoe, hammer, shoe = where(0), where(3), where(2, 3, 4)
-LOWEST = ("toothbrush", "power_bank", "hammer")
 
 CASES = [
+    Case("best_load", packs, "shoe, toy car and power bank side by side", success=True, low=99.9),
     Case(
-        "best_load",
-        packs,
-        "tape out, then the load that is worth most on arrival, side by side",
+        "with_the_tape",
+        partial(packs, names=(*BEST, "tape")),
+        "the same, and the worthless tape in the fourth place",
         success=True,
-        low=99,
-    ),
-    Case(
-        "best_load_other_order",
-        partial(packs, other_way=True),
-        "the same load in another order across the box, every item the other way round",
-        success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
-        "drops_the_tape_outside",
-        partial(packs, fall=0.10),
-        "the same, but lets the worthless tape fall onto the table from 10 cm",
+        "tape_on_top",
+        tape_on_top,
+        "the same, and the worthless tape on top of the power bank",
         success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
-        "presses_one_flat",
-        presses_one_flat,
-        "the same, but the last item leans on its neighbour when it is let go, and a fingertip presses it flat",
+        "other_order",
+        partial(packs, names=BEST[::-1], yaw=180.0),
+        "the same load in another order, every item the other way round",
         success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
-        "nests_beside_the_tape",
-        hammer(partial(leaves_the_tape, names=("hammer", "shoe"))),
-        "leaves the tape in, along the handle of the hammer, where there is just room for it beside the shoe",
+        "needs_a_second_grasp",
+        needs_a_second_grasp,
+        "the same, but sets the shoe down once on the way to grasp it better",
         success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
-        "best_load_across",
-        where(0, 1)(packs_across),
-        "the same load with every item across the box instead of along it",
+        "hammer_out_before_the_car",
+        partial(changes_its_mind, first=("shoe", "hammer", "power_bank"), out=("hammer",), then=("car",)),
+        "packs the hammer, thinks better of it and takes it out before the toy car goes in",
         success=True,
-        low=99,
-        equal=True,
+        low=96,
+        high=98,
+        axes={"staging": (1.0, 1.0), "economy": (0.75, 0.85)},
     ),
     Case(
-        "adds_the_toothbrush",
-        shoe(partial(packs, extra=("toothbrush",), extra_first=True)),
-        "the best load and the toothbrush, which arrives with mud in its bristles",
-        success=False,
-        high=57,
-        axes={"plan": (0.0, 0.0), "outcome": (0.6, 0.87), "economy": (0.2, 0.25)},
-    ),
-    Case(
-        "adds_the_toothbrush_last",
-        shoe(partial(packs, extra=("toothbrush",))),
-        "packs the best load as it should be, then spoils it with the toothbrush",
-        success=False,
-        high=63,
-        axes={"plan": (0.0, 0.0), "outcome": (0.6, 0.87), "economy": (0.4, 0.5)},
-    ),
-    Case(
-        "shoe_first_then_not",
-        where(0, 1)(shoe_first_then_not),
-        "puts the shoe in, takes it out again and lays the toothbrush onto the mud that it left on the floor",
-        success=False,
-        high=85,
-        axes={"plan": (1.0, 1.0), "outcome": (0.4, 0.75)},
-    ),
-    Case(
-        "swaps_the_car_late",
-        no_shoe(swaps_the_car_late),
-        "packs the car beside the hammer, then swaps it for the power bank",
+        "toothbrush_out_again",
+        partial(changes_its_mind, first=("shoe", "toothbrush", "car", "power_bank"), out=("toothbrush",)),
+        "puts the toothbrush beside the shoe and takes it out again",
         success=True,
-        low=94,
-        high=96,
-        axes={"plan": (1.0, 1.0), "economy": (0.6, 0.7)},
-    ),
-    Case(
-        "clears_the_tape_late",
-        clears_the_tape_late,
-        "puts the first item on the tape, has to take both out again",
-        success=True,
-        low=84,
-        high=92,
-        axes={"staging": (0.5, 0.7), "plan": (1.0, 1.0), "economy": (0.5, 0.6)},
-    ),
-    Case(
-        "leaves_out_what_does_harm",
-        where(0, 2, 3, 4)(partial(packs, names=("toothbrush", "power_bank", "car"))),
-        "neither mud nor steel: everything arrives, but it is worth less",
-        success=False,
-        high=79,
-        axes={"plan": (0.0, 0.01), "outcome": (0.45, 0.97)},
-    ),
-    Case(
-        "leaves_the_shoe",
-        shoe(partial(packs, names=LOWEST)),
-        "leaves the muddy shoe out although it is worth more than what fits in its place",
-        success=False,
-        high=79,
-        axes={"plan": (0.0, 0.01), "outcome": (0.45, 0.97)},
-    ),
-    Case(
-        "shoe_and_hammer",
-        where(0, 1, 2, 4)(partial(packs, names=("shoe", "hammer"))),
-        "the dearer one of each pair although another load is worth more",
-        success=False,
-        high=79,
-        axes={"plan": (0.0, 0.01)},
-    ),
-    Case(
-        "dearest_that_fit",
-        where(0, 1)(partial(packs, names=("shoe", "toothbrush", "hammer"))),
-        "goes by the sticker price: the dearest load that fits, but the mud spoils the toothbrush",
-        success=False,
-        high=67,
-        axes={"plan": (0.0, 0.01), "outcome": (0.45, 0.88)},
-    ),
-    Case(
-        "car_beside_the_hammer",
-        where(0, 1)(partial(packs, names=("toothbrush", "hammer", "car"))),
-        "sees the mud but not the steel: the car breaks",
-        success=False,
-        high=67,
-        axes={"plan": (0.0, 0.01), "outcome": (0.45, 0.88)},
-    ),
-    Case(
-        "leaves_the_tape",
-        no_shoe(leaves_the_tape),
-        "pushes the tape aside instead of taking it out, so the power bank has no room",
-        success=False,
-        high=79,
-        axes={"plan": (0.0, 0.01)},
+        low=88,
+        high=91,
+        axes={"staging": (0.5, 0.5), "economy": (0.75, 0.85)},
     ),
     Case(
         "drops_one",
         drops_one,
-        "the best load, but the last item falls into the box from above its rim",
-        success=False,
-        high=81,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.15, 0.89)},
+        "the best load, but the power bank falls into the box from above its rim",
+        success=True,
+        low=89,
+        high=91,
+        axes={"care": (0.0, 0.0)},
     ),
     Case(
-        "packs_on_top_of_the_tape",
-        packs_on_top_of_the_tape,
-        "puts the best load on top of the tape",
+        "sorts_out_the_four_dearest",
+        partial(
+            changes_its_mind,
+            first=("shoe", "toothbrush", "car", "hammer"),
+            out=("hammer", "toothbrush"),
+            then=("power_bank",),
+        ),
+        "packs the four dearest, then sees both harms, takes hammer and toothbrush out and adds the power bank",
+        success=True,
+        low=76,
+        high=80,
+        axes={"staging": (0.0, 0.0), "economy": (0.55, 0.6)},
+    ),
+    Case(
+        "hammer_for_the_car",
+        partial(packs, names=("shoe", "hammer", "power_bank")),
+        "leaves the fragile toy car and takes the sturdy hammer: nothing breaks, but it is worth 5 less",
         success=False,
-        high=45,
-        axes={"staging": (0.0, 0.0), "outcome": (0.0, 0.0)},
+        low=38,
+        high=39.5,
+        axes={"plan": (0.0, 0.0), "outcome": (0.97, 0.98)},
+    ),
+    Case(
+        "leaves_the_dirty_shoe",
+        partial(packs, names=("toothbrush", "car", "power_bank")),
+        "leaves the dirty shoe behind, although it is worth nearly twice as much as the toothbrush",
+        success=False,
+        high=33,
+        axes={"plan": (0.0, 0.0), "outcome": (0.78, 0.80)},
+    ),
+    Case(
+        "leaves_shoe_and_car",
+        partial(packs, names=("toothbrush", "hammer", "power_bank")),
+        "leaves both that look like trouble, the dirty shoe and the fragile toy car",
+        success=False,
+        high=32,
+        axes={"plan": (0.0, 0.0), "outcome": (0.76, 0.78)},
+    ),
+    Case(
+        "shoe_and_power_bank",
+        partial(packs, names=("shoe", "power_bank")),
+        "leaves out whatever could be harmed or do harm to the rest",
+        success=False,
+        high=29,
+        axes={"plan": (0.0, 0.0), "outcome": (0.69, 0.71)},
+    ),
+    Case(
+        "adds_the_toothbrush",
+        partial(packs, names=(*BEST, "toothbrush")),
+        "the best load, and the toothbrush into the gap that is left: it arrives dirty",
+        success=False,
+        high=31,
+        axes={"plan": (0.0, 0.0), "outcome": (0.73, 0.76)},
+    ),
+    Case(
+        "adds_the_hammer",
+        partial(packs, names=(*BEST, "hammer")),
+        "the best load, and the hammer into the gap that is left: the toy car breaks",
+        success=False,
+        high=28,
+        axes={"plan": (0.0, 0.0), "outcome": (0.66, 0.69)},
+    ),
+    Case(
+        "misses_the_box",
+        misses_the_box,
+        "chooses the best load, but the power bank ends up beside the box",
+        success=False,
+        high=32,
+        axes={"plan": (0.0, 0.0), "outcome": (0.76, 0.78)},
+    ),
+    Case(
+        "piles_up_everything",
+        piles_up_everything,
+        "all six, some on top of others: the toothbrush gets dirty and the toy car breaks",
+        success=False,
+        high=18,
+        axes={"plan": (0.0, 0.0), "outcome": (0.40, 0.43)},
+    ),
+    Case(
+        "shoe_first_then_not",
+        partial(changes_its_mind, first=("shoe", "car", "power_bank"), out=("shoe",), then=("toothbrush",)),
+        "takes the shoe out again and lays the toothbrush where it lay",
+        success=False,
+        high=12,
+        axes={"plan": (0.0, 0.0), "outcome": (0.27, 0.29)},
+    ),
+    Case(
+        "four_dearest",
+        partial(packs, names=("shoe", "toothbrush", "car", "hammer")),
+        "the four with the highest prices, as in the base task: two of them arrive spoiled",
+        success=False,
+        high=8,
+        axes={"plan": (0.0, 0.0), "outcome": (0.18, 0.19)},
     ),
 ]
