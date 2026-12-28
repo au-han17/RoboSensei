@@ -99,7 +99,7 @@ beside the best place; arms drawn back to where they started or further.
 | :-- | :-- | :-- | :-- |
 | S | how far the block that lay across the smaller shape has left that place, for its own one or out of the way, pushed, lifted or shoved | 2 cm: nothing fits there before | not moved |
 | C | how far a block that already lay on a red shape was shoved by another one | 5 mm | 5 cm |
-| O | the total unmatched area, against the least that is possible in this scene | up to 10 cm² more than that; the next best pair leaves 15 more at least | both shapes stay empty |
+| O | the total unmatched area, against the least that is possible in this scene | up to 14 cm² more than that. Both blocks 3 mm and 3° off always pass, 4 mm and 4° in 86 of 100 cases; the next best pair leaves 15 more at least | both shapes stay empty |
 | P | which block lies on which shape in the end | the pair that leaves the least | any other |
 | E | the straight ways of the right blocks to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it, divided by how far all blocks were moved. A spare block that is moved far away counts | up to 1.25 times that | falls in proportion |
 

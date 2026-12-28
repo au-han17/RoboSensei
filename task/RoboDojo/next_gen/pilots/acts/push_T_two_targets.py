@@ -254,6 +254,7 @@ ACTS = {
     "corrects_itself": corrects_itself,
     "shoves_it_off": shoves_it_off,
     "a_little_off": partial(off_by, way=0.002, angle=2.0),
+    "three_mm_off": partial(off_by, way=0.003, angle=3.0),
     "askew": partial(off_by, way=0.009, angle=10.0),
     **{habit: partial(tempted, habit=habit) for habit in HABITS},
     "one_shape_only": one_shape_only,

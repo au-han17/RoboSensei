@@ -360,6 +360,12 @@ CLAIMS = {
         ("a_block_on_a_shape_leaves_cm2", ">=", 1.99, "no block matches either red shape"),
         ("best_leaves_cm2", ">=", 6.0, "so even the best pair leaves something unmatched"),
         ("next_leaves_more_cm2", ">=", 14.99, "and every other pair leaves clearly more"),
+        (
+            "three_mm_and_degrees_cost_cm2",
+            "<=",
+            14.0,
+            "both blocks of the best pair 3 mm and 3 degrees off, in the worst direction, still pass",
+        ),
         ("trying_finds_less_cm2", "<=", 0.15, "no other way to lay a block matches better than the one scored as best"),
         (
             "lies_on_it",

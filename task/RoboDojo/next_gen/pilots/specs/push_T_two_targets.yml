@@ -67,7 +67,7 @@ params:
 
 signals:
   unmatched_area: {unmatched: [ts, [outline_big, outline_small], $shapes]}
-  matched: {closeness: {value: {sub: [unmatched_area, $least_unmatched]}, scale: $unmatched_span, tol: 0.0010}}
+  matched: {closeness: {value: {sub: [unmatched_area, $least_unmatched]}, scale: $unmatched_span, tol: 0.0014}}
   # A block lies on a red shape if more than half of the smaller of the two is covered by the other.
   big_on_big: {gt: [{covers: [t_big, outline_big, $shapes]}, 0.5]}
   medium_on_big: {gt: [{covers: [t_medium, outline_big, $shapes]}, 0.5]}
@@ -162,7 +162,7 @@ metrics:
       signal: {mul: [matched, share_pushed, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
       doc: >-
         the total unmatched area: red that stays visible plus block that lies outside of the red, over both shapes. Full
-        marks up to 10 cm2 above the least that is possible in this scene, less than any other pair can reach; none if
+        marks up to 14 cm2 above the least that is possible in this scene, less than any other pair can reach; none if
         both shapes stay empty. A block that was carried onto its shape instead of pushed takes half of it away. A tenth
         waits for the arms to be retracted
   plan:

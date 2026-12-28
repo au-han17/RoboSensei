@@ -332,6 +332,14 @@ CASES = [
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
+        "three_mm_off",
+        off_by(0.003, 3.0),
+        SAME + "both blocks 3 mm and 3 degrees off, the most that always passes",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "a_little_off",
         a_little_off,
         SAME + "both blocks 2 mm and 2 degrees off, as a careful robot leaves them",
