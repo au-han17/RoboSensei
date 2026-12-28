@@ -141,6 +141,9 @@ show what it would have got. The last column is the range of the total:
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pack_objects_into_box_knapsack`).
 What the robot did in the simulator is in `rollouts.md`.
 
+**What a check of the final scene alone would say:** that of `pack_objects_into_box` counts the items in the box. With three of them
+asked for, it would pass 12 of the 16 executions that fail here.
+
 ## What fixed habits get
 
 The right load is the same in every scene, because the instruction and its values are. A robot that has worked it out once

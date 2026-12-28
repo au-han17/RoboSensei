@@ -195,6 +195,10 @@ which it is wrong; where it happens to be right it does the same as the first ro
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds push_T_two_targets`).
 What the robot did in the simulator is in `rollouts.md`.
 
+**What a check of the final scene alone would say:** that of `push_T`, asked for both shapes (a block on each, within 7 mm and 7° of
+the best place it can have there, never lifted by more than 1 cm, arms back), would pass 11 of the 17 executions that fail here:
+every wrong pair.
+
 ## For the user to decide
 
 The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user

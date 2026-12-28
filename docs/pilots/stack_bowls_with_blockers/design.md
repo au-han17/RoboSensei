@@ -113,6 +113,9 @@ show what it would have got. The last column is the range of the total:
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds stack_bowls_with_blockers`).
 What the robot did in the simulator is in `rollouts.md`.
 
+**What a check of the final scene alone would say:** that of `stack_bowls` looks at the bowls only. It would pass 5 of the 8
+executions that fail here.
+
 ## For the user to decide
 
 The instruction is the user's, word for word, but for "finished" instead of "finish". This is not changed until the user says
