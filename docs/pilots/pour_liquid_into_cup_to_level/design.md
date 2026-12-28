@@ -299,7 +299,7 @@ the user to decide". This was the last round; what came out of it has not been r
 
 | Finding | By | What was done |
 | :-- | :-- | :-- |
-| spilling mends a wrong choice: with one small block too many, both mugs at the line and 2 to 4% of the liquid tipped onto the table, a run passed with 78 to 100 points in five of six kinds of scene | both, major | fixed as both propose: P reckons with the liquid that was there when the last block went in, and what is lost later counts like a rest in the bottle. The run is in the table now (`tips_out_the_rest`): 40 points and a fail in every scene of the five kinds, and who spills a little and makes up for it with a block still passes |
+| spilling mends a wrong choice: with one small block too many, both mugs at the line and 1 to 4% of the liquid tipped onto the table, a run passed with 78 to 100 points in five of six kinds of scene | both, major | fixed as both propose: P reckons with the liquid that was there when the last block went in, and what is lost later counts like a rest in the bottle. The run is in the table now (`tips_out_the_rest`): 40 points and a fail in every scene of the five kinds, and who spills a little and makes up for it with a block still passes |
 | their own plan fails, though both levels are on the line | both, for the user, blocker | **for the user:** "all the". The plan is in the table (`all_blocks_to_the_line`) |
 | the height of the line tells the kind of scene | both, minor | two amounts of liquid for most kinds now, see "The choice" |
 | after a slip the best finish gets less than doing nothing; judge the blocks by the gaps as they are | both, minor | kept, with the reason above. **For the user** as well |
