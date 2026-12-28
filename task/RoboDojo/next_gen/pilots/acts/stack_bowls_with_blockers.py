@@ -18,13 +18,19 @@ from task.RoboDojo.next_gen.pilots.moves import SLOW, Grip, Hands, Unreachable, 
 from task.RoboDojo.next_gen.pilots.strategies.stack_bowls_with_blockers import BLOCKERS, BY_SIZE, SEAT
 
 CAREFUL = 0.5
-SWAY = 0.035  # height to keep over things while a bowl travels: it hangs up to 15 degrees askew from the hand
+HANG = {
+    "bowl_big": 31,
+    "bowl_medium": 15,
+    "bowl_small": 9,
+}  # degrees a bowl turns in the hand, measured in the simulator
+SWAY = 0.015  # height to keep over things besides, while a bowl travels: the angle varies by 5 degrees
 TRAIL = 0.012  # and while a doll does: a stretched arm lags 2 cm behind on its way up
 SETTLE = 0.16  # seconds for the hand to get to the top before it goes across
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 OFF = 0.003  # added to the height at which a bowl comes to rest on another one: it sits lower where it leans
 LET_GO = 0.016  # in the nest the fingers open no wider: the outer one stands between two rims and pushes them apart
 MAT = 0.005
+FRONT = (0.34, -0.26)  # a bowl from beyond the end of the row goes by way of here: before the row, not over it
 AROUND = tuple(range(0, 360, 15))
 BETWEEN = (0.0, -0.17, 0.12)  # where one hand gives a bowl to the other
 ACROSS = (45, 60, 30, 75)  # how far each hand turns towards the other one there
@@ -81,18 +87,24 @@ def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: f
     found = ways()
     if high:
         found = sorted(islice(found, high), key=lambda way: -round(arrives(hands, goal=goal, **way), 2))
-    attempts = (partial(pick_and_place, name=name, goal=goal, drop=drop, **way) for way in found)
+    by = [None]
+    if name.startswith("bowl") and abs(position[0]) > FRONT[0]:
+        by = [(math.copysign(FRONT[0], position[0]), FRONT[1]), None]
+    attempts = (partial(pick_and_place, name=name, goal=goal, drop=drop, by=b, **way) for way in found for b in by)
     if not hands.first_clean(scene, attempts, fine):
         raise Unreachable(f"{name} cannot be taken to {np.round(goal, 2).tolist()} in one go")
 
 
-def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop) -> None:
+def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop, by=None) -> None:
     hands.high_first = True  # out of a bowl and over the row: up before across, for that a stretched arm draws back
     hands.make_way(side, hands.pose(name)[0], goal)
-    hands.careful(*((CAREFUL, SWAY) if name.startswith("bowl") else (1.0, TRAIL)))  # a fast hand swings a bowl
+    hands.careful(*((CAREFUL, SWAY, HANG[name]) if name in HANG else (1.0, TRAIL)))  # a fast hand swings a bowl
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
     hands.wait(SETTLE)
+    if by:
+        point, facing = hands.hand_for(side, (*by, 0.0), yaw)
+        hands.swing(side, (*point[:2], OVER), facing, over=OVER)
     hands.put(side, goal, yaw, over=OVER, drop=drop, width=LET_GO if goal[2] > 0.006 and name in BY_SIZE else None)
     hands.up(side, OVER)
 
@@ -205,7 +217,7 @@ def give(hands: Hands, name: str, far: str, near: str, first: Grip, turn: float,
     """The ``far`` hand holds a bowl between the arms by the one side of its rim, the ``near`` one takes the other."""
     hands.high_first = True
     hands.make_way(far, hands.pose(name)[0])
-    hands.careful(CAREFUL, SWAY)
+    hands.careful(CAREFUL, SWAY, HANG[name])
     hands.take(far, name, first, over=OVER)
     hands.up(far, OVER)
     hands.wait(SETTLE)

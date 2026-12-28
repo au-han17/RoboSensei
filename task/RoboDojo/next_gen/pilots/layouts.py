@@ -1273,9 +1273,13 @@ def sample(pilot: str, seed: int) -> dict[str, Item]:
     return deepcopy(_sample(pilot, seed))
 
 
+# Scenes whose first draw did not stand still in the simulator (``settle.py``): both dolls in the bowls tumbled, every time.
+REDRAWN = {("stack_bowls_with_blockers", 20)}
+
+
 @lru_cache(maxsize=8)
 def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
-    rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed])
+    rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed, *([1] if (pilot, seed) in REDRAWN else [])])
     # Where scenes come in kinds, this decides the kind: spread evenly, so ten seeds in a row hold every kind.
     share = (0.35 + seed * (math.sqrt(5) - 1) / 2) % 1
     for _ in range(attempts):
@@ -1303,9 +1307,10 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}
         params["heights"] = [round(items[name].size[2], 4) for name in DOLLS]
-        # Two dolls and two bowls; stacked by size, a big bowl on the outside has to come to the middle as well, or the bowl
-        # from the other side has to change hands.
-        params["fewest_grasps"] = 4 + len(to_shift(items)) + (middle_bowl(items) != "bowl_big")
+        # Two for the dolls and two for the bowls. With the medium bowl in the middle, for example, the small one goes into it
+        # and both go into the big one. With the small one there it takes one more to stack them by size: the medium one has
+        # to change hands on its way to the big one.
+        params["fewest_grasps"] = 4 + len(to_shift(items)) + (middle_bowl(items) == "bowl_small")
     if "power_bank" in items:
         params["widths"] = [round(items[name].size[1], 4) for name in GOODS]
     if "t_big" in items:

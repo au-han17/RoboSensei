@@ -115,10 +115,12 @@ class Hands:
         self.high_first = False  # a stretched arm draws back until it can lift, rather than rise on its way across
         self.steps = 0
 
-    def careful(self, pace: float = 1.0, sway: float = 0.0) -> None:
-        """Carry at ``pace``, and keep ``sway`` more height over things: what is held by its edge hangs askew."""
+    def careful(self, pace: float = 1.0, sway: float = 0.0, hang: float = 0.0) -> None:
+        """Carry at ``pace``, and keep ``sway`` more height over things. What is held by its edge hangs askew: by ``hang``
+        degrees in rehearsal, and in the simulator as it will."""
         self.pace = pace
         self.sway = self.world.sway = sway
+        self.world.hang = hang
 
     # One command per call ---------------------------------------------------------------------------------
 
@@ -266,7 +268,7 @@ class Hands:
         for side, (name, grip) in self.holding.items():
             twin.holding[side] = (name, grip)
             paper.closing(side, name, grip.width - SPARE)
-            paper.grasped(side, name)
+            paper.grasped(side, name, hangs=False)  # it does already
         try:
             action(twin)
             return max((depth for depth, _ in paper.hits.values()), default=0.0)
@@ -352,6 +354,8 @@ class Hands:
     ) -> None:
         """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``."""
         self.bring(side, position, yaw, over=over, above=drop)
+        if isinstance(self.world, Paper) and self.world.askew(side, position):
+            raise Unreachable(f"{side} hand cannot turn {self.holding[side][0]} back upright")
         self.release(side, leave, width, falls=drop)
 
     def bring(self, side: str, position, yaw: float, *, over: float, above: float = 0.0) -> None:
@@ -592,6 +596,23 @@ class Moment:
     loads: dict  # carried object: how much lower it may hang
 
 
+@dataclass
+class Hanging:
+    """A bowl held by the rim. Its wall slopes, and turns until it lies flat between the pads: the far side goes down, first
+    with its edge on the table, and from some height on in the air."""
+
+    axis: np.ndarray  # level and across the closing direction, in the frame of the hand
+    most: float  # degrees
+    low: float  # height of the fingertips at the grasp
+    wide: float
+    angle: float = 0.0
+
+    def lean(self, height: float) -> np.ndarray:
+        lifted = math.asin(float(np.clip((height - self.low) / self.wide, 0.0, 1.0)))
+        self.angle = max(self.angle, min(math.radians(self.most), lifted))
+        return _about(self.axis, self.angle)
+
+
 class Paper:
     """The stand-in world: a closed hand carries what it grasped, everything else stays where it is."""
 
@@ -604,6 +625,7 @@ class Paper:
         self.unseen: list[Moment] = []
         self.found: dict[tuple[str, str], tuple[float, int]] = {}
         self.sway = 0.0
+        self.hang = 0.0
         self.wary: dict[str, float] = {}  # objects the hands should not even come near, and how near is too near
         self.limit = math.inf  # deeper than this, a rehearsal is of no use any more
 
@@ -621,6 +643,7 @@ class Paper:
     def reset_scene(self) -> None:
         self.at = {n: (np.array(i.pos, dtype=float), _upright(i.yaw)) for n, i in self.scene.items()}
         self.carried: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
+        self.hung: dict[str, Hanging] = {}  # per hand, how what it holds by the edge turns about the fingertips
         self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
         self.water = {"bottle": layouts.water_of(self.scene)} if "bottle" in self.scene else {}
 
@@ -628,8 +651,9 @@ class Paper:
         before = {name: self.at[name][0] for name, _, _ in self.carried.values()}
         for side, (name, offset, turn) in self.carried.items():
             tip, rotation = arm.place(side, action[side][0])
-            whole = rotation @ turn
-            self.at[name] = (tip + rotation @ offset, _quaternion(whole))
+            lean = self.hung[side].lean(tip[2]) if side in self.hung else np.eye(3)
+            whole = rotation @ lean @ turn
+            self.at[name] = (tip + rotation @ lean @ offset, _quaternion(whole))
         self.actions.append(action)
         self.last = action
         moves = {name: np.linalg.norm((self.at[name][0] - was)[:2]) > 0.004 for name, was in before.items()}
@@ -731,14 +755,30 @@ class Paper:
     def fingers(self, side) -> float:
         return 0.0
 
-    def grasped(self, side, name) -> None:
+    def grasped(self, side, name, hangs: bool = True) -> None:
         tip, rotation = arm.place(side, self.last[side][0])
         position, quaternion = self.at[name]
+        aloft = name in {held for held, _, _ in self.carried.values()}  # the other hand has it
         self.carried[side] = (name, rotation.T @ (position - tip), rotation.T @ rotation_of(quaternion))
+        if self.hang and hangs:
+            axis = np.cross((0.0, 0.0, 1.0), rotation[:, 1])
+            axis *= -np.sign(np.cross(axis, position - tip)[2]) / np.linalg.norm(axis)  # the far side goes down
+            wide = self.scene[name].size[0]
+            self.hung[side] = Hanging(rotation.T @ axis, self.hang, tip[2] - (wide if aloft else 0.0), wide)
+
+    def askew(self, side, position) -> bool:
+        """Whether what hangs from the hand would come down more than 1 cm off its place or 10 degrees off upright."""
+        if side not in self.hung:
+            return False
+        at, quaternion = self.at[self.carried[side][0]]
+        return bool(np.hypot(*(at - position)[:2]) > 0.01 or rotation_of(quaternion)[2, 2] < math.cos(math.radians(10)))
 
     def released(self, side, name) -> None:
         self.carried.pop(side)
         self.between.pop(side, None)
+        if self.hung.pop(side, None) and name not in {held for held, _, _ in self.carried.values()}:
+            position, quaternion = self.at[name]
+            self.at[name] = (position, _upright(yaw_of(quaternion)))
         mug = next((mug for mug in ("mug_a", "mug_b") if name in layouts.BLOCKS and self.over(name, mug)), None)
         if mug:  # nothing falls on paper, but this has to get out of the way
             aloft = {name, *(carried for carried, _, _ in self.carried.values())}

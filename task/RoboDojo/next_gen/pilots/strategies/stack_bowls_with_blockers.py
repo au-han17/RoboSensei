@@ -406,9 +406,9 @@ CASES = [
         leaves_a_doll_lying,
         "the right plan, but a doll of the row is knocked over and stays where it fell, across its mat",
         success=False,
-        low=55,
-        high=57,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.89, 0.91)},
+        low=35,
+        high=45,
+        axes={"care": (0.0, 0.0), "plan": (0.3, 0.7), "outcome": (0.74, 0.76)},
     ),
     Case(
         "fills_free_mats",
@@ -462,5 +462,14 @@ CASES = [
         success=False,
         high=1,
         axes={"plan": (0.0, 0.0), "staging": (0.0, 0.0), "outcome": (0.0, 0.0)},
+    ),
+    Case(
+        "one_hand_stays_out",
+        common.hand_stays_out(empties_sorts_stacks),
+        "as the reference, but one hand stays out over the table",
+        success=False,
+        low=55.5,
+        high=56.5,
+        axes={"outcome": (0.9, 0.9)},
     ),
 ]

@@ -40,7 +40,7 @@ params:
     doc: "the same for a row in the other direction, for which more dolls have to move"
   fewest_grasps:
     example: 5
-    doc: "one for each doll that has to move, two for the bowls, three if the big one stands outside and they are stacked by size"
+    doc: "one for each doll that has to move, two for the bowls, three if the small one is in the middle and they are stacked by size"
 
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
@@ -110,11 +110,26 @@ signals:
   ever_on_a_doll: {latch: {ge: [{duration: {gt: [n_on_dolls, 0]}}, 0.2]}}
   # A doll that has fallen over does not stand on a mat, even if it lies across one.
   n_standing: {each: {of: dolls, as: it, do: {lt: [{tilt: it}, 0.5]}, reduce: sum}}
-  n_on_mats: {n_allowed: {of: dolls, slots: slot, allowed: {}}}
+  n_on_mats:
+    each:
+      of: dolls
+      as: it
+      do: {and: [{gt: [{n_allowed: {of: [it], slots: slot, allowed: {}}}, 0]}, {lt: [{tilt: it}, 0.5]}]}
+      reduce: sum
   put_away: {clip: [{div: [{sub: [n_on_mats, {initial: n_on_mats}]}, {sub: [5, {initial: n_on_mats}]}]}, 0, 1]}
-  in_own_place: {n_allowed: {of: dolls, slots: slot, allowed: $own_mats}}
+  in_own_place:
+    each:
+      of: dolls
+      as: it
+      do: {and: [{gt: [{n_allowed: {of: [it], slots: slot, allowed: $own_mats}}, 0]}, {lt: [{tilt: it}, 0.5]}]}
+      reduce: sum
   placed_right: {clip: [{div: [{sub: [in_own_place, {initial: in_own_place}]}, {sub: [5, {initial: in_own_place}]}]}, 0, 1]}
-  in_turned_place: {n_allowed: {of: dolls, slots: slot, allowed: $turned_mats}}
+  in_turned_place:
+    each:
+      of: dolls
+      as: it
+      do: {and: [{gt: [{n_allowed: {of: [it], slots: slot, allowed: $turned_mats}}, 0]}, {lt: [{tilt: it}, 0.5]}]}
+      reduce: sum
   placed_turned: {clip: [{div: [{sub: [in_turned_place, {initial: in_turned_place}]}, {sub: [5, {initial: in_turned_place}]}]}, 0, 1]}
   in_the_row: {max: [placed_right, placed_turned]}
   sorted: {and: [{ge: [in_the_row, 1]}, {ge: [n_standing, 5]}]}
@@ -167,7 +182,7 @@ metrics:
       use: level
       signal:
         mul:
-          - {mean: [{frac: [n_steady, 2]}, {mul: [put_away, {frac: [n_standing, 5]}]}]}
+          - {mean: [{frac: [n_steady, 2]}, put_away]}
           - {sum: [0.9, {mul: [0.1, arms_home]}]}
       doc: >-
         half for the bowls, by how many rest steadily on another one, half for the dolls, by how many more of them stand on
@@ -191,9 +206,9 @@ metrics:
       use: count_ratio
       count: grasps
       best: $fewest_grasps
-      slack: 1.25
+      free: 1
       doc: >-
-        grasps that it takes to put the dolls away and to stack the bowls by size, divided by those made. One more is free.
+        grasps that it takes to put the dolls away and to stack the bowls by size, and one more, divided by those made.
         Whether a bowl is passed from hand to hand or put down between the arms makes no difference
   care:
     - id: nothing_falls_over
