@@ -1060,9 +1060,8 @@ def turned_row(items: dict[str, Item]) -> list[tuple[str, int | None]]:
 
 # pour_liquid_into_cup_to_level ----------------------------------------------------------------------------
 
-# The mug of pour_liquid_into_cup, slimmer and a little higher, so that the water of one bottle stands deep in two of them.
-# A block that goes into water comes to rest on a layer of particles that cannot get away from under it, whatever its size:
-# deep water has room for thick blocks, next to which that layer is little.
+# The mug of pour_liquid_into_cup, slimmer and a little higher, so that the water of one bottle stands deep in two of them:
+# deep water has room for thick blocks, and what a thick block does is far more than a pour or a look is out by.
 MUG_SCALE = (0.85, 0.85, 1.10)
 MUG_AXIS = 0.85 * np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
 MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = (
@@ -1075,9 +1074,10 @@ MUG_AREA = math.pi * MUG_RADIUS**2
 # layer of the bottle. More than 34 layers do not fit into it.
 PER_PARTICLE, IN_LAYER = 9.23e-6, 317
 WATER_PER_LAYER = PER_PARTICLE * IN_LAYER
-# Three blocks of one footprint: two small ones and a big one, twice as high. Flat, so that they lie under water at the
-# line however they are stacked, and two of them do not fit beside each other in a mug.
-BLOCK_SIDE, BLOCK_HEIGHT = 0.0300, {"small": 0.0120, "big": 0.0240}
+# Three blocks of one footprint: two small ones and a big one, twice as high. Two of them do not fit beside each other in a
+# mug, but a small one and the big one on top of each other still lie under water at the line. Of all three only the
+# lowest three quarters do, which is as much as a small one and the big one together.
+BLOCK_SIDE, BLOCK_HEIGHT = 0.0300, {"small": 0.0145, "big": 0.0290}
 BLOCKS = ("block_small_1", "block_small_2", "block_big")
 BLOCK_ASSET = {"small": "Rigid/block/20", "big": "Rigid/block/7"}
 BLOCK_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
@@ -1091,22 +1091,21 @@ BLOCK_SETS = {
     "all_three": BLOCKS,
 }
 # (up to which share of the scenes, how much the bottle is short of both lines in heights that one small block raises
-# the water, layers of water). No set of blocks makes up for that exactly: the best one misses by a quarter of a small
-# block, too low or too high, and the next best by three quarters. Two blocks on top of each other raise the simulated
-# water by up to 1.5 mm less than real water, so a shortage of 3.25 is left out: there it would look as if one set came
-# as close as the next. In the last kind everything is needed, but piled up in the second mug the blocks stick out of the
-# water: they have to be shared out, before the first mug is full.
-# The line is at the same height within half a millimetre in all of them.
+# the water, layers of water). No set of blocks makes up for that exactly: the best one misses by a fifth of a small
+# block, too low or too high, and the next best by four fifths. Around blocks that went in after the water the simulated
+# surface stands up to 2.3 mm lower than real water would, so a shortage of 3.2 is left out: there it would look as if one
+# set came as close as the next. In the last kind everything is needed, and the blocks have to be shared out between the
+# mugs before the first one is full. The line is at the same height in all of them, give or take 0.6 mm.
 SHORT_BY = (
-    (0.16, 0.25, 34),
-    (0.30, 0.75, 33),
-    (0.46, 1.25, 32),
-    (0.60, 1.75, 31),
-    (0.75, 2.25, 30),
-    (0.88, 2.75, 29),
-    (1.00, 4.25, 26),
+    (0.16, 0.2, 34),
+    (0.30, 0.8, 33),
+    (0.46, 1.2, 32),
+    (0.60, 1.8, 31),
+    (0.75, 2.2, 30),
+    (0.88, 2.8, 28),
+    (1.00, 4.2, 25),
 )
-UNDER_BLOCK = 0.0024  # of water stays under a block that is put into standing water (measured with ``liquid.py``)
+UNDER_BLOCK = 0.0025  # of water stays under a block that is put into standing water (measured with ``liquid.py``)
 
 
 def mug_axis(mug: Item) -> np.ndarray:
@@ -1155,6 +1154,8 @@ def level_with(liquid: float, sizes=(), under=()) -> float:
 
 
 MUG_ORIGIN = 1.1 * 0.0381  # of the mug's own frame, above its underside
+LINE_WIDTH = 0.002  # of the red line; its middle counts, and to aim at one of its edges costs 1 mm
+CLOSE_ENOUGH = 0.0033  # how much further off than possible both levels together may end (m), as in the scoring
 
 
 def line_of(items: dict[str, Item]) -> float:
@@ -1198,6 +1199,7 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
         "centre": [round(float(v) / wide, 5) for v in MUG_AXIS],
         "radius": round(MUG_RADIUS / wide - 0.0004, 5),
         "height": round((above + MUG_FLOOR - MUG_ORIGIN) / high, 5),
+        "width": round(LINE_WIDTH / high, 5),
     }
 
     def mug(name: str, x: float) -> Item:
@@ -1318,10 +1320,9 @@ def episode_params(items: dict[str, Item]) -> dict:
     if "bottle" in items:
         off = misses(items)
         params["line"], params["water"] = line_of(items), water_of(items)
-        params |= {f"miss_{name}": round(miss, 5) for name, miss in off.items()}
         params["least_miss"] = round(min(off.values()), 5)
         params["miss_span"] = round(2 * params["line"] - params["least_miss"], 5)
-        params["fewest_moves"] = 2 + len(BLOCK_SETS[best_blocks(items)])
+        params["enough_pickups"] = 2 + len(BLOCK_SETS[best_blocks(items)])  # the bottle, the blocks, and one to spare
         params["block_sizes"] = [[round(v, 5) for v in items[name].size] for name in BLOCKS]
     return params
 

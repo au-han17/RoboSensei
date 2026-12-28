@@ -2,6 +2,8 @@
 
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.liquid [case,case]
 
+A case can be given by how its name begins, as in ``second``.
+
 For each case some of the bottle's particles are put into the mug and left to settle; then blocks are dropped in
 one after another. The level is the median, over 5 mm columns that no block covers, of the highest particle.
 Results go to ``rollouts/liquid/<case>.json``.
@@ -18,7 +20,7 @@ from task.RoboDojo.next_gen.pilots import layouts
 
 HERE = Path(__file__).resolve().parent
 SIZES = {kind: (layouts.BLOCK_SIDE, layouts.BLOCK_SIDE, height) for kind, height in layouts.BLOCK_HEIGHT.items()}
-LINE = 0.0503  # about where the lines are
+LINE = 0.0510  # about where the lines are
 
 
 def case(water: float | None, layers: int, *kinds: str, dry: bool = False, **drop) -> dict:
@@ -36,6 +38,33 @@ CASES |= {  # every set of blocks that a mug can get, into standing water and un
     for dry in (False, True)
     for kinds in _SETS
 }
+
+
+def in_the_scenes() -> dict[str, dict]:
+    """What the mugs of the scenes come to, for the amounts of water that occur there: the second mug, which got what was
+    left when the first one was full, with every set of blocks that comes near the line. Where all three are needed, the
+    two mugs with the blocks shared out and in before the water."""
+    found, small = {}, layouts.raises_by(SIZES["small"])
+    for _, short, layers in layouts.SHORT_BY:
+        water = layouts.WATER_PER_LAYER * layers
+        line = (water + short * small) / 2
+        off = {
+            name: abs(sum(layouts.raises_by(SIZES[block.split("_")[1]]) for block in blocks) - short * small)
+            for name, blocks in layouts.BLOCK_SETS.items()
+        }
+        for name in sorted(off, key=off.get):
+            if off[name] > (1.0 if short < 2.5 else 1.3) * small:
+                continue
+            kinds = [block.split("_")[1] for block in layouts.BLOCK_SETS[name]]
+            found[f"second_{layers}_{name}"] = case(water - line, 34, *kinds, line=line)
+        if short > 4:
+            for kinds in (("big",), ("small", "small")):
+                alone = line + (4 - short) * small / 2 - 2 * small
+                found[f"shared_{layers}_{'_'.join(kinds)}"] = case(alone, 34, *kinds, dry=True, line=line)
+    return found
+
+
+CASES |= in_the_scenes()
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)
 MUG, MUG_AT = 15, (0.0, -0.12)
 
@@ -172,7 +201,7 @@ def inside() -> None:
             }
 
         result = {"case": name, "particles": len(world), "moved": count, "spacing_mm": round(1000 * spacing, 2)}
-        result["beside_the_bottle"] = beside
+        result |= {"beside_the_bottle": beside, "line_mm": round(1000 * CASES[name].get("line", LINE), 2)}
         cubes = []
         if CASES[name]["dry"]:
             for i in range(len(edges)):
@@ -204,7 +233,8 @@ def main() -> int:
 
     out = ROOT / "rollouts/liquid"
     out.mkdir(parents=True, exist_ok=True)
-    names = sys.argv[1].split(",") if len(sys.argv) > 1 else list(CASES)
+    wanted = tuple(sys.argv[1].split(",")) if len(sys.argv) > 1 else ("",)
+    names = [name for name in CASES if name.startswith(wanted)]
     for name in names:
         (out / f"{name}.json").unlink(missing_ok=True)
     arguments = ["--task", "pour_liquid_into_cup", "--episodes", ",".join(names), "--out", str(out)]

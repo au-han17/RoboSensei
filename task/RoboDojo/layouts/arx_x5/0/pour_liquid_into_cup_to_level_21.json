@@ -38,7 +38,8 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.01357
+      "height": 0.01409,
+      "width": 0.00182
      }
     }
    },
@@ -79,7 +80,8 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.01357
+      "height": 0.01409,
+      "width": 0.00182
      }
     }
    }
@@ -134,7 +136,7 @@
     "default_pos": [
      0.236887,
      -0.156876,
-     0.777
+     0.7795
     ],
     "default_ori": [
      0.87304082,
@@ -145,11 +147,11 @@
     "scale": [
      0.75,
      0.75,
-     0.6
+     0.725
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0518
+     "mass": 0.0626
     },
     "visual": {
      "color": [
@@ -172,7 +174,7 @@
     "default_pos": [
      -0.148905,
      -0.296455,
-     0.771
+     0.77225
     ],
     "default_ori": [
      0.91073554,
@@ -183,11 +185,11 @@
     "scale": [
      1.0,
      1.0,
-     0.4
+     0.483333
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0259
+     "mass": 0.0313
     },
     "visual": {
      "color": [
@@ -210,7 +212,7 @@
     "default_pos": [
      0.040901,
      -0.252657,
-     0.771
+     0.77225
     ],
     "default_ori": [
      0.94819505,
@@ -221,11 +223,11 @@
     "scale": [
      1.0,
      1.0,
-     0.4
+     0.483333
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0259
+     "mass": 0.0313
     },
     "visual": {
      "color": [
@@ -433,32 +435,26 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.05035,
+  "line": 0.05092,
   "water": 0.09362912,
-  "miss_one_small": 0.00141,
-  "miss_one_big": 0.00424,
-  "miss_two_small": 0.00424,
-  "miss_nothing": 0.00707,
-  "miss_small_and_big": 0.0099,
-  "miss_all_three": 0.01556,
-  "least_miss": 0.00141,
-  "miss_span": 0.09929,
-  "fewest_moves": 3,
+  "least_miss": 0.00137,
+  "miss_span": 0.10047,
+  "enough_pickups": 3,
   "block_sizes": [
    [
     0.03,
     0.03,
-    0.012
+    0.0145
    ],
    [
     0.03,
     0.03,
-    0.012
+    0.0145
    ],
    [
     0.03,
     0.03,
-    0.024
+    0.029
    ]
   ]
  }

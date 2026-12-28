@@ -36,22 +36,11 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         def level(mug):
             return lambda env, env_idx: env.level(env_idx, mug)
 
-        def mouth_to(mug):
-            return lambda env, env_idx: env.mouth_to(env_idx, mug)
-
         return (
             {f"level/{mug}": level(mug) for mug in MUGS}
-            | {f"mouth_to/{mug}": mouth_to(mug) for mug in MUGS}
             | {"in_bottle": lambda env, env_idx: env.in_bottle(env_idx)}
             | {"spilled": lambda env, env_idx: env.spilled(env_idx)}
         )
-
-    def mouth_to(self, env_idx, mug) -> float:
-        """From the mouth of the bottle to the middle of a mug, horizontally."""
-        position, quaternion = self.recorders[env_idx].pose("bottle")
-        middle, turned = self.recorders[env_idx].pose(mug)
-        mouth = position + MOUTH * rotation_of(quaternion)[:, 2]
-        return float(np.hypot(*(mouth - middle - rotation_of(turned) @ (*layouts.MUG_AXIS, 0.0))[:2]))
 
     def particles(self, env_idx) -> np.ndarray:
         """Positions of the water in the frame of the pilots, read once per physics step."""

@@ -38,7 +38,8 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.01353
+      "height": 0.01462,
+      "width": 0.00182
      }
     }
    },
@@ -79,7 +80,8 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.01353
+      "height": 0.01462,
+      "width": 0.00182
      }
     }
    }
@@ -134,7 +136,7 @@
     "default_pos": [
      -0.125743,
      -0.020011,
-     0.771
+     0.77225
     ],
     "default_ori": [
      0.98241567,
@@ -145,11 +147,11 @@
     "scale": [
      1.0,
      1.0,
-     0.4
+     0.483333
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0259
+     "mass": 0.0313
     },
     "visual": {
      "color": [
@@ -172,7 +174,7 @@
     "default_pos": [
      -0.264952,
      -0.280366,
-     0.771
+     0.77225
     ],
     "default_ori": [
      0.96327442,
@@ -183,11 +185,11 @@
     "scale": [
      1.0,
      1.0,
-     0.4
+     0.483333
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0259
+     "mass": 0.0313
     },
     "visual": {
      "color": [
@@ -210,7 +212,7 @@
     "default_pos": [
      -0.11362,
      -0.269107,
-     0.777
+     0.7795
     ],
     "default_ori": [
      0.91548438,
@@ -221,11 +223,11 @@
     "scale": [
      0.75,
      0.75,
-     0.6
+     0.725
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.0518
+     "mass": 0.0626
     },
     "visual": {
      "color": [
@@ -433,32 +435,26 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.0503,
+  "line": 0.0515,
   "water": 0.09070320999999999,
-  "miss_one_big": 0.00142,
-  "miss_two_small": 0.00142,
-  "miss_one_small": 0.00424,
-  "miss_small_and_big": 0.00708,
-  "miss_nothing": 0.0099,
-  "miss_all_three": 0.01273,
-  "least_miss": 0.00142,
-  "miss_span": 0.09918,
-  "fewest_moves": 3,
+  "least_miss": 0.00138,
+  "miss_span": 0.10162,
+  "enough_pickups": 3,
   "block_sizes": [
    [
     0.03,
     0.03,
-    0.012
+    0.0145
    ],
    [
     0.03,
     0.03,
-    0.012
+    0.0145
    ],
    [
     0.03,
     0.03,
-    0.024
+    0.029
    ]
   ]
  }

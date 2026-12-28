@@ -36,6 +36,10 @@ def problems_of(case: Case, card: Scorecard) -> list[str]:
     return found
 
 
+def tidy(value: float, places: int) -> str:
+    return f"{value:.{places}f}".removesuffix(".0")
+
+
 def table(pilot: str, rows: list) -> list[str]:
     """What every execution gets, for ``design.md``: points of each measurement (mean) and the score (range)."""
     lines = [
@@ -46,9 +50,10 @@ def table(pilot: str, rows: list) -> list[str]:
         mine = [row for row in rows if row[0] == case.name]
         if not mine:
             continue
-        low, high = min(row[2] for row in mine), max(row[2] for row in mine)
-        spread = f"{low:.0f}" if round(low) == round(high) else f"{low:.0f} to {high:.0f}"
-        points = " | ".join(f"{np.mean([row[4][axis] for row in mine]):.1f}".removesuffix(".0") for axis in AXES)
+        places = 0 if case.success else 1  # 39.7 is a failure and must not read as 40
+        ends = [tidy(end([row[2] for row in mine]), places) for end in (min, max)]
+        spread = " to ".join(dict.fromkeys(ends))
+        points = " | ".join(tidy(np.mean([row[4][axis] for row in mine]), 1) for axis in AXES)
         doc = case.doc[0].lower() + case.doc[1:]
         lines.append(f"| {doc} (`{case.name}`) | {'yes' if case.success else 'no'} | {points} | {spread} |")
     return lines

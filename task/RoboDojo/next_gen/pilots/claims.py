@@ -22,6 +22,7 @@ import numpy as np
 from kata import geometry as geo
 from task.RoboDojo.next_gen.pilots import layouts, sight
 from task.RoboDojo.next_gen.pilots.layouts import clear, heading, inset, sample, turn
+from task.RoboDojo.next_gen.pilots.strategies import pour_liquid_into_cup_to_level as water_pilot
 
 # align_blocks_tri_plane -----------------------------------------------------------------------------------
 
@@ -282,6 +283,7 @@ def pour_facts(scene: dict) -> dict:
     loose = [scene[name] for name in layouts.BLOCKS]
     # Two small blocks do what the big one does, so what counts as "next" is the next amount, not the next name.
     other = [miss for miss in off.values() if miss > off[best] + 1e-4]
+    passes = off[best] + layouts.CLOSE_ENOUGH
     # What stands in the two mugs if the first is filled to the line and the rest goes into the second.
     rest = min(water - line, line)
     under = {name: line - sum(scene[block].size[2] for block in blocks) for name, blocks in layouts.BLOCK_SETS.items()}
@@ -290,6 +292,8 @@ def pour_facts(scene: dict) -> dict:
         "best_misses_by_mm": 1000 * off[best],
         "next_misses_by_mm": 1000 * min(other),
         "next_misses_more_by_small_blocks": (min(other) - off[best]) / layouts.raises_by(small),
+        "first_mug_may_be_off_mm": 500 * layouts.CLOSE_ENOUGH,
+        "next_does_not_pass_by_mm": 1000 * (min(other) - passes),
         "water_ml": 1e6 * water * layouts.MUG_AREA,
         "water_short_ml": 1e6 * layouts.short_by(scene) * layouts.MUG_AREA,
         "small_raises_mm": 1000 * layouts.raises_by(small),
@@ -298,6 +302,10 @@ def pour_facts(scene: dict) -> dict:
         "not_beside_each_other_mm": 1000 * (math.hypot(small[0], 2 * small[0]) - 2 * layouts.MUG_RADIUS),
         "two_lie_under_the_line_mm": 1000 * under["small_and_big"],
         "all_three_stick_out": under["all_three"] - 3 * layouts.UNDER_BLOCK < 0,
+        "a_pile_of_all_does": water_pilot.piled_up(scene) <= passes,
+        "halves_do": water_pilot.best_for_halves(scene)[0] <= passes,
+        "up_to_the_line_does": off[water_pilot.too_much(scene)] <= passes,
+        "never_over_does": off[water_pilot.never_over(scene)] <= passes,
         "line_seen": min(seen_inside(scene[mug], line) for mug in ("mug_a", "mug_b")),
         "rest_seen": min(seen_inside(scene[mug], rest) for mug in ("mug_a", "mug_b")),
         "clearance_cm": 100 * min(clear(a, b) for a, b in combinations(everything, 2)),
@@ -412,13 +420,15 @@ CLAIMS = {
         ("y_far_cm", "<=", 9.0, "and hardly further back than in stack_bowls"),
     ],
     "pour_liquid_into_cup_to_level": [
-        ("best_misses_by_mm", ">=", 1.3, "nothing brings the water to both lines exactly"),
-        ("best_misses_by_mm", "<=", 1.5, "the best that is possible misses by a quarter of a small block"),
-        ("next_misses_by_mm", ">=", 4.2, "and the next best by three quarters of one, or more"),
+        ("best_misses_by_mm", ">=", 1.35, "nothing brings the water to both lines exactly"),
+        ("best_misses_by_mm", "<=", 1.4, "the best that is possible misses by a fifth of a small block"),
+        ("next_misses_by_mm", ">=", 5.45, "and the next best by four fifths of one, or more"),
         ("next_misses_more_by_small_blocks", "<=", 1.01, "at most one small block more, so it has to be worked out"),
-        ("big_is_two_small", "<=", 1e-6, "two small blocks are as much as the big one"),
-        ("line_mm", ">=", 49.9, "the line is at the same height in every scene"),
-        ("line_mm", "<=", 50.6, "within a millimetre, so it does not tell how much is missing"),
+        ("first_mug_may_be_off_mm", ">=", 1.6, "the first mug may be this far off, even on the wrong side of the line"),
+        ("next_does_not_pass_by_mm", ">=", 0.7, "and still nothing but the best amount of stone passes"),
+        ("big_is_two_small", "<=", 1e-5, "two small blocks are as much as the big one"),
+        ("line_mm", ">=", 50.4, "the line is at the same height in every scene"),
+        ("line_mm", "<=", 51.6, "give or take 0.6 mm, so it does not tell how much is missing"),
         ("goes_in_by_mm", ">=", 5.0, "every block drops into a mug at any heading"),
         ("not_beside_each_other_mm", ">=", 5.0, "but no two of them side by side"),
         ("two_lie_under_the_line_mm", ">=", 5.0, "small and big on top of each other lie under the line"),
@@ -473,6 +483,10 @@ SHARES = {
         ("right_small_and_big", 0.1, 0.25, "a small one and the big one"),
         ("right_all_three", 0.05, 0.2, "all three"),
         ("all_three_stick_out", 1.0, 1.0, "which have to be shared out: piled up in one mug they stick out"),
+        ("a_pile_of_all_does", 0.05, 0.2, "no habit is right everywhere: all three piled up in the second mug"),
+        ("up_to_the_line_does", 0.35, 0.65, "blocks until the water has reached the line"),
+        ("never_over_does", 0.35, 0.65, "blocks as long as it stays below"),
+        ("halves_do", 0.45, 0.7, "half of the liquid into each mug and the blocks that do best then"),
     ],
     "stack_bowls_with_blockers": [
         ("a_doll_has_to_shift", 0.7, 0.9, "mostly a doll of the row has to make way, but not always"),

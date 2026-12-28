@@ -19,7 +19,12 @@ import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts, touch
 from task.RoboDojo.next_gen.pilots.moves import SPARE, Grip, Hands, Unreachable, about_z, choose, rotation_of, yaw_of
-from task.RoboDojo.next_gen.pilots.strategies.pour_liquid_into_cup_to_level import never_over, other_way, too_much
+from task.RoboDojo.next_gen.pilots.strategies.pour_liquid_into_cup_to_level import (
+    best_for_halves,
+    never_over,
+    other_way,
+    too_much,
+)
 
 BODY, MOUTH = 0.055, 0.218  # height of the fingers and of the mouth above the bottle's underside
 ROUND = 0.078  # width of the body there
@@ -30,6 +35,7 @@ RIM = layouts.MUG_FLOOR + layouts.MUG_DEPTH  # height of a mug
 MUG_WIDE = layouts.MUG_SCALE[0] * touch.MUG["outer"]  # its radius outside
 LIP_ABOVE, LIP_SHORT = 0.016, 0.008  # of the lip: above the rim, and short of the middle of the mug
 READY, LAST = 72.0, 150.0  # degrees at which the bottle does not run yet, and at which it runs dry
+A_LITTLE = 0.98  # share of the water left in the bottle at which it has run long enough to tell how full it was
 BESIDE = 0.025  # share of the water on the table at which the bottle that pours beside a mug is tipped back
 SHORT = (0.07, 0.06, -0.07, -0.06)  # of the middle of the mug, or past it, when it pours beside
 # For the hand and the forearm to leave: a grazed mug falls over, and a hand that turns with the bottle dips.
@@ -235,11 +241,11 @@ class Bottle:
         return not dry
 
     def sound(self, mug: str) -> None:
-        """Tip the bottle over the mug only until the first drops come: how far that is tells how full it is."""
+        """Tip the bottle over the mug only until a little has run out: how far that is tells how full it is."""
         hands = self.hands
         self.over(mug)
         tilt = READY
-        while tilt < LAST and hands.left() > 0.999 and self.tip(mug, tilt):
+        while tilt < LAST and hands.left() > A_LITTLE and self.tip(mug, tilt):
             tilt += 0.4
         while tilt > READY:
             tilt = max(READY, tilt - 4)
@@ -290,8 +296,8 @@ def ways(hands: Hands, scene, mugs):
 
 
 def pours(hands: Hands, scene, plan, *, beside=False) -> None:
-    """Take the bottle, pour into the mugs of ``plan`` ((mug, level), ...), and put it back. Level None: only until the
-    first drops come."""
+    """Take the bottle, pour into the mugs of ``plan`` ((mug, level), ...), and put it back. Level None: only a little,
+    to see how far the bottle has to be tipped for it."""
     mugs = [mug for mug, _ in plan]
 
     def attempt(twin: Hands, way) -> None:
@@ -464,6 +470,14 @@ def blocks_in_both(hands: Hands, scene) -> None:
     finish(hands)
 
 
+def half_and_half(hands: Hands, scene) -> None:
+    """Half of the water into each mug, before anything is known; then the blocks that do best there."""
+    pours(hands, scene, (("mug_a", layouts.water_of(scene) / 2), ("mug_b", all_of_it(scene))))
+    for mug, names in best_for_halves(scene)[1].items():
+        put_in(hands, scene, names, mug)
+    finish(hands)
+
+
 def again(hands: Hands, scene, *, before, after) -> None:
     """One attempt, a reset of the scene, and another one."""
     before(hands, scene)
@@ -492,7 +506,7 @@ def one_mug_only(hands: Hands, scene) -> None:
 
 
 wrong = partial(by_habit, habit=other_way)
-ACTS = {  # the names of the cases in strategies/; a block cannot be taken out of a mug with this hand ("swaps")
+ACTS = {  # the names of the cases in strategies/, except "swaps" (this hand cannot take a block out of a mug) and "evens_out"
     "water_then_blocks": water_then_blocks,
     "other_mug_first": partial(water_then_blocks, first="mug_b", second="mug_a"),
     "even_share": even_share,
@@ -510,7 +524,8 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "all_blocks": partial(water_then_blocks, blocks="all_three"),
     "exact_with_a_rest": exact_with_a_rest,
     "into_the_full_mug": partial(by_habit, habit=layouts.best_blocks, into="mug_a"),
-    "piles_all_into_one": water_then_blocks,
+    "all_piled_up": partial(water_then_blocks, blocks="all_three"),
+    "half_and_half": half_and_half,
     "wrong_guess": partial(blocks_first, blocks="one_big"),
     "repeats_the_failure": partial(again, before=wrong, after=wrong),
     "pours_beside": pours_beside,
