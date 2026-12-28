@@ -19,6 +19,8 @@ from task.RoboDojo.next_gen.pilots.strategies.stack_bowls_with_blockers import B
 
 CAREFUL = 0.5
 SWAY = 0.035  # height to keep over things while a bowl travels: it hangs up to 15 degrees askew from the hand
+TRAIL = 0.012  # and while a doll does: a stretched arm lags 2 cm behind on its way up
+SETTLE = 0.16  # seconds for the hand to get to the top before it goes across
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
 OFF = 0.003  # added to the height at which a bowl comes to rest on another one: it sits lower where it leans
 LET_GO = 0.016  # in the nest the fingers open no wider: the outer one stands between two rims and pushes them apart
@@ -85,10 +87,12 @@ def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: f
 
 
 def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop) -> None:
+    hands.high_first = True  # out of a bowl and over the row: up before across, for that a stretched arm draws back
     hands.make_way(side, hands.pose(name)[0], goal)
-    hands.careful(*((CAREFUL, SWAY) if name.startswith("bowl") else ()))  # a fast hand swings a bowl by its rim
+    hands.careful(*((CAREFUL, SWAY) if name.startswith("bowl") else (1.0, TRAIL)))  # a fast hand swings a bowl
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
+    hands.wait(SETTLE)
     hands.put(side, goal, yaw, over=OVER, drop=drop, width=LET_GO if goal[2] > 0.006 and name in BY_SIZE else None)
     hands.up(side, OVER)
 
@@ -199,10 +203,12 @@ def stack(hands: Hands, scene) -> None:
 
 def give(hands: Hands, name: str, far: str, near: str, first: Grip, turn: float, second: Grip) -> None:
     """The ``far`` hand holds a bowl between the arms by the one side of its rim, the ``near`` one takes the other."""
+    hands.high_first = True
     hands.make_way(far, hands.pose(name)[0])
     hands.careful(CAREFUL, SWAY)
     hands.take(far, name, first, over=OVER)
     hands.up(far, OVER)
+    hands.wait(SETTLE)
     hands.bring(far, BETWEEN, turn, over=OVER)
     hands.take(near, name, second, over=OVER)
     hands.release(far, 0.05)
@@ -236,6 +242,7 @@ def pass_over(hands: Hands, scene, name: str, below: str) -> None:
     def hand_over(hands: Hands, first, turn, second, on) -> None:
         give(hands, name, far, near, first, turn, second)
         hands.up(near, OVER)
+        hands.wait(SETTLE)
         hands.put(near, goal, on, over=OVER, drop=0.004, width=LET_GO)
         hands.up(near, OVER)
 
