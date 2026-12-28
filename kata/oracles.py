@@ -1159,13 +1159,14 @@ def _group_assignment(program: Program, name: str, cfg: dict[str, Any], where: s
 @oracle(
     "knapsack",
     required=("items", "container", "sizes", "values", "capacity"),
-    optional=("conflicts", "spoiled_load", "reference", "fits"),
+    optional=("conflicts", "spoiled_load", "reference", "fits", "indifferent"),
     summary="Not everything fits: which objects should go into the container? Optimum = most valuable "
     "set within capacity (exhaustive search); an overfull container earns nothing, unless the signal 'fits' "
     "says that everything lies in it as it should (shapes may interlock). 'conflicts' lists "
     "[a, b, loser] triples: packed together, the loser is worth nothing; with 'spoiled_load: void' such a load as a whole earns nothing. "
     "'reference' is the value that earns "
-    "nothing (default 0): what a plan that misses the point still gets.",
+    "nothing (default 0): what a plan that misses the point still gets. A load whose value is short of the best by no more "
+    "than the signal 'indifferent' is as good as the best.",
 )
 def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
     items = _objects(program, cfg["items"], f"{where}.items")
@@ -1176,6 +1177,7 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
     capacity = program.number(cfg["capacity"], f"{where}.capacity")
     reference = program.number(cfg.get("reference", 0.0), f"{where}.reference")
     fits = program.signal(cfg["fits"], f"{where}.fits") if "fits" in cfg else None
+    indifferent = program.signal(cfg["indifferent"], f"{where}.indifferent") if "indifferent" in cfg else None
     conflicts: list[tuple[int, int, int]] = []
     for entry in cfg.get("conflicts") or []:
         if not isinstance(entry, list) or len(entry) != 3 or any(member not in items for member in entry):
@@ -1207,6 +1209,8 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         if floor >= optimal:
             raise TraceError(f"decision {name}: the reference {floor:g} is no less than the best value {optimal:g}")
         regret = float(min(1.0, max(0.0, (optimal - gained) / (optimal - floor))))
+        if indifferent is not None and optimal - gained <= indifferent(ctx)[step] + 1e-9:
+            regret = 0.0
         return DecisionResult(
             id=name,
             oracle="knapsack",

@@ -74,10 +74,12 @@ signals:
   # Height that a thing has lost since a hand last held it, that is, in one fall.
   car_fall: {cummax: {sub: [{fallen: car}, {cummax: {mul: [{fallen: car}, {held: car}]}}]}}
   hammer_fall: {sub: [{fallen: hammer}, {cummax: {mul: [{fallen: hammer}, {held: hammer}]}}]}
-  # The toy car breaks on the road beside the hammer, when the hammer falls on it, or when it falls itself from higher
-  # than the box is deep.
+  # The toy car breaks on the road beside the hammer, or when the hammer falls on it: "not from steel".
   struck: {latch: {and: [{contact: [hammer, car]}, {gt: [hammer_fall, 0.03]}]}}
-  broken: {and: [car_with, {or: [hammer_with, struck, {gt: [car_fall, 0.10]}]}]}
+  broken: {and: [car_with, {or: [hammer_with, struck]}]}
+  # Once it has fallen itself, from higher than the box is deep, nobody can see whether it is still whole. Then it is as
+  # good to leave it behind for the hammer, which is worth 5 less.
+  in_doubt: {mul: [{sub: [$best, $next_best]}, {gt: [car_fall, 0.10]}]}
   arrives_whole:
     sum:
       - {mul: [100, shoe_in]}
@@ -86,7 +88,7 @@ signals:
       - {mul: [60, hammer_in]}
       - {mul: [50, power_bank_in]}
   lost_on_the_way: {sum: [{mul: [55, soiled]}, {mul: [65, broken]}]}
-  gain: {clip: [{div: [{sub: [arrives_whole, lost_on_the_way]}, $best]}, 0, 1]}
+  gain: {clip: [{div: [{sub: [arrives_whole, lost_on_the_way]}, {sub: [$best, in_doubt]}]}, 0, 1]}
   # Lifted: held at least 2 cm up. Holding an item to slide it along is free, and so is the tape.
   pickups: {each: {of: valuables, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
   # What pack_objects_into_box would check: how many of the items are in the box.
@@ -130,9 +132,12 @@ decisions:
       - [shoe, toothbrush, toothbrush]
       - [hammer, car, car]
     spoiled_load: void
+    # The car has fallen, or the hammer fell on it: the load with the hammer in its place is as good a plan.
+    indifferent: {max: [in_doubt, {mul: [{sub: [$best, $next_best]}, struck]}]}
     doc: >-
       Which items go along, in the box or on top of the load. The best load is found by trying all 64 sets. One in which
-      something is spoiled counts as nothing, and so does everything that is worth no more than the second best load
+      something is spoiled counts as nothing, and so does everything that is worth no more than the second best load.
+      The second best one, with the hammer, is as good once the toy car has fallen or was hit
 
 metrics:
   outcome:
@@ -141,7 +146,7 @@ metrics:
       signal: {mul: [gain, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
       doc: >-
         value of what arrives whole, less the value of what arrives broken or dirty, out of the 215 that the best load is
-        worth. A tenth of it waits for the arms to be retracted
+        worth, or of 210 once the toy car has fallen from 10 cm or more. A tenth of it waits for the arms to be retracted
   plan:
     - id: best_load
       use: regret
@@ -170,7 +175,7 @@ metrics:
       hard: 0.10
       doc: >-
         height that the fragile toy car fell without a hand holding it, wherever that was: 3 cm are free, nothing is left
-        from 10 cm on, where it counts as broken. Everything else is sturdy, as the instruction says
+        from 10 cm on. Everything else is sturdy, as the instruction says
 
 notes: >-
   One measurement per axis. Which item goes in first, where and how it lies, whether items lie side by side or on each

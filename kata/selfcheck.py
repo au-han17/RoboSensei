@@ -310,6 +310,19 @@ def test_the_lesser_miss_is_the_better_choice():
     assert card["choice"] == "far_off" and card["optimal_choice"] == "best" and card["optimal_cost"] == 1.5
 
 
+def test_a_load_that_is_hardly_worse_can_be_as_good():
+    """Four of thirteen points are missing. That is as good as nothing missing once ``indifferent`` says so."""
+    spec_id = "pack_objects_into_box_knapsack"
+    load = _spec(spec_id).spec.raw["decisions"]["load"]
+    case = next(case for case in strategies.load_cases(spec_id) if case.name == "only_the_small_ones")
+    late = {"gt": ["elapsed", 1.0]}
+    for margin, regret in ((None, 0.3077), (3.9, 0.3077), (4.0, 0.0), (late, 0.3077), ({"mul": [4, late]}, 0.0)):
+        compiled = _variant(spec_id, decisions={"load": load if margin is None else {**load, "indifferent": margin}})
+        decision = compiled.run(case.build(compiled)).scorecard.decisions[0]
+        assert _close(decision["regret"], regret), (margin, decision["regret"])
+        assert decision["choice"] != decision["optimal_choice"]
+
+
 def test_what_was_seen_before_a_reset_still_counts_after_it():
     raw = _spec("align_blocks_tri_plane").spec.raw
     signals = {

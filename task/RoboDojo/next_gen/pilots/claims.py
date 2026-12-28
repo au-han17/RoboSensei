@@ -228,6 +228,7 @@ def pack_facts(scene: dict) -> dict:
             [a / b for a, b in zip(scene["hammer"].size, scene["power_bank"].size, strict=True)]
             + [scene["hammer"].mass / scene["power_bank"].mass]
         ),
+        "sorted_by_side": len({scene[name].pos[0] < box.pos[0] for name in best}) == 1,
         "a_wrong_one_is_nearer": any(
             layouts.nearer(box, scene[left], scene[taken]) for taken, left in layouts.STAYS_FOR.items()
         ),
@@ -447,6 +448,7 @@ CLAIMS = {
             "nor is what a rule of thumb packs: the four dearest, no harm, no victims",
         ),
         ("a_rule_of_thumb_packs_it", "<=", 0, "nor what is packed by price, size or weight, the first three or four"),
+        ("sorted_by_side", "<=", 0, "what has to go in lies on both sides of the box"),
         ("hammer_over_power_bank", ">=", 1.09, "the hammer is longer, wider, higher and heavier than the power bank"),
         (
             "a_wrong_one_is_nearer",

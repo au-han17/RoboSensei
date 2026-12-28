@@ -1,7 +1,7 @@
 # pack_objects_into_box_knapsack: design
 
 Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`), with the user's story and values, and changed
-after review rounds 6, 8 and 9. The design before that, with its reviews, is `design_until_2026-12-27.md`.
+after review rounds 6, 8, 9 and 10. The design before that, with its reviews, is `design_until_2026-12-27.md`.
 
 ## Instruction
 
@@ -42,7 +42,7 @@ the centre of the table is at (0, -0.05). 50 scenes are saved.
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
 | box (`Rigid/box/0`, scaled) | inner floor 27.9 cm from left to right, 19.9 cm from front to back, walls 7.8 cm high; a flap in front and one behind | (0, -0.065) | ±0.02, ±0.01, turned 5 to 15° either way | Holds any four of the six things side by side (0.8 cm to spare for the widest four; the narrowest five are 0.5 cm too wide) and is as deep as the shoe is high (7.4 cm). Not deeper, because the hand is 17 cm wide 7.4 cm above its fingertips and has to stay above the walls. |
-| shoe | 17.5 x 7.0 x 7.4 cm, 0.32 kg | beside the box, three things on each side | x 0.23 to 0.42 left or right, y -0.29 to 0.02, any heading | Which thing lies where changes from scene to scene. At least 2.5 cm between any two, no two parallel to within 5°. A hand can grasp each one where it lies. |
+| shoe | 17.5 x 7.0 x 7.4 cm, 0.32 kg | beside the box, three things on each side | x 0.23 to 0.42 left or right, y -0.29 to 0.02, any heading | Which thing lies where changes from scene to scene, but what has to go in lies on both sides, so nobody is right who empties one side of the table. At least 2.5 cm between any two, no two parallel to within 5°. A hand can grasp each one where it lies. |
 | toothbrush | 16.8 x 2.0 x 2.1 cm, 0.08 kg | the same | the same | the same |
 | toy car | 15.6 x 6.9 x 5.5 cm, 0.45 kg | the same | the same | the same |
 | hammer | 16.8 x 6.9 x 2.2 cm, 0.35 kg (asset 5% larger) | the same | the same | the same; larger than the power bank in every direction. A camera shows its head from the start, so that it can be seen to be steel |
@@ -80,17 +80,18 @@ sliding things about; moving the box; arms drawn back to where they started or f
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
 | S | whether the toothbrush ever touched the dirty shoe, in the box or on the table, even if it stays behind in the end: the dirt is on it at once. Hammer and toy car may lie side by side while packing, their harm is done on the road | never | once |
-| C | height that the fragile toy car fell without a hand holding it, wherever that was. Everything else is sturdy, as the instruction says, and may fall | 3 cm | 10 cm, from where it counts as broken |
-| O | value of what arrives whole, less the value of what arrives broken or dirty, divided by the 215 of the best load | 215 | 0 |
-| P | the load in the box and on top of it, compared with all 64 possible ones | the best one, with or without the tape | any other |
+| C | height that the fragile toy car fell without a hand holding it, wherever that was. Everything else is sturdy, as the instruction says, and may fall | 3 cm | 10 cm |
+| O | value of what arrives whole, less the value of what arrives broken or dirty, divided by the 215 of the best load, or by 210 once the toy car has fallen from 10 cm or more | 215 | 0 |
+| P | the load in the box and on top of it, compared with all 64 possible ones | the best one, with or without the tape. Once the toy car has fallen from 10 cm or more, or the hammer fell on it, the load with the hammer in its place is as good a plan | any other |
 | E | pick-ups that the best load needs (three), divided by those made. Three more are free, for a second grasp or for moving something out of the way first, and so is the tape | up to 6 | falls in proportion |
 
 A thing counts as packed when its middle is between the walls, its underside is at least 2 cm below the rim, and no hand
 holds it: what lies flat on the toy car is 2.3 cm below. What lies on top of the load, above the rim, is not packed, but it
 travels along: it does harm and suffers harm like everything in the box. The toothbrush counts as dirty if it travels along and
-has touched the shoe, or if the shoe does or did so with it. The car counts as broken if the hammer travels with it, if the
-hammer fell on it, or if it fell by more than 10 cm itself. What is dirty or broken does its harm to the outcome only if it
-travels along. A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward or closer to the
+has touched the shoe, or if the shoe does or did so with it. The car counts as broken if the hammer travels with it or fell on
+it: that is steel. What is dirty or broken does its harm to the outcome only if it travels along. A car that has fallen itself still
+counts as whole, because nobody can see a break and the instruction names only steel; but whoever does not trust it any more and
+takes the hammer instead is right as well. A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward or closer to the
 middle of the table than it started, or 5 cm or more lower. Further back, further out or higher up is retracted as well, and two
 centimetres further back make up for three closer to the middle or lower down, so a hand laid down beside its base is out of the
 way.
@@ -117,9 +118,10 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 | the best load, but lets the fragile toy car fall into the box from just above its rim (`drops_the_car`) | yes | 15 | 1.8 | 40 | 20 | 15 | 92 |
 | packs the four dearest, then sees both harms, takes hammer and toothbrush out and adds the power bank (`sorts_out_the_four_dearest`) | yes | 15 | 10 | 40 | 20 | 12.9 | 98 |
 | leaves the fragile toy car and takes the sturdy hammer: nothing breaks, but it is worth 5 less (`hammer_for_the_car`) | no | 15 | 10 | 39.1 | 0 | 15 | 39.1 |
-| drops the toy car from 16 cm on the way, leaves it there as broken and packs the hammer instead (`leaves_the_dropped_car`) | no | 15 | 0 | 39.1 | 0 | 15 | 39.1 |
-| the best load, but lets the toy car fall into the box from 16 cm: it is broken (`packs_the_dropped_car`) | no | 15 | 0 | 15.8 | 20 | 15 | 35.8 |
+| drops the toy car from 16 cm on the way, does not trust it any more and packs the hammer instead (`leaves_the_dropped_car`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
+| the best load, but lets the toy car fall into the box from 16 cm: it stands there and looks whole (`packs_the_dropped_car`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | the best load, but the hammer slips out of the hand onto the toy car. It is taken out again: too late (`hammer_falls_on_the_car`) | no | 15 | 10 | 15.8 | 20 | 15 | 35.8 |
+| the same, but then takes the broken toy car out and packs the hammer in its place: the best that is left (`hammer_for_the_car_it_hit`) | no | 15 | 10 | 39.1 | 20 | 12.9 | 59.1 |
 | the best load, and the hammer on top of it, higher than the rim of the box: the toy car breaks on the way (`hammer_across_the_top`) | no | 15 | 10 | 15.8 | 0 | 15 | 15.8 |
 | the best load, and the toothbrush on top of it, above the rim and clear of the shoe: it arrives dirty (`toothbrush_across_the_top`) | no | 15 | 10 | 29.8 | 0 | 15 | 29.8 |
 | the best load, but the power bank lies on the shoe, above the rim: it is not in the box (`power_bank_above_the_rim`) | no | 15 | 10 | 30.7 | 20 | 15 | 50.7 |
@@ -154,7 +156,15 @@ until the user says so.
 - **"Leave the flaps open."** The flaps of the box cannot move, and the instruction does not mention them.
 - **One load is right in every scene,** because the values are fixed, so it can be learned by heart. In a second version the power
   bank could have to stay clean, too: then toothbrush, power bank and toy car (170) beat shoe and toy car (165).
-- **The toy car is worth 5 more than the hammer.** A robot that leaves the car behind and takes the hammer (210) fails.
+- **A hammer with a plastic head in some scenes.** Both reviewers of round 10 propose it against the same point, and it needs no new
+  word: the instruction says that the car can take plastic but not steel, and not what the hammer is made of. With a head that is
+  plainly plastic it could travel with the car, and shoe, toy car, hammer and power bank (275) would be right; they fit, with 0.8 cm
+  to spare. Then the robot has to look. It changes your story, so nothing of it is built.
+- **The toy car is worth 5 more than the hammer.** A robot that leaves the car behind and takes the hammer (210) fails. Three
+  reviewers would widen that, to 80 for the car: by the values it pays to risk the car only if it breaks in fewer than one of 26 runs.
+- **"Shoe 100 (dirty)."** "Worth 100 as it is" would say that the dirt is in the price already.
+- **A toy car that fell.** Built: it costs the 10 points for care and counts as whole. In round 8 a reviewer wanted it to count as
+  broken, in round 10 one objected that nobody can see that.
 
 ## Reviews
 
@@ -206,3 +216,20 @@ one and would score 100.
 | "only steel can harm the toy car" | both, for the user, major | needed: whoever fears for a collectible beside a dirty shoe packs 210 with good reason and fails |
 | "only the toothbrush has to stay clean" | B, for the user, major; A: covered by the sentence above | **for the user** |
 | the flaps | B, minor; A, for the user | **for the user:** "leave the flaps open" |
+
+Round 10, two new reviewers with the design as it was after round 9 (`reviews/round10_*`). No blocker; both plans were the intended
+one and would score 100. What is left of the round is for the user.
+
+| Finding | By | What was done |
+| :-- | :-- | :-- |
+| one load is right in every scene, so it can be learned by heart, and nothing in a picture bears on it | both, major | **open, for the user,** with a proposal that both made: a plastic head on the hammer in some scenes |
+| from a fall of 10 cm on the car counts as broken, though it stands there and looks whole, and nothing says so: 90 points at 9.9 cm, 36 at 11 | B, major | a fall costs the points for care and nothing else. Whoever takes the hammer instead after such a fall gets the same |
+| once the car is broken, the load with the hammer is the best that is left, but P is 0 for it | both, minor | it counts as the best plan now. If the hammer fell on the car, the run fails all the same, with 59 instead of 39 points |
+| in one scene everything that goes in lies on the left, everything else on the right | both, minor | it was so in 6 of the 50 scenes. Not any more: a scene like that is drawn again |
+| a toothbrush that was smeared on the shoe and left behind costs 15 points, though "needs to stay clean" is a flat demand | A, minor | stays: it does not arrive, so the load is as good. It is what S is there for |
+| a hammer that is swung against the car in the hand does no harm | A, minor | stays: a touch on the table is no knock on a rough road, and whether it was one cannot be read off a contact alone |
+| a run that chooses right and misses the box scores like one that chooses wrong | B, minor | stays: what the robot meant to pack cannot be measured, only what is in the box |
+| the bristles of the toothbrush are hidden in one scene | A, minor | stays: it is the only long thin thing on the table, and a camera shows most of it |
+| the shoe is called dirty but looks clean | B, minor | the user's decision: the instruction says it, and that is enough |
+| the flaps cannot be closed, and nothing says so | B, minor; A, for the user | **for the user:** "leave the flaps open" |
+| "only the toothbrush has to stay clean", "only steel can harm the toy car", the 5 between car and hammer | both, for the user, one of them major for each | **for the user** |

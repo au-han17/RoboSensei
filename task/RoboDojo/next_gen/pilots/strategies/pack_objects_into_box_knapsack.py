@@ -172,6 +172,18 @@ def hammer_falls_on_the_car(compiled, seed=0):
     return common.finish(p.s)
 
 
+def hammer_for_the_car_it_hit(compiled, seed=0):
+    """The hammer slips onto the toy car; then the car is taken out and the hammer goes in for it."""
+    p = Packing(compiled, seed)
+    p.pack(BEST)
+    x, y, z = p.lanes(BEST)["car"]
+    p.drop("hammer", [x, y, z + p.scene["car"].size[2]], layouts.BOX_RIM + 0.03, hits="car")
+    p.aside("hammer")
+    p.aside("car")
+    p.put("hammer", p.lanes(BEST)["car"])
+    return common.finish(p.s)
+
+
 def across_the_top(compiled, seed=0, *, name="hammer"):
     """The best load, and one more thing across shoe and toy car, higher than the rim of the box."""
     p = Packing(compiled, seed)
@@ -327,19 +339,20 @@ CASES = [
     Case(
         "leaves_the_dropped_car",
         leaves_the_dropped_car,
-        "drops the toy car from 16 cm on the way, leaves it there as broken and packs the hammer instead",
-        success=False,
-        low=38,
-        high=39.5,
-        axes={"plan": (0.0, 0.0), "outcome": (0.97, 0.98)},
+        "drops the toy car from 16 cm on the way, does not trust it any more and packs the hammer instead",
+        success=True,
+        low=89,
+        high=91,
+        axes={"care": (0.0, 0.0)},
     ),
     Case(
         "packs_the_dropped_car",
         partial(lets_go, last="car", height=0.16),
-        "the best load, but lets the toy car fall into the box from 16 cm: it is broken",
-        success=False,
-        high=37,
-        axes={"outcome": (0.38, 0.41)},
+        "the best load, but lets the toy car fall into the box from 16 cm: it stands there and looks whole",
+        success=True,
+        low=89,
+        high=91,
+        axes={"care": (0.0, 0.0)},
     ),
     Case(
         "hammer_falls_on_the_car",
@@ -348,6 +361,15 @@ CASES = [
         success=False,
         high=37,
         axes={"outcome": (0.38, 0.41)},
+    ),
+    Case(
+        "hammer_for_the_car_it_hit",
+        hammer_for_the_car_it_hit,
+        "the same, but then takes the broken toy car out and packs the hammer in its place: the best that is left",
+        success=False,
+        low=58,
+        high=59.9,
+        axes={"plan": (1.0, 1.0), "outcome": (0.97, 0.98)},
     ),
     Case(
         "hammer_across_the_top",

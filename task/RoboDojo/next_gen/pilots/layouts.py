@@ -926,6 +926,25 @@ def covered(block: Item, surface: Item) -> float:
     return inside / max(total, 1)
 
 
+def edges_seen(surface: Item, block: Item) -> list[float]:
+    """How much (m) of the four outermost edges of a red shape the head camera sees past a block that lies across it: the
+    far side of the bar, its two ends and the end of the stem. They tell how long and how wide the shape is."""
+    from task.RoboDojo.next_gen.pilots import sight
+
+    camera = np.array(sight.CAMERAS["cam_head"][1])
+    (x0, x_bar, y0, y1), (_, u1, v0, v1) = rectangles(surface)
+    seen = []
+    for a, b in (((x0, y0), (x0, y1)), ((x0, y0), (x_bar, y0)), ((x0, y1), (x_bar, y1)), ((u1, v0), (u1, v1))):
+        along = np.linspace(0, 1, 60)[:, None]
+        points = (np.array(a) + along * (np.array(b) - a)) @ surface.rotation.T + np.array(surface.pos[:2])
+        hidden = np.zeros(len(points), dtype=bool)
+        for height in np.linspace(0, block.size[2], 4):  # of the block: it hides what lies behind it
+            there = points + (camera[:2] - points) * height / camera[2]
+            hidden |= np.any([_within(there, part) for part in block.parts], axis=0)
+        seen.append(float((~hidden).mean() * math.dist(a, b)))
+    return seen
+
+
 def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
     """Which points lie inside a convex polygon given counter-clockwise."""
     edges = np.roll(polygon, -1, axis=0) - polygon
@@ -956,6 +975,7 @@ GOODS = {  # name: (asset, mass, scale)
 VALUES = {"shoe": 100, "toothbrush": 55, "car": 65, "hammer": 60, "power_bank": 50, "tape": 0}  # as instructed
 SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]  # packed together, the third is lost
 STAYS_FOR = {"shoe": "toothbrush", "car": "hammer"}  # what has to stay behind for what
+BEST_LOAD = {*STAYS_FOR, "power_bank"}
 
 
 def spoiled(names) -> set[str]:
@@ -1029,6 +1049,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         return item
 
     names = [str(name) for name in rng.permutation(list(GOODS))]
+    need({*names[::2]} not in (BEST_LOAD, {*GOODS} - BEST_LOAD))  # or whoever empties one side of the table is right
     for index, name in enumerate(names):  # three on each side
         side = -1.0 if index % 2 else 1.0
         placed[name] = draw(lambda name=name, side=side: beside(name, side))
