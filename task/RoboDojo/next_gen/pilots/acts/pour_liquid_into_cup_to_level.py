@@ -580,7 +580,7 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "always_the_big_one": partial(water_then_blocks, blocks="one_big"),
     "all_blocks": partial(water_then_blocks, blocks="all_three"),
     "exact_with_a_rest": exact_with_a_rest,
-    "stops_too_late": partial(by_habit, habit=layouts.best_blocks, late=0.004),
+    "stops_too_late": partial(by_habit, habit=layouts.best_blocks, late=0.006),
     "into_the_full_mug": partial(by_habit, habit=layouts.best_blocks, into="mug_a"),
     "all_piled_up": partial(water_then_blocks, blocks="all_three"),
     "half_and_half": half_and_half,

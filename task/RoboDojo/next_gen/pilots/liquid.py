@@ -20,7 +20,7 @@ from task.RoboDojo.next_gen.pilots import layouts
 
 HERE = Path(__file__).resolve().parent
 SIZES = {kind: (layouts.BLOCK_SIDE, layouts.BLOCK_SIDE, height) for kind, height in layouts.BLOCK_HEIGHT.items()}
-LINE = 0.0510  # about where the lines are
+LINE = 0.0570  # about where the lines are
 
 
 def case(water: float | None, layers: int, *kinds: str, dry: bool = False, **drop) -> dict:
@@ -65,6 +65,11 @@ def in_the_scenes() -> dict[str, dict]:
 
 
 CASES |= in_the_scenes()
+CASES |= {  # let go that many millimetres beside the axis with a corner ahead, where it has the least room: 3.4 mm
+    f"aside_{kind}_{off}": case(LINE - layouts.raises_by(SIZES[kind]), 34, kind, at=((0.0, off / 1000),), yaw=(45,))
+    for kind in SIZES
+    for off in (2, 3, 4, 5)
+}
 PARTICLE = 18.75e-9  # volume that a particle takes up in the settled liquid (m3)
 MUG, MUG_AT = 15, (0.0, -0.12)
 

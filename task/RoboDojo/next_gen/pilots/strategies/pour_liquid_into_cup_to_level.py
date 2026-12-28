@@ -197,7 +197,8 @@ def repeats(compiled, seed=0):
 
 
 def reads_the_tilt(compiled, seed=0):
-    """Tips the bottle over a mug, sees how far it has to go until water runs, and puts the blocks in before the rest."""
+    """Tips the bottle over a mug until a little runs, takes a guess from how far that was, and puts blocks in before the
+    rest."""
     t = Table(compiled, seed)
     t.pour("mug_a", 0.01 * t.all)
     share_out(t, t.best)
@@ -208,14 +209,13 @@ def reads_the_tilt(compiled, seed=0):
 
 
 def fills_by_eye(compiled, seed=0):
-    """Lets a little run out, puts the blocks in and fills that mug until the water looks as high as the line."""
+    """Pours the bottle out, resets, puts the blocks in and fills that mug until the water looks as high as the line."""
     t = Table(compiled, seed)
-    t.pour("mug_a", 0.05 * t.all)
     share_out(t, t.best)
     t.pour("mug_a", t.needed("mug_a", by_eye=True))
     t.pour("mug_b", t.left())
     t.bottle_back()
-    return t.done()
+    return [water_then_blocks(compiled, seed, blocks="nothing"), t.done()]
 
 
 def blocks_in_both(compiled, seed=0):
@@ -298,6 +298,19 @@ def swaps(compiled, seed=0):
     for name in [name for name in wrong if name not in right]:
         t.take_out(name, "mug_b")
     t.put_in(right, "mug_b")
+    return t.done()
+
+
+def spills_a_little(compiled, seed=0):
+    """Three percent go beside the first mug; the blocks are those that make up best for that as well."""
+    t = Table(compiled, seed)
+    lost = 0.03 * t.all
+    t.pour("mug_a", spill=lost)
+    t.pour("mug_b", t.left())
+    t.bottle_back()
+    short, small = 2 * t.line - (t.all - lost), layouts.raises_by(t.scene["block_small_1"].size)
+    units = min(range(4), key=lambda n: (round(abs(short - n * small), 6), n))
+    t.put_in(layouts.BLOCK_SETS[("nothing", "one_small", "one_big", "small_and_big")[units]], "mug_b")
     return t.done()
 
 
@@ -482,19 +495,30 @@ CASES = [
     Case(
         "reads_the_tilt",
         needs(1)(reads_the_tilt),
-        "tips the bottle until it runs, sees from the tilt how much is in it, puts the blocks in and pours the rest",
+        "tips the bottle until a little runs, takes how far that was for how much is in it, puts the right blocks in and pours "
+        "the rest",
+        success=True,
+        low=84,
+        high=86,
+        axes={"staging": (0.0, 0.0), "plan": (1.0, 1.0)},
+    ),
+    Case(
+        "fills_by_eye",
+        needs(1)(fills_by_eye),
+        "pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line, "
+        "though beside two blocks that is up to 4 mm more than it would be with real water",
         success=True,
         low=99,
         equal=True,
     ),
     Case(
-        "fills_by_eye",
-        needs(1)(fills_by_eye),
-        "the same, and stops where the water looks as high as the line, though beside two blocks that is up to 4 mm more than "
-        "it would be with real water",
+        "spills_a_little",
+        one_mug_holds_them(spills_a_little),
+        "three percent of the liquid go beside the first mug, and the blocks make up for that as well",
         success=True,
-        low=99,
-        equal=True,
+        low=95,
+        high=98,
+        axes={"outcome": (1.0, 1.0), "plan": (1.0, 1.0)},
     ),
     Case(
         "swaps",
@@ -570,8 +594,8 @@ CASES = [
     ),
     Case(
         "stops_too_late",
-        one_mug_holds_them(partial(water_then_blocks, late=0.004)),
-        "the right blocks, but the first mug is filled 4 mm above the line",
+        one_mug_holds_them(partial(water_then_blocks, late=0.006)),
+        "the right blocks, but the first mug is filled 6 mm above the line",
         success=False,
         low=55,
         high=59.9,

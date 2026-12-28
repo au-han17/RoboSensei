@@ -309,6 +309,23 @@ def seen_inside(mug: layouts.Item, height: float) -> float:
     return float((np.hypot(*(crossing - middle).T) <= layouts.MUG_RADIUS + 1e-6).mean())
 
 
+def lead(scene: dict, shift: float = 0.0, looks: bool = False) -> float:
+    """How much further off (m) than the best amount of stone every other one ends for someone who puts both lines together
+    that much lower, or who goes by how high the water looks beside stones that were put into it."""
+    gap, best = layouts.short_by(scene), layouts.best_blocks(scene)
+
+    def ends(name: str) -> float:
+        sizes = [scene[block].size for block in layouts.BLOCK_SETS[name]]
+        # All three are under water only if they are shared between the mugs: the big one here, the small ones there.
+        piles = [sizes[:2], sizes[2:]] if len(sizes) == 3 else [sizes]
+        lower = sum(float(np.interp(sum(size[2] for size in pile), *layouts.LOOKS_LOWER)) for pile in piles)
+        return sum(map(layouts.raises_by, sizes)) - gap + shift - (lower if looks else 0.0)
+
+    same = abs(ends("one_big") - ends("two_small")) < 1e-6 and best in ("one_big", "two_small")
+    others = [name for name in layouts.BLOCK_SETS if name != best and not (same and name in ("one_big", "two_small"))]
+    return min(abs(ends(name)) for name in others) - abs(ends(best))
+
+
 def pour_facts(scene: dict) -> dict:
     line, water = layouts.line_of(scene), layouts.water_of(scene)
     off, best = layouts.misses(scene), layouts.best_blocks(scene)
@@ -327,6 +344,8 @@ def pour_facts(scene: dict) -> dict:
         "next_misses_by_mm": 1000 * min(other),
         "next_misses_more_by_small_blocks": (min(other) - off[best]) / layouts.raises_by(small),
         "first_mug_may_be_off_mm": 500 * layouts.CLOSE_ENOUGH,
+        "wins_from_an_edge_by_mm": 1000 * min(lead(scene, both) for both in (-layouts.LINE_WIDTH, layouts.LINE_WIDTH)),
+        "looks_best_by_mm": 1000 * lead(scene, looks=True),
         "next_does_not_pass_by_mm": 1000 * (min(other) - passes),
         "water_ml": 1e6 * water * layouts.MUG_AREA,
         "water_short_ml": 1e6 * layouts.short_by(scene) * layouts.MUG_AREA,
@@ -485,18 +504,25 @@ CLAIMS = {
         ("y_far_cm", "<=", 9.0, "and hardly further back than in stack_bowls"),
     ],
     "pour_liquid_into_cup_to_level": [
-        ("best_misses_by_mm", ">=", 1.35, "nothing brings the water to both lines exactly"),
-        ("best_misses_by_mm", "<=", 1.4, "the best that is possible misses by a fifth of a small block"),
-        ("next_misses_by_mm", ">=", 5.45, "and the next best by four fifths of one, or more"),
+        ("best_misses_by_mm", ">=", 1.28, "nothing brings the water to both lines exactly"),
+        ("best_misses_by_mm", "<=", 1.36, "the best that is possible misses by a sixth of a small block"),
+        ("next_misses_by_mm", ">=", 6.5, "and the next best by five sixths of one, or more"),
         ("next_misses_more_by_small_blocks", "<=", 1.01, "at most one small block more, so it has to be worked out"),
-        ("first_mug_may_be_off_mm", ">=", 1.6, "the first mug may be this far off, even on the wrong side of the line"),
-        ("next_does_not_pass_by_mm", ">=", 0.7, "and still nothing but the best amount of stone passes"),
+        ("first_mug_may_be_off_mm", ">=", 2.5, "the first mug may be this far off, even on the wrong side of the line"),
+        ("next_does_not_pass_by_mm", ">=", 0.15, "and still nothing but the best amount of stone passes"),
+        ("wins_from_an_edge_by_mm", ">=", 2.15, "the best amount is also best for one who goes by an edge of the line"),
+        (
+            "looks_best_by_mm",
+            ">=",
+            2.5,
+            "and it looks best, too, though the simulated water stands lower beside stones",
+        ),
         ("big_is_two_small", "<=", 1e-5, "two small blocks are as much as the big one"),
-        ("line_mm", ">=", 50.4, "the line is at the same height in every scene"),
-        ("line_mm", "<=", 51.6, "give or take 0.6 mm, so it does not tell how much is missing"),
-        ("goes_in_by_mm", ">=", 5.0, "every block drops into a mug at any heading"),
+        ("line_mm", ">=", 55.4, "the line is at the same height in every scene"),
+        ("line_mm", "<=", 57.0, "give or take 0.8 mm, so it does not tell how much is missing"),
+        ("goes_in_by_mm", ">=", 6.7, "every block drops into a mug at any heading"),
         ("not_beside_each_other_mm", ">=", 5.0, "but no two of them side by side"),
-        ("two_lie_under_the_line_mm", ">=", 5.0, "small and big on top of each other lie under the line"),
+        ("two_lie_under_the_line_mm", ">=", 4.4, "small and big on top of each other lie under the line"),
         ("line_seen", ">=", 0.3, "the head camera sees a good part of the line inside each mug"),
         ("clearance_cm", ">=", 4.9, "a hand fits between any two things"),
         ("blocks_apart_deg", ">=", 4.99, "no two blocks are parallel"),
