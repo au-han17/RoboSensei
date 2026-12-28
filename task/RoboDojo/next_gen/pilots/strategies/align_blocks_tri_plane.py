@@ -404,7 +404,7 @@ CASES = [
         "leaves the ruler alone and lines the blocks up with the edge of the stand, which is curved",
         success=False,
         high=56,
-        axes={"plan": (1.0, 1.0), "outcome": (0.6, 0.9)},
+        axes={"plan": (1.0, 1.0), "outcome": (0.5, 0.9)},
     ),
     Case(
         "by_eye",

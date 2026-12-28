@@ -70,8 +70,9 @@ def inside() -> None:
         frame = np.asarray(fluid.point_instancer.ComputeLocalToWorldTransform(0), dtype=float)
         mug, quaternion = env.recorders[0].pose("mug_a")
         pitch, half = PARTICLE ** (1 / 3), len(points) // 2
-        grid = np.arange(-0.0255, 0.0256, pitch)
-        rows = [(x, y) for x in grid for y in grid if np.hypot(x, y) < 0.0262]
+        radius = layouts.MUG_RADIUS - PARTICLE ** (1 / 3)
+        grid = np.arange(-radius, radius, pitch)
+        rows = [(x, y) for x in grid for y in grid if np.hypot(x, y) < radius]
         local = [(x, y, 0.003 + k * pitch) for k in range(60) for x, y in rows][:half]
         world = (np.array(local) + (*layouts.MUG_AXIS, layouts.MUG_FLOOR)) @ rotation_of(quaternion).T + mug + table
         inverse = np.linalg.inv(frame)

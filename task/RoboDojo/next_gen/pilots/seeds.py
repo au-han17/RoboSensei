@@ -1,6 +1,7 @@
 """Score a pilot's scripted executions on many seeds.
 
     python -m task.RoboDojo.next_gen.pilots.seeds align_blocks_tri_plane --seeds 100
+    python -m task.RoboDojo.next_gen.pilots.seeds align_blocks_tri_plane --table   # as in the design documents
 
 A reference or a lure that behaves as described on one drawing may not do so on another. This runs every
 execution of a pilot on every seed and prints the range of its score, and what each measurement adds to it (the
@@ -35,6 +36,24 @@ def problems_of(case: Case, card: Scorecard) -> list[str]:
     return found
 
 
+def table(pilot: str, rows: list) -> list[str]:
+    """What every execution gets, for ``design.md``: points of each measurement (mean) and the score (range)."""
+    lines = [
+        "| Execution | Pass | S | C | O | P | E | Score |",
+        "| :-- | :-- | --: | --: | --: | --: | --: | --: |",
+    ]
+    for case in run.cases_of(pilot):
+        mine = [row for row in rows if row[0] == case.name]
+        if not mine:
+            continue
+        low, high = min(row[2] for row in mine), max(row[2] for row in mine)
+        spread = f"{low:.0f}" if round(low) == round(high) else f"{low:.0f} to {high:.0f}"
+        points = " | ".join(f"{np.mean([row[4][axis] for row in mine]):.1f}".removesuffix(".0") for axis in AXES)
+        doc = case.doc[0].lower() + case.doc[1:]
+        lines.append(f"| {doc} (`{case.name}`) | {'yes' if case.success else 'no'} | {points} | {spread} |")
+    return lines
+
+
 def score(task: tuple[str, int]) -> list[tuple[str, int, float, list[str], dict[str, float]]]:
     pilot, seed = task
     compiled = run.compile_pilot(pilot)
@@ -52,11 +71,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilots", nargs="*", default=sorted(layouts.PILOTS))
     parser.add_argument("--seeds", type=int, default=100)
+    parser.add_argument("--table", action="store_true", help="print a Markdown table instead of the checks")
     args = parser.parse_args()
     failures = 0
     for pilot in args.pilots:
         with ProcessPoolExecutor(min(16, os.cpu_count() or 1)) as pool:
             rows = [row for part in pool.map(score, [(pilot, s) for s in range(args.seeds)]) for row in part]
+        if args.table:
+            failures += sum(bool(row[3]) for row in rows)
+            print("\n".join([f"<!-- {pilot}, seeds 0 to {args.seeds - 1} -->", *table(pilot, rows), ""]))
+            continue
         print(f"{pilot}: {args.seeds} seeds")
         for name in dict.fromkeys(row[0] for row in rows):
             mine = [row for row in rows if row[0] == name]
