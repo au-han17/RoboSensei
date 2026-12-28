@@ -16,7 +16,7 @@ One section per stage of `CLAUDE.md`. Last updated 2026-12-28.
 
 With the present scripts, the best plan of every pilot passes on every scene that was tried. Some executions exist on paper only, all listed on the pages `docs/pilots/<pilot>/rollouts.md`.
 
-Next step: your review. The sixth round of reviews starts only after it, as you decided on 28 December, and after that come the
+Next step: your review, whose changes are collected below and then made all at once. The sixth round of reviews starts only after it, as you decided on 28 December, and after that come the
 numbers in the deck, which are out of date since the pilots changed.
 
 ## For your review
@@ -33,6 +33,20 @@ numbers in the deck, which are out of date since the pilots changed.
 
 To score something of your own, move the robot yourself: `python -m src.agent_eval.run <pilot> --agent none --port 8765`
 opens a scene to any MCP client, records it and scores it.
+
+## Changes to make after your review
+
+You review the pilots and KATA since 28 December and want all changes made at once at the end. Until you say that the review is
+finished, entries are only added here; no pilot, scoring or film changes.
+
+1. **Align: the sentence about block weight cannot be understood** (28 December). It means "no detours", but reads like a scoring
+   rule. The rule itself stays, so scoring, scenes and films do not change.
+   - Now: "Use the surface to which the least block weight has to be moved, and move no more block weight from one surface to
+     another than that takes; a stop on a third surface counts too, the ruler does not."
+   - Proposed: "Use the surface to which the least block weight has to be moved. Take every block that is not there yet directly
+     to it, without putting it down on another surface on the way, and leave the blocks that are already there on it."
+   - Where: `instruction` in `task/RoboDojo/next_gen/pilots/specs/align_blocks_tri_plane.yml`; the instruction and the table
+     "Why each part is there" in `docs/pilots/align_blocks_tri_plane/design.md`; then make `docs/pilots/review.html` again.
 
 ## Open questions for the user
 
