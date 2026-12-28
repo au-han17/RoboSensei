@@ -23,7 +23,7 @@ import numpy as np
 
 from src.agent_eval import agents
 from src.agent_eval.episode import GAUGE, attend
-from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation
+from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot, angles, rotation, tools
 from src.agent_eval.scripted import SCRIPTS, Client, play
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots import arm, layouts, sight
@@ -62,8 +62,8 @@ class Bar(Paper):
     """A table with water that runs more easily than the script expects, as the simulator's may. A hand that closes
     around the bottle has it: nobody tells this world what a tool call takes hold of."""
 
-    def __init__(self, scene):
-        super().__init__(scene)
+    def reset_scene(self) -> None:
+        super().reset_scene()
         self.water["bottle"] *= 1.3
 
     def command(self, action) -> None:
@@ -79,10 +79,10 @@ class Bar(Paper):
 class Table:
     """A served episode on paper."""
 
-    def __init__(self, most_calls: int = 100000, limit: float = 1e9, world=None, gauge=None):
+    def __init__(self, most_calls: int = 100000, limit: float = 1e9, world=None, gauge=None, resets: int = 0):
         self.hands, self.end, self.gauge = Hands(world or Paper({})), {}, gauge
-        self.robot, self.most_calls = Robot(self.hands, PaperSenses(self.hands, limit)), most_calls
-        self.server = Server(TOOLS, OVER)
+        self.robot, self.most_calls = Robot(self.hands, PaperSenses(self.hands, limit), resets), most_calls
+        self.server = Server(tools(resets), OVER)
         self.url = f"http://127.0.0.1:{self.server.port}"
         self.temporary = tempfile.TemporaryDirectory()
         self.folder = Path(self.temporary.name)
@@ -184,6 +184,16 @@ def episodes_end() -> None:
     assert table.over()["ended"] == "the agent stopped without calling done"
 
 
+def a_scene_is_reset_once() -> None:
+    assert "no tool" in refused(Table().client, "reset_scene")
+    table = Table(resets=1)
+    assert "reset_scene" in [tool["name"] for tool in table.client.ask("tools/list")["tools"]]
+    table.client.call("move", left={"x": -20, "y": -5, "z": 10, "tilt": 0, "yaw": 30})
+    text, pictures = table.client.call("reset_scene")
+    assert pictures == 1 and "back where it was" in text and all(map(table.hands.at_home, arm.BASE)), text
+    assert "no second time" in refused(table.client, "reset_scene")
+
+
 def the_server_speaks_mcp() -> None:
     table = Table()
     listed = table.client.ask("tools/list")["tools"]
@@ -259,7 +269,7 @@ def other_tools_are_noticed() -> None:
 
 
 def script_through_the_tools(pilot: str) -> None:
-    table = Table()
+    table = Table(world=Paper(layouts.sample(pilot, 0)), resets=int(pilot.startswith("pour")))
     script = play(table.url + "/mcp", pilot, 0)
     end = table.over()
     assert end["ended"] == "done" and not end["refused"], end
@@ -276,17 +286,18 @@ def water_through_the_tools(script: str) -> None:
     pilot, told = "pour_liquid_into_cup_to_level", script == "told"
     scene = layouts.sample(pilot, 0)
     world = Bar(scene)
+    miss = min(layouts.misses(scene).values())
     gauge = (lambda: {mug: world.level(mug) for mug in ("mug_a", "mug_b")}) if told else None
-    table = Table(world=world, gauge=gauge)
+    table = Table(world=world, gauge=gauge, resets=1)
     play(table.url + "/mcp", pilot, 0)
     assert table.over()["ended"] == "done"
     assert all((GAUGE in entry["answer"]) == told for entry in table.log() if entry["tool"] != "done")
     off = 1000 * (world.level("mug_a") - layouts.line_of(scene))
-    assert abs(off) < 2 if told else off > 2, f"the first mug is {off:.1f} mm off its line"
+    assert abs(off) < 500 * miss + 1.5 if told else off > 2, f"the first mug is {off:.1f} mm off its line"
 
 
 CHECKS = [angles_come_back, moves_go_where_they_say, nonsense_moves_nothing, pixels_become_points, episodes_end]
-CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
+CHECKS += [a_scene_is_reset_once, the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
 
 

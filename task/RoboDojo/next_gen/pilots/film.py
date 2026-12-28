@@ -4,7 +4,7 @@
 
 Picks the frames at which a hand grasped or let go, at which KATA counted a part of the job as done, and the last one.
 Every object is drawn as a cloud of points at the pose in the trace, green while the trace says a hand holds it.
-Writes ``film.png`` next to the rollout. If the points lie on the objects in the picture and the captions say what
+Where the scene was reset, the attempts follow one another. Writes ``film.png`` next to the rollout. If the points lie on the objects in the picture and the captions say what
 the picture shows, the recording and the scorecard agree with the video.
 """
 
@@ -28,14 +28,21 @@ COMMAND = 0.04  # seconds per command
 COLUMNS, SCALE = 4, 0.75
 
 
-def moments(result: dict, card: dict, rows: int, period: float) -> list[tuple[float, str]]:
-    """Seconds from the start, and what is said to have happened then."""
-    found = [(note["action"] * COMMAND, f"{note['arm']} {note['what']} {note['object']}") for note in result["hands"]]
-    found += [(s["done_at"] * period, f"done: {s['id']}") for s in card["stages"] if s["done_at"] is not None]
-    found += [
-        (0.0, "start"),
-        ((rows - 1) * period, f"end: {'pass' if card['success'] else 'fail'} {card['total']:.0f}"),
+def moments(result: dict, cards: list[dict], starts: list[float]) -> list[tuple[float, str]]:
+    """Seconds from the start, and what is said to have happened then. ``cards`` are the scorecards of the attempts, the
+    last one at the end, and ``starts`` when each of them began."""
+    found = [
+        (note["action"] * COMMAND, " ".join((note.get("arm", ""), note["what"], note.get("object", ""))).strip())
+        for note in result["hands"]
     ]
+    found.append((0.0, "start"))
+    for card, start, end in zip(cards, starts, [*starts[1:], None], strict=True):
+        period = card["seconds"] / card["steps"]
+        found += [
+            (start + s["done_at"] * period, f"done: {s['id']}") for s in card["stages"] if s["done_at"] is not None
+        ]
+        last = start + card["seconds"] if end is None else end - 0.5
+        found.append((last, f"end: {'pass' if card['success'] else 'fail'} {card['total']:.0f}"))
     merged: list[tuple[float, str]] = []
     for time, what in sorted(found):
         if merged and time - merged[-1][0] < 0.4:
@@ -58,20 +65,23 @@ def sheet(pilot: str, script: str, seed: int, base: Path) -> Path:
 
     folder = base / pilot / script / f"seed{seed}"
     result, card = (json.loads((folder / name).read_text()) for name in ("result.json", "scorecard.json"))
-    trace = np.load(folder / "trace.npz", allow_pickle=True)
+    cards = [*card.get("earlier_attempts", ()), card]
+    traces = [np.load(folder / f"trace_attempt{n}.npz", allow_pickle=True) for n in range(1, len(cards))]
+    traces.append(np.load(folder / "trace.npz", allow_pickle=True))
+    starts = [0.0, *(note["action"] * COMMAND for note in result["hands"] if note["what"] == "reset the scene")]
     scene = layouts.sample(pilot, seed)
-    rows = len(trace["grip::left"])
-    period = card["seconds"] / card["steps"]
     frames = [Image.fromarray(frame) for frame in decoded(folder / "video_cam_head_all.mp4")]
     seconds = result["actions"] * COMMAND
-    chosen = moments(result, card, rows, period)
+    chosen = moments(result, cards, starts)
     width, height = (int(SCALE * n) for n in sight.SIZE)
     whole = Image.new("RGB", (COLUMNS * width, -(-len(chosen) // COLUMNS) * (height + 18)), "white")
     pen = ImageDraw.Draw(whole)
     for i, (time, what) in enumerate(chosen):
         x, y = i % COLUMNS * width, i // COLUMNS * (height + 18)
         frame = frames[min(len(frames) - 1, round(time / seconds * (len(frames) - 1)))].copy()
-        row = min(rows - 1, round(time / period))
+        number = max(n for n, start in enumerate(starts) if start <= time)
+        trace, period = traces[number], cards[number]["seconds"] / cards[number]["steps"]
+        row = min(len(trace["grip::left"]) - 1, round((time - starts[number]) / period))
         dots = ImageDraw.Draw(frame)
         for name, item in scene.items():
             if f"pos::{name}" not in trace:

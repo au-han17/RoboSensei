@@ -11,6 +11,7 @@ the spec needs, and records a trace from the first action on::
 
     env.scorecards()[0]  # the five SCOPE scores of the episode in environment 0
     env.recorders[0].finish().save(path)  # its trace
+    env.reset_scene()  # where the instruction allows it: everything back to the start, the policy keeps its memory
 
 The verdict and score of ``run_reward`` and ``get_score`` are computed as before. Only the end of the episode differs:
 other tasks end when ``run_reward`` is satisfied, these go on until KATA passes the episode as well and both hands
@@ -74,7 +75,7 @@ class PatientRewardManager(RewardManager):
             return False
         self._looked[env_idx] = now
         recorder = self.env.recorders[env_idx]
-        if not recorder.scorecard().success:
+        if not self.env.scorecard(env_idx).success:
             self._rested.pop(env_idx, None)
             return False
         hands, seconds = self._hands(env_idx), recorder.seconds
@@ -94,8 +95,10 @@ class ProcessTask:
     process_spec: str | Path
     process_params: dict = {}
     process_origin: tuple[float, float] | None = None  # where the spec counts x and y from; None: table centre
+    resets = 0  # how often the scene may be reset during an episode, as the instruction says
 
     def __init__(self, config, app, **kwargs):
+        self.attempts = []  # traces of this episode from before a reset of the scene
         super().__init__(config, app, **kwargs)
         self.reward_manager = PatientRewardManager(self.num_envs)
         self.compiled = compile_spec(self.process_spec, inventory=load_inventory())
@@ -147,11 +150,42 @@ class ProcessTask:
         self.reward_manager.initialize(self)
 
     def reset(self, seed=None, options=None):
-        self._recording = False
+        self._recording, self.attempts = False, []
         for recorder in self.recorders:
             recorder.rests = {}
         super().reset(seed=seed, options=options)
         self.reward_manager.reset()
+
+    def reset_scene(self) -> bool:
+        """Put everything back to where it was at the start and go on, as often as ``resets`` allows; True if it did.
+
+        For the policy it is not a new episode: nobody resets its model, so it can remember what happened. KATA scores the
+        last attempt and keeps the ones before beside it. The steps taken so far are given back.
+        """
+        if self.num_envs != 1:
+            raise NotImplementedError("the scene can be reset while a single environment runs, not for one of several")
+        if self.end_flag[0] or not self._recording or len(self.attempts) >= self.resets:
+            return False
+        self.attempts.append(self.recorders[0].finish())
+        self._recording = False
+        self.robot_manager.reset()
+        for robot in self.robot_manager.robot_key:
+            robot.write_joint_state_to_sim(robot.data.default_joint_pos, robot.data.default_joint_vel)
+        self.scene_manager.apply_saved_poses([0])
+        for _ in range(500):  # as many steps as after the first reset
+            self.sim_step()
+        self.robot_manager.set_origin_endpose()
+        self.robot_manager.set_robot_init_state()
+        for monitor in (self.contact_monitor, self.placement_monitor):
+            if monitor is not None:
+                monitor.reset()
+        self.reward_manager.reset()
+        self.reward_manager.init_state()
+        self.take_action_cnt[0], self.success[0] = 0, True
+        self.run_reward()
+        if hasattr(self, "get_score"):
+            self.get_score()
+        return True
 
     def sim_step(self, render: bool = True):
         result = super().sim_step(render=render)
@@ -176,6 +210,9 @@ class ProcessTask:
             self._recording = True
         return super().reward_action_context(env_idx_list)
 
+    def scorecard(self, env_idx):
+        """The SCOPE scorecard of the episode so far. After a reset of the scene the last attempt counts."""
+        return self.compiled.evaluate([*self.attempts, self.recorders[env_idx].finish()])
+
     def scorecards(self) -> list:
-        """The SCOPE scorecard of every environment for the episode so far."""
-        return [recorder.scorecard() for recorder in self.recorders]
+        return [self.scorecard(env_idx) for env_idx in range(self.num_envs)]

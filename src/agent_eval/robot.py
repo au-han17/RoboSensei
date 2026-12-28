@@ -118,6 +118,18 @@ TOOLS = [
     },
 ]
 
+RESET = {
+    "name": "reset_scene",
+    "description": "Have the whole scene put back to where it was at the start, your arms too. Possible once in this"
+    " episode. The robot time starts again, and only what you do afterwards counts.",
+    "inputSchema": _schema(pictures=_pictures),
+}
+
+
+def tools(resets: int = 0) -> list[dict]:
+    """The tools of a task whose instruction allows that many resets of the scene."""
+    return [*TOOLS[:-1], RESET, TOOLS[-1]] if resets else TOOLS
+
 
 def rotation(tilt: float, yaw: float, roll: float) -> np.ndarray:
     return arm.hand(90.0 - tilt, yaw, roll)
@@ -138,15 +150,17 @@ class Robot:
     """Carries out the calls of an agent with :class:`Hands`.
 
     ``senses`` is the robot's own perception: ``pictures(names)``, ``camera(name)`` (intrinsics and pose in metres on
-    the table), ``tip(side)``, ``opening(side)`` and ``clock()`` (seconds gone and seconds in all).
+    the table), ``tip(side)``, ``opening(side)`` and ``clock()`` (seconds gone and seconds in all). ``resets`` is how
+    often the scene may be reset.
     """
 
-    def __init__(self, hands: Hands, senses):
+    def __init__(self, hands: Hands, senses, resets: int = 0):
         self.hands, self.senses = hands, senses
+        self.tools, self.resets = tools(resets), resets
 
     def call(self, name: str, arguments: dict) -> tuple[str, dict]:
         """The answer in words, and pictures by camera. Raises ``Refused``, or ``Over`` of the world when time is up."""
-        tool = next((tool for tool in TOOLS if tool["name"] == name), None)
+        tool = next((tool for tool in self.tools if tool["name"] == name), None)
         if tool is None:
             raise Refused(f"There is no tool {name!r}.")
         known = tool["inputSchema"]["properties"]
@@ -213,6 +227,15 @@ class Robot:
                 self.hands.home(side)
         self.hands.wait(0.2)
         return self.state(), self._see(pictures)
+
+    def _reset_scene(self, pictures=("head",)):
+        self._check(pictures)
+        if not self.resets:
+            raise Refused("The scene has been reset already, and there is no second time.")
+        self.resets -= 1
+        self.hands.reset_scene()
+        note = "Everything is back where it was at the start. The robot time starts again."
+        return self.state([note]), self._see(pictures)
 
     def _pixel_to_point(self, camera, u, v, z=0.0):
         self._check([camera])

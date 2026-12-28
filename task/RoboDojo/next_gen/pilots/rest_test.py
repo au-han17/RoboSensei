@@ -26,8 +26,8 @@ def inside() -> None:
         env.run_reward()
         world, clock = Simulator(env, 0), env.recorders[0]
         hands = Hands(world)
-        acts_of(PILOT)["right_blocks"](hands, layouts.sample(PILOT, SEED))
-        result = {"case": case, "passed_when_home": bool(clock.scorecard().success)}
+        acts_of(PILOT)["best_pair"](hands, layouts.sample(PILOT, SEED))
+        result = {"case": case, "passed_when_home": bool(env.scorecard(0).success)}
         result["clock_over_commands"] = round(clock.seconds / (0.04 * world.actions), 3)  # a command lasts 0.04 s
         begin = clock.seconds
         try:

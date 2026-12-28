@@ -1,5 +1,8 @@
 """The running simulator as the world of :class:`~task.RoboDojo.next_gen.pilots.moves.Hands`."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 
 from kata.geometry import stand_cube
@@ -40,8 +43,16 @@ class Simulator:
     def level(self, mug):
         return self.env.level(0, mug)
 
+    def left(self) -> float:
+        return self.env.in_bottle(0)
+
     def spilled(self) -> float:
         return self.env.spilled(0)
+
+    def reset_scene(self) -> None:
+        if not self.env.reset_scene():
+            raise RuntimeError("the scene cannot be reset any more")
+        self.log.append({"action": self.actions, "what": "reset the scene"})
 
     def closing(self, side, name, width) -> None:
         pass
@@ -68,6 +79,36 @@ class Simulator:
             {"action": self.actions, "what": what, "arm": side, "object": name, "in_fingers_of": list(holders)}
             | {"position": np.round(position, 4).tolist()}
         )
+
+
+def judge(env, world: Simulator, folder: Path) -> tuple[dict, object]:
+    """The verdict of KATA and of RoboDojo's own check on what has happened, and the scorecard.
+
+    ``trace.npz`` and ``scorecard.json`` in ``folder`` are of the last attempt. Where the scene was reset, the traces of
+    the attempts before are beside them, as ``trace_attempt1.npz`` and so on, and their scores in the scorecard.
+    """
+    parts = conditions(env)
+    final = env.reward_manager.get_reward(final_check=True, env_idx_list=[0])[0]
+    success = bool(env.success[0]) and bool(env.end_flag[0]) or final > 1 - 1e-3
+    original = 100.0 if success else 0.0
+    if hasattr(env, "get_score"):  # the base tasks without one have no partial score
+        original = env.reward_manager.get_score(reward_lst=[1.0 if success else float(final)])[0]
+    card = env.scorecard(0)
+    folder.mkdir(parents=True, exist_ok=True)
+    env.recorders[0].finish().save(folder / "trace.npz")
+    for number, trace in enumerate(env.attempts, 1):
+        trace.save(folder / f"trace_attempt{number}.npz")
+    (folder / "scorecard.json").write_text(json.dumps(card.to_dict(), indent=1))
+    return {
+        "actions": world.actions,
+        "resets": len(env.attempts),
+        "kata_success": bool(card.success),
+        "total": round(float(card.total), 2),
+        "axes": {name: round(float(value), 4) for name, value in card.axes.items()},
+        "original_success": success,
+        "original_score": round(float(original), 2),
+        "original_conditions_open": parts,
+    }, card
 
 
 def conditions(env) -> dict[str, float]:

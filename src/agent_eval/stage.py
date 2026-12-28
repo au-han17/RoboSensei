@@ -4,6 +4,7 @@ Builds, settles and judges the scene as an evaluation does, and lets an agent mo
 ``robot.py``. While the agent thinks, the simulated world stands still.
 """
 
+from importlib import import_module
 import io
 import json
 from pathlib import Path
@@ -16,18 +17,19 @@ import numpy as np
 from PIL import Image
 
 from src.agent_eval.episode import attend
-from src.agent_eval.robot import CAMERAS, OVER, TOOLS, Robot
+from src.agent_eval.robot import CAMERAS, OVER, Robot, tools
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots import arm, layouts
 from task.RoboDojo.next_gen.pilots.moves import STEP, Hands
-from task.RoboDojo.next_gen.pilots.world import Over, Simulator, conditions
+from task.RoboDojo.next_gen.pilots.world import Over, Simulator, judge
 
 PILOT, OUT, SETTINGS = kit.args.task, Path(kit.args.out), json.loads(kit.args.note)
 EPISODES = [(int(seed), folder) for seed, folder in (episode.split(":") for episode in kit.EPISODES)]
 MUGS = ("mug_a", "mug_b")
 FILM = 3  # commands per video frame, as in the recorded rollouts
 FRAMES = 4  # rendered before a picture is taken, so that nothing of the last movement is left in it
-SERVER = Server(TOOLS, OVER, SETTINGS["port"])
+RESETS = getattr(import_module(f"task.RoboDojo.tasks.{PILOT}"), PILOT).resets  # as the instruction of the task says
+SERVER = Server(tools(RESETS), OVER, SETTINGS["port"])
 (OUT / "server.json").write_text(json.dumps({"port": SERVER.port}))
 
 
@@ -66,29 +68,6 @@ class Senses:
         return self.env.take_action_cnt[0] * STEP, self.env.step_lim * STEP
 
 
-def judge(env, world: Simulator, folder: Path) -> dict:
-    """The verdict of KATA and of the original check on what has happened, and the files behind it."""
-    parts = conditions(env)
-    final = env.reward_manager.get_reward(final_check=True, env_idx_list=[0])[0]
-    success = bool(env.success[0]) and bool(env.end_flag[0]) or final > 1 - 1e-3
-    original = 100.0 if success else 0.0
-    if hasattr(env, "get_score"):  # the base tasks without one have no partial score
-        original = env.reward_manager.get_score(reward_lst=[1.0 if success else float(final)])[0]
-    trace = env.recorders[0].finish()
-    card = env.compiled.evaluate(trace)
-    trace.save(folder / "trace.npz")
-    (folder / "scorecard.json").write_text(json.dumps(card.to_dict(), indent=1))
-    return {
-        "actions": world.actions,
-        "kata_success": bool(card.success),
-        "total": round(float(card.total), 2),
-        "axes": {name: round(float(value), 4) for name, value in card.axes.items()},
-        "original_success": success,
-        "original_score": round(float(original), 2),
-        "original_conditions_open": parts,
-    }
-
-
 def play(env, index: int) -> None:
     seed, name = EPISODES[index]
     folder, begin = OUT / name, time.time()
@@ -106,7 +85,7 @@ def play(env, index: int) -> None:
         gauge = (
             (lambda: {mug: env.level(0, mug) for mug in MUGS}) if SETTINGS["script"] and hasattr(env, "level") else None
         )
-        end = attend(SERVER, Robot(hands, Senses(env)), folder, SETTINGS["most_calls"], gauge)
+        end = attend(SERVER, Robot(hands, Senses(env), RESETS), folder, SETTINGS["most_calls"], gauge)
         try:  # as a script does: an episode that has passed ends once both hands have been at rest
             hands.wait(4.0 if all(map(hands.at_home, arm.BASE)) else STEP)
         except Over:
@@ -114,7 +93,7 @@ def play(env, index: int) -> None:
     finally:
         SERVER.close()
     result = {"pilot": PILOT, "seed": seed, **end, "robot_seconds": round(world.actions * STEP, 1)}
-    result |= {"robot_seconds_allowed": round(env.step_lim * STEP, 1), **judge(env, world, folder)}
+    result |= {"robot_seconds_allowed": round(env.step_lim * STEP, 1), **judge(env, world, folder)[0]}
     if env.take_action_cnt[0] >= env.step_lim:
         result["ended"] = "out of robot time"
     for message in env.save_video(0, str(folder / "video.mp4"), "all") or []:

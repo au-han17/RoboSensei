@@ -20,11 +20,11 @@ from task.RoboDojo.next_gen.pilots.dry import acts_of
 from task.RoboDojo.next_gen.pilots.moves import FAST, Hands, Paper
 
 SCRIPTS = {
-    "align_blocks_tri_plane": "gathers_where_least_is_moved",
+    "align_blocks_tri_plane": "heavy_first",
     "pack_objects_into_box_knapsack": "best_load",
-    "pour_liquid_into_cup_to_level": "water_then_solid",
-    "push_T_two_targets": "right_blocks",
-    "stack_bowls_with_blockers": "empties_sorts_nests",
+    "pour_liquid_into_cup_to_level": "looks_then_resets",
+    "push_T_two_targets": "best_pair",
+    "stack_bowls_with_blockers": "empties_sorts_stacks",
 }
 
 
@@ -114,6 +114,11 @@ class Remote(Hands):
     def wait(self, seconds) -> None:
         super().wait(seconds)
         self._ask("wait", seconds=seconds)
+
+    def reset_scene(self) -> None:
+        super().reset_scene()
+        self.asked = dict(self.opening)
+        self._ask("reset_scene")
 
 
 def play(url: str, pilot: str, seed: int) -> Hands:
