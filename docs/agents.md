@@ -57,10 +57,13 @@ Open the agent in an empty folder then, not in this repository: the design docum
   straight line), `grip`, `wait`, `go_home`, `pixel_to_point` (where a pixel lies on a plane of a given height) and
   `done`. None of them says where an object is. A movement that is out of reach is refused with a reason; nothing plans a
   way around objects.
+- **`reset_scene`, in pour only and once.** It puts everything back to where it was, the arms and the liquid too, and the
+  robot time starts again. Only the last attempt counts, and the tool says so.
 - **Time.** The simulated world stands still while the agent thinks. Movements use up robot time, of which an agent has
-  twice as much as a policy. Each call waits 0.2 s until the hand is still, and with that even the reference execution of
-  `align_blocks_tri_plane` took 61 of a policy's 64 s. The episode counts only when both hands are home again, as for a
-  policy.
+  twice as much as a policy. Each call waits 0.2 s until the hand is still.
+- **Hands back.** The episode counts in full only when both hands are home again, as for a policy: the point between the
+  fingertips less than 15 cm further forward or closer to the middle than at the start, and less than 5 cm lower. `go_home`
+  does that.
 
 This is easier than what a policy does in one respect and harder in another: the agent commands poses of the hand
 instead of joints and has all the time to think, but it works with single pictures and does not see its own movement.

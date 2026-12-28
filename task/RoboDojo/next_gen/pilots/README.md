@@ -67,4 +67,5 @@ match the pilots. **Do not run `draw.py`**: the slides were edited by hand after
 `run.py` and `common.py` are still used, for the list of executions of each pilot.
 
 `note.py` made the note of 29 December (`docs/pilots/note_2026-12-29`). It reads today's sizes from `layouts.py`, which
-differ from those in the delivered note, so running it again would change the note.
+differ from those in the delivered note, so running it again would change the note: give it another folder with `--out`, as
+was done for `docs/pilots/note_2026-12-29_updated`.
