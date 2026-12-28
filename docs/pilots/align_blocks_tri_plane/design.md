@@ -77,7 +77,8 @@ moving a block about on its stand; passing one from hand to hand.
 | P | the surface on which the row stands | the one that needs the least | any other |
 | E | weight that has to change surface at least, divided by the weight that did. A block counts each time it comes to rest on another surface than before; the ruler never counts, nor does moving a block about on one surface | no more than that | falls in proportion |
 
-A tenth of O waits until both arms are back within 15 cm of where they started.
+A tenth of O waits until both arms are retracted: no hand is 15 cm or more forward of, beside or below where it started.
+Further back or higher up is retracted as well.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.

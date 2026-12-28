@@ -29,11 +29,11 @@ REGION_KINDS = ("support", "container", "slot", "zone")
 ASSET_ROLES = ("target", "tool", "fixture", "support", "container", "distractor", "cue", "obstacle")
 MOVABLE_ROLES = ("target", "tool", "distractor", "obstacle")
 
-HOME_RADIUS = 0.15  # metres; all_robot_back_to_origin(pos_threshold=0.15) in the base tasks
+HOME_RADIUS = 0.15  # metres; the tolerance of all_robot_back_to_origin in the base tasks
 
 # Signals every spec can use without defining them.
 PRELUDE = {
-    "arms_home": "both table arms are back within 15 cm of where they started (the position tolerance of the base tasks)",
+    "arms_home": "both table arms are retracted: no hand is 15 cm or more forward of, beside or below where it started",
     "hands_empty": "no object is grasped",
     "arm_travel": "total path length of the two table end-effectors so far (m)",
     "elapsed": "seconds since the episode started",
@@ -312,8 +312,8 @@ class ProcessSpec:
         return {
             "arms_home": {
                 "and": [
-                    {"lt": [{"displacement": "left_ee"}, HOME_RADIUS]},
-                    {"lt": [{"displacement": "right_ee"}, HOME_RADIUS]},
+                    {"lt": [{"reached_out": "left_ee"}, HOME_RADIUS]},
+                    {"lt": [{"reached_out": "right_ee"}, HOME_RADIUS]},
                 ]
             },
             "hands_empty": {"le": [{"n_held": everything}, 0]},

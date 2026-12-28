@@ -81,7 +81,8 @@ smaller shape only half way first; any place for the block that is not needed.
 | P | which block lies on which shape in the end | the pair that leaves the least | any other |
 | E | the straight ways of the right blocks to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it, divided by how far all blocks were pushed | up to 1.25 times that | falls in proportion |
 
-A tenth of O waits until both arms are back within 15 cm of where they started. A block that is lifted by more than 3 mm for
+A tenth of O waits until both arms are retracted: no hand is 15 cm or more forward of, beside or below where it started.
+Further back or higher up is retracted as well. A block that is lifted by more than 3 mm for
 longer than 0.2 s voids the result: the instruction says "push", and `push_T` has the same rule. Sliding lifts a block by
 0.1 mm at most.
 

@@ -575,6 +575,18 @@ def test_which_side_of_a_line():
     assert np.allclose(distance, [0.1 / 2**0.5, -0.1 / 2**0.5, 0.0]) and list(side[:2]) == [1.0, -1.0]
 
 
+def test_an_arm_is_retracted_when_it_is_back_or_further_back():
+    compiled = _spec("align_blocks_tri_plane")
+    trace = idle_trace(compiled, steps=9)
+    away = np.array([
+        [0.0, 0.0, 0.0], [0.08, 0.10, -0.05], [0.0, -0.24, 0.0], [0.0, 0.0, 0.30], [-0.24, -0.24, 0.10],
+        [0.0, 0.16, 0.0], [0.16, 0.0, 0.0], [0.0, 0.0, -0.16], [0.24, -0.05, 0.30],
+    ])  # fmt: skip
+    trace.pos["left_ee"] = trace.pos["left_ee"] + away
+    (home,) = compiled.series(trace, "arms_home").values()
+    assert list(home) == [1, 1, 1, 1, 1, 0, 0, 0, 0], home
+
+
 def test_distance_to_the_edge_of_an_ellipse():
     """Against the nearest of many points on the edge; for a circle also against the exact distance."""
     rng = np.random.default_rng(5)

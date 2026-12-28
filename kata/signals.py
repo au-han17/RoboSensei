@@ -1021,6 +1021,15 @@ def _displacement(ctx, of):
     return np.linalg.norm(pos - pos[0], axis=1)
 
 
+@op("reached_out", (("of", ENT),))
+def _reached_out(ctx, of):
+    """How far a hand is out over the table, against where it started (m): forward, sideways or down. Higher up and
+    further back, which is towards -y, count as retracted, and sideways only as far as it is not as much further back."""
+    aside, ahead, above = (ctx.pos(of) - ctx.pos(of)[0]).T
+    aside = np.maximum(np.abs(aside) - np.maximum(-ahead, 0.0), 0.0)
+    return np.sqrt(aside**2 + np.maximum(ahead, 0.0) ** 2 + np.minimum(above, 0.0) ** 2)
+
+
 @op("displacement_xy", (("of", ENT),))
 def _displacement_xy(ctx, of):
     """Horizontal distance from where the entity started."""
