@@ -45,6 +45,7 @@ One simulator at a time; each of these waits for the one before it.
 | `rollout.py` | Plays robot scripts, scores them with KATA and with the original final-state check, and records videos. |
 | `film.py` | Lays the recorded poses over the video, to see whether the scorecard tells what happened. |
 | `report.py` | Compares rollouts with the design and stores what belongs into git. |
+| `gallery.py` | One page with every film, its score and what the design predicted: `docs/pilots/review.html`. Run it after `report.py`. |
 | `recorder_test.py` | Tests the KATA recorder on RoboDojo's own `push_T`. |
 | `liquid.py` | Measures how high the simulated water stands in a mug, with and without blocks in it. |
 | `into_bottle.py` | Looks into the bottle from above: can a camera see how much is in it? |
@@ -56,7 +57,7 @@ One simulator at a time; each of these waits for the one before it.
 export OMNI_KIT_ACCEPT_EULA=YES   # accepts NVIDIA's licence
 $P -m task.RoboDojo.next_gen.pilots.rollout align_blocks_tri_plane --seeds 0-2
 $P -m task.RoboDojo.next_gen.pilots.film align_blocks_tri_plane heavy_first 0
-$P -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane
+$P -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane && $P -m task.RoboDojo.next_gen.pilots.gallery
 ```
 
 ## From the presentations
