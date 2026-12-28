@@ -1,11 +1,11 @@
 """Which stacks of the three bowls stand by themselves in Isaac Sim 6.1, and which survive a knock?
 
-    OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.steady
+    OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.steady [--only dolls]
 
-"Steady" is a word of the instruction of the bowls pilot, so it is measured: every order of the bowls, the bowls on top of
-the dolls, and the big bowl across the rims of the two others, which stand side by side, is set up a few millimetres off
-centre, let go, and then knocked harder and harder, by giving the lowest bowl a speed. No cameras, no robot motion. Writes
-``rollouts/steady/results.json``.
+"Steady" is a word of the instruction of the bowls pilot, so it is measured: every order of the bowls, every order with the
+dolls left inside, and the big bowl across the rims of the two others, which stand side by side, is set up a few
+millimetres off centre, let go, and then knocked harder and harder, by giving the lowest bowl a speed. No cameras, no robot
+motion. Writes ``rollouts/steady/results.json``.
 """
 
 import argparse
@@ -18,6 +18,7 @@ import sys
 KNOCKS = (0.1, 0.2, 0.3, 0.4, 0.5)  # m/s
 AFTER = 300  # steps of 4 ms that a stack gets to calm down after a knock
 TOPPLED = 15.0  # degrees
+FELL_OFF = 40.0  # mm from the middle of the bowl below
 
 
 def inside() -> None:
@@ -27,6 +28,17 @@ def inside() -> None:
     from task.RoboDojo.next_gen.pilots import kit
 
     files, out = kit.EPISODES, Path(kit.args.out)
+    from env.scene_manager.layout_manager import LayoutManager  # only once ``kit`` has started the simulator
+
+    check = LayoutManager.check_layout_stability
+
+    def accepted(manager, env, **options):
+        """RoboDojo discards a scene in which something topples while it settles. Here that is the answer."""
+        check(manager, env, **options)
+        env.success[0], env.end_flag[0] = True, False
+        return True, []
+
+    LayoutManager.check_layout_stability = accepted
 
     def play(env, index: int) -> None:
         manager = env.scene_manager.layout_manager
@@ -53,7 +65,7 @@ def inside() -> None:
 
         seen = {"file": Path(files[index]).stem, "settled": look(), "knocks": []}
         lowest = manager.get_scene_object(0, names[f"bowl_{order[0]}"])._rigid_prim_view
-        for number, speed in enumerate(KNOCKS):
+        for number, speed in enumerate(KNOCKS if max(seen["settled"]["tilt"].values()) <= TOPPLED else ()):
             angle = 2.4 * number
             velocity = [speed * np.cos(angle), speed * np.sin(angle), 0.0, 0.0, 0.0, 0.0]
             lowest.set_velocities(torch.tensor([velocity], dtype=torch.float32, device=lowest._device))
@@ -63,6 +75,7 @@ def inside() -> None:
             if max(seen["knocks"][-1]["tilt"].values()) > TOPPLED:
                 break
         known = json.loads(out.read_text()) if out.exists() else []
+        known = [entry for entry in known if entry["file"] != seen["file"]]
         out.write_text(json.dumps([*known, seen], indent=1))
 
     kit.run(play, list(range(len(files))), dict(enumerate(files)))
@@ -104,17 +117,20 @@ def scenes(folder: Path, variants: int) -> list[str]:
                 height += seat(name, order[place - 1]) + 0.003 if place else 0.0
                 items[name] = replace(scene[name], pos=(*(off() if place else middle), height))
             written.append(("order", order, variant, items))
-        # As they would be stacked by someone who leaves the dolls where they are.
-        items, base = dict(scene), 0.0005
-        for name, doll in (("bowl_big", "doll_in_big"), ("bowl_medium", "doll_in_medium"), ("bowl_small", None)):
-            place = off() if base > 0.01 else middle
-            items[name] = replace(scene[name], pos=(*place, base))
-            if doll:
-                stands = scene[doll].pos[2]
-                items[doll] = replace(scene[doll], pos=(*place, base + stands))
-                above = {"bowl_big": "bowl_medium", "bowl_medium": "bowl_small"}[name]
-                base += stands + scene[doll].size[2] - layouts.BOWL_FLOOR[above] + 0.002
-        written.append(("dolls", tuple(layouts.BOWL_ASSET), variant, items))
+        # As they would be stacked by someone who leaves the dolls where they are: a bowl comes down on the head of the doll
+        # below it, or on the bowl, whichever is higher.
+        inside = {"bowl_big": "doll_in_big", "bowl_medium": "doll_in_medium"}
+        for order in permutations(layouts.BOWL_ASSET):
+            items, height = dict(scene), 0.0005
+            for place, name in enumerate(order):
+                if place:
+                    head = scene[doll].pos[2] + scene[doll].size[2] if (doll := inside.get(order[place - 1])) else 0.0
+                    height += max(seat(name, order[place - 1]) + 0.003, head + 0.002)
+                at = off() if place else middle
+                items[name] = replace(scene[name], pos=(*at, height))
+                if name in inside:
+                    items[inside[name]] = replace(scene[inside[name]], pos=(*at, height + scene[inside[name]].pos[2]))
+            written.append(("dolls", order, variant, items))
         # A bridge: the medium and the small bowl, which are equally high, with 2 to 14 mm between their rims.
         items, gap = {**scene, **row}, 0.002 + 0.004 * variant
         reach = {name: scene[name].size[0] / 2 for name in ("bowl_medium", "bowl_small")}
@@ -136,14 +152,18 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--variants", type=int, default=4)
+    parser.add_argument("--only", choices=("order", "dolls", "bridge"), help="try only these and keep what is known")
     args = parser.parse_args()
     if os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
         sys.exit("Isaac Sim needs OMNI_KIT_ACCEPT_EULA=YES, which accepts NVIDIA's licence.")
     folder = ROOT / "rollouts/steady"
     (folder / "scenes").mkdir(parents=True, exist_ok=True)
     out = folder / "results.json"
-    out.unlink(missing_ok=True)
-    files = scenes(folder / "scenes", args.variants)
+    if not args.only:
+        out.unlink(missing_ok=True)
+    files = [
+        file for file in scenes(folder / "scenes", args.variants) if (args.only or "") in Path(file).stem.split("_")[0]
+    ]
     arguments = ["--task", "stack_bowls_with_blockers", "--episodes", ",".join(files), "--out", str(out)]
     launch("6.1", Path(__file__), arguments, folder / "log.txt", 1500, run_id="steady")
     found = {entry["file"]: entry for entry in (json.loads(out.read_text()) if out.exists() else [])}
@@ -152,9 +172,10 @@ def main() -> int:
         kind, order, _ = (stem := Path(file).stem).split("_")
         entry = found.get(stem)
         if entry is None:
-            told = "does not stand"
+            told = "no result"
         elif max(entry["settled"]["tilt"].values()) > TOPPLED:
-            told = "topples by itself"
+            fell = sum(off > FELL_OFF for off, _ in entry["settled"]["off_and_up_mm"])
+            told = f"does not stand: tilts {entry['settled']['tilt']}, {fell} fell off"
         else:
             fell = [k["speed"] for k in entry["knocks"] if max(k["tilt"].values()) > TOPPLED]
             told = f"tilts {max(entry['settled']['tilt'].values()):.0f} deg, " + (
