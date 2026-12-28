@@ -1025,13 +1025,14 @@ def _displacement(ctx, of):
 def _reached_out(ctx, of):
     """How far a hand is out over the table, against where it started (m): forward, down, or in towards the middle of
     the table, which is x = 0. Higher up, further out to its own side and further back, which is towards -y, count as
-    retracted. Two centimetres further back make up for three further in: a hand that was drawn straight back from the
-    middle of the table is between the arms, and no longer over what lies on it."""
+    retracted. Two centimetres further back make up for three further in or lower down: a hand that was drawn straight
+    back from the middle of the table is between the arms, one that was laid down beside its base is out of the way."""
     start = ctx.pos(of)[0]
     aside, ahead, above = (ctx.pos(of) - start).T
     inward = np.abs(aside) if abs(start[0]) < 1e-6 else -np.sign(start[0]) * aside
-    inward = np.maximum(inward - 1.5 * np.maximum(-ahead, 0.0), 0.0)
-    return np.sqrt(inward**2 + np.maximum(ahead, 0.0) ** 2 + np.minimum(above, 0.0) ** 2)
+    back = 1.5 * np.maximum(-ahead, 0.0)
+    inward, lower = np.maximum(inward - back, 0.0), np.maximum(-above - back, 0.0)
+    return np.sqrt(inward**2 + np.maximum(ahead, 0.0) ** 2 + lower**2)
 
 
 @op("displacement_xy", (("of", ENT),))

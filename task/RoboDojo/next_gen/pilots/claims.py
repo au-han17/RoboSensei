@@ -224,6 +224,7 @@ def pack_facts(scene: dict) -> dict:
         "apart_deg": min(turn(a.yaw, b.yaw) for a, b in combinations([box, *goods], 2)),
         "to_table_deg": min(turn(item.yaw) for item in [box, *goods]),
         "clearance_cm": 100 * min(clear(a, b) for a, b in combinations([box, *goods], 2)),
+        "steel_seen": max(sight.shown(scene["hammer"], beyond=0.25).values()),
         "x_reach_cm": 100 * max(abs(item.pos[0]) for item in goods),
         "y_far_cm": 100 * max(item.pos[1] for item in goods),
     }
@@ -419,6 +420,7 @@ CLAIMS = {
         ("apart_deg", ">=", 4.99, "nothing is parallel to anything else"),
         ("to_table_deg", ">=", 4.99, "nor to the table"),
         ("clearance_cm", ">=", 2.49, "fingers fit between any two things"),
+        ("steel_seen", ">=", 0.7, "a camera shows the head of the hammer, so it can be seen that it is steel"),
         ("x_reach_cm", "<=", 45.0, "everything lies in the range of pack_objects_into_box, left to right"),
         ("y_far_cm", "<=", 4.0, "and hardly further back"),
     ],

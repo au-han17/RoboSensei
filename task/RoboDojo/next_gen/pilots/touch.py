@@ -150,6 +150,29 @@ def depths(item: layouts.Item, position, rotation: np.ndarray, points: np.ndarra
     return _solid(item, (points - np.asarray(position)) @ rotation)
 
 
+def _through_walls(box: layouts.Item, positions, rotations, points: np.ndarray) -> np.ndarray:
+    """How far below the rim of the open box a body reaches through one of its walls, one row for each pose of its
+    ``points`` (poses, 3, points): it has points on both sides of that wall, and both lie lower than the rim. Minus
+    infinity where it reaches through none. A point is never deeper in a wall than half its thickness, so to
+    :func:`_solid` a power bank that was carried straight through one seemed to touch it by 2 mm."""
+    scale = np.array(box.size) / BOX
+    x, y, z = np.moveaxis(rotations.transpose(0, 2, 1) @ (points - positions[:, :, None]) / scale[:, None], 1, 0)
+    half, (levels, *faces) = BOX[1] / 2, BOX_ENDS.T
+    left, left_in, right_in, right = (np.interp(z, levels, face) for face in faces)
+    ends, sides = (np.abs(y) < half) & (z < BOX[2]), (x > left) & (x < right) & (z < BOX_HEIGHT)
+    walls = (
+        (ends & (x < left), ends & (x > left_in), BOX[2]),
+        (ends & (x > right), ends & (x < right_in), BOX[2]),
+        (sides & (y < -half), sides & (y > -BOX_SIDE), BOX_HEIGHT),
+        (sides & (y > half), sides & (y < BOX_SIDE), BOX_HEIGHT),
+    )
+    deepest = np.full(len(points), -np.inf)
+    for outside, inside, rim in walls:
+        lowest = [np.where(part, z, np.inf).min(axis=1) for part in (outside, inside)]
+        deepest = np.maximum(deepest, rim - np.maximum(*lowest))
+    return scale[2] * deepest
+
+
 def _sides(along: tuple[float, float], width: float, height: float) -> np.ndarray:
     """Points on the four upright sides of a box that reaches from one x to another, along it at most 3 cm apart."""
     count = max(5, math.ceil((along[1] - along[0]) / 0.03) + 1)
@@ -220,6 +243,8 @@ def bumps(item: layouts.Item, positions, rotations, objects, tolerance: float = 
     for name, other, places, facings in objects:
         if other.size[2] >= 0.006:
             deep = cloud.inside(other, places, facings)
+            if name == "box":
+                deep = np.maximum(deep, _through_walls(other, places, facings, cloud.points))
             if (deep > tolerance).any():
                 found[name] = np.where(deep > tolerance, deep, 0.0)
     return found
@@ -238,7 +263,8 @@ def hits(side: str, links, openings, objects, tolerance: float = 0.002, wary=Non
             found[name] = np.maximum(np.where(deep > least, deep, 0.0), found.get(name, 0.0))
 
     hand = Cloud(_hands(origins[:, 5], turned[:, 5], slides, skin, ways))
-    for cloud in (hand, Cloud(_forearms(origins, turned))):
+    kinds = shapes()
+    for cloud, kind in ((hand, "hand"), (Cloud(_forearms(origins, turned)), "forearm")):
         note("table", wary.get("table", 0.0) - cloud.low[:, 2], tolerance + 0.001)
         for name, item, positions, rotations, counts in objects:
             if item.size[2] < 0.006:  # mats and printed outlines
@@ -251,6 +277,10 @@ def hits(side: str, links, openings, objects, tolerance: float = 0.002, wary=Non
                 if len(rows):
                     within = Cloud(_hands(origins[rows, 5], turned[rows, 5], slides[rows], flesh, moves))
                     deep[rows] = np.maximum(deep[rows], within.inside(item, positions[rows], rotations[rows], more))
+            if name == "box":  # each part by itself: two fingers may well have a wall between them
+                ends = np.cumsum([len(points) for points in kinds[kind].values()])
+                for part in np.split(cloud.points, ends[:-1], axis=2):
+                    deep = np.maximum(deep, _through_walls(item, positions, rotations, part))
             note(name, np.where(counts, deep + more, 0.0), tolerance)
     return found
 

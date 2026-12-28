@@ -82,7 +82,7 @@ on the table on its way.
 
 A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of
 the table than it started. Further back, further out or higher up is retracted as well, and two centimetres further back make up
-for three closer to the middle.
+for three closer to the middle or lower down.
 
 **Pass:** O full. S, C, P and E count only then: a run that fails gets the points of O alone, less than 40, and one that passes gets
 those 40 and what it earns in the others. So a straight row on another surface passes, but for 77 points at most:
@@ -134,7 +134,8 @@ much as one big one, never less.
 
 ## For the user to decide
 
-The instruction is the user's, word for word. None of this is changed until the user says so.
+The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user
+says so.
 
 - **"Move as little weight as possible."** The instruction names the weights without saying that weight is the cost. With the way
   of the ruler counted, the table or the large stand is the shorter trip in many scenes in which the small stand is best by weight.

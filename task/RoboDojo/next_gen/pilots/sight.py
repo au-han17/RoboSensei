@@ -58,9 +58,10 @@ def _top(item: layouts.Item) -> np.ndarray:
     return np.column_stack([flat, np.full(len(flat), item.top)])
 
 
-def shown(item: layouts.Item) -> dict[str, float]:
-    """Share of the object's top that each camera sees."""
+def shown(item: layouts.Item, beyond: float = -1.0) -> dict[str, float]:
+    """Share of the object's top that each camera sees. ``beyond=0.25`` looks at the last quarter of its length only."""
     points, found = _top(item), {}
+    points = points[(points[:, :2] - np.array(item.pos[:2])) @ item.rotation[:, 0] > beyond * item.size[0]]
     for camera, mask in hidden().items():
         pixels = project(camera, points)
         with np.errstate(invalid="ignore"):

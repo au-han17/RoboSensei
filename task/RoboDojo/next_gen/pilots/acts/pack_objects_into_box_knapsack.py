@@ -33,6 +33,8 @@ OPENED = 0.003  # by which each finger moves away from an item to let it go
 WARY = {"box": 0.004}  # fingers keep 2 mm off its walls (a rehearsal lets 2 mm pass): pressing on one tips the box
 HELD = 0.007  # of an item's height that the fingers need at least
 LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
+# Where an item can be held, in shares of its height. Higher up the sides of shoe and toy car lean inwards, and they slip out.
+HOLDS = {"shoe": (0.5,), "car": (0.5, 0.65)}
 # A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers.
 HANDLE, HANDLE_THICK, BALANCE = np.array([0.016, 0.013, 0.015]) * layouts.GOODS["hammer"][2][0]
 
@@ -185,7 +187,7 @@ def finger_room(scene, names) -> list[float]:
 
     def finger(name: str, height: float) -> float:
         item = scene[name]
-        held = item.size[2] * 0.5 if name == "shoe" else max(item.size[2] * 0.5, item.size[2] - HELD)
+        held = item.size[2] * max(HOLDS[name]) if name in HOLDS else max(item.size[2] * 0.5, item.size[2] - HELD)
         below = height - held
         return CLOSE if below <= 0 else OPENED + CLOSE + 0.002 + below / 2
 
@@ -237,7 +239,7 @@ def lay(hands: Hands, scene, name: str, middle: float, *, floor: float = FLOOR, 
     box, item = scene["box"], scene[name]
     room = (layouts.BOX_FLOOR[0] - item.size[0]) / 2 - 0.004
     along = layouts.BOX_FLOOR_AT[0]
-    parts = (0.5,) if name == "shoe" else (0.5, 0.65, 0.8, 1.0)  # higher up its sides lean inwards and it slips out
+    parts = HOLDS.get(name, (0.5, 0.65, 0.8, 1.0))
     heights = sorted({min(max(0.006, item.size[2] * part), item.size[2] - HELD) for part in parts})
     goals = [
         (np.array([*(box.rotation @ (along + share * room, middle) + np.array(box.pos[:2])), floor]), box.yaw + turned)
@@ -284,12 +286,15 @@ def packs(hands: Hands, scene, names=BEST) -> None:
 def tape_on_top(hands: Hands, scene) -> None:
     """The tape goes in as well, on top of the power bank."""
 
+    bank, tape = scene["power_bank"], scene["tape"]
+    both = replace(bank, size=(*bank.size[:2], bank.size[2] + tape.size[2]))
+
     def fill(hands: Hands, names) -> None:
-        spots = lanes(scene, names)
+        spots = lanes(scene | {"power_bank": both}, names)  # the fingers with the car go down beside the two
         for name in sorted(names, key=lambda n: scene[n].size[2]):
             lay(hands, scene, name, spots[name])
             if name == "power_bank":
-                lay(hands, scene, "tape", spots[name], floor=FLOOR + scene[name].size[2])
+                lay(hands, scene, "tape", spots[name], floor=FLOOR + bank.size[2])
 
     in_a_row(hands, scene, BEST, fill)
     finish(hands)

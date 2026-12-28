@@ -9,8 +9,7 @@ is `design_until_2026-12-27.md`.
 > finished.
 
 Word for word from the notes, except "finished" for "finish". Unmatched area is red that stays visible plus block that lies
-outside of the red, over both shapes. **For the user:** all four reviews that read this sentence said that it can also mean the red
-that stays visible alone. "Minimise unmatched area (red left showing plus block sticking out)" would settle it.
+outside of the red, over both shapes.
 
 ## What has to be worked out
 
@@ -108,7 +107,7 @@ passes; it is there to tell a robot in training that clearing the shape was a st
 
 A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of
 the table than it started. Further back, further out or higher up is retracted as well, and two centimetres further back make up
-for three closer to the middle.
+for three closer to the middle or lower down.
 
 The instruction says "push". So a block that a hand *carried* onto a red shape, more than 5 mm above the table, does not count there:
 one such block takes half of O and all of P. A block that is set down beside its shape and pushed on counts, even if it had been
@@ -151,6 +150,18 @@ Points per measurement, mean over 60 scenes; the last column is the range of the
 
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds push_T_two_targets`).
 What the robot did in the simulator is in `rollouts.md`.
+
+## For the user to decide
+
+The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user
+says so.
+
+- **"Minimise unmatched area (red left showing plus block sticking out)."** All four reviewers since the notes said that the sentence
+  can also mean the red that stays visible alone. Read like that, the same pair is the single best in three of four scenes; in
+  the others another pair leaves as little red and fails.
+- **Short and over are added up.** In the example of the notes 10 cm² short and 8 cm² over make 2. Built: 18. If they were set off
+  against each other, a block laid down askew would cost nothing. The best pair is the same either way.
+- **S can never change a total here:** a run that passes has always cleared the smaller shape, and in one that fails only O and P count.
 
 ## Reviews
 

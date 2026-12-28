@@ -121,7 +121,7 @@ decisions:
   load:
     oracle: knapsack
     items: goods
-    container: box_in
+    container: box_with
     sizes: $widths
     values: $values
     capacity: 0.279
@@ -131,8 +131,8 @@ decisions:
       - [hammer, car, car]
     spoiled_load: void
     doc: >-
-      Which items go in. The best load is found by trying all 64 sets. One in which something is spoiled counts as
-      nothing, and so does everything that is worth no more than the second best load
+      Which items go along, in the box or on top of the load. The best load is found by trying all 64 sets. One in which
+      something is spoiled counts as nothing, and so does everything that is worth no more than the second best load
 
 metrics:
   outcome:
@@ -158,10 +158,10 @@ metrics:
       use: count_ratio
       count: pickups
       best: 3
-      free: 2
+      free: 3
       doc: >-
-        one pick-up for each item of the best load, and two more, for a second grasp or for moving something out of the way,
-        divided by the pick-ups made. The tape does not count
+        one pick-up for each item of the best load, and three more, for a second grasp or for moving something out of the
+        way, divided by the pick-ups made. The tape does not count
   care:
     - id: car_not_dropped
       use: peak

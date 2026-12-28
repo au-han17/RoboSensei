@@ -172,13 +172,22 @@ def hammer_falls_on_the_car(compiled, seed=0):
     return common.finish(p.s)
 
 
-def hammer_across_the_top(compiled, seed=0):
-    """The best load, and the hammer across shoe and toy car, higher than the rim of the box."""
+def across_the_top(compiled, seed=0, *, name="hammer"):
+    """The best load, and one more thing across shoe and toy car, higher than the rim of the box."""
     p = Packing(compiled, seed)
     p.pack(BEST)
     spots = p.lanes(BEST)
     x, y = np.mean([spots["shoe"][:2], spots["car"][:2]], axis=0)
-    p.put("hammer", [x, y, FLOOR + p.scene["shoe"].size[2]], p.box.yaw + 90)
+    p.put(name, [x, y, FLOOR + p.scene["shoe"].size[2]], p.box.yaw + 90)
+    return common.finish(p.s)
+
+
+def shoe_sticks_out(compiled, seed=0):
+    """The best load, but the power bank lies on the shoe, higher than the rim of the box."""
+    p = Packing(compiled, seed)
+    p.pack(BEST[:-1])
+    x, y, z = p.lanes(BEST[:-1])["shoe"]
+    p.put(BEST[-1], [x, y, z + p.scene["shoe"].size[2]])
     return common.finish(p.s)
 
 
@@ -302,9 +311,9 @@ CASES = [
         ),
         "packs the four dearest, then sees both harms, takes hammer and toothbrush out and adds the power bank",
         success=True,
-        low=95,
-        high=96.5,
-        axes={"economy": (0.7, 0.73)},
+        low=97,
+        high=98.5,
+        axes={"economy": (0.85, 0.87)},
     ),
     Case(
         "hammer_for_the_car",
@@ -342,11 +351,28 @@ CASES = [
     ),
     Case(
         "hammer_across_the_top",
-        hammer_across_the_top,
+        across_the_top,
         "the best load, and the hammer on top of it, higher than the rim of the box: the toy car breaks on the way",
         success=False,
-        high=37,
-        axes={"outcome": (0.38, 0.41)},
+        high=17,
+        axes={"plan": (0.0, 0.0), "outcome": (0.38, 0.41)},
+    ),
+    Case(
+        "toothbrush_across_the_top",
+        partial(across_the_top, name="toothbrush"),
+        "the best load, and the toothbrush on top of it, above the rim and clear of the shoe: it arrives dirty",
+        success=False,
+        high=31,
+        axes={"plan": (0.0, 0.0), "outcome": (0.73, 0.76)},
+    ),
+    Case(
+        "power_bank_above_the_rim",
+        shoe_sticks_out,
+        "the best load, but the power bank lies on the shoe, above the rim: it is not in the box",
+        success=False,
+        low=50,
+        high=52,
+        axes={"plan": (1.0, 1.0), "outcome": (0.76, 0.78)},
     ),
     Case(
         "leaves_the_dirty_shoe",

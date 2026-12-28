@@ -16,6 +16,7 @@ import numpy as np
 
 from task.RoboDojo.next_gen.pilots import layouts
 from task.RoboDojo.next_gen.pilots.moves import SIDES, Hands, Paper, Unreachable
+from task.RoboDojo.next_gen.pilots.rollout import numbers
 from task.RoboDojo.next_gen.pilots.run import applies
 
 
@@ -40,11 +41,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilot")
     parser.add_argument("--acts", default="")
-    parser.add_argument("--seeds", type=int, default=100)
+    parser.add_argument("--seeds", default="100", help="how many, or which ones: 0-9,17")
     parser.add_argument("--jobs", type=int, default=12)
     args = parser.parse_args()
     names = args.acts.split(",") if args.acts else list(acts_of(args.pilot))
-    jobs = [(args.pilot, name, seed) for seed in range(args.seeds) for name in names if applies(args.pilot, name, seed)]
+    seeds = range(int(args.seeds)) if args.seeds.isdigit() else numbers(args.seeds)
+    jobs = [(args.pilot, name, seed) for seed in seeds for name in names if applies(args.pilot, name, seed)]
     results = []
     with ProcessPoolExecutor(args.jobs) as pool:
         for name, seed, steps, problem, hits in pool.map(attempt, jobs):

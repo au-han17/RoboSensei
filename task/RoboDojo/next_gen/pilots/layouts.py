@@ -599,10 +599,10 @@ def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5
 SEEN = 0.7  # share of every object that some camera shows while the arms are still at rest
 
 
-def in_sight(item: Item) -> bool:
+def in_sight(item: Item, beyond: float = -1.0) -> bool:
     from task.RoboDojo.next_gen.pilots import sight
 
-    return max(sight.shown(item).values()) >= SEEN
+    return max(sight.shown(item, beyond).values()) >= SEEN
 
 
 def across_small(items: dict[str, Item]) -> str:
@@ -910,6 +910,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed.values()))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
         need(in_sight(item))
+        need(name != "hammer" or in_sight(item, beyond=0.25))  # its head: only there it shows that it is steel
         return item
 
     names = [str(name) for name in rng.permutation(list(GOODS))]

@@ -600,16 +600,16 @@ def test_an_arm_is_retracted_when_it_is_back_or_further_back_or_out():
     compiled = _spec("align_blocks_tri_plane")
     inwards = np.array([
         [0.0, 0.0, 0.0], [0.08, 0.10, -0.05], [0.0, -0.24, 0.0], [0.0, 0.0, 0.30], [-0.24, -0.24, 0.10], [-0.24, 0.0, 0.0],
-        [0.23, -0.06, 0.0], [0.30, -0.11, 0.20],
+        [0.23, -0.06, 0.0], [0.30, -0.11, 0.20], [0.0, -0.02, -0.16], [-0.05, -0.24, -0.16],
         [0.0, 0.16, 0.0], [0.16, 0.0, 0.0], [0.0, 0.0, -0.16], [0.24, -0.05, 0.30], [-0.24, 0.16, 0.0], [-0.24, 0.0, -0.16],
-        [0.30, -0.09, 0.0], [0.0, -0.24, -0.16],
+        [0.30, -0.09, 0.0], [0.20, -0.02, -0.16],
     ])  # fmt: skip
     for hand, side in (("left_ee", 1.0), ("right_ee", -1.0)):
         trace = idle_trace(compiled, steps=len(inwards))
         assert np.sign(trace.pos[hand][0][0]) == -side
         trace.pos[hand] = trace.pos[hand] + inwards * (side, 1.0, 1.0)
         (home,) = compiled.series(trace, "arms_home").values()
-        assert list(home) == [1] * 8 + [0] * 8, (hand, home)
+        assert list(home) == [1] * 10 + [0] * 8, (hand, home)
 
 
 def test_distance_to_the_edge_of_an_ellipse():

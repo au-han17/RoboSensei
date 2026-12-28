@@ -135,7 +135,7 @@ the reset or not.
 
 A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of
 the table than it started. Further back, further out or higher up is retracted as well, and two centimetres further back make up
-for three closer to the middle. The last attempt counts; the score of the one
+for three closer to the middle or lower down. The last attempt counts; the score of the one
 before the reset is shown beside it.
 
 **Pass:** O and P full. S, C and E count only then. A run that fails gets the points of O and P alone, less than 60: the wrong
