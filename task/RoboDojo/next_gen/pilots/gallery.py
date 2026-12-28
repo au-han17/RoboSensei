@@ -79,6 +79,8 @@ def main() -> int:
     pick = "".join(f"<option{' selected' if n == 1 else ''}>{n}</option>" for n in (0.33, 1, 2, 4))
     intro = "Every execution was carried out by a script in Isaac Sim 6.1 and scored by KATA. The videos run at three"
     intro += " times the real speed. S staging (15%), C care (10%), O outcome (40%), P plan (20%), E economy (15%)."
+    intro += " A run that fails gets the points of O and P alone, in align those of O alone, so it stays below every run that"
+    intro += " passes. &ldquo;Final state alone&rdquo; is what RoboDojo's own check says, which looks at the last scene only."
     page = f"""<!doctype html><html lang=en><meta charset=utf-8><title>RoboSensei pilots</title>
 <meta name=viewport content="width=device-width"><style>{STYLE}</style>
 <nav>{links}<label>speed <select onchange="{speed}">{pick}</select></label></nav>
