@@ -60,7 +60,7 @@ signals:
   n_together: {n_common: blocks}
   gathered: {ge: [n_together, 4]}
   crooked: {row_error: blocks}
-  straight: {closeness: {value: crooked, scale: 0.025, tol: 0.005}}
+  straight: {closeness: {value: crooked, scale: 0.025, tol: 0.007}}
   # The preparation is over when the ruler, once picked up, meets the first block of the four that are to become the row:
   # until then the other hand may still set blocks down, and the ruler may serve to line up those that are there already.
   # What counts is where they stood right before that.
@@ -152,7 +152,8 @@ metrics:
           - {sum: [0.9, {mul: [0.1, arms_home]}]}
       doc: >-
         half for all four blocks on one surface, half for how straight their row is: the widest gap that a ruler laid
-        along it leaves. Full marks up to 5 mm, none from 25 mm on. Blocks may be flush on either side or centred, with
+        along it leaves. Full marks up to 7 mm, which a row reaches whose blocks were set down within 3 mm and 3 degrees of
+        their places, none from 25 mm on. Blocks may be flush on either side or centred, with
         gaps between them or without. A tenth waits for the arms to be retracted
   plan:
     - id: surface_choice
