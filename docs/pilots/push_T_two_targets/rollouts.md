@@ -29,6 +29,8 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `other_three_as_good` | 4 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 810 |  |
 | `other_three_as_good` | 12 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 860 |  |
 | `other_three_as_good` | 17 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 901 |  |
+| `other_three_too_much` | 0 | fail 38 | fail 37 | S100 C100 O94 P0 E100 | 0 | 859 |  |
+| `other_three_too_much` | 1 | fail 13 | fail 13 | S100 C100 O32 P0 E100 | 100 | 739 |  |
 | `other_three_too_much` | 9 | fail 40 | fail 40 | S100 C100 O99 P0 E100 | 100 | 782 |  |
 | `three_mm_off` | 3 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 318 |  |
 | `a_little_off` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 298 |  |
@@ -45,7 +47,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `by_order_of_size` | 1 | fail 13 | fail 13 | S100 C100 O32 P0 E100 | 100 | 307 |  |
 | `one_shape_only` | 0 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 164 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `leaning_hand` (1), `turns_before_the_way` (1), `turns_on_the_red` (1), `aside_first` (1), `looks_then_nudges` (1), `corrects_itself` (1), `shoves_it_off` (1), `covers_the_rest` (2), `other_three_too_much` (1), `three_mm_off` (1), `a_little_off` (1), `askew` (2), `leaves_the_one_that_lies_there` (1), `like_to_like` (1), `swapped_if_alike` (1), `without_the_least_alike` (0), `bigger_on_the_longer` (1), `bigger_on_the_wider` (1), `bigger_on_the_likest` (1), `smaller_shape_first` (0), `best_single_fit_first` (1), `biggest_on_biggest` (1), `by_order_of_size` (1), `one_shape_only` (1).
+Of the executions that the robot can carry out, fewer than three rollouts: `leaning_hand` (1), `turns_before_the_way` (1), `turns_on_the_red` (1), `aside_first` (1), `looks_then_nudges` (1), `corrects_itself` (1), `shoves_it_off` (1), `covers_the_rest` (2), `three_mm_off` (1), `a_little_off` (1), `askew` (2), `leaves_the_one_that_lies_there` (1), `like_to_like` (1), `swapped_if_alike` (1), `without_the_least_alike` (0), `bigger_on_the_longer` (1), `bigger_on_the_wider` (1), `bigger_on_the_likest` (1), `smaller_shape_first` (0), `best_single_fit_first` (1), `biggest_on_biggest` (1), `by_order_of_size` (1), `one_shape_only` (1).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -66,8 +68,8 @@ Of the executions that the robot can carry out, fewer than three rollouts: `lean
 - **The third block may help.** Laid on red that the best pair leaves showing, it covers another 10 cm² in both scenes that were
   filmed (36.9 cm² stay unmatched instead of 46.4, and 38.5 instead of 48.2), and the run gets the same 100 points.
 - **All three blocks without the best pair** pass where they leave no more than the pair may: 59.6, 51.3 and 47.2 cm² in three
-  scenes, as planned to half a square centimetre. Where they leave more, they fail. RoboDojo's own check fails them in the first
-  case and passes them in the second.
+  scenes, as planned to half a square centimetre. Where they leave more, they fail, also in three scenes. RoboDojo's own check
+  cannot tell the two apart: it fails all three runs that pass here, and passes two of the three that fail.
 
 ## Different from what was designed
 

@@ -171,7 +171,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
 | :-- | --: | --: | --: | --: | :-- |
 | align | 15 | 11 | 15 | 14 | 100 in 4 of 4 scenes |
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
-| push T | 34 | 24 | 34 | 34 | 100 in 7 of 7 |
+| push T | 36 | 24 | 36 | 36 | 100 in 7 of 7 |
 | bowls | 19 | 12 | 19 | 19 | 100 in 5 of 5 |
 | pack | being filmed | | | | |
 
