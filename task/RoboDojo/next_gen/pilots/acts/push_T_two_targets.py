@@ -238,6 +238,7 @@ def one_shape_only(hands: Hands, scene) -> None:
 HABITS = (
     "leaves_the_one_that_lies_there",
     "like_to_like",
+    "swapped_if_alike",
     "without_the_least_alike",
     "smaller_shape_first",
     "best_single_fit_first",

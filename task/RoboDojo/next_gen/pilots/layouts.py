@@ -479,18 +479,25 @@ RED, SLATE = [0.75, 0.05, 0.05], [0.10, 0.17, 0.33]
 T_BLOCK = ((-0.04, -0.02, -0.03, 0.03), (-0.02, 0.04, -0.01, 0.01))
 T_RED = ((-0.042, -0.022, -0.034, 0.034), (-0.022, 0.042, -0.01, 0.01))
 # The kinds of scene: share of the scenes, scale of the big red shape along its stem and across it, the same for the
-# small one, block that starts across the small one, best pair (for the big shape, for the small one). The blocks are
-# scaled evenly, the red shapes are not: some are long and narrow, some short and wide. So no block fits any of them, and
-# no order of sizes tells which two leave the least unmatched area. In kinds 1 and 2 the biggest block belongs on the
-# smaller shape. In 3 and 4 it looks as if it did: it fits that one better than any other block fits any shape, but then
-# nothing is left that fits the bigger one. In 2 and 4 the block that lies across the small shape belongs there.
+# small one, block that starts across the small one, best pair (for the big shape, for the small one), and what is asked of
+# them besides. The blocks are scaled evenly, the red shapes are not: some are long, some short and wide. So no block fits
+# any of them, and the sizes do not tell which two leave the least unmatched area:
+# - "alike": the red shapes are about equally big, and their proportions decide which of them gets the big block. In half
+#   of these scenes that is the smaller one.
+# - "greedy": the big block fits the smaller shape better than any block fits any shape, but then nothing is left that
+#   fits the bigger one, where it belongs.
+_BIG, _MEDIUM = ((1.54, 1.80), (1.50, 1.80)), ((1.48, 1.72), (1.42, 1.70))  # shapes on which the big block looks right
+_WIDE, _FLAT = ((1.22, 1.36), (1.94, 2.20)), ((1.22, 1.34), (1.68, 2.12))  # on which the medium one does nearly as well
+_GREEDY = ((1.56, 1.84), (1.62, 1.96)), ((1.32, 1.62), (1.30, 1.68))
 PUSH_KINDS = (
-    (0.25, ((1.22, 1.36), (1.94, 2.20)), ((1.48, 1.72), (1.42, 1.70)), "medium", ("medium", "big")),
-    (0.17, ((1.22, 1.36), (1.94, 2.20)), ((1.48, 1.72), (1.42, 1.70)), "big", ("medium", "big")),
-    (0.19, ((1.56, 1.84), (1.62, 1.96)), ((1.32, 1.62), (1.30, 1.68)), "big", ("big", "medium")),
-    (0.13, ((1.56, 1.84), (1.62, 1.96)), ((1.32, 1.62), (1.30, 1.68)), "medium", ("big", "medium")),
-    (0.13, ((1.50, 1.95), (1.42, 1.72)), ((0.78, 0.96), (0.76, 0.94)), "medium", ("big", "small")),
-    (0.13, ((1.04, 1.32), (0.94, 1.22)), ((0.74, 0.96), (0.66, 0.90)), "medium", ("medium", "small")),
+    (0.17, _WIDE, _MEDIUM, "medium", ("medium", "big"), "alike"),
+    (0.13, _WIDE, _MEDIUM, "big", ("medium", "big"), "alike"),
+    (0.14, _BIG, _FLAT, "big", ("big", "medium"), "alike"),
+    (0.14, _BIG, _FLAT, "medium", ("big", "medium"), "alike"),
+    (0.15, *_GREEDY, "big", ("big", "medium"), "greedy"),
+    (0.13, *_GREEDY, "medium", ("big", "medium"), "greedy"),
+    (0.07, ((1.50, 1.95), (1.42, 1.72)), ((0.78, 0.96), (0.76, 0.94)), "medium", ("big", "small"), None),
+    (0.07, ((1.04, 1.32), (0.94, 1.22)), ((0.74, 0.96), (0.66, 0.90)), "medium", ("medium", "small"), None),
 )
 NEXT_PAIR = 0.0015  # m2 that any other pair leaves more than the best one, at least
 
@@ -609,17 +616,31 @@ def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
 
     first, by_size = across_small(items), sorted(TEES, key=lambda name: -items[name].size[0])
     near = [block for block in TEES if block != first]
+    same_size = area["outline_small"] >= 0.8 * area["outline_big"]
     stays_out = max(TEES, key=lambda name: min(off[name, shape] for shape in red))
     return {
         "best_single_fit_first": best_single_fit_first(items),
         "biggest_on_biggest": then_the_rest(items, "t_big", "outline_big"),
         "by_order_of_size": (by_size[0], by_size[1]),
         "like_to_like": alike(),
+        "swapped_if_alike": ("t_medium", "t_big") if same_size else alike(),
         "without_the_least_alike": tuple(name for name in by_size if name != stays_out),
         "smaller_shape_first": then_the_rest(items, min(TEES, key=lambda name: miss[name, red[1]]), red[1]),
         "leaves_the_one_that_lies_there": then_the_rest(items, first, "outline_small"),
         "nearest_blocks": (min(near, key=lambda name: math.dist(items[name].pos, items["outline_big"].pos)), first),
     }
+
+
+def by_what_sticks_out(items: dict[str, Item]) -> tuple[str, str]:
+    """A short way to the best pair, and what the task is after: the big block belongs where less of it sticks out, or
+    nowhere if both shapes are far smaller than it. The others go by what is left. It takes a look at how the big block
+    lies on either shape, not only at the sizes."""
+    red = ("outline_big", "outline_small")
+    area = {name: flat_area(rectangles(items[name])) for name in ("t_big", *red)}
+    if area["outline_big"] < 0.8 * area["t_big"]:
+        return "t_medium", "t_small"
+    out = {shape: fits_of(items)["t_big", shape] - area[shape] for shape in red}
+    return then_the_rest(items, "t_big", min(out, key=out.get))
 
 
 def red_left(items: dict[str, Item], pair) -> float:
@@ -799,7 +820,7 @@ def push_kind(share: float):
 
 
 def push_t(rng: np.random.Generator, share: float) -> list[Item]:
-    _, big_scale, small_scale, first, wanted = push_kind(share)
+    _, big_scale, small_scale, first, wanted, asked = push_kind(share)
     others = [str(name) for name in rng.permutation([kind for kind in T_SCALE if kind != first])]
 
     def around(x: float, y: float, dx: float, dy: float) -> tuple[float, float]:
@@ -814,7 +835,8 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         small = pad(scale[1], "outline_small", *(middle if small_in_the_middle else side), rng.uniform(0, 360))
         both = {"outline_big": big, "outline_small": small}
         need(one_best_pair(both, tuple(f"t_{kind}" for kind in wanted)))
-        need(wanted != ("big", "medium") or best_single_fit_first(both) == ("t_medium", "t_big"))
+        need(asked != "greedy" or best_single_fit_first(both) == ("t_medium", "t_big"))
+        need(asked != "alike" or flat_area(rectangles(small)) >= 0.86 * flat_area(rectangles(big)))
         need(turn(small.yaw) >= 10 and turn(big.yaw) >= 10 and turn(big.yaw, small.yaw) >= 10)
         need(math.dist(small.pos, big.pos) >= 0.24)
         return both
@@ -842,6 +864,8 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         away = rng.uniform(0.045, 0.110)
         item = block(first, small.pos[0] + away * math.cos(angle), small.pos[1] + away * math.sin(angle))
         need(0.10 <= covered(item, small) <= 0.35)
+        bar, one_end, other_end, stem = edges_seen(small, item)
+        need(min(bar, stem, max(one_end, other_end)) >= 0.008)
         need(within_push(*item.pos[:2]))
         home = home_of(red, pair[1], "outline_small")
         need(math.dist(item.pos, home.pos) >= 0.04 if item.name == pair[1] else must_give_way(item, home) >= 0.020)

@@ -10,26 +10,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_big",
+    "label": "t_medium",
     "default_pos": [
-     -0.059242,
-     -0.039169,
+     -0.001367,
+     -0.052815,
      0.7725
     ],
     "default_ori": [
-     -0.79003547,
+     0.86050338,
      0.0,
      0.0,
-     0.61306113
+     0.50944472
     ],
     "scale": [
-     1.6,
-     1.6,
+     1.3,
+     1.3,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.896
+     "mass": 0.591
     },
     "visual": {
      "color": [
@@ -50,15 +50,15 @@
     "need_check_stable": true,
     "label": "t_small",
     "default_pos": [
-     0.238886,
-     -0.164448,
+     -0.275012,
+     -0.230517,
      0.7725
     ],
     "default_ori": [
-     0.38477699,
+     -0.59008149,
      0.0,
      0.0,
-     0.92300957
+     0.80734369
     ],
     "scale": [
      1.0,
@@ -86,26 +86,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_medium",
+    "label": "t_big",
     "default_pos": [
-     -0.084388,
-     -0.230574,
+     0.045287,
+     -0.258595,
      0.7725
     ],
     "default_ori": [
-     0.95043561,
+     0.99406543,
      0.0,
      0.0,
-     0.31092147
+     0.10878385
     ],
     "scale": [
-     1.3,
-     1.3,
+     1.6,
+     1.6,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.591
+     "mass": 0.896
     },
     "visual": {
      "color": [
@@ -130,19 +130,19 @@
     "need_check_stable": true,
     "label": "outline_big",
     "default_pos": [
-     -0.258445,
-     -0.209013,
+     0.2703,
+     -0.214447,
      0.76505
     ],
     "default_ori": [
-     0.1582311,
+     0.90486698,
      0.0,
      0.0,
-     0.98740211
+     0.42569443
     ],
     "scale": [
-     1.76,
-     1.923,
+     1.641,
+     1.624,
      1.0
     ],
     "physics": {
@@ -168,19 +168,19 @@
     "need_check_stable": true,
     "label": "outline_small",
     "default_pos": [
-     -0.019434,
-     -0.117183,
+     0.025126,
+     -0.103388,
      0.76505
     ],
     "default_ori": [
-     0.30654299,
+     0.56813227,
      0.0,
      0.0,
-     0.95185681
+     0.82293725
     ],
     "scale": [
-     1.381,
-     1.453,
+     1.306,
+     1.907,
      1.0
     ],
     "physics": {
@@ -343,43 +343,43 @@
    ],
    "outline_big": [
     [
-     -0.07392,
-     -0.03872,
-     -0.065382,
-     0.065382
+     -0.068922,
+     -0.036102,
+     -0.055216,
+     0.055216
     ],
     [
-     -0.03872,
-     0.07392,
-     -0.01923,
-     0.01923
+     -0.036102,
+     0.068922,
+     -0.01624,
+     0.01624
     ]
    ],
    "outline_small": [
     [
-     -0.058002,
-     -0.030382,
-     -0.049402,
-     0.049402
+     -0.054852,
+     -0.028732,
+     -0.064838,
+     0.064838
     ],
     [
-     -0.030382,
-     0.058002,
-     -0.01453,
-     0.01453
+     -0.028732,
+     0.054852,
+     -0.01907,
+     0.01907
     ]
    ]
   },
-  "miss_big_medium": 0.0040324,
-  "miss_big_small": 0.0056884,
-  "miss_medium_big": 0.0058805,
-  "miss_small_big": 0.0075365,
-  "miss_medium_small": 0.0077764,
-  "miss_small_medium": 0.0077764,
-  "least_unmatched": 0.0040324,
+  "miss_big_medium": 0.0034106,
+  "miss_big_small": 0.0050666,
+  "miss_medium_big": 0.0052626,
+  "miss_small_big": 0.0069186,
+  "miss_medium_small": 0.0071546,
+  "miss_small_medium": 0.0071546,
+  "least_unmatched": 0.0034106,
   "unmatched_span": 0.0102,
-  "shortest_push": 0.611,
-  "across_big": 1.0,
-  "across_medium": 0.0
+  "shortest_push": 0.3685,
+  "across_big": 0.0,
+  "across_medium": 1.0
  }
 }

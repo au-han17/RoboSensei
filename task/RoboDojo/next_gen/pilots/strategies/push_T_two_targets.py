@@ -79,6 +79,45 @@ def looks_then_nudges(compiled, seed=0):
     return common.finish(p.s)
 
 
+def holds_the_stem(compiled, seed=0):
+    """Every block is gripped and slid to its shape without leaving the table."""
+    p = Push(compiled, seed)
+    for name, points, yaw in layouts.pushes(p.scene):
+        arm = common.arm_for(float(p.s.pos[name][0]))
+        p.s.grasp(arm, name)
+        p.bring(name, points, yaw)
+        p.s.release(name)
+    return common.finish(p.s)
+
+
+def lifts_to_correct(compiled, seed=0):
+    """The last block is pushed onto its shape and ends 8 mm off; it is gripped, lifted by 1 cm and set down in place."""
+    p = Push(compiled, seed)
+    p.play()
+    name, points, _ = layouts.pushes(p.scene)[-1]
+    p.s.pos[name][:2] += (0.008, 0.0)
+    p.s.step(20)
+    arm, table = common.arm_for(float(p.s.pos[name][0])), float(p.s.pos[name][2])
+    p.s.carry(arm, name, [*p.s.pos[name][:2], table + 0.010], steps=4, lift=0.0, release=False)
+    p.s.carry(arm, name, [*points[-1], table + 0.010], steps=4, lift=0.0, release=False)
+    p.s.carry(arm, name, [*points[-1], table], steps=4, lift=0.0)
+    return common.finish(p.s)
+
+
+def hand_stays_there(compiled, seed=0):
+    """The best pair, but the hand that pushed last stays where it was, just above the block."""
+    p = Push(compiled, seed)
+    p.play()
+    name, _, _ = layouts.pushes(p.scene)[-1]
+    hand = next(
+        f"{arm}_ee" for arm in ("left", "right") if np.hypot(*(p.s.pos[f"{arm}_ee"] - p.s.pos[name])[:2]) < 0.02
+    )
+    there = np.array([*p.s.pos[name][:2], 0.035])
+    trace = common.finish(p.s)
+    trace.pos[hand][-20:] = there
+    return trace
+
+
 def grazes(compiled, seed=0):
     """The first block brushes another one for 2 cm of its way and moves it by 4 mm."""
     p = Push(compiled, seed)
@@ -291,6 +330,22 @@ CASES = [
         equal=True,
     ),
     Case(
+        "holds_the_stem",
+        holds_the_stem,
+        SAME + "with each block held by its stem and slid along, never off the table",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "lifts_to_correct",
+        lifts_to_correct,
+        SAME + "but the last block lands 8 mm off, and the hand lifts it by 1 cm there and sets it right",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "grazes",
         grazes,
         SAME + "but the first block brushes the other one on its way and moves it by 4 mm",
@@ -327,9 +382,9 @@ CASES = [
         carried(onto_the_red=True),
         SAME + "but the last block is lifted and set down on its shape, which is not a push",
         success=False,
-        low=15,
-        high=25,
-        axes={"plan": (0.0, 0.0)},
+        low=35,
+        high=45,
+        axes={"outcome": (0.49, 0.51), "plan": (1.0, 1.0)},
     ),
     Case(
         "three_mm_off",
@@ -382,6 +437,14 @@ CASES = [
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
+        "swapped_if_alike",
+        tempted("swapped_if_alike"),
+        "the same, but if the two shapes are about equally big, the big block goes on the smaller one",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
         "without_the_least_alike",
         tempted("without_the_least_alike"),
         "leaves out the block that is least like either shape and lays the others in order of size",
@@ -426,13 +489,22 @@ CASES = [
         common.only_where(in_the_way, PILOT, one_shape_only),
         "serves the bigger shape and leaves the smaller one as it is",
         success=False,
-        high=40,
+        high=20.5,
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
         "one_hand_stays_out",
         common.hand_stays_out(best_pair),
         "as the reference, but one hand stays out over the table",
+        success=False,
+        low=55.5,
+        high=56.5,
+        axes={"outcome": (0.9, 0.9)},
+    ),
+    Case(
+        "hand_stays_there",
+        hand_stays_there,
+        "as the reference, but the hand stays just above the last block, on whichever side that is",
         success=False,
         low=55.5,
         high=56.5,

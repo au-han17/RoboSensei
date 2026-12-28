@@ -183,7 +183,16 @@ def push_t_facts(scene: dict) -> dict:
         "leaves_out_the_medium_one": "t_medium" not in pair,
         "leaves_out_the_small_one": "t_small" not in pair,
         "short_and_over_set_off": net == pair,
+        "by_what_sticks_out": layouts.by_what_sticks_out(scene) == pair,
+        "outline_readable_mm": 1000 * readable(scene[first], red["outline_small"]),
     } | {f"habit_{name}": choice == pair for name, choice in habits.items()}
+
+
+def readable(block: layouts.Item, shape: layouts.Item) -> float:
+    """How much (m) of the far side of the bar, of an end of the bar and of the end of the stem the head camera sees at
+    least past the block that lies across the shape: that tells how long and how wide it is."""
+    bar, one_end, other_end, stem = layouts.edges_seen(shape, block)
+    return min(bar, max(one_end, other_end), stem)
 
 
 # pack_objects_into_box_knapsack ---------------------------------------------------------------------------
@@ -354,6 +363,11 @@ CLAIMS = {
         ("more_weight_kg", ">=", 0.149, "less weight"),
         ("longer_ways_cm", ">=", 1.99, "shorter ways"),
         ("more_work", ">=", 0.049, "and less weight times distance, so every reading of 'efficiency' agrees"),
+        ("by_hand_grasps", "<=", 3, "set down by hand, a row on the best stand takes three grasps: one block can stay"),
+        ("by_hand_more_grasps", ">=", 0, "no other surface needs fewer, straightening included"),
+        ("by_hand_more_lifted_kg", ">=", 0, "nor less weight lifted"),
+        ("by_hand_longer_ways_cm", ">=", 1.99, "and every other surface takes longer ways"),
+        ("by_hand_more_work", ">=", 0.049, "and more weight times distance"),
         ("table_is_best", "<=", 0, "and it is never the table, which has the most room"),
         ("stand_gap_cm", ">=", 9.99, "crossing between the stands is a real move"),
         ("stand_heights_apart_cm", ">=", 2.7, "and no row can run over both"),
@@ -363,11 +377,6 @@ CLAIMS = {
         ("block_to_block_deg", ">=", 11.99, "two blocks on one stand are not parallel"),
         ("off_the_stands_axis_deg", ">=", 9.99, "nor lined up with the stand"),
         ("out_of_line_cm", ">=", 1.19, "nor do any three blocks stand in line"),
-        ("by_hand_grasps", "<=", 3, "set down by hand, a row on the best stand takes three grasps: one block can stay"),
-        ("by_hand_more_grasps", ">=", 0, "no other surface needs fewer, straightening included"),
-        ("by_hand_more_lifted_kg", ">=", 0, "nor less weight lifted"),
-        ("by_hand_longer_ways_cm", ">=", 1.99, "and every other surface takes longer ways"),
-        ("by_hand_more_work", ">=", 0.049, "and more weight times distance"),
         ("block_inset_cm", ">=", 0.99, "every block starts fully on its stand"),
         ("clearance_on_table_cm", ">=", 2.99, "fingers fit round the block on the table"),
         ("x_reach_cm", "<=", 45.0, "everything lies in the range of align_blocks, left to right"),
@@ -389,11 +398,28 @@ CLAIMS = {
             0.8,
             "where it matches best, a block covers most of the shape or lies on it with most of itself",
         ),
-        ("short_and_over_set_off", ">=", 1, "the same pair is best if what is short is set off against what is over"),
+        (
+            "short_and_over_set_off",
+            ">=",
+            1,
+            "the same two blocks are best if what is short is set off against what is over",
+        ),
         ("less_red_elsewhere_cm2", "<=", 0.61, "and if only the red counts that stays visible"),
         ("bigger_by", ">=", 1.039, "one red shape is bigger than the other"),
         ("covered", ">=", 0.09, "the block across the smaller shape really lies on it (10%, on a 2 mm grid)"),
         ("covered", "<=", 0.37, "and leaves enough of the red visible to judge its size (35% covered)"),
+        (
+            "outline_readable_mm",
+            ">=",
+            7.99,
+            "the head camera sees where it ends: far side, stem and one end of the bar",
+        ),
+        (
+            "by_what_sticks_out",
+            ">=",
+            1,
+            "the big block belongs where less of it sticks out, or nowhere: that is always right",
+        ),
         ("must_give_way_mm", ">=", 19.9, "if another one belongs there, that does not fit before it has moved by 2 cm"),
         ("moves_from_there_cm", ">=", 4.0, "if it belongs there itself, it has to be moved by more than that"),
         ("turn_needed_deg", ">=", 34.99, "both blocks have to be turned"),
@@ -488,32 +514,33 @@ SHARES = {
     "push_T_two_targets": [
         (
             "leaves_out_the_big_one",
-            0.1,
-            0.25,
+            0.03,
+            0.15,
             "each of the three blocks is the one to leave out in some scenes: the big one",
         ),
-        ("leaves_out_the_medium_one", 0.1, 0.25, "the medium one"),
+        ("leaves_out_the_medium_one", 0.03, 0.15, "the medium one"),
         (
             "leaves_out_the_small_one",
-            0.6,
             0.75,
+            0.95,
             "mostly the small one, but which of the others goes where is open then",
         ),
-        ("habit_biggest_on_biggest", 0.0, 0.7, "no habit is right everywhere: the biggest on the biggest"),
-        ("habit_by_order_of_size", 0.0, 0.7, "the two biggest, in order"),
-        ("habit_best_single_fit_first", 0.0, 0.7, "the best single fit first"),
-        ("habit_like_to_like", 0.0, 0.7, "each shape gets the block nearest to it in size"),
-        ("habit_without_the_least_alike", 0.0, 0.7, "the block least like either shape stays out"),
-        ("habit_smaller_shape_first", 0.0, 0.7, "the smaller shape gets what fits it best"),
-        ("habit_nearest_blocks", 0.0, 0.3, "the nearest blocks"),
-        ("habit_leaves_the_one_that_lies_there", 0.15, 0.35, "the one that lies on the smaller shape stays there"),
+        ("habit_biggest_on_biggest", 0.0, 0.75, "no habit is right everywhere: the biggest on the biggest"),
+        ("habit_by_order_of_size", 0.0, 0.75, "the two biggest, in order"),
+        ("habit_best_single_fit_first", 0.0, 0.76, "the best single fit first"),
+        ("habit_like_to_like", 0.0, 0.75, "each shape gets the block nearest to it in size"),
+        ("habit_swapped_if_alike", 0.0, 0.76, "the same, but swapped if the red shapes are about equally big"),
+        ("habit_without_the_least_alike", 0.0, 0.75, "the block least like either shape stays out"),
+        ("habit_smaller_shape_first", 0.0, 0.75, "the smaller shape gets what fits it best"),
+        ("habit_nearest_blocks", 0.0, 0.35, "the nearest blocks"),
+        ("habit_leaves_the_one_that_lies_there", 0.3, 0.5, "the one that lies on the smaller shape stays there"),
         (
             "the_one_there_is_right",
-            0.2,
-            0.35,
-            "the block across the smaller shape belongs there in three scenes of ten",
+            0.3,
+            0.5,
+            "the block across the smaller shape belongs there in four scenes of ten",
         ),
-        ("biggest_on_the_smaller", 0.35, 0.5, "the biggest block belongs on the smaller shape in four of ten"),
+        ("biggest_on_the_smaller", 0.2, 0.4, "the biggest block belongs on the smaller shape in three of ten"),
         (
             "small_shape_in_the_middle",
             0.4,

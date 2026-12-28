@@ -15,17 +15,18 @@ premise: >-
 upgrade: >-
   Three blocks, two red shapes, and no block fits either of them: every choice leaves some red visible or some block
   outside of the red. The task is to find the pair that leaves the least in total. The red shapes have other proportions
-  than the blocks, some are long and narrow, some short and wide, so the order of sizes does not tell: in four of ten
-  scenes the biggest block belongs on the smaller shape. What looks best for one shape alone can be the wrong choice
-  for both, and one block lies across the smaller shape, where it belongs in some scenes and is in the way in others.
+  than the blocks, some are long and narrow, some short and wide. In six of ten scenes they are about equally big, and
+  their proportions decide which of them gets the big block: in half of these it is the smaller one. In three of ten the
+  big block fits the smaller shape best of all, but then nothing is left that fits the bigger one. And one block lies
+  across the smaller shape, where it belongs in some scenes and is in the way in others.
   Design and every number behind it: docs/pilots/push_T_two_targets/design.md.
 
 assets:
   t_big: {ref: Rigid/t/0, role: target, doc: "scaled 1.6: 12.8 x 9.6 cm, 61 cm2"}
   t_medium: {ref: Rigid/t/0, role: target, doc: "scaled 1.3: 10.4 x 7.8 cm, 41 cm2"}
   t_small: {ref: Rigid/t/0, role: target, doc: "8.0 x 6.0 cm, 24 cm2"}
-  outline_big: {ref: Geometry/t_cushion/0, role: fixture, doc: "recoloured red, 62 to 93 cm2 or 31 to 38, scaled apart along its stem and across it"}
-  outline_small: {ref: Geometry/t_cushion/0, role: fixture, doc: "recoloured red, 51 to 75 cm2 or 14 to 23, scaled apart as well"}
+  outline_big: {ref: Geometry/t_cushion/0, role: fixture, doc: "recoloured red, 60 to 93 cm2 or 31 to 38, scaled apart along its stem and across it"}
+  outline_small: {ref: Geometry/t_cushion/0, role: fixture, doc: "recoloured red, 51 to 74 cm2 or 14 to 23, scaled apart as well"}
 new_assets: 0
 
 groups:
@@ -75,6 +76,12 @@ signals:
   big_on_small: {gt: [{covers: [t_big, outline_small, $shapes]}, 0.5]}
   medium_on_small: {gt: [{covers: [t_medium, outline_small, $shapes]}, 0.5]}
   small_on_small: {gt: [{covers: [t_small, outline_small, $shapes]}, 0.5]}
+  # A tiny red shape is smaller than what may stay unmatched, so the area alone does not tell that it was left empty.
+  both_served:
+    and:
+      - {or: [big_on_big, medium_on_big, small_on_big]}
+      - {or: [big_on_small, medium_on_small, small_on_small]}
+  matched_so_far: {min: [matched, {sum: [0.5, {mul: [0.5, both_served]}]}]}
   # The block that lay across the smaller shape has left that place, for its own one or out of the way.
   cleared:
     sum:
@@ -93,8 +100,9 @@ signals:
       - {sub: [shoved_medium, {hold: [shoved_medium, {not: medium_laid}]}]}
       - {sub: [shoved_small, {hold: [shoved_small, {not: small_laid}]}]}
   # "Push": a block that a hand carried onto a red shape does not count there. Carried is one that a hand holds more than
-  # 5 mm above the table; pushed blocks rise by 0.1 mm. One that is set down beside the shape and pushed on counts, also
-  # if it had been carried onto the shape before and was pushed off it again.
+  # 5 mm above the table; pushed blocks rise by 0.1 mm. What counts is how it came onto the shape: one that is set down
+  # beside it and pushed on counts, also if it had been carried onto the shape before and was pushed off it again, and
+  # so does one that was pushed on and is lifted a little there to set it right.
   big_carried: {and: [{held: t_big}, {lifted: [t_big, 0.005]}]}
   medium_carried: {and: [{held: t_medium}, {lifted: [t_medium, 0.005]}]}
   small_carried: {and: [{held: t_small}, {lifted: [t_small, 0.005]}]}
@@ -103,9 +111,9 @@ signals:
   small_on_red: {or: [small_on_big, small_on_small]}
   carried_onto_red:
     count:
-      - {hold: [big_on_red, {or: [big_carried, {not: big_on_red}]}]}
-      - {hold: [medium_on_red, {or: [medium_carried, {not: medium_on_red}]}]}
-      - {hold: [small_on_red, {or: [small_carried, {not: small_on_red}]}]}
+      - {and: [big_on_red, {hold: [big_carried, {not: big_on_red}]}]}
+      - {and: [medium_on_red, {hold: [medium_carried, {not: medium_on_red}]}]}
+      - {and: [small_on_red, {hold: [small_carried, {not: small_on_red}]}]}
   only_pushed: {lt: [carried_onto_red, 0.5]}
   share_pushed: {max: [{sub: [1.0, {mul: [0.5, carried_onto_red]}]}, 0.0]}  # one of two carried: half of it counts
   # What push_T would check: some block lies on each red shape, within its limits.
@@ -124,11 +132,11 @@ signals:
 stages:
   - id: shapes_matched
     doc: the two blocks that leave the least unmatched lie on the two red shapes, in either order
-    done: {and: [{ge: [matched, 1.0]}, only_pushed]}
-    progress: {mul: [matched, share_pushed]}
+    done: {and: [{ge: [matched_so_far, 1.0]}, only_pushed]}
+    progress: {mul: [matched_so_far, share_pushed]}
   - id: retreat
     after: [shapes_matched]
-    done: {and: [{ge: [matched, 1.0]}, only_pushed, arms_home]}
+    done: {and: [{ge: [matched_so_far, 1.0]}, only_pushed, arms_home]}
 
 critical: [outcome, plan]
 
@@ -143,28 +151,29 @@ decisions:
       medium_and_small: $miss_medium_small
       small_and_medium: $miss_small_medium
     chosen:
-      big_and_medium: {and: [big_on_big, medium_on_small, only_pushed]}
-      medium_and_big: {and: [medium_on_big, big_on_small, only_pushed]}
-      big_and_small: {and: [big_on_big, small_on_small, only_pushed]}
-      small_and_big: {and: [small_on_big, big_on_small, only_pushed]}
-      medium_and_small: {and: [medium_on_big, small_on_small, only_pushed]}
-      small_and_medium: {and: [small_on_big, medium_on_small, only_pushed]}
+      big_and_medium: {and: [big_on_big, medium_on_small]}
+      medium_and_big: {and: [medium_on_big, big_on_small]}
+      big_and_small: {and: [big_on_big, small_on_small]}
+      small_and_big: {and: [small_on_big, big_on_small]}
+      medium_and_small: {and: [medium_on_big, small_on_small]}
+      small_and_medium: {and: [small_on_big, medium_on_small]}
     zero_at: 0.001
     doc: >-
       Which block lies on the big and which on the small red shape. No pair matches; each is listed with the least area
       it can leave unmatched. The best one leaves at least 15 cm2 less than any other, so nothing is given for a wrong
-      pair. Read off where the blocks lie, so a robot that notices and corrects itself gets full marks here
+      pair. Read off where the blocks lie, however they got there, so a robot that notices and corrects itself gets full
+      marks here
 
 metrics:
   outcome:
     - id: area_matched
       use: level
-      signal: {mul: [matched, share_pushed, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
+      signal: {mul: [matched_so_far, share_pushed, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
       doc: >-
-        the total unmatched area: red that stays visible plus block that lies outside of the red, over both shapes. Full
-        marks up to 14 cm2 above the least that is possible in this scene, less than any other pair can reach; none if
-        both shapes stay empty. A block that was carried onto its shape instead of pushed takes half of it away. A tenth
-        waits for the arms to be retracted
+        the total unmatched area: red that stays visible plus block that lies outside of the red, over both shapes, with
+        one block for each. Full marks up to 14 cm2 above the least that is possible in this scene, less than any other
+        pair can reach; half at most as long as one of the shapes has no block, none if both stay empty. A block that was
+        carried onto its shape instead of pushed takes half of it away. A tenth waits for the arms to be retracted
   plan:
     - id: best_pair_of_blocks
       use: regret

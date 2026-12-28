@@ -10,55 +10,17 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_medium",
-    "default_pos": [
-     0.241551,
-     -0.188176,
-     0.7725
-    ],
-    "default_ori": [
-     0.98496643,
-     0.0,
-     0.0,
-     0.17274589
-    ],
-    "scale": [
-     1.3,
-     1.3,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.591
-    },
-    "visual": {
-     "color": [
-      0.1,
-      0.17,
-      0.33
-     ]
-    }
-   },
-   {
-    "category": "t",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
     "label": "t_big",
     "default_pos": [
-     -0.255846,
-     -0.229513,
+     0.264106,
+     -0.175307,
      0.7725
     ],
     "default_ori": [
-     0.64178393,
+     0.63976101,
      0.0,
      0.0,
-     0.76688551
+     0.7685739
     ],
     "scale": [
      1.6,
@@ -86,17 +48,55 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_small",
+    "label": "t_medium",
     "default_pos": [
-     0.030307,
-     -0.232655,
+     -0.236868,
+     -0.171976,
      0.7725
     ],
     "default_ori": [
-     0.27134774,
+     0.86470625,
      0.0,
      0.0,
-     0.96248138
+     0.50227791
+    ],
+    "scale": [
+     1.3,
+     1.3,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.591
+    },
+    "visual": {
+     "color": [
+      0.1,
+      0.17,
+      0.33
+     ]
+    }
+   },
+   {
+    "category": "t",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "t_small",
+    "default_pos": [
+     0.099009,
+     -0.203721,
+     0.7725
+    ],
+    "default_ori": [
+     0.35248539,
+     0.0,
+     0.0,
+     0.93581732
     ],
     "scale": [
      1.0,
@@ -378,8 +378,8 @@
   "miss_small_medium": 0.0070798,
   "least_unmatched": 0.0033358,
   "unmatched_span": 0.0102,
-  "shortest_push": 0.4737,
-  "across_big": 0.0,
-  "across_medium": 1.0
+  "shortest_push": 0.8793,
+  "across_big": 1.0,
+  "across_medium": 0.0
  }
 }
