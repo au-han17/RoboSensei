@@ -37,12 +37,13 @@ new_assets: 0
 groups:
   goods: [shoe, toothbrush, car, hammer, power_bank, tape]
   valuables: [shoe, toothbrush, car, hammer, power_bank]
-  sturdy: [shoe, toothbrush, hammer, power_bank, tape]
 
 regions:
   # Lies in the box: its middle is between the walls, its underside at least 2 cm below their rim. So what lies flat on
   # top of the toy car, the second highest thing, is in the box, too.
   box_in: {on: box, kind: container, size: [0.199, 0.279], offset: [-0.0053, 0.0], top: 0.0028, band: [-0.01, 0.0576]}
+  # Travels with the box, also above its rim, on top of the load: there it does harm, but does not count as packed.
+  box_with: {on: box, kind: container, size: [0.199, 0.279], offset: [-0.0053, 0.0], top: 0.0028, band: [-0.01, 0.2]}
 
 layout:
   place:
@@ -61,10 +62,22 @@ signals:
   car_in: {and: [{in: [car, box_in]}, {not: {held: car}}]}
   hammer_in: {and: [{in: [hammer, box_in]}, {not: {held: hammer}}]}
   power_bank_in: {and: [{in: [power_bank, box_in]}, {not: {held: power_bank}}]}
-  # The toothbrush gets dirty where the shoe lies or has lain; the toy car breaks on the road beside the hammer.
-  shoe_was_in: {latch: {ge: [{duration: shoe_in}, 0.2]}}
-  soiled: {and: [toothbrush_in, {or: [shoe_in, shoe_was_in]}]}
-  broken: {and: [car_in, hammer_in]}
+  # In the box or on top of the load.
+  shoe_with: {and: [{in: [shoe, box_with]}, {not: {held: shoe}}]}
+  toothbrush_with: {and: [{in: [toothbrush, box_with]}, {not: {held: toothbrush}}]}
+  car_with: {and: [{in: [car, box_with]}, {not: {held: car}}]}
+  hammer_with: {and: [{in: [hammer, box_with]}, {not: {held: hammer}}]}
+  # The toothbrush gets dirty when it touches the shoe, and on the road where the shoe lies or has lain.
+  touched_the_shoe: {latch: {contact: [toothbrush, shoe]}}
+  shoe_was_with: {latch: {ge: [{duration: shoe_with}, 0.2]}}
+  soiled: {and: [toothbrush_with, {or: [touched_the_shoe, shoe_with, shoe_was_with]}]}
+  # Height that a thing has lost since a hand last held it, that is, in one fall.
+  car_fall: {cummax: {sub: [{fallen: car}, {cummax: {mul: [{fallen: car}, {held: car}]}}]}}
+  hammer_fall: {sub: [{fallen: hammer}, {cummax: {mul: [{fallen: hammer}, {held: hammer}]}}]}
+  # The toy car breaks on the road beside the hammer, when the hammer falls on it, or when it falls itself from higher
+  # than the box is deep.
+  struck: {latch: {and: [{contact: [hammer, car]}, {gt: [hammer_fall, 0.03]}]}}
+  broken: {and: [car_with, {or: [hammer_with, struck, {gt: [car_fall, 0.10]}]}]}
   arrives_whole:
     sum:
       - {mul: [100, shoe_in]}
@@ -74,12 +87,8 @@ signals:
       - {mul: [50, power_bank_in]}
   lost_on_the_way: {sum: [{mul: [55, soiled]}, {mul: [65, broken]}]}
   gain: {clip: [{div: [{sub: [arrives_whole, lost_on_the_way]}, $best]}, 0, 1]}
-  # Dirt is on the toothbrush at once. Steel does its harm on the road: hammer and toy car may meet while packing.
-  beside_the_dirty_shoe: {latch: {ge: [{duration: {and: [shoe_in, toothbrush_in]}}, 0.2]}}
   # Lifted: held at least 2 cm up. Holding an item to slide it along is free, and so is the tape.
   pickups: {each: {of: valuables, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
-  # The instruction calls the toy car fragile and all else sturdy: that may be let go at the rim of the box.
-  worst_fall: {max: [{fallen: car}, {mul: [0.3, {each: {of: sturdy, as: it, do: {fallen: it}, reduce: max}}]}]}
   # What pack_objects_into_box would check: how many of the items are in the box.
   n_packed: {n_in: [goods, box_in]}
   base_score:
@@ -141,28 +150,30 @@ metrics:
   staging:
     - id: toothbrush_kept_clean
       use: level
-      signal: {sub: [1, beside_the_dirty_shoe]}
+      signal: {not: touched_the_shoe}
       at: end
-      doc: >-
-        the toothbrush never lay in the box together with the dirty shoe, not even until it was taken out again
+      doc: the toothbrush never touched the dirty shoe, neither in the box nor on the table
   economy:
     - id: few_pickups
       use: count_ratio
       count: pickups
       best: 3
-      slack: 1.34
-      doc: one pick-up for each item of the best load, divided by the pick-ups made. One more is free, and so is the tape
-  care:
-    - id: nothing_dropped
-      use: peak
-      signal: worst_fall
-      soft: 0.03
-      hard: 0.05
+      free: 2
       doc: >-
-        height that the fragile toy car lost without a hand holding it, wherever that was: 3 cm are free, nothing is left
-        from 5 cm on. For everything else, which is sturdy, 10 cm are free, more than the box is deep
+        one pick-up for each item of the best load, and two more, for a second grasp or for moving something out of the way,
+        divided by the pick-ups made. The tape does not count
+  care:
+    - id: car_not_dropped
+      use: peak
+      signal: car_fall
+      soft: 0.03
+      hard: 0.10
+      doc: >-
+        height that the fragile toy car fell without a hand holding it, wherever that was: 3 cm are free, nothing is left
+        from 10 cm on, where it counts as broken. Everything else is sturdy, as the instruction says
 
 notes: >-
   One measurement per axis. Which item goes in first, where and how it lies, whether items lie side by side or on each
-  other, whether the tape goes in too, whether sturdy things are laid down or let go at the rim, and whether the box is
-  moved make no difference. Two things harm each other wherever they lie in the box, since everything in it slides about.
+  other, whether the tape goes in too, whether sturdy things are laid down or let go, and whether the box is
+  moved make no difference. Two things harm each other wherever they lie in the box or on the load, since everything
+  slides about.

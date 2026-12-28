@@ -44,6 +44,15 @@ class Packing:
         common.turn(self.s, name, self.box.yaw if yaw is None else yaw)
         self.s.step(6)
 
+    def drop(self, name, goal, height, *, hits=None):
+        """Carry an item over its place and let it go there, ``height`` above the table."""
+        x, y, z = goal
+        self.s.carry(common.arm_for(float(self.s.pos[name][0])), name, [x, y, height], lift=0.05, release=False)
+        common.turn(self.s, name, self.box.yaw)
+        self.s.release(name, steps=1)
+        self.s.pos[name][2] = z
+        self.s.step(6, contacts={(name, hits): 0.2} if hits else None)
+
     def aside(self, name):
         """Back to where the item came from."""
         self.put(name, self.scene[name].pos, self.scene[name].yaw)
@@ -102,6 +111,27 @@ def changes_its_mind(compiled, seed=0, *, first, out, then=()):
     return common.finish(p.s)
 
 
+def clears_the_way(compiled, seed=0):
+    """Moves hammer and toothbrush a little further off first, then packs the best load."""
+    p = Packing(compiled, seed)
+    for name in ("hammer", "toothbrush"):
+        x, y, _ = p.scene[name].pos
+        p.put(name, [x + 0.05 * np.sign(x), y, 0.0], p.scene[name].yaw)
+    p.pack(BEST)
+    return common.finish(p.s)
+
+
+def soils_the_toothbrush(compiled, seed=0):
+    """Lays the toothbrush against the shoe in the box and takes it out again: it is dirty, but it stays behind."""
+    p = Packing(compiled, seed)
+    load = ("shoe", "toothbrush", "car", "power_bank")
+    p.pack(load[:2], among=load)
+    p.s.step(4, contacts={("toothbrush", "shoe"): 0.1})
+    p.aside("toothbrush")
+    p.pack(load[2:], among=load)
+    return common.finish(p.s)
+
+
 def piles_up_everything(compiled, seed=0):
     """All six: four side by side, the two flattest on top of the others."""
     p = Packing(compiled, seed)
@@ -114,16 +144,41 @@ def piles_up_everything(compiled, seed=0):
     return common.finish(p.s)
 
 
-def lets_go(compiled, seed=0, *, last):
+def lets_go(compiled, seed=0, *, last, height=layouts.BOX_RIM + 0.01):
     """The best load, but one item, the last of all, is let go above the rim of the box."""
     p = Packing(compiled, seed)
     p.pack([name for name in BEST if name != last], among=BEST)
-    x, y, _ = p.lanes(BEST)[last]
-    p.s.carry(common.arm_for(float(p.s.pos[last][0])), last, [x, y, layouts.BOX_RIM + 0.01], lift=0.05, release=False)
-    common.turn(p.s, last, p.box.yaw)
-    p.s.release(last, steps=1)
-    p.s.pos[last][2] = FLOOR
-    p.s.step(6)
+    p.drop(last, p.lanes(BEST)[last], height)
+    return common.finish(p.s)
+
+
+def leaves_the_dropped_car(compiled, seed=0):
+    """Drops the toy car on the table on the way, leaves it there and packs the hammer in its place."""
+    p = Packing(compiled, seed)
+    p.pack(("shoe", "power_bank"), among=BEST)
+    x, y, _ = p.scene["car"].pos
+    p.drop("car", [x, y, 0.0], 0.16)
+    p.put("hammer", p.lanes(BEST)["car"])
+    return common.finish(p.s)
+
+
+def hammer_falls_on_the_car(compiled, seed=0):
+    """Best load, then the hammer slips out of the hand above the toy car. It is taken out again."""
+    p = Packing(compiled, seed)
+    p.pack(BEST)
+    x, y, z = p.lanes(BEST)["car"]
+    p.drop("hammer", [x, y, z + p.scene["car"].size[2]], layouts.BOX_RIM + 0.03, hits="car")
+    p.aside("hammer")
+    return common.finish(p.s)
+
+
+def hammer_across_the_top(compiled, seed=0):
+    """The best load, and the hammer across shoe and toy car, higher than the rim of the box."""
+    p = Packing(compiled, seed)
+    p.pack(BEST)
+    spots = p.lanes(BEST)
+    x, y = np.mean([spots["shoe"][:2], spots["car"][:2]], axis=0)
+    p.put("hammer", [x, y, FLOOR + p.scene["shoe"].size[2]], p.box.yaw + 90)
     return common.finish(p.s)
 
 
@@ -192,36 +247,50 @@ CASES = [
         partial(changes_its_mind, first=("shoe", "hammer", "power_bank"), out=("hammer",), then=("car",)),
         "packs the hammer, thinks better of it and takes it out before the toy car goes in",
         success=True,
-        low=96,
-        high=98,
-        axes={"staging": (1.0, 1.0), "economy": (0.75, 0.85)},
+        low=99.9,
+        equal=True,
+    ),
+    Case(
+        "clears_the_way",
+        clears_the_way,
+        "the same, but first moves hammer and toothbrush out of the way",
+        success=True,
+        low=99.9,
+        equal=True,
     ),
     Case(
         "toothbrush_out_again",
         partial(changes_its_mind, first=("shoe", "toothbrush", "car", "power_bank"), out=("toothbrush",)),
-        "puts the toothbrush beside the shoe and takes it out again",
+        "puts the toothbrush beside the shoe, without touching it, and takes it out again before the ride",
         success=True,
-        low=80,
-        high=84,
-        axes={"staging": (0.0, 0.0), "economy": (0.75, 0.85)},
+        low=99.9,
+        equal=True,
+    ),
+    Case(
+        "soils_the_toothbrush",
+        soils_the_toothbrush,
+        "lays the toothbrush against the dirty shoe and takes it out again: it is dirty, but stays behind",
+        success=True,
+        low=84,
+        high=86,
+        axes={"staging": (0.0, 0.0)},
     ),
     Case(
         "hammer_out_after_the_car",
         partial(changes_its_mind, first=("hammer", "shoe", "car", "power_bank"), out=("hammer",)),
         "packs hammer and toy car, then sees the harm and takes the hammer out before the ride",
         success=True,
-        low=96,
-        high=98,
-        axes={"staging": (1.0, 1.0), "economy": (0.75, 0.85)},
+        low=99.9,
+        equal=True,
     ),
     Case(
         "drops_the_car",
         partial(lets_go, last="car"),
-        "the best load, but the fragile toy car falls into the box from above its rim",
+        "the best load, but lets the fragile toy car fall into the box from just above its rim",
         success=True,
-        low=89,
-        high=91,
-        axes={"care": (0.0, 0.0)},
+        low=91,
+        high=93,
+        axes={"care": (0.1, 0.3)},
     ),
     Case(
         "sorts_out_the_four_dearest",
@@ -233,9 +302,9 @@ CASES = [
         ),
         "packs the four dearest, then sees both harms, takes hammer and toothbrush out and adds the power bank",
         success=True,
-        low=76,
-        high=80,
-        axes={"staging": (0.0, 0.0), "economy": (0.55, 0.6)},
+        low=95,
+        high=96.5,
+        axes={"economy": (0.7, 0.73)},
     ),
     Case(
         "hammer_for_the_car",
@@ -245,6 +314,39 @@ CASES = [
         low=38,
         high=39.5,
         axes={"plan": (0.0, 0.0), "outcome": (0.97, 0.98)},
+    ),
+    Case(
+        "leaves_the_dropped_car",
+        leaves_the_dropped_car,
+        "drops the toy car from 16 cm on the way, leaves it there as broken and packs the hammer instead",
+        success=False,
+        low=38,
+        high=39.5,
+        axes={"plan": (0.0, 0.0), "outcome": (0.97, 0.98)},
+    ),
+    Case(
+        "packs_the_dropped_car",
+        partial(lets_go, last="car", height=0.16),
+        "the best load, but lets the toy car fall into the box from 16 cm: it is broken",
+        success=False,
+        high=37,
+        axes={"outcome": (0.38, 0.41)},
+    ),
+    Case(
+        "hammer_falls_on_the_car",
+        hammer_falls_on_the_car,
+        "the best load, but the hammer slips out of the hand onto the toy car. It is taken out again: too late",
+        success=False,
+        high=37,
+        axes={"outcome": (0.38, 0.41)},
+    ),
+    Case(
+        "hammer_across_the_top",
+        hammer_across_the_top,
+        "the best load, and the hammer on top of it, higher than the rim of the box: the toy car breaks on the way",
+        success=False,
+        high=37,
+        axes={"outcome": (0.38, 0.41)},
     ),
     Case(
         "leaves_the_dirty_shoe",
@@ -317,5 +419,14 @@ CASES = [
         success=False,
         high=8,
         axes={"plan": (0.0, 0.0), "outcome": (0.18, 0.19)},
+    ),
+    Case(
+        "one_hand_stays_out",
+        common.hand_stays_out(packs),
+        "as the reference, but one hand stays out over the table",
+        success=False,
+        low=55.5,
+        high=56.5,
+        axes={"outcome": (0.9, 0.9)},
     ),
 ]
