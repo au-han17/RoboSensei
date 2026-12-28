@@ -285,6 +285,25 @@ def carried(onto_the_red: bool):
     return build
 
 
+def covers_the_rest(compiled, seed=0):
+    """Lays the best pair and then pushes the third block onto red that those two leave showing."""
+    p = Push(compiled, seed)
+    p.play()
+    name, (*way, gate, there), yaw = layouts.way_to_the_rest(p.scene)
+    p.bring(name, [*way, gate], yaw)
+    p.slide(name, there, steps=8)
+    p.s.step(4)
+    return common.finish(p.s)
+
+
+def leaves_red_for_a_third(scene) -> bool:
+    """Whether the third block can cover red that the best pair leaves showing, and get there."""
+    try:
+        return bool(layouts.way_to_the_rest(scene))
+    except layouts.Retry:
+        return False
+
+
 def one_shape_only(compiled, seed=0):
     p = Push(compiled, seed)
     for name, points, yaw in layouts.pushes(p.scene):
@@ -406,6 +425,14 @@ CASES = [
         "shoves_it_off",
         common.only_where(in_the_way, PILOT, shoves_it_off),
         SAME + "but the block that comes to the smaller shape shoves off the one that lies across it",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "covers_the_rest",
+        common.only_where(leaves_red_for_a_third, PILOT, covers_the_rest),
+        SAME + "and then the third block onto red that these two leave showing",
         success=True,
         low=99,
         equal=True,

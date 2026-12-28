@@ -240,6 +240,12 @@ def shoves_it_off(hands: Hands, scene) -> None:
     go_on(hands, scene, big)
 
 
+def covers_the_rest(hands: Hands, scene) -> None:
+    """Lays the best pair and then slides the third block onto red that those two leave showing."""
+    play(hands, scene)
+    slide(hands, scene, *layouts.way_to_the_rest(scene))
+
+
 def one_shape_only(hands: Hands, scene) -> None:
     for name, points, yaw in layouts.pushes(scene):
         slide(hands, scene, name, points, yaw)
@@ -269,6 +275,7 @@ ACTS = {
     "looks_then_nudges": looks_then_nudges,
     "corrects_itself": corrects_itself,
     "shoves_it_off": shoves_it_off,
+    "covers_the_rest": covers_the_rest,
     "a_little_off": partial(off_by, way=0.002, angle=2.0),
     "three_mm_off": partial(off_by, way=0.003, angle=3.0),
     "askew": partial(off_by, way=0.009, angle=10.0),

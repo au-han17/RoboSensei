@@ -115,11 +115,17 @@ signals:
   big_on_red: {or: [big_on_big, big_on_small]}
   medium_on_red: {or: [medium_on_big, medium_on_small]}
   small_on_red: {or: [small_on_big, small_on_small]}
+  # With all three on the red, the one that the best pair leaves out covers what the others leave showing. More than half of
+  # it is on the red, so the match is better with it than without. It costs nothing, however it came there.
+  all_on_red: {and: [big_on_red, medium_on_red, small_on_red]}
+  big_is_extra: {and: [all_on_red, {le: [{min: [$miss_medium_small, $miss_small_medium]}, $least_unmatched]}]}
+  medium_is_extra: {and: [all_on_red, {le: [{min: [$miss_big_small, $miss_small_big]}, $least_unmatched]}]}
+  small_is_extra: {and: [all_on_red, {le: [{min: [$miss_big_medium, $miss_medium_big]}, $least_unmatched]}]}
   carried_onto_red:
     count:
-      - {and: [big_on_red, {hold: [big_carried, {not: big_there}]}]}
-      - {and: [medium_on_red, {hold: [medium_carried, {not: medium_there}]}]}
-      - {and: [small_on_red, {hold: [small_carried, {not: small_there}]}]}
+      - {and: [big_on_red, {not: big_is_extra}, {hold: [big_carried, {not: big_there}]}]}
+      - {and: [medium_on_red, {not: medium_is_extra}, {hold: [medium_carried, {not: medium_there}]}]}
+      - {and: [small_on_red, {not: small_is_extra}, {hold: [small_carried, {not: small_there}]}]}
   only_pushed: {lt: [carried_onto_red, 0.5]}
   share_pushed: {max: [{sub: [1.0, {mul: [0.5, carried_onto_red]}]}, 0.0]}  # one of two carried: half of it counts
   # What push_T would check: some block lies on each red shape, as well as it can and within 7 mm and 7 degrees of that.
@@ -202,10 +208,11 @@ metrics:
       best: $shortest_push
       slack: 1.25
       horizontal: true
+      except: {t_big: big_is_extra, t_medium: medium_is_extra, t_small: small_is_extra}
       doc: >-
         the straight ways of the right blocks to their shapes, the arcs for turning them and, if the block across the
         smaller shape is not needed, its way off it, divided by how far all blocks were moved. Up to a quarter
-        more is free
+        more is free, and so is the way of a third block that ends on red which the other two leave showing
   care:
     - id: laid_blocks_stay
       use: peak

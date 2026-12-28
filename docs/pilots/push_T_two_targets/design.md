@@ -112,7 +112,8 @@ proportions, and the answers of 480 other scenes, is right in 80%. A wrong pair 
 Either shape first; either arm; pushing with closed fingers or holding a block by its stem and sliding it; turning it before,
 while or after pushing; lifting a block that was pushed onto its shape by a centimetre to set it right or to turn it there;
 brushing another block by up to 5 mm; pushing the block across the smaller shape only half way first; letting the block that
-belongs there shove it off; any place for the block that is not needed, and lifting that one instead of pushing it; lifting a
+belongs there shove it off; any place for the block that is not needed, and lifting that one instead of pushing it; bringing that
+one onto red which the other two leave showing; lifting a
 block that is needed and setting it down beside its shape, if it is pushed on from there; laying both blocks 3 mm and 3° beside
 the best place; arms drawn back to where they started or further.
 
@@ -124,11 +125,16 @@ the best place; arms drawn back to where they started or further.
 | C (care) | how far a block that already lay on a red shape was shoved by another one | 5 mm | 5 cm |
 | O (outcome) | the total unmatched area, compared with the least that is possible in this scene. As long as one shape has no block, at most half of the marks, however small that shape is | what the right blocks leave if both lie 3 mm and 3° off in the worst direction: 3 to 14 cm² more than the least, depending on the sizes (median 12). 4 mm and 4° pass in 44 of 100 cases; the next best pair leaves 15 more at least | both shapes stay empty |
 | P (plan) | which block lies on which shape in the end, however it came there | the pair that leaves the least | any other |
-| E (economy) | the shortest distance that does the job (the right blocks straight to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it), divided by the distance over which blocks were moved, the spare one included | up to 1.25 times the shortest distance | falls in proportion |
+| E (economy) | the shortest distance that does the job (the right blocks straight to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it), divided by the distance over which blocks were moved, the spare one included, unless it ends on red that the other two leave showing | up to 1.25 times the shortest distance | falls in proportion |
 
 A block lies on a shape if more than half of the smaller of the two is covered by the other. One block per shape counts, dealt out as
-it is best for the robot; a spare one that lies on the red as well neither helps nor harms. S follows from O in a run that
-passes; it is there to tell a robot in training that clearing the shape was a step in the right direction.
+it is best for the robot. S follows from O in a run that passes; it is there to tell a robot in training that clearing the
+shape was a step in the right direction.
+
+**The third block.** The instruction asks for one block on each shape. In a quarter of the scenes (12 of the 50 saved ones) the third
+block can also lie on red that the best pair leaves showing, and cover up to 10 cm² more than what sticks out of it. A robot that
+does so leaves less unmatched and gets the same 100 points: the way of that block is not counted, and it may be carried there. It is
+no way round the choice. The pair that is best alone is also the best with a third block, by 13 cm² at least, in all of 480 scenes.
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
 forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
@@ -170,6 +176,7 @@ which it is wrong; where it happens to be right it does the same as the first ro
 | the same pair, but the first block brushes the other one on its way and moves it by 4 mm (`grazes`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | brings the biggest block onto the bigger shape, sees that it is the wrong one, takes it back and starts over (`corrects_itself`) | yes | 15 | 10 | 40 | 20 | 11.3 | 94 to 100 |
 | the same pair, but the block that comes to the smaller shape shoves off the one that lies across it (`shoves_it_off`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same pair, and then the third block onto red that these two leave showing (`covers_the_rest`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same pair, but the last block is lifted, set down 12 cm beside its shape and pushed on from there (`carried_beside_then_pushed`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same pair, but the last block is lifted and set down on its shape, which is not a push (`carried_onto_the_red`) | no | 15 | 10 | 20 | 20 | 15 | 40 |
 | the same pair, but every block is carried over its shape, set down there as it pointed at the start and then turned (`carried_there_then_turned`) | no | 15 | 10 | 0 | 20 | 15 | 20 |
@@ -195,9 +202,9 @@ which it is wrong; where it happens to be right it does the same as the first ro
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds push_T_two_targets`).
 What the robot did in the simulator is in `rollouts.md`.
 
-**What a check of the final scene alone would say:** that of `push_T`, asked for both shapes (a block on each, within 7 mm and 7° of
-the best place it can have there, never lifted by more than 1 cm, arms back), would pass 11 of the 17 executions that fail here:
-every wrong pair.
+**What RoboDojo's own check of the final scene would say:** that of `push_T`, asked for both shapes (a block on each, within 7
+mm and 7° of the best place it can have there, never lifted by more than 1 cm, arms back), would pass 11 of the 17 executions
+that fail here: every wrong pair.
 
 ## For the user to decide
 
@@ -280,3 +287,9 @@ plans were the intended one and would score 100. What was changed afterwards has
 | a wrong pair gets less than the right one laid down askew, though it leaves less unmatched | B, minor | meant so, and explained above |
 | "push" can mean "put" | A, for the user, major; B, for the user, minor | **for the user:** "push, without lifting" |
 | S never changes a total; "retract" to where | both, for the user | **for the user** |
+
+A reader who knew nothing of the task went through the presentation note on 29 December:
+
+| Finding | By | What was done |
+| :-- | :-- | :-- |
+| with the best pair laid, the small block still fits on the free stem of the bigger red shape. That leaves 36 cm² instead of 46, so the best pair does not leave "the least possible" | the reader, major | true in a quarter of the scenes, and nobody had seen it in ten rounds. Such a run passed already, but lost points for the longer way. It gets full marks now, see "The third block" above. The best pair stays the only right one |

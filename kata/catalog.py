@@ -151,6 +151,8 @@ def describe_metric(entry: dict[str, Any]) -> str:
         text = "; ".join(f"{_code(first)} before {_code(second)}" for first, second in entry["pairs"])
     elif use == "path_ratio":
         text = f"travel of {_code(entry['of'])} against {_best(entry)}{_window(entry)}"
+        if "except" in entry:
+            text += "; not counted: " + ", ".join(f"{_code(k)} while {_code(v)}" for k, v in entry["except"].items())
     elif use == "time_ratio":
         best = entry.get("best")
         unit = " s" if isinstance(best, int | float) and not isinstance(best, bool) else " (seconds)"

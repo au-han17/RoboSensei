@@ -17,7 +17,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from functools import lru_cache, partial
-from itertools import combinations, islice, permutations
+from itertools import combinations, islice, permutations, product
 import json
 import math
 from pathlib import Path
@@ -900,6 +900,63 @@ def pushes(items: dict[str, Item], pair: tuple[str, str] | None = None, limit: f
             continue
         return [(first, [np.array(there.pos[:2])], there.yaw), *ways]
     raise Retry
+
+
+def rest_covered(items: dict[str, Item], pair: tuple[str, str]) -> tuple[float, Item, str]:
+    """The third block on red that a pair leaves showing: how much less stays unmatched with it (m2, below 0 if it sticks
+    out more than it covers), where it lies then, and beside which block. The pair lies in its best places, and blocks do
+    not overlap. The best place is one where edges meet, so only those are tried."""
+
+    def shared(block, rects, xs, ys):
+        laps = np.zeros((len(xs), len(ys)))
+        for (x0, x1, y0, y1), (u0, u1, v0, v1) in product(block, rects):
+            along = np.minimum(x1 + xs, u1) - np.maximum(x0 + xs, u0)
+            across = np.minimum(y1 + ys, v1) - np.maximum(y0 + ys, v0)
+            laps += np.outer(np.maximum(along, 0.0), np.maximum(across, 0.0))
+        return laps
+
+    third, found = next(name for name in TEES if name not in pair), []
+    for name, shape in zip(pair, ("outline_big", "outline_small"), strict=True):
+        red, block = np.array(rectangles(items[shape])), np.array(rectangles(items[third]))
+        shift = best_fit(name[2:], items[shape].scale[:2])[1]
+        lying = np.array(rectangles(items[name])) + (shift, shift, 0.0, 0.0)
+        for quarter in range(4):
+            edges = np.concatenate([red, lying])
+            xs, ys = (
+                np.unique(np.subtract.outer(edges[:, part], block[:, part])) for part in (slice(0, 2), slice(2, 4))
+            )
+            less = 2 * shared(block, red, xs, ys) - flat_area(block)
+            less[shared(block, lying, xs, ys) > 1e-9] = -1.0
+            for i, j in np.argwhere(
+                less >= less.max() - 1e-9
+            ):  # of equally good places the one furthest from the other block
+                found.append(
+                    (round(float(less[i, j]), 7), math.hypot(xs[i] - shift, ys[j]), shape, xs[i], ys[j], quarter, name)
+                )
+            block = np.stack([-block[:, 3], -block[:, 2], block[:, 0], block[:, 1]], axis=1)  # a quarter turn
+    less, _, shape, x, y, quarter, beside = max(found)
+    x, y = np.array(items[shape].pos[:2]) + items[shape].rotation @ (x, y)
+    return less, tee(third[2:], third, float(x), float(y), items[shape].yaw + 90.0 * quarter), beside
+
+
+def way_to_the_rest(items: dict[str, Item], limit: float = 2.5) -> Way:
+    """The shortest way of the third block there once the best pair is laid: round the others to a point near its place,
+    and from there straight in. Raises ``Retry`` if it would cover hardly any red or does not get there."""
+    pair = best_pair(items)
+    less, there, beside = rest_covered(items, pair)
+    need(less >= 1e-4 and within_push(*there.pos[:2]))
+    now = items | {name: tee(name[2:], name, *map(float, points[-1]), yaw) for name, points, yaw in pushes(items)}
+    block, others, goal = now[there.name], [now[name] for name in pair], np.array(there.pos[:2])
+    ahead, ways = math.atan2(*np.subtract(there.pos[:2], now[beside].pos[:2])[::-1]), []
+    for aside, away in product((0, 30, -30, 60, -60, 90, -90), np.arange(0.04, 0.16, 0.01)):
+        back = away * np.array([math.cos(ahead + math.radians(aside)), math.sin(ahead + math.radians(aside))])
+        last = (replace(there, pos=(*(goal + share * back), 0.0)) for share in np.linspace(0.1, 1.0, 10))
+        if within_push(*(goal + back)) and all(apart(step, other, 0.0) for step in last for other in others):
+            points, length = way_round(block.pos, goal + back, others, passing(block), limit)
+            ways.append((length + away, [*points, goal]))
+    length, points = min(ways, key=lambda way: way[0], default=(math.inf, []))
+    need(math.isfinite(length))
+    return there.name, points, there.yaw
 
 
 def shortest_push(items: dict[str, Item]) -> float:

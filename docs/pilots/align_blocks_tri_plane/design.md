@@ -137,9 +137,9 @@ the other columns show what it would have got. The last column is the range of t
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds align_blocks_tri_plane`).
 What the robot did in the simulator is in `rollouts.md`.
 
-**What a check of the final scene alone would say:** that of `align_blocks` (all four in line, each touched by the ruler, arms back)
-agrees on every failure in the table. But it gives the same 100 to a row on the wrong surface, and 0 to a row that is as straight
-but was laid without the ruler.
+**What RoboDojo's own check of the final scene would say:** that of `align_blocks` (all four in line, each touched by the ruler,
+arms back) agrees on every failure in the table. But it gives the same 100 to a row on the wrong surface, and 0 to a row that is
+as straight but was laid without the ruler.
 
 ## What fixed habits get
 

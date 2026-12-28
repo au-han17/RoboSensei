@@ -131,12 +131,16 @@ def push_t_facts(scene: dict) -> dict:
         layouts.covered(homes[name], shape) * layouts.flat_area(layouts.rectangles(shape))
         for name, shape in zip(pair, red.values(), strict=True)
     ]
+    with_a_third = {names: area - max(layouts.rest_covered(scene, names)[0], 0.0) for names, area in least.items()}
     apart = [clear(a, b) for a, b in combinations(blocks, 2)]
     apart += [clear(a, b) for a in blocks for b in red.values() if (a.name, b.name) != (first, "outline_small")]
     return {
         "best_leaves_cm2": 1e4 * best,
         "next_leaves_more_cm2": 1e4 * (second - best),
         "next_leaves_more_share": second / best - 1,
+        "next_with_a_third_leaves_more_cm2": 1e4
+        * (min(area for names, area in with_a_third.items() if names != pair) - with_a_third[pair]),
+        "a_third_block_helps": best - with_a_third[pair] >= 1e-4,
         "a_block_on_a_shape_leaves_cm2": 1e4 * min(single),
         "may_leave_more_cm2": 1e4 * layouts.as_exact_as_asked(scene, pair),
         "trying_finds_less_cm2": 1e4 * max(fit - least_by_trying(*how) for fit, how in zip(single, fits, strict=True)),
@@ -404,6 +408,12 @@ CLAIMS = {
         ("best_leaves_cm2", ">=", 6.0, "so even the best pair leaves something unmatched"),
         ("next_leaves_more_cm2", ">=", 14.99, "and every other pair leaves clearly more"),
         (
+            "next_with_a_third_leaves_more_cm2",
+            ">=",
+            13.0,
+            "the same pair is the best if the third block covers red that two of them leave showing",
+        ),
+        (
             "may_leave_more_cm2",
             "<=",
             14.0,
@@ -559,6 +569,7 @@ SHARES = {
             0.95,
             "mostly the small one, but which of the others goes where is open then",
         ),
+        ("a_third_block_helps", 0.15, 0.35, "in some scenes the third block can cover more red than it sticks out"),
         ("habit_biggest_on_biggest", 0.0, 0.75, "no habit is right everywhere: the biggest on the biggest"),
         ("habit_by_order_of_size", 0.0, 0.75, "the two biggest, in order"),
         ("habit_best_single_fit_first", 0.0, 0.76, "the best single fit first"),

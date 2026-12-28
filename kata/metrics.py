@@ -434,11 +434,12 @@ def _precedence(program: Program, cfg: dict[str, Any], where: str, env: dict[str
 @metric(
     "path_ratio",
     required=("of", "best"),
-    optional=("from", "to", "slack", "horizontal"),
+    optional=("from", "to", "slack", "horizontal", "except"),
     interval=True,
     summary="Shortest admissible travel divided by the travel actually used (SPL-style), in [0, 1]. "
     "'slack' (>= 1) is how far above the lower bound still earns full marks; 'horizontal: true' "
-    "measures travel in the table plane only (for lower bounds that ignore lifting).",
+    "measures travel in the table plane only (for lower bounds that ignore lifting); 'except' maps "
+    "entities to signals: the travel of one does not count as long as its signal holds.",
 )
 def _path_ratio(program: Program, cfg: dict[str, Any], where: str, env: dict[str, str]) -> Series:
     group = program.group(cfg["of"], f"{where}.of", env)
@@ -449,13 +450,18 @@ def _path_ratio(program: Program, cfg: dict[str, Any], where: str, env: dict[str
     if not isinstance(horizontal, bool):
         raise SpecError("horizontal is true/false", where=where)
     dims = 2 if horizontal else 3
+    spared = cfg.get("except", {})
+    if not isinstance(spared, dict) or set(spared) - set(group):
+        raise SpecError("except maps entities of the group to signals", where=where)
+    spared = {name: program.signal(signal, f"{where}.except.{name}", env) for name, signal in spared.items()}
 
     def series(ctx: RunContext) -> np.ndarray:
         inside = window(ctx)
         travelled = np.zeros(ctx.steps)
         for name in group:
             steps = np.diff(cumulative_path(ctx.pos(name)[:, :dims]), prepend=0.0)
-            travelled += np.cumsum(steps * inside)
+            counts = spared[name](ctx) <= 0.5 if name in spared else 1.0
+            travelled += np.cumsum(steps * inside) * counts
         return np.minimum(1.0, slack * best(ctx) / np.maximum(travelled, EPS))
 
     return series

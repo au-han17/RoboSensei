@@ -206,9 +206,9 @@ These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pil
 What the robot did in the simulator is in `rollouts.md`. One execution exists only here: taking a block out of the water again,
 for which the gripper is too big.
 
-**What a check of the final scene alone would say:** that of `pour_liquid_into_cup` (97% of the liquid in the mugs, bottle and mugs
-upright, arms back) would pass 10 of the 16 executions that fail here, among them every one that pours all the liquid and takes the
-wrong blocks.
+**What RoboDojo's own check of the final scene would say:** that of `pour_liquid_into_cup` (97% of the liquid in the mugs,
+bottle and mugs upright, arms back) would pass 10 of the 16 executions that fail here, among them every one that pours all the
+liquid and takes the wrong blocks.
 
 ## For the user to decide
 

@@ -287,6 +287,30 @@ def test_a_few_more_actions_can_be_free():
         raise AssertionError(f"free: {wrong} compiled")
 
 
+def test_travel_that_does_not_count():
+    """What an entity travels is left out while its signal holds, also what it had travelled before."""
+    raw = _spec("align_blocks_tri_plane").spec.raw
+    late = {"ge": ["elapsed", 3.0]}
+
+    def spent(**options) -> list[float]:
+        way = {"id": "way", "use": "path_ratio", "of": ["cube0", "cube1"], "best": 0.1, "gate": "none", **options}
+        compiled = _variant("align_blocks_tri_plane", metrics={**raw["metrics"], "economy": [way]})
+        trace = idle_trace(compiled, steps=101)
+        for name, metres in (("cube0", 0.1), ("cube1", 0.3)):
+            trace.pos[name][:, 0] += np.linspace(0.0, metres, 101)
+        evaluation = compiled.run(trace)
+        return [round(float(evaluation.metric_series["economy.way"][step]), 6) for step in (25, 50, 100)]
+
+    assert spent() == [1.0, 0.5, 0.25]
+    assert spent(**{"except": {"cube1": late}}) == [1.0, 0.5, 1.0]
+    for wrong in ({"cube2": late}, ["cube1"]):
+        try:
+            spent(**{"except": wrong})
+        except SpecError:
+            continue
+        raise AssertionError(f"except: {wrong} compiled")
+
+
 def test_the_lesser_miss_is_the_better_choice():
     """No option reaches the goal; the marks follow how much more the chosen one misses it than the best. Of two that hold at
     the same time the better one counts, whichever is listed first."""
