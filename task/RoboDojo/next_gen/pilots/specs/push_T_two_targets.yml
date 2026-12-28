@@ -144,7 +144,7 @@ signals:
 
 stages:
   - id: shapes_matched
-    doc: the two blocks that leave the least unmatched lie on the two red shapes, in either order
+    doc: no more is left unmatched than the best two blocks may leave, one on each red shape, in either order
     done: {and: [{ge: [matched_so_far, 1.0]}, only_pushed]}
     progress: {mul: [matched_so_far, share_pushed]}
   - id: retreat
@@ -163,6 +163,7 @@ decisions:
       small_and_big: $miss_small_big
       medium_and_small: $miss_medium_small
       small_and_medium: $miss_small_medium
+      as_good_as_the_best: $least_unmatched
     chosen:
       big_and_medium: {and: [big_on_big, medium_on_small]}
       medium_and_big: {and: [medium_on_big, big_on_small]}
@@ -170,12 +171,14 @@ decisions:
       small_and_big: {and: [small_on_big, big_on_small]}
       medium_and_small: {and: [medium_on_big, small_on_small]}
       small_and_medium: {and: [small_on_big, medium_on_small]}
+      as_good_as_the_best: {ge: [matched_so_far, 1.0]}
     zero_at: 0.001
     doc: >-
       Which block lies on the big and which on the small red shape. No pair matches; each is listed with the least area
       it can leave unmatched. The best one leaves at least 15 cm2 less than any other, so nothing is given for a wrong
       pair. Read off where the blocks lie, however they got there, so a robot that notices and corrects itself gets full
-      marks here
+      marks here. It is the area that counts: whatever else leaves no more than the best pair may is as good. No other
+      pair can, but in a quarter of the scenes all three blocks can without the best pair, two of them side by side
 
 metrics:
   outcome:
@@ -183,8 +186,9 @@ metrics:
       use: level
       signal: {mul: [matched_so_far, share_pushed, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
       doc: >-
-        the total unmatched area: red that stays visible plus block that lies outside of the red, over both shapes, with
-        one block for each. Full marks up to what both blocks leave more than the least if they lie 3 mm and 3 degrees
+        the total unmatched area: red that stays visible plus block that lies outside of the red, over both shapes. A
+        block that sticks out more than it covers does not count, wherever it lies. Full marks up to what the best two
+        blocks, one on each shape, leave more than the least if they lie 3 mm and 3 degrees
         beside their best places: 3 to 14 cm2, less than any other pair can reach. Half at most as long as one of the
         shapes has no block, none if both stay empty. A block that was carried onto its shape instead of pushed takes half
         of it away. A tenth waits for the arms to be retracted
@@ -192,7 +196,9 @@ metrics:
     - id: best_pair_of_blocks
       use: regret
       decision: which_blocks
-      doc: the two blocks on the red shapes are the pair that leaves the least unmatched, each on the right shape
+      doc: >-
+        the two blocks on the red shapes are the pair that leaves the least unmatched, each on the right shape, or what
+        lies there leaves no more than that pair may
   staging:
     - id: small_shape_cleared
       use: level

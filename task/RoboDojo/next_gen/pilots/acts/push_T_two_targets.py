@@ -246,6 +246,12 @@ def covers_the_rest(hands: Hands, scene) -> None:
     slide(hands, scene, *layouts.way_to_the_rest(scene))
 
 
+def the_other_three(hands: Hands, scene) -> None:
+    """All three blocks, two of them side by side on one shape, but not the best pair among them."""
+    for way in layouts.other_three(scene)[1]:
+        slide(hands, scene, *way)
+
+
 def one_shape_only(hands: Hands, scene) -> None:
     for name, points, yaw in layouts.pushes(scene):
         slide(hands, scene, name, points, yaw)
@@ -276,6 +282,8 @@ ACTS = {
     "corrects_itself": corrects_itself,
     "shoves_it_off": shoves_it_off,
     "covers_the_rest": covers_the_rest,
+    "other_three_as_good": the_other_three,
+    "other_three_too_much": the_other_three,
     "a_little_off": partial(off_by, way=0.002, angle=2.0),
     "three_mm_off": partial(off_by, way=0.003, angle=3.0),
     "askew": partial(off_by, way=0.009, angle=10.0),

@@ -619,6 +619,63 @@ def best_fit(kind: str, scale: tuple[float, float]) -> tuple[float, float]:
     return flat_area(block) + flat_area(red) - 2 * shared, shift
 
 
+def quarter_turns(rects) -> list[np.ndarray]:
+    """Upright rectangles, turned into each of the four directions in which they stay upright."""
+    turned = [np.asarray(rects, dtype=float)]
+    for _ in range(3):
+        x0, x1, y0, y1 = turned[-1].T
+        turned.append(np.stack([-y1, -y0, x0, x1], axis=1))
+    return turned
+
+
+def shared_area(block, rects, xs, ys) -> np.ndarray:
+    """How much of ``rects`` a block covers, for every way to shift it by one of ``xs`` and one of ``ys``."""
+    laps = np.zeros((len(xs), len(ys)))
+    for (x0, x1, y0, y1), (u0, u1, v0, v1) in product(block, rects):
+        along = np.minimum(x1 + xs, u1) - np.maximum(x0 + xs, u0)
+        across = np.minimum(y1 + ys, v1) - np.maximum(y0 + ys, v0)
+        laps += np.outer(np.maximum(along, 0.0), np.maximum(across, 0.0))
+    return laps
+
+
+def where_edges_meet(block, rects) -> tuple[np.ndarray, np.ndarray]:
+    """The shifts, along x and along y, at which an edge of a block comes to lie on one of ``rects``."""
+    found = (np.subtract.outer(rects[:, part], block[:, part]) for part in (slice(0, 2), slice(2, 4)))
+    return tuple(np.unique(np.round(shifts, 9)) for shifts in found)
+
+
+@lru_cache(maxsize=4096)
+def best_fit_of_two(kinds: tuple[str, str], scale: tuple[float, float]) -> tuple[float, tuple, tuple]:
+    """The least area (m2) that stays unmatched on a red shape of that scale if two blocks lie on it side by side, each
+    turned like the red or by quarter turns from it, and where they lie then: x, y and quarter turns of either one. In
+    the best place edges meet: along either axis one of the blocks leans on the edges of the red, and the other one on
+    those or on the first block."""
+    red = np.array(rectangles(pad(scale, "", 0, 0, 0)))
+    turned = [quarter_turns(rectangles(tee(kind, "", 0, 0, 0))) for kind in kinds]
+    most, places = 0.0, ()
+    for (turn, first), (other_turn, second) in product(*(list(enumerate(ways)) for ways in turned)):
+        spots = []  # along x and along y: every pair of shifts of the two blocks at which edges meet
+        edges = (where_edges_meet(*two) for two in ((first, red), (second, red), (second, first)))
+        for ones, others, apart_by in zip(*edges, strict=True):
+            both = [np.array(list(product(ones, others)))]
+            both += [np.stack([np.repeat(ones, len(apart_by)), np.add.outer(ones, apart_by).ravel()], axis=1)]
+            both += [np.stack([np.subtract.outer(others, apart_by).ravel(), np.repeat(others, len(apart_by))], axis=1)]
+            spots.append(np.unique(np.concatenate(both).round(9), axis=0))
+        along, across = spots
+        covers = sum(shared_area(way, red, along[:, k], across[:, k]) for k, way in enumerate((first, second)))
+        i, j = np.nonzero(covers > most + 1e-9)
+        for (x0, x1, y0, y1), (u0, u1, v0, v1) in product(first, second):  # only where they do not lie on each other
+            x, y = along[i, 1] - along[i, 0], across[j, 1] - across[j, 0]
+            free = np.minimum(x1, u1 + x) - np.maximum(x0, u0 + x) < 1e-7
+            free |= np.minimum(y1, v1 + y) - np.maximum(y0, v0 + y) < 1e-7
+            i, j = i[free], j[free]
+        if len(i):
+            k = int(covers[i, j].argmax())
+            most, (x, u), (y, v) = float(covers[i[k], j[k]]), along[i[k]].tolist(), across[j[k]].tolist()
+            places = (x, y, turn), (u, v, other_turn)
+    return flat_area(red) + sum(flat_area(ways[0]) for ways in turned) - 2 * most, *places
+
+
 def left_at(kind: str, scale: tuple[float, float], poses: np.ndarray) -> np.ndarray:
     """The area (m2) that a block leaves unmatched on a red shape, for every pose (x, y, degrees) of it seen from there."""
     block, red = (rectangles(item) for item in (tee(kind, "", 0, 0, 0), pad(scale, "", 0, 0, 0)))
@@ -666,6 +723,27 @@ def pairings(items: dict[str, Item]) -> dict[tuple[str, str], float]:
 def best_pair(items: dict[str, Item]) -> tuple[str, str]:
     """The block for the big red shape and the one for the small red shape."""
     return next(iter(pairings(items)))
+
+
+def all_three_laid(items: dict[str, Item], with_the_pair: bool) -> tuple[float, dict[str, Item]]:
+    """The least area (m2) that all three blocks leave unmatched, one of them on one red shape and two side by side on the
+    other, with the best pair among them, one on each shape, or without it, and where the blocks lie then."""
+
+    def lie(name: str, shape: str, x: float, y: float, quarter: int = 0) -> Item:
+        x, y = np.array(items[shape].pos[:2]) + items[shape].rotation @ (x, y)
+        return tee(name[2:], name, float(x), float(y), items[shape].yaw + 90.0 * quarter)
+
+    ways, shapes = [], ("outline_big", "outline_small")
+    for own, shape, other in zip(best_pair(items), shapes, shapes[::-1], strict=True):
+        for name in TEES:
+            if (name == own) == with_the_pair:
+                alone, shift = best_fit(name[2:], items[shape].scale[:2])
+                two = [one for one in TEES if one != name]
+                beside, *places = best_fit_of_two(tuple(one[2:] for one in two), items[other].scale[:2])
+                laid = [lie(one, other, *place) for one, place in zip(two, places, strict=True)]
+                ways.append((alone + beside, [lie(name, shape, shift, 0.0), *laid]))
+    least, laid = min(ways, key=lambda way: way[0])
+    return least, {item.name: item for item in laid}
 
 
 def fits_of(red: dict[str, Item]) -> dict[tuple[str, str], float]:
@@ -906,34 +984,18 @@ def rest_covered(items: dict[str, Item], pair: tuple[str, str]) -> tuple[float, 
     """The third block on red that a pair leaves showing: how much less stays unmatched with it (m2, below 0 if it sticks
     out more than it covers), where it lies then, and beside which block. The pair lies in its best places, and blocks do
     not overlap. The best place is one where edges meet, so only those are tried."""
-
-    def shared(block, rects, xs, ys):
-        laps = np.zeros((len(xs), len(ys)))
-        for (x0, x1, y0, y1), (u0, u1, v0, v1) in product(block, rects):
-            along = np.minimum(x1 + xs, u1) - np.maximum(x0 + xs, u0)
-            across = np.minimum(y1 + ys, v1) - np.maximum(y0 + ys, v0)
-            laps += np.outer(np.maximum(along, 0.0), np.maximum(across, 0.0))
-        return laps
-
     third, found = next(name for name in TEES if name not in pair), []
     for name, shape in zip(pair, ("outline_big", "outline_small"), strict=True):
         red, block = np.array(rectangles(items[shape])), np.array(rectangles(items[third]))
         shift = best_fit(name[2:], items[shape].scale[:2])[1]
         lying = np.array(rectangles(items[name])) + (shift, shift, 0.0, 0.0)
-        for quarter in range(4):
-            edges = np.concatenate([red, lying])
-            xs, ys = (
-                np.unique(np.subtract.outer(edges[:, part], block[:, part])) for part in (slice(0, 2), slice(2, 4))
-            )
-            less = 2 * shared(block, red, xs, ys) - flat_area(block)
-            less[shared(block, lying, xs, ys) > 1e-9] = -1.0
-            for i, j in np.argwhere(
-                less >= less.max() - 1e-9
-            ):  # of equally good places the one furthest from the other block
-                found.append(
-                    (round(float(less[i, j]), 7), math.hypot(xs[i] - shift, ys[j]), shape, xs[i], ys[j], quarter, name)
-                )
-            block = np.stack([-block[:, 3], -block[:, 2], block[:, 0], block[:, 1]], axis=1)  # a quarter turn
+        for quarter, way in enumerate(quarter_turns(block)):
+            xs, ys = where_edges_meet(way, np.concatenate([red, lying]))
+            less = 2 * shared_area(way, red, xs, ys) - flat_area(block)
+            less[shared_area(way, lying, xs, ys) > 1e-9] = -1.0
+            for i, j in np.argwhere(less >= less.max() - 1e-9):  # of equal places the one furthest from the other block
+                off = math.hypot(xs[i] - shift, ys[j])
+                found.append((round(float(less[i, j]), 7), off, shape, xs[i], ys[j], quarter, name))
     less, _, shape, x, y, quarter, beside = max(found)
     x, y = np.array(items[shape].pos[:2]) + items[shape].rotation @ (x, y)
     return less, tee(third[2:], third, float(x), float(y), items[shape].yaw + 90.0 * quarter), beside
@@ -944,19 +1006,53 @@ def way_to_the_rest(items: dict[str, Item], limit: float = 2.5) -> Way:
     and from there straight in. Raises ``Retry`` if it would cover hardly any red or does not get there."""
     pair = best_pair(items)
     less, there, beside = rest_covered(items, pair)
-    need(less >= 1e-4 and within_push(*there.pos[:2]))
+    need(less >= 1e-4)
     now = items | {name: tee(name[2:], name, *map(float, points[-1]), yaw) for name, points, yaw in pushes(items)}
-    block, others, goal = now[there.name], [now[name] for name in pair], np.array(there.pos[:2])
-    ahead, ways = math.atan2(*np.subtract(there.pos[:2], now[beside].pos[:2])[::-1]), []
-    for aside, away in product((0, 30, -30, 60, -60, 90, -90), np.arange(0.04, 0.16, 0.01)):
-        back = away * np.array([math.cos(ahead + math.radians(aside)), math.sin(ahead + math.radians(aside))])
-        last = (replace(there, pos=(*(goal + share * back), 0.0)) for share in np.linspace(0.1, 1.0, 10))
+    return way_beside(now, there, now[beside], limit)
+
+
+def way_beside(now: dict[str, Item], there: Item, beside: Item, limit: float = 2.5) -> Way:
+    """The shortest way of a block to a place close beside another one: round the blocks to a point near that place, and
+    from there straight in. Raises ``Retry`` if there is none."""
+    block, others, goal = now[there.name], [now[name] for name in TEES if name != there.name], np.array(there.pos[:2])
+    need(within_push(*goal))
+    ahead = math.atan2(*np.subtract(there.pos[:2], beside.pos[:2])[::-1])
+    gates = [
+        (away, away * np.array([math.cos(ahead + math.radians(aside)), math.sin(ahead + math.radians(aside))]))
+        for aside, away in product((0, 30, -30, 60, -60, 90, -90), np.arange(0.04, 0.16, 0.01))
+    ]
+    shortest, way = math.inf, []
+    for straight, away, back in sorted(
+        (math.dist(block.pos[:2], goal + back) + away, away, tuple(back)) for away, back in gates
+    ):
+        if straight >= shortest - 1e-9:
+            break
+        last = (replace(there, pos=(*(goal + share * np.array(back)), 0.0)) for share in np.linspace(0.1, 1.0, 10))
         if within_push(*(goal + back)) and all(apart(step, other, 0.0) for step in last for other in others):
             points, length = way_round(block.pos, goal + back, others, passing(block), limit)
-            ways.append((length + away, [*points, goal]))
-    length, points = min(ways, key=lambda way: way[0], default=(math.inf, []))
-    need(math.isfinite(length))
-    return there.name, points, there.yaw
+            if length + away < shortest:
+                shortest, way = length + away, [*points, goal]
+    need(math.isfinite(shortest))
+    return there.name, way, there.yaw
+
+
+def other_three(items: dict[str, Item]) -> tuple[float, list[Way]]:
+    """All three blocks without the best pair, as well as that goes: the area (m2) that they leave unmatched, and the ways
+    there, in the first order in which every block finds one. Raises ``Retry`` if there is no such order."""
+    least, laid = all_three_laid(items, False)
+    for order in permutations(TEES):
+        now, ways = dict(items), []
+        try:
+            for name in order:
+                near = min(
+                    (laid[other] for other in TEES if other != name), key=lambda b: math.dist(b.pos, laid[name].pos)
+                )
+                ways.append(way_beside(now, laid[name], near))
+                now[name] = laid[name]
+        except Retry:
+            continue
+        return least, ways
+    raise Retry
 
 
 def shortest_push(items: dict[str, Item]) -> float:

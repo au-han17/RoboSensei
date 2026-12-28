@@ -304,6 +304,30 @@ def leaves_red_for_a_third(scene) -> bool:
         return False
 
 
+def the_other_three(compiled, seed=0):
+    """All three blocks, two of them side by side on one shape, but not the best pair among them."""
+    p = Push(compiled, seed)
+    for name, (*way, gate, there), yaw in layouts.other_three(p.scene)[1]:
+        p.bring(name, [*way, gate], yaw)
+        p.slide(name, there, steps=8)
+    p.s.step(4)
+    return common.finish(p.s)
+
+
+def other_three_leave(at_most: bool):
+    """Whether all three blocks without the best pair leave ``at_most`` what that pair may leave, or more than that."""
+
+    def fits(scene) -> bool:
+        try:
+            pair = layouts.best_pair(scene)
+            may = layouts.pairings(scene)[pair] + layouts.as_exact_as_asked(scene, pair)
+            return (layouts.other_three(scene)[0] <= may) == at_most
+        except layouts.Retry:
+            return False
+
+    return fits
+
+
 def one_shape_only(compiled, seed=0):
     p = Push(compiled, seed)
     for name, points, yaw in layouts.pushes(p.scene):
@@ -436,6 +460,23 @@ CASES = [
         success=True,
         low=99,
         equal=True,
+    ),
+    Case(
+        "other_three_as_good",
+        common.only_where(other_three_leave(at_most=True), PILOT, the_other_three),
+        "all three blocks without the best pair, two of them side by side, where that leaves no more than the pair may",
+        success=True,
+        low=85,
+        axes={"outcome": (1.0, 1.0), "plan": (1.0, 1.0)},
+        equal=True,
+    ),
+    Case(
+        "other_three_too_much",
+        common.only_where(other_three_leave(at_most=False), PILOT, the_other_three),
+        "the same, where that leaves more than the pair may",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
     ),
     Case(
         "carried_beside_then_pushed",

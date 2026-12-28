@@ -15,8 +15,9 @@ was changed after round 10 has not been reviewed again. The design before the no
 1. **That there is too little liquid, and how much is missing.** The bottle is opaque. From the side the head camera sees the
    light inner wall of its neck, a beige disc in the open mouth, the same in every scene; a camera held over the mouth sees
    nothing but black. The robot finds out by pouring: when the bottle has run dry, the gap to the lines is in plain sight.
-   Nothing tells it earlier. How far the bottle has to be tipped until something runs does not: in six tries with 140 to 184 ml
-   that was 96.6 to 97.7 degrees, and two tries with the same amount differed by as much as two with different ones.
+   Only one thing hints at it earlier, and only to a robot that has poured from this bottle many times: how far it has to be
+   tipped until something runs. In 23 recorded pours over the mug that was 96.8 to 97.5 degrees with 154 to 187 ml, whatever the
+   amount, but 98.7 and 99.3 degrees with 137 ml. A robot that relies on it and is right passes (`reads_the_tilt` below, 85 points).
 2. **That something other than liquid can raise the level**, by how much, and that it never works out. Two small blocks and
    a big one lie on the table. No set of them makes up for what is missing. The best one ends a little short or a little over.
 3. **Which imperfection is the smaller one.** There are six kinds of scene, by how much liquid is missing. In three of them the
@@ -87,10 +88,10 @@ come with two amounts of liquid therefore. Lines at 55.0 to 55.5 mm and at 56.6 
 - *By the amounts:* the number of particles in the mug times the height that one of them is worth (measured with plain water in
   the same mug, 10.26 mm for a thousand), plus the volume of the blocks as far as they are under the surface.
 
-In plain water, beside one block or two small ones up to the line, and where water is poured onto blocks that lie in the mug already,
-the two agree to within 1 mm. They do not where more than that goes into standing water. Real water cannot be squeezed, the
-simulator's can, and it takes long to rise again: beside a small block with the big one on top the surface stands 4 to 5 mm lower than
-the amounts say. Thirteen seconds later it is still 2.5 mm lower. Sixteen times as many solver steps, no cohesion or no friction do
+In plain water and beside one block or two small ones up to the line the two agree to within 1 mm. With a small block and the big one
+in the same mug they do not. Real water cannot be squeezed, the simulator's can, and it takes long to rise again: where the two blocks
+went into standing water the surface stands 3 to 5 mm lower than the amounts say, and 2 mm where the water was poured onto them.
+Thirteen seconds later it is still 2.5 mm lower. Sixteen times as many solver steps, no cohesion or no friction do
 not change that (tried in round 8). Neither a robot that goes by its eyes nor one that calculates should lose points for it. Which
 blocks are the right ones is decided by the amounts alone (P).
 

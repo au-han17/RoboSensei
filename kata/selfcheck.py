@@ -725,7 +725,7 @@ def test_unmatched_area_deals_out_the_blocks():
     trace.pos["t"][1:, :2] = places["outline1"]  # step 1: only the T, on the wide outline
     trace.pos["brick"][2:, :2] = places["outline0"]  # step 2: and the other one on the one that it matches
     trace.pos["brick"][3, 0] += 0.01  # step 3: 1 cm off, along its stem
-    trace.pos["brick"][4:, :2] = places["outline1"]  # step 4: both on the wide outline, where one of them counts
+    trace.pos["brick"][4:, :2] = places["outline1"]  # step 4: both on the wide outline, one on the other: one counts
     areas = {"unmatched": [["t", "brick"], ["outline0", "outline1"], "$shapes"]}
     cover = {"covers": ["brick", "outline0", "$shapes"]}
     unmatched, covers = (1e4 * v for v in compiled.series(trace, areas, cover).values())
@@ -733,6 +733,25 @@ def test_unmatched_area_deals_out_the_blocks():
     bare = 1.0 * 6.0  # moved by 1 cm along the stem, the T leaves this strip of its outline bare and as much sticks out
     assert _close(unmatched[3], 14 + 2 * bare, 1e-6), unmatched
     assert np.allclose(covers / 1e4, [0.0, 0.0, 1.0, 1.0 - bare / 24, 0.0]), covers
+
+
+def test_two_blocks_can_share_an_outline():
+    """Side by side both cover it; what lies on the other one covers nothing, and what sticks out more than it covers is
+    left out."""
+    raw = copy.deepcopy(_spec("push_T_two_targets").spec.raw)
+    raw["params"] = {**raw.get("params", {}), "shapes": {"doc": "plain rectangles", "example": {
+        "t": [[-0.03, 0.03, -0.02, 0.02]], "brick": [[-0.02, 0.02, -0.02, 0.02]],  # 24 and 16 cm2
+        "outline0": [[-0.05, 0.05, -0.02, 0.02]], "outline1": [[-0.01, 0.01, -0.01, 0.01]],  # 40 and 4 cm2
+    }}}  # fmt: skip
+    compiled = compile_spec(raw)
+    trace = idle_trace(compiled, steps=5)
+    trace.pos["outline0"][:, :2], trace.pos["outline1"][:, :2] = (0.0, 0.0), (0.0, 0.3)
+    trace.pos["t"][:, :2] = (-0.02, 0.0)
+    trace.pos["brick"][:, :2] = [(0.2, 0.0), (0.03, 0.0), (0.05, 0.0), (0.01, 0.0), (0.0, 0.3)]
+    query = {"unmatched": [["t", "brick"], ["outline0", "outline1"], "$shapes"]}
+    unmatched = 1e4 * compiled.series(trace, query)[repr(query)]
+    # Far off; right beside; 2 cm further, half outside; half of it on the other one; on an outline a quarter of its size.
+    assert np.allclose(unmatched, [20, 4, 20, 20, 20]), unmatched
 
 
 def test_best_place_of_one_shape_on_another():

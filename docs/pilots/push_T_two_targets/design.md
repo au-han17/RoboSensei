@@ -124,17 +124,24 @@ the best place; arms drawn back to where they started or further.
 | S (staging) | how far the block that lay across the smaller shape has moved from there, towards its own shape or aside. Pushed, lifted or shoved, it counts the same | 2 cm: before that nothing else fits there | not moved |
 | C (care) | how far a block that already lay on a red shape was shoved by another one | 5 mm | 5 cm |
 | O (outcome) | the total unmatched area, compared with the least that is possible in this scene. As long as one shape has no block, at most half of the marks, however small that shape is | what the right blocks leave if both lie 3 mm and 3° off in the worst direction: 3 to 14 cm² more than the least, depending on the sizes (median 12). 4 mm and 4° pass in 44 of 100 cases; the next best pair leaves 15 more at least | both shapes stay empty |
-| P (plan) | which block lies on which shape in the end, however it came there | the pair that leaves the least | any other |
+| P (plan) | which block lies on which shape in the end, however it came there | the pair that leaves the least, or whatever else leaves no more than that pair may | any other |
 | E (economy) | the shortest distance that does the job (the right blocks straight to their shapes, the arcs for turning them and, if the block across the smaller shape is not needed, its way off it), divided by the distance over which blocks were moved, the spare one included, unless it ends on red that the other two leave showing | up to 1.25 times the shortest distance | falls in proportion |
 
-A block lies on a shape if more than half of the smaller of the two is covered by the other. One block per shape counts, dealt out as
-it is best for the robot. S follows from O in a run that passes; it is there to tell a robot in training that clearing the
+A block lies on a shape if more than half of the smaller of the two is covered by the other. For the unmatched area every block
+counts that covers more red than it sticks out; one that lies elsewhere adds nothing. S follows from O in a run that passes; it is there to tell a robot in training that clearing the
 shape was a step in the right direction.
 
-**The third block.** The instruction asks for one block on each shape. In a quarter of the scenes (12 of the 50 saved ones) the third
-block can also lie on red that the best pair leaves showing, and cover up to 10 cm² more than what sticks out of it. A robot that
-does so leaves less unmatched and gets the same 100 points: the way of that block is not counted, and it may be carried there. It is
-no way round the choice. The pair that is best alone is also the best with a third block, by 13 cm² at least, in all of 480 scenes.
+**The third block.** The instruction asks for a block on each shape and for the least unmatched area. It does not say what to do
+with the third one, so the area decides: a run passes if it leaves no more than the best pair may, whichever blocks lie there. No
+other *pair* can do that in any scene. With all three blocks there are two more ways to pass, found by trying every place in which
+their edges meet, in 480 scenes:
+
+- **The best pair and the third block.** In a quarter of the scenes (12 of the 50 saved ones) the third block can lie on red that
+  the best pair leaves showing, and cover up to 10 cm² more than what sticks out of it. A robot that does so gets the same 100
+  points: the way of that block is not counted, and it may be carried there.
+- **All three without the best pair.** In 123 of the 480 scenes (13 of the 50 saved ones) two blocks side by side on one shape and
+  the third on the other leave no more than the best pair may. It takes three exact pushes instead of two: in half of these scenes
+  there are 3 cm² to spare at most. In four of the 480 this leaves less than the best pair alone, by 0.7 cm² at most.
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
 forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
@@ -177,6 +184,8 @@ which it is wrong; where it happens to be right it does the same as the first ro
 | brings the biggest block onto the bigger shape, sees that it is the wrong one, takes it back and starts over (`corrects_itself`) | yes | 15 | 10 | 40 | 20 | 11.3 | 94 to 100 |
 | the same pair, but the block that comes to the smaller shape shoves off the one that lies across it (`shoves_it_off`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same pair, and then the third block onto red that these two leave showing (`covers_the_rest`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| all three blocks without the best pair, two of them side by side, where that leaves no more than the pair may (`other_three_as_good`) | yes | 15 | 10 | 40 | 20 | 14.2 | 93 to 100 |
+| the same, where that leaves more than the pair may (`other_three_too_much`) | no | 15 | 10 | 35.9 | 0 | 14.6 | 12.7 to 39.8 |
 | the same pair, but the last block is lifted, set down 12 cm beside its shape and pushed on from there (`carried_beside_then_pushed`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same pair, but the last block is lifted and set down on its shape, which is not a push (`carried_onto_the_red`) | no | 15 | 10 | 20 | 20 | 15 | 40 |
 | the same pair, but every block is carried over its shape, set down there as it pointed at the start and then turned (`carried_there_then_turned`) | no | 15 | 10 | 0 | 20 | 15 | 20 |
@@ -292,4 +301,5 @@ A reader who knew nothing of the task went through the presentation note on 29 D
 
 | Finding | By | What was done |
 | :-- | :-- | :-- |
-| with the best pair laid, the small block still fits on the free stem of the bigger red shape. That leaves 36 cm² instead of 46, so the best pair does not leave "the least possible" | the reader, major | true in a quarter of the scenes, and nobody had seen it in ten rounds. Such a run passed already, but lost points for the longer way. It gets full marks now, see "The third block" above. The best pair stays the only right one |
+| with the best pair laid, the small block still fits on the free stem of the bigger red shape. That leaves 36 cm² instead of 46, so the best pair does not leave "the least possible" | the reader, major | true in a quarter of the scenes, and nobody had seen it in ten rounds. Such a run passed already, but lost points for the longer way. It gets full marks now, see "The third block" above |
+| two blocks can also share one shape and make up for a wrong pair. A run that did so failed, though it left no more than a right one may | own search after that finding, major | true in 123 of 480 scenes. KATA counted one block per shape at most. Every block on the red counts now, and what leaves no more than the best pair may passes |

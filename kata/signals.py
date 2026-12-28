@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from itertools import permutations
+from itertools import combinations, product
 from typing import Any
 
 import numpy as np
@@ -1248,22 +1248,22 @@ def _off_best_place(ctx, block, outline, shapes):
 
 @op("unmatched", (("blocks", GROUP), ("outlines", GROUP), ("shapes", LIST)))
 def _unmatched(ctx, blocks, outlines, shapes):
-    """Area (m2) in which flat outlines and the flat blocks laid on them do not match: what of an outline stays
-    uncovered plus what of its block lies outside of it. Every outline gets at most one block, dealt out so that the
-    least stays unmatched. An outline counts with its own area at most, so a block that matches none of it adds nothing."""
-    gain = np.array(
-        [
-            [
-                np.maximum(2.0 * _shared_area(ctx, block, outline, shapes) - _flat_area(shapes, block), 0.0)
-                for outline in outlines
-            ]
-            for block in blocks
-        ]
-    )
-    if len(blocks) < len(outlines):
-        raise TraceError("unmatched needs a block for every outline")
-    dealt = permutations(range(len(blocks)), len(outlines))
-    best = np.max([sum(gain[i, j] for j, i in enumerate(pick)) for pick in dealt], axis=0)
+    """Area (m2) in which flat outlines and the flat blocks laid on them do not match: what of the outlines stays
+    uncovered plus what of the blocks on them lies outside. A block counts for one outline or for none, dealt out so that
+    the least stays unmatched: one that lies elsewhere, or sticks out more than it covers, adds nothing. Several blocks may
+    share an outline, side by side: where two of them lie on each other, only one of them covers it."""
+    gain = [
+        [2.0 * _shared_area(ctx, block, outline, shapes) - _flat_area(shapes, block) for outline in outlines]
+        for block in blocks
+    ]
+    on_each_other = {
+        (a, b): 2.0 * _shared_area(ctx, blocks[a], blocks[b], shapes) for a, b in combinations(range(len(blocks)), 2)
+    }
+    best = np.zeros(ctx.steps)
+    for dealt in product((None, *range(len(outlines))), repeat=len(blocks)):
+        total = sum(gain[block][outline] for block, outline in enumerate(dealt) if outline is not None)
+        total = total - sum(lap for (a, b), lap in on_each_other.items() if dealt[a] == dealt[b] is not None)
+        best = np.maximum(best, total)
     return sum(_flat_area(shapes, outline) for outline in outlines) - best
 
 
