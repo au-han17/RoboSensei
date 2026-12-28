@@ -1,5 +1,39 @@
 {
  "Rigid": {
+  "triangular_prism": [
+   {
+    "category": "triangular_prism",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "ruler",
+    "default_pos": [
+     -0.367501,
+     -0.081294,
+     0.77499
+    ],
+    "default_ori": [
+     0.73740245,
+     0.0,
+     0.0,
+     0.67545364
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.06
+    },
+    "visual": {}
+   }
+  ],
   "block": [
    {
     "category": "block",
@@ -12,15 +46,15 @@
     "need_check_stable": true,
     "label": "big0",
     "default_pos": [
-     -0.1769,
-     -0.114492,
+     -0.117356,
+     -0.039736,
      0.863
     ],
     "default_ori": [
-     -0.85528533,
+     -0.11374055,
      0.0,
      0.0,
-     0.51815731
+     0.99351049
     ],
     "scale": [
      1.0,
@@ -29,7 +63,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.225
+     "mass": 0.3
     },
     "visual": {}
    },
@@ -44,47 +78,15 @@
     "need_check_stable": true,
     "label": "small0",
     "default_pos": [
-     0.211527,
-     -0.124378,
+     -0.01302,
+     -0.125959,
      0.858
     ],
     "default_ori": [
-     -0.97545621,
+     0.1992003,
      0.0,
      0.0,
-     0.22019352
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.15
-    },
-    "visual": {}
-   },
-   {
-    "category": "block",
-    "category_idx": 20,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "small1",
-    "default_pos": [
-     0.116532,
-     -0.101934,
-     0.858
-    ],
-    "default_ori": [
-     0.98550393,
-     0.0,
-     0.0,
-     0.1696526
+     0.97995879
     ],
     "scale": [
      1.0,
@@ -108,15 +110,15 @@
     "need_check_stable": true,
     "label": "big1",
     "default_pos": [
-     -0.109809,
-     0.00274,
-     0.785
+     0.206648,
+     -0.103159,
+     0.835
     ],
     "default_ori": [
-     0.89684372,
+     0.52572507,
      0.0,
      0.0,
-     0.44234753
+     0.85065454
     ],
     "scale": [
      1.0,
@@ -125,32 +127,30 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.225
+     "mass": 0.3
     },
     "visual": {}
-   }
-  ],
-  "triangular_prism": [
+   },
    {
-    "category": "triangular_prism",
-    "category_idx": 0,
+    "category": "block",
+    "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "ruler",
+    "label": "small1",
     "default_pos": [
-     -0.023298,
-     -0.28238,
-     0.77499
+     0.071432,
+     0.027363,
+     0.78
     ],
     "default_ori": [
-     0.99791195,
+     -0.91190516,
      0.0,
      0.0,
-     0.06458895
+     0.410401
     ],
     "scale": [
      1.0,
@@ -159,16 +159,16 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.06
+     "mass": 0.15
     },
     "visual": {}
    }
   ]
  },
  "Geometry": {
-  "laptop_stand": [
+  "cube_cushion": [
    {
-    "category": "laptop_stand",
+    "category": "cube_cushion",
     "category_idx": 1,
     "group": null,
     "relative_plane": "Table",
@@ -178,29 +178,35 @@
     "need_check_stable": true,
     "label": "large_stand",
     "default_pos": [
-     0.130035,
-     -0.09503,
-     0.80426
+     -0.078406,
+     -0.096338,
+     0.804
     ],
     "default_ori": [
-     0.99490061,
+     0.1196425,
      0.0,
      0.0,
-     -0.10086014
+     0.99281704
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     3.25,
+     2.3125,
+     15.6
     ],
     "physics": {
      "type": "geometry",
      "mass": 0.5
     },
-    "visual": {}
+    "visual": {
+     "color": [
+      0.07,
+      0.075,
+      0.085
+     ]
+    }
    },
    {
-    "category": "laptop_stand",
+    "category": "cube_cushion",
     "category_idx": 1,
     "group": null,
     "relative_plane": "Table",
@@ -210,26 +216,32 @@
     "need_check_stable": true,
     "label": "small_stand",
     "default_pos": [
-     -0.228625,
-     -0.120052,
-     0.80426
+     0.242918,
+     -0.10044,
+     0.79
     ],
     "default_ori": [
-     0.99091343,
+     -0.04852464,
      0.0,
      0.0,
-     0.13450118
+     0.99882199
     ],
     "scale": [
-     0.54202,
-     0.731707,
-     1.0
+     2.32625,
+     1.25,
+     10.0
     ],
     "physics": {
      "type": "geometry",
      "mass": 0.5
     },
-    "visual": {}
+    "visual": {
+     "color": [
+      0.07,
+      0.075,
+      0.085
+     ]
+    }
    }
   ],
   "camera_stand": [
@@ -335,16 +347,9 @@
  },
  "Process": {
   "small_top": [
-   0.1664,
-   0.09
+   0.1861,
+   0.1
   ],
-  "least_weight": 0.45,
-  "big_weight": 0.225,
-  "weights": [
-   0.225,
-   0.15,
-   0.15,
-   0.225
-  ]
+  "least_weight": 0.45
  }
 }

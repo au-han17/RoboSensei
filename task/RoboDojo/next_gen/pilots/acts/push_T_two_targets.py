@@ -8,10 +8,10 @@ from functools import partial
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, yaw_of
+from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Paper, Unreachable, about_z, yaw_of
 
 SLIDE = 0.12  # m/s
-UP = 0.045  # the hand leaves a block this far upwards; blocks are at most 2.4 cm high
+UP = 0.045  # the hand leaves a block this far upwards; blocks are 1.5 cm high
 FLOOR = 0.003 + arm.TIP - arm.GRASP  # height of the pads' middle with the fingertips 3 mm above the table
 
 
@@ -37,15 +37,13 @@ def hand_at(grip: Grip, position, yaw: float):
     return np.array([*position[:2], 0.0]) + turned @ grip.offset, turned @ grip.rotation
 
 
-def path(start, end, goals, count=12):
-    """Poses along a polyline: the block turns evenly on the way, or first to the heading a goal has as third entry."""
-    if len(goals) > 1 and len(goals[0]) == 3:
-        bend = goals[0]
-        middle = start[1] + (bend[2] - start[1] + 180.0) % 360.0 - 180.0
-        return path(start, middle, [bend[:2]], count) + path((bend[:2], middle), end, goals[1:], count)
-    points = [np.asarray(start[0][:2]), *[np.asarray(g[:2]) for g in goals]]
+def path(start, end: float, points, count: int = 12) -> list[tuple[np.ndarray, float]]:
+    """Poses along a polyline from ``start`` (position and heading); the block turns evenly on the way to ``end``."""
+    points = [np.asarray(start[0][:2]), *[np.asarray(p[:2]) for p in points]]
     lengths = [float(np.linalg.norm(b - a)) for a, b in zip(points, points[1:])]
-    total, turn = max(sum(lengths), 1e-6), (end - start[1] + 180.0) % 360.0 - 180.0
+    total, turn = sum(lengths), (end - start[1] + 180.0) % 360.0 - 180.0
+    if total < 0.002:  # on the spot
+        return [(points[-1], start[1] + turn * i / count) for i in range(1, count + 1)]
     poses, done = [], 0.0
     for a, b, length in zip(points, points[1:], lengths):
         for i in range(1, count + 1):
@@ -71,169 +69,183 @@ def stretch(side: str, grip: Grip, poses) -> int:
     return covered
 
 
-def slide(hands: Hands, scene, name: str, goals, yaw: float, pitch: float = 90.0) -> None:
-    """Slide a block along ``goals`` and turn it to ``yaw``; the hands change where one no longer reaches."""
+def slide(hands: Hands, scene, name: str, points, yaw: float, *, pitch: float = 90.0, turn: str = "on the way") -> None:
+    """Slide a block along ``points`` and turn it to ``yaw``: on the way, first where it lies, or last when it is there.
+    The hands change where one no longer reaches."""
     position, quaternion = hands.pose(name)
     start = (position[:2], yaw_of(quaternion))
-    poses = [start, *path(start, yaw, goals)]
+    if turn == "first":
+        poses = path(start, yaw, [start[0]])
+        poses += path(poses[-1], yaw, points)
+    elif turn == "last":
+        poses = path(start, start[1], points)
+        poses += path(poses[-1], yaw, points[-1:])
+    else:
+        poses = path(start, yaw, points)
+    poses = [start, *poses]
     while len(poses) > 1:
         options = [
             (stretch(side, grip, poses), side, grip) for side in ("left", "right") for grip in holds(scene[name], pitch)
         ]
-        covered, side, grip = max(options, key=lambda option: option[0])
+        covered = max(option[0] for option in options)
         if not covered:
             raise Unreachable(f"no hand slides {name} on from {np.round(poses[0][0], 2).tolist()}")
-        hands.make_way(side, *(spot for spot, _ in poses[: covered + 1]))
-        hands.take(side, name, grip, above=UP, over=0.06)
-        for pose in poses[1 : covered + 1]:
-            hands.line(side, *hand_at(grip, *pose), SLIDE)
-        hands.wait(0.2)
-        hands.release(side, UP)
+        ways = [
+            partial(one_hold, name=name, poses=poses[: count + 1], side=side, grip=grip)
+            for count, side, grip in options
+            if count == covered
+        ]
+        hands.first_clean(scene, ways, fine=0.001)
         poses = poses[covered:]
-    hands.home(side)
-    hands.all_home()  # the other one may have stepped aside
+    hands.all_home()
 
 
-def way(scene, small_from, room: float = 1.0):
-    """The matching T's way to its pad, past the spare one and the big one at home, with ``room`` times the space it
-    needs whichever way it is turned. Every scene has one."""
-    pad, block = scene["outline_big"], scene["t_match"]
-    home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
-    found = layouts.way_round(
-        small_from, scene["outline_small"].pos, [scene["t_spare"], home], room * layouts.passing(block)
-    )[0]
-    if not found:
-        raise Unreachable("no way for t_match past the other blocks")
+def one_hold(hands: Hands, name: str, poses, side: str, grip: Grip) -> None:
+    hands.make_way(side, *(spot for spot, _ in poses))
+    hands.take(side, name, grip, above=UP, over=0.06)
+    for pose in poses[1:]:
+        hands.line(side, *hand_at(grip, *pose), SLIDE)
+    hands.wait(0.2)
+    hands.release(side, UP)
+
+
+def now(hands: Hands, scene) -> dict[str, layouts.Item]:
+    """The scene with the blocks where they are by now."""
+    found = dict(scene)
+    for name in layouts.TEES:
+        position, quaternion = hands.pose(name)
+        found[name] = replace(scene[name], pos=tuple(position), yaw=yaw_of(quaternion))
     return found
 
 
-def narrow_way(hands: Hands, scene, name: str, room: float = 0.006) -> list:
-    """The shortest way of a small block to the smaller pad on which it stays ``room`` clear of the others, turning
-    evenly or by some part before the bend. It gets through gaps that ``way`` thinks too narrow."""
-    (spot, quaternion), pad = hands.pose(name), scene["outline_small"]
-    size = {"8.0": "small", "9.6": "medium"}[f"{100 * scene[name].size[0]:.1f}"]
-    begin, goal = (np.asarray(spot[:2]), yaw_of(quaternion)), np.asarray(pad.pos[:2])
-    others = [
-        replace(scene[n], pos=tuple(hands.pose(n)[0]), yaw=yaw_of(hands.pose(n)[1]))
-        for n in ("t_big", "t_spare", "t_match")
-        if n != name
-    ]
-    x, y = np.meshgrid(np.arange(-0.38, 0.381, 0.02), np.arange(-0.34, 0.031, 0.02))
-    bends = np.stack([x.ravel(), y.ravel()], axis=1)
-    lengths = np.linalg.norm(bends - begin[0], axis=1) + np.linalg.norm(bends - goal, axis=1)
-    near = [bends[i] for i in np.argsort(lengths) if lengths[i] < 1.6 * lengths.min()]
-    turn = (pad.yaw - begin[1] + 180.0) % 360.0 - 180.0
-    ways = [[goal], *([bend, goal] for bend in near)]
-    ways += [[np.append(bend, begin[1] + part * turn), goal] for bend in near for part in (0.0, 0.33, 0.67, 1.0)]
-    for goals in ways:
-        poses = path(begin, pad.yaw, goals)
-        if all(layouts.clear(layouts.tee(size, name, *p, yaw), other) >= room for p, yaw in poses for other in others):
-            return goals
+def play(hands: Hands, scene, pair=None, *, limit: float = 1.15, **how) -> None:
+    """Bring a pair of blocks, by default the best one, onto the big and the small red shape."""
+    for name, points, yaw in layouts.pushes(scene, pair, limit):
+        slide(hands, scene, name, points, yaw, **how)
+
+
+def way_out(here: dict[str, layouts.Item], name: str, home: layouts.Item, room: float = 0.006) -> list[np.ndarray]:
+    """The shortest way home of a block from where it is by now, straight or with one bend, on which it stays ``room``
+    clear of the others. If it starts closer to one of them, it must not get any closer than that."""
+    start, others = here[name], [here[n] for n in layouts.TEES if n != name]
+    least = min(room, min(layouts.clear(start, other) for other in others) - 0.0005)
+    x, y = np.meshgrid(np.arange(-0.38, 0.381, 0.03), np.arange(-0.34, 0.031, 0.03))
+    begin, goal, bends = np.array(start.pos[:2]), np.array(home.pos[:2]), np.stack([x.ravel(), y.ravel()], axis=1)
+    lengths = np.linalg.norm(bends - begin, axis=1) + np.linalg.norm(bends - goal, axis=1)
+    for points in ([goal], *([bends[i], goal] for i in np.argsort(lengths))):
+        poses = path((begin, start.yaw), home.yaw, points)
+        if all(
+            layouts.clear(replace(start, pos=(*spot, 0.0), yaw=yaw), other) >= least
+            for spot, yaw in poses
+            for other in others
+        ):
+            return points
     raise Unreachable(f"no way for {name} past the other blocks")
 
 
-def big_way(hands: Hands, scene) -> list:
-    """The big block goes round the two others where it would brush against one of them."""
-    pad, start = scene["outline_big"], hands.pose("t_big")[0]
-    others = [replace(scene[n], pos=tuple(hands.pose(n)[0])) for n in ("t_spare", "t_match")]
-    return list(layouts.way_round(start, pad.pos, others, layouts.passing(scene["t_big"]), 1.12)[0] or [pad.pos])
+def go_on(hands: Hands, scene, *names: str) -> None:
+    """Bring these blocks of the best pair home from where they are by now."""
+    pair = dict(zip(layouts.best_pair(scene), ("outline_big", "outline_small"), strict=True))
+    for name in names:
+        home = layouts.home_of(scene, name, pair[name])
+        slide(hands, scene, name, way_out(now(hands, scene), name, home), home.yaw)
 
 
-def big_home(hands: Hands, scene, **how) -> None:
-    slide(hands, scene, "t_big", big_way(hands, scene), scene["outline_big"].yaw, **how)
-
-
-def first_part(start, goals, share: float) -> list:
-    """The first ``share`` of the way from ``start`` along ``goals``."""
-    points = [np.asarray(p[:2], dtype=float) for p in (start, *goals)]
-    left, part = share * sum(float(np.linalg.norm(b - a)) for a, b in zip(points, points[1:])), []
-    for a, b in zip(points, points[1:]):
-        length = float(np.linalg.norm(b - a))
-        part.append(a + min(1.0, left / max(length, 1e-9)) * (b - a))
-        left -= length
-        if left <= 0:
-            break
-    return part
-
-
-def onto_small_pad(hands: Hands, scene, name: str, goals, **how) -> None:
-    slide(hands, scene, name, goals, scene["outline_small"].yaw, **how)
-
-
-def right_blocks(hands: Hands, scene, **how) -> None:
-    big_home(hands, scene, **how)
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]), **how)
+# Executions ---------------------------------------------------------------------------------------------------
 
 
 def looks_then_nudges(hands: Hands, scene) -> None:
-    """The matching block ends 5.5 mm off; the hands go up, wait for a look and put it right."""
-    big_home(hands, scene)
-    *bends, goal = way(scene, hands.pose("t_match")[0])
-    onto_small_pad(hands, scene, "t_match", [*bends, np.asarray(goal[:2]) + (0.0055, 0.0)])
-    hands.wait(2.0)
-    onto_small_pad(hands, scene, "t_match", [goal])
+    """The last block ends 8 mm off; the hand goes up for a look and nudges it onto its shape."""
+    *before, (name, points, yaw) = layouts.pushes(scene)
+    for each, way, heading in before:
+        slide(hands, scene, each, way, heading)
+    slide(hands, scene, name, [*points[:-1], points[-1] + (0.008, 0.0)], yaw)
+    hands.wait(1.5)
+    slide(hands, scene, name, points[-1:], yaw)
 
 
-def big_aside_first(hands: Hands, scene) -> None:
-    """The big block goes most of the way, off the small pad; it comes home last."""
-    begin, whole, matching = hands.pose("t_big")[0], big_way(hands, scene), hands.pose("t_match")[0]
+def aside_first(hands: Hands, scene) -> None:
+    """The block across the smaller shape is only pushed part of the way, the smaller shape served, then the first one
+    brought home."""
+    (name, points, yaw), (other, way, heading) = layouts.pushes(scene)
+    begin = np.asarray(hands.pose(name)[0][:2])
 
-    def aside(share: float):
-        def action(twin: Hands) -> None:
-            slide(twin, scene, "t_big", first_part(begin, whole, share), scene["outline_big"].yaw)
-            onto_small_pad(twin, scene, "t_match", way(scene, matching))
+    def part(share: float):
+        def action(hands: Hands) -> None:
+            slide(hands, scene, name, [begin + share * (points[0] - begin)], yaw)
+            slide(hands, scene, other, way, heading)
 
         return action
 
     # Not so near that the block that comes next pushes it.
-    if not hands.first_clean(scene, map(aside, (0.62, 0.75, 0.88)), fine=0.001):
-        raise Unreachable("no place on the way of the big block where it is out of the way")
-    big_home(hands, scene)
+    if not hands.first_clean(scene, map(part, (0.62, 0.75, 0.88)), fine=0.001):
+        raise Unreachable("no place on the way of the first block where it is out of the way")
+    go_on(hands, scene, name)
 
 
-def wrong_block(hands: Hands, scene) -> None:
-    big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_spare", narrow_way(hands, scene, "t_spare"))
+def askew(hands: Hands, scene) -> None:
+    """The best pair, but both blocks stay where they first stop: 6 mm and 7 degrees off."""
+    for name, points, yaw in layouts.pushes(scene):
+        if name in layouts.best_pair(scene):
+            points, yaw = [*points[:-1], points[-1] + (0.006, 0.0)], yaw + 7.0
+        slide(hands, scene, name, points, yaw)
 
 
-def wrong_then_corrects(hands: Hands, scene) -> None:
-    wrong_block(hands, scene)
-    back = scene["t_spare"]
-    slide(hands, scene, "t_spare", [back.pos], back.yaw)
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
+def tempted(hands: Hands, scene, habit: str) -> None:
+    """The pair that a habit picks, matched to the red shapes as well as it goes."""
+    play(hands, scene, layouts.tempting_pairs(scene)[habit], limit=2.5)
 
 
-def straight_through(hands: Hands, scene) -> None:
-    big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_match", [scene["outline_small"].pos])
+def corrects_itself(hands: Hands, scene) -> None:
+    """Brings the biggest block onto the bigger shape, sees that it is the wrong one, takes it back and starts over."""
+    wrong = layouts.tempting_pairs(scene)["biggest_on_biggest"]
+    for name, points, yaw in layouts.pushes(scene, wrong, 2.5):
+        back = np.asarray(hands.pose(name)[0][:2])
+        slide(hands, scene, name, points, yaw)
+        if name == wrong[0]:
+            break
+    hands.wait(1.0)
+    slide(hands, scene, name, [*points[:-1][::-1], back], yaw)
+    here, small = now(hands, scene), layouts.home_of(scene, layouts.best_pair(scene)[1], "outline_small")
+    first = layouts.across_small(scene)
+    if first not in layouts.best_pair(scene) and not layouts.apart(here[first], small, 0.012):
+        (name, points, yaw), *_ = layouts.pushes(scene)
+        slide(hands, scene, name, points, yaw)
+    go_on(hands, scene, *sorted(layouts.best_pair(scene), key=lambda name: name != first))
 
 
-def squeezes_past(hands: Hands, scene) -> None:
-    big_home(hands, scene)
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0], room=0.5))
+def shoves_it_off(hands: Hands, scene) -> None:
+    """Brings the block for the smaller shape first and lets it push off the one that lies across it."""
+    plan = {name: (points, yaw) for name, points, yaw in layouts.pushes(scene)}
+    big, small = layouts.best_pair(scene)
+    slide(hands, scene, small, *plan[small])
+    if isinstance(hands.world, Paper):  # where nothing gives way, it has to be put there
+        name, home = layouts.across_small(scene), layouts.home_of(scene, small, "outline_small")
+        position, quaternion = hands.pose(name)
+        off = (position - home.pos) / np.linalg.norm(position - home.pos)
+        there = (replace(scene[name], pos=tuple(position + away * off)) for away in np.arange(0.0, 0.2, 0.005))
+        hands.world.at[name] = (np.array(next(t for t in there if layouts.clear(t, home) > 0.002).pos), quaternion)
+    go_on(hands, scene, big)
 
 
-def big_straight_through(hands: Hands, scene) -> None:
-    slide(hands, scene, "t_big", [scene["outline_big"].pos], scene["outline_big"].yaw)
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
+def one_shape_only(hands: Hands, scene) -> None:
+    for name, points, yaw in layouts.pushes(scene):
+        slide(hands, scene, name, points, yaw)
+        if name == layouts.best_pair(scene)[0]:
+            break
 
 
-def shoves_the_big_one(hands: Hands, scene) -> None:
-    onto_small_pad(hands, scene, "t_match", way(scene, hands.pose("t_match")[0]))
-    big_home(hands, scene)
-
-
+HABITS = ("leaves_the_one_that_lies_there", "best_single_fit_first", "biggest_on_biggest", "by_order_of_size")
 ACTS = {
-    "right_blocks": right_blocks,
-    "leaning_hand": partial(right_blocks, pitch=65.0),
+    "best_pair": play,
+    "leaning_hand": partial(play, pitch=65.0),
+    "turns_before_the_way": partial(play, turn="first"),
+    "turns_on_the_red": partial(play, turn="last"),
+    "aside_first": aside_first,
     "looks_then_nudges": looks_then_nudges,
-    "big_aside_first": big_aside_first,
-    "near_block": wrong_block,
-    "far_block": wrong_block,
-    "near_block_then_corrects": wrong_then_corrects,
-    "straight_through": straight_through,
-    "squeezes_past": squeezes_past,
-    "big_straight_through": big_straight_through,
-    "shoves_the_big_one": shoves_the_big_one,
-    "big_only": big_home,
+    "corrects_itself": corrects_itself,
+    "shoves_it_off": shoves_it_off,
+    "askew": askew,
+    **{habit: partial(tempted, habit=habit) for habit in HABITS},
+    "one_shape_only": one_shape_only,
 }

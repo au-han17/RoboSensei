@@ -345,8 +345,11 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
     def lying_on_table() -> Item:
         """In or behind the gap between the stands."""
         spot = (rng.uniform(-0.15, -0.05), rng.uniform(-0.05, 0.07), 0.0)
+        from task.RoboDojo.next_gen.pilots.moves import within_grasp
+
         block = Item(loose, pos=spot, yaw=float(rng.uniform(0, 360)), **BLOCK[loose])
         need(min(clear(block, other) for other in placed.values()) >= 0.030)
+        need(within_grasp(block, placed.values()))
         return block
 
     def blocks() -> list[Item]:
@@ -789,6 +792,10 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
     # Of what has to stay behind, one thing at least lies nearer to the box than what goes in instead.
     far = {name: clear(box, placed[name]) for name in GOODS}
     need(any(far[left] < far[taken] for taken, left in STAYS_FOR.items()))
+    from task.RoboDojo.next_gen.pilots.moves import within_grasp
+
+    for name in GOODS:
+        need(within_grasp(placed[name], [i for i in placed.values() if i.name != name], narrow=True))
     return [placed[name] for name in ("box", *GOODS)]
 
 
@@ -967,28 +974,24 @@ def turned_row(items: dict[str, Item]) -> list[tuple[str, int | None]]:
 
 # pour_liquid_into_cup_to_level ----------------------------------------------------------------------------
 
-MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
-MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
+# The mug of pour_liquid_into_cup, slimmer and a little higher, so that the water of one bottle stands deep in two of them.
+# A block that goes into water comes to rest on a layer of particles that cannot get away from under it, whatever its size:
+# deep water has room for thick blocks, next to which that layer is little.
+MUG_SCALE = (0.85, 0.85, 1.10)
+MUG_AXIS = 0.85 * np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
+MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = (
+    0.85 * 0.0290,
+    1.1 * 0.0059,
+    1.1 * 0.0688,
+)  # of the cavity; its floor over the underside
 MUG_AREA = math.pi * MUG_RADIUS**2
-# What the bottle holds, in layers of particles, and how high it stands in one empty mug once it is poured out (m).
-# Measured with ``liquid.py``, less the 0.5 mm that stay behind in the bottle; 23, 27, 28, 31 and 32 follow from the
-# measured ones. More than 34 layers do not fit into it.
-WATER = {
-    23: 0.0498,
-    25: 0.0539,
-    26: 0.0560,
-    27: 0.0581,
-    28: 0.0602,
-    29: 0.0623,
-    30: 0.0641,
-    31: 0.0661,
-    32: 0.0682,
-    33: 0.0702,
-    34: 0.0722,
-}
+# How much one particle raises the water in a mug (m), measured near the line with ``liquid.py``, and the particles in one
+# layer of the bottle. More than 34 layers do not fit into it.
+PER_PARTICLE, IN_LAYER = 9.23e-6, 317
+WATER_PER_LAYER = PER_PARTICLE * IN_LAYER
 # Three blocks of one footprint: two small ones and a big one, twice as high. Flat, so that they lie under water at the
 # line however they are stacked, and two of them do not fit beside each other in a mug.
-BLOCK_SIDE, BLOCK_HEIGHT = 0.0355, {"small": 0.0111, "big": 0.0222}
+BLOCK_SIDE, BLOCK_HEIGHT = 0.0300, {"small": 0.0120, "big": 0.0240}
 BLOCKS = ("block_small_1", "block_small_2", "block_big")
 BLOCK_ASSET = {"small": "Rigid/block/20", "big": "Rigid/block/7"}
 BLOCK_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
@@ -1002,18 +1005,22 @@ BLOCK_SETS = {
     "all_three": BLOCKS,
 }
 # (up to which share of the scenes, how much the bottle is short of both lines in heights that one small block raises
-# the water, layers of water). No set of blocks makes up for that exactly: the best one misses by 0.3 of a small block,
-# too low or too high, and the next best by 0.7 or more. In the last kind everything is needed: piled up in one mug, the
-# three blocks stick out of the water, so they have to be shared out, which has to be known before the first mug is full.
+# the water, layers of water). No set of blocks makes up for that exactly: the best one misses by a quarter of a small
+# block, too low or too high, and the next best by three quarters. Two blocks on top of each other raise the simulated
+# water by up to 1.5 mm less than real water, so a shortage of 3.25 is left out: there it would look as if one set came
+# as close as the next. In the last kind everything is needed, but piled up in the second mug the blocks stick out of the
+# water: they have to be shared out, before the first mug is full.
+# The line is at the same height within half a millimetre in all of them.
 SHORT_BY = (
-    (0.12, 0.3, 34),
-    (0.26, 0.7, 33),
-    (0.40, 1.3, 31),
-    (0.56, 1.7, 30),
-    (0.72, 2.3, 28),
-    (0.88, 2.7, 27),
-    (1.00, 4.3, 23),
+    (0.16, 0.25, 34),
+    (0.30, 0.75, 33),
+    (0.46, 1.25, 32),
+    (0.60, 1.75, 31),
+    (0.75, 2.25, 30),
+    (0.88, 2.75, 29),
+    (1.00, 4.25, 26),
 )
+UNDER_BLOCK = 0.0024  # of water stays under a block that is put into standing water (measured with ``liquid.py``)
 
 
 def mug_axis(mug: Item) -> np.ndarray:
@@ -1021,50 +1028,57 @@ def mug_axis(mug: Item) -> np.ndarray:
     return np.array(mug.pos[:2]) + mug.rotation @ MUG_AXIS
 
 
-# A stone that is put into standing water comes to rest on a layer of it, and water keeps a little distance from a cube.
-# Measured with ``liquid.py``.
-UNDER_STONE, KEPT_OFF = 0.003, 1.04
-
-
 def volume(size) -> float:
     return size[0] * size[1] * size[2]
 
 
-def pushed_aside(size, level: float) -> float:
-    """How much water a block in a mug pushes aside if the water stands at ``level`` (m3)."""
-    return size[0] * size[1] * min(max(level - UNDER_STONE, 0.0), size[2] * KEPT_OFF)
-
-
 def raises_by(size) -> float:
     """How much higher the water stands in a mug with a block of this size under it (m)."""
-    return volume(size) * KEPT_OFF / MUG_AREA
+    return volume(size) / MUG_AREA
 
 
-def level_with(liquid: float, blocks=()) -> float:
-    """Level in a mug whose liquid alone would stand ``liquid`` metres high, with blocks lying in it one on the other:
-    they push it up as far as they are under the surface."""
-    low, high = 0.0, 0.5
-    for _ in range(60):
+CELLS = 8  # a block is counted in this many parts along each of its edges
+
+
+def level_around(liquid: float, blocks) -> float:
+    """Level in a mug whose water alone would stand ``liquid`` metres high, with blocks in it, each given by its centre,
+    its rotation in the frame of the mug's cavity and its size: they push it up as far as they are under the surface."""
+    if liquid <= 0.0 or not blocks:
+        return max(liquid, 0.0)
+    steps = (np.arange(CELLS) + 0.5) / CELLS - 0.5
+    parts = np.stack(np.meshgrid(steps, steps, steps), axis=-1).reshape(-1, 3)
+    heights = np.concatenate([centre[2] + parts * size @ np.asarray(turned)[2] for centre, turned, size in blocks])
+    amounts = np.concatenate([np.full(len(parts), volume(size) / len(parts) / MUG_AREA) for _, _, size in blocks])
+    thick = min(size[2] for _, _, size in blocks) / CELLS
+    low, high = liquid, liquid + float(amounts.sum())
+    for _ in range(40):
         level = (low + high) / 2
-        under = floor = 0.0
-        for size in blocks:
-            under += pushed_aside(size, level - floor)
-            floor += size[2]
-        low, high = (level, high) if level * MUG_AREA - under < liquid * MUG_AREA else (low, level)
+        under = float(amounts @ np.clip((level - heights) / thick + 0.5, 0.0, 1.0))
+        low, high = (level, high) if level - under < liquid else (low, level)
     return level
 
 
-MUG_ORIGIN = 0.0381  # of the mug's own frame, above its underside
+def level_with(liquid: float, sizes=(), under=()) -> float:
+    """The same with blocks of these sizes that lie flat in the mug, one on the other, with a layer of water ``under``
+    each of them that went in after the water."""
+    blocks, floor = [], 0.0
+    for size, gap in zip(sizes, under or [0.0] * len(sizes), strict=True):
+        blocks.append((np.array([0.0, 0.0, floor + gap + size[2] / 2]), np.eye(3), np.asarray(size)))
+        floor += gap + size[2]
+    return level_around(liquid, blocks)
+
+
+MUG_ORIGIN = 1.1 * 0.0381  # of the mug's own frame, above its underside
 
 
 def line_of(items: dict[str, Item]) -> float:
     """Height of the red line in the mugs of this scene, above their inner floor."""
-    return round(items["mug_a"].visual["line"]["height"] + MUG_ORIGIN - MUG_FLOOR, 5)
+    return round(items["mug_a"].visual["line"]["height"] * MUG_SCALE[2] + MUG_ORIGIN - MUG_FLOOR, 5)
 
 
 def water_of(items: dict[str, Item]) -> float:
-    """How high the water in the bottle would stand in one empty mug."""
-    return WATER[items["bottle"].visual["layers"]]
+    """How high the water in the bottle would stand in two empty mugs, both added up."""
+    return WATER_PER_LAYER * items["bottle"].visual["layers"]
 
 
 def short_by(items: dict[str, Item]) -> float:
@@ -1092,13 +1106,18 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
     side = float(rng.choice([-1.0, 1.0]))
     short, layers = next(kind[1:] for kind in SHORT_BY if share <= kind[0])
     small = (BLOCK_SIDE, BLOCK_SIDE, BLOCK_HEIGHT["small"])
-    above = (WATER[layers] + short * raises_by(small)) / 2  # of the line, over the inner floor
-    height = round(above + MUG_FLOOR - MUG_ORIGIN, 5)
-    line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": height}
+    above = (WATER_PER_LAYER * layers + short * raises_by(small)) / 2  # of the line, over the inner floor
+    wide, _, high = MUG_SCALE  # the line is painted on the mug before it is scaled
+    line = {
+        "centre": [round(float(v) / wide, 5) for v in MUG_AXIS],
+        "radius": round(MUG_RADIUS / wide - 0.0004, 5),
+        "height": round((above + MUG_FLOOR - MUG_ORIGIN) / high, 5),
+    }
 
     def mug(name: str, x: float) -> Item:
         spot = (x + rng.uniform(-0.015, 0.015), -0.14 + rng.uniform(-0.02, 0.02))
-        return lying(name, "Rigid/mug/15", spot, rng.uniform(0, 360), mass=0.5, visual={"line": line})
+        look = {"mass": 0.5, "visual": {"line": line}}
+        return lying(name, "Rigid/mug/15", spot, rng.uniform(0, 360), scale=MUG_SCALE, **look)
 
     def mugs() -> list[Item]:
         pair = [mug("mug_a", side * 0.065), mug("mug_b", side * -0.08)]
@@ -1148,7 +1167,7 @@ def column(liquid: dict, bottle, layers: int) -> dict:
 
 
 LIQUID = Path(__file__).with_name("liquid.json")  # the entry "Fluid" of the saved scenes of pour_liquid_into_cup
-LIQUID_HEIGHT, LAYER, WIDER = 0.070, 0.003, 1.08  # its own height, how far particles are apart, 2.92 cm in radius now
+LIQUID_HEIGHT, LAYER, WIDER = 0.070, 0.003, 1.12  # its own height, how far particles are apart, 3.02 cm in radius now
 LIQUID_FLOOR, BOTTLE_ORIGIN = 0.006, 0.0597  # where it starts, and the bottle's own frame, above its underside
 
 
@@ -1186,12 +1205,6 @@ def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
 PROCESS = "Process"  # key of a layout file with what KATA has to know about this scene; RoboDojo skips it
 
 
-def worded(instruction: str, params: dict) -> str:
-    """The instruction as the robot gets it: with the values of this scene, if it names any."""
-    known = dict(zip(GOODS, params.get("values", ()), strict=False))
-    return " ".join(instruction.format(**known).split())
-
-
 def episode_params(items: dict[str, Item]) -> dict:
     """What differs from scene to scene and has to be told to the scoring."""
     params = {}
@@ -1217,7 +1230,7 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["line"], params["water"] = line_of(items), water_of(items)
         params |= {f"miss_{name}": round(miss, 5) for name, miss in off.items()}
         params["least_miss"] = round(min(off.values()), 5)
-        params["miss_span"] = round(2 * params["line"] + params["water"] - params["least_miss"], 5)
+        params["miss_span"] = round(2 * params["line"] - params["least_miss"], 5)
         params["fewest_moves"] = 2 + len(BLOCK_SETS[best_blocks(items)])
         params["block_sizes"] = [[round(v, 5) for v in items[name].size] for name in BLOCKS]
     return params

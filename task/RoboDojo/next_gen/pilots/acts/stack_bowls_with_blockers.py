@@ -1,25 +1,31 @@
-"""Robot motion for the bowls pilot: dolls are held by the head end, bowls by the rim."""
+"""Robot motion for the bowls pilot: dolls are held by the head end, bowls by the rim.
+
+One bowl is in reach of the left arm only and one of the right arm only. Either the big one is put down where both arms
+get to it, or the arm that has it gets the far bowl from the other one, in the air or by way of the table.
+"""
 
 from __future__ import annotations
 
 from dataclasses import replace
 from functools import partial
-from itertools import islice
+from itertools import islice, product
 import math
 
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Unreachable, about_z, choose, yaw_of
+from task.RoboDojo.next_gen.pilots.moves import SLOW, Grip, Hands, Unreachable, about_z, choose, reaches, yaw_of
+from task.RoboDojo.next_gen.pilots.strategies.stack_bowls_with_blockers import BLOCKERS, BY_SIZE, SEAT
 
 CAREFUL = 0.5
 SWAY = 0.035  # height to keep over things while a bowl travels: it hangs up to 15 degrees askew from the hand
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
-SEAT = {"bowl_medium": 0.0194, "bowl_small": 0.0194 + 0.0072}  # underside in the nest, from the big bowl's
+OFF = 0.003  # added to the height at which a bowl comes to rest on another one: it sits lower where it leans
 LET_GO = 0.016  # in the nest the fingers open no wider: the outer one stands between two rims and pushes them apart
 MAT = 0.005
-BLOCKERS = tuple(layouts.IN_BOWLS)
 AROUND = tuple(range(0, 360, 15))
+BETWEEN = (0.0, -0.17, 0.12)  # where one hand gives a bowl to the other
+ACROSS = (45, 60, 30, 75)  # how far each hand turns towards the other one there
 
 
 def round_grips(item, share: float):
@@ -30,16 +36,18 @@ def round_grips(item, share: float):
             yield Grip(np.array([0.0, 0.0, share * item.size[2]]), about_z(-item.yaw) @ rotation, item.size[0] + 0.02)
 
 
-def rim_grips(item):
-    """One finger inside the bowl, one outside, 1.2 cm below the rim."""
+def rim_grip(item, pitch: float, at: float, closing: float) -> Grip:
+    """One finger inside the bowl and one outside, 1.2 cm below the rim, at a place on it seen from the middle."""
     radius = item.size[0] / 2 - 0.004
-    for pitch in (90, 80, 70, 60, 50):
-        for at in AROUND:
-            spot = radius * np.array([math.cos(math.radians(at)), math.sin(math.radians(at))])
-            for closing in (at, at + 180):
-                rotation = arm.down(closing) if pitch == 90 else arm.hand(pitch, closing)
-                offset = about_z(-item.yaw) @ np.array([*spot, item.size[2] - 0.012 - 0.0126 + 0.02])
-                yield Grip(offset, about_z(-item.yaw) @ rotation, 0.035)
+    spot = radius * np.array([math.cos(math.radians(at)), math.sin(math.radians(at))])
+    rotation = arm.down(closing) if pitch == 90 else arm.hand(pitch, closing)
+    offset = about_z(-item.yaw) @ np.array([*spot, item.size[2] - 0.012 - 0.0126 + 0.02])
+    return Grip(offset, about_z(-item.yaw) @ rotation, 0.035)
+
+
+def rim_grips(item):
+    for pitch, at, back in product((90, 80, 70, 60, 50), AROUND, (0, 180)):
+        yield rim_grip(item, pitch, at, at + back)
 
 
 def arrives(hands: Hands, side: str, grip: Grip, goal, yaw: float) -> float:
@@ -81,8 +89,11 @@ def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop) -> None:
     hands.careful(*((CAREFUL, SWAY) if name.startswith("bowl") else ()))  # a fast hand swings a bowl by its rim
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
-    hands.put(side, goal, yaw, over=OVER, drop=drop, width=LET_GO if name in SEAT else None)
+    hands.put(side, goal, yaw, over=OVER, drop=drop, width=LET_GO if goal[2] > 0.006 and name in BY_SIZE else None)
     hands.up(side, OVER)
+
+
+# Dolls --------------------------------------------------------------------------------------------------------
 
 
 def doll_to(hands: Hands, scene, name: str, mat: int) -> None:
@@ -100,48 +111,55 @@ def sort_dolls(hands: Hands, scene, order=BLOCKERS) -> None:
         doll_to(hands, scene, name, own[name])
 
 
-def nest(hands: Hands, scene, name: str) -> None:
-    base = hands.pose("bowl_big")[0]
-    # A nested bowl touches the one below, and so does the finger on the outside of its rim.
-    bring(hands, scene, name, base + (0, 0, SEAT[name]), rim_grips(scene[name]), drop=0.004, fine=0.008, high=150)
+def slide_doll(hands: Hands, scene, name: str, mat: int) -> None:
+    """Along the table to the next mat, held but not lifted: 2 mm are enough to get over the edge of a mat."""
+    position, quaternion = hands.pose(name)
+    goal, yaw = np.array([*scene[f"mat{mat}"].pos[:2], position[2]]), yaw_of(quaternion)
+    sides = ("left", "right") if position[0] + goal[0] < 0 else ("right", "left")
 
+    def slide(hands: Hands, side: str, grip: Grip) -> None:
+        hands.make_way(side, position, goal)
+        hands.careful()
+        hands.take(side, name, grip, over=OVER)
+        for spot in (position, goal):
+            hands.line(side, hands.hand_for(side, spot + (0.0, 0.0, 0.002), yaw)[0], speed=SLOW)
+        hands.release(side)
+        hands.up(side, OVER)
 
-def nest_all(hands: Hands, scene) -> None:
-    nest(hands, scene, "bowl_medium")
-    nest(hands, scene, "bowl_small")
-    for side in ("left", "right"):
-        hands.home(side)
-
-
-def empties_sorts_nests(hands: Hands, scene, order=BLOCKERS) -> None:
-    sort_dolls(hands, scene, order)
-    nest_all(hands, scene)
+    ways = (
+        partial(slide, side=side, grip=grip)
+        for grip in round_grips(scene[name], 0.68)
+        for side in sides
+        if choose((side,), ((position, yaw), (goal, yaw)), (grip,))
+    )
+    if not hands.first_clean(scene, ways):
+        raise Unreachable(f"{name} cannot be slid to mat {mat}")
 
 
 def set_down(hands: Hands, scene, name: str) -> None:
     """On the table, wherever there is room near the robot."""
     others = [replace(item, pos=tuple(hands.pose(n)[0])) for n, item in scene.items() if n != name]
-    for x in (0.0, 0.08, -0.08, 0.14, -0.14, 0.42, -0.42, 0.20, -0.20):
-        for y in (-0.36, -0.32, -0.28, -0.12):
-            spot = replace(scene[name], pos=(x, y, 0.0))
-            if min(layouts.clear(spot, other) for other in others) >= 0.03:
-                try:
-                    return set_doll(hands, scene, name, spot.pos)
-                except Unreachable:
-                    continue
+    away = [*others, *(replace(scene["bowl_big"], pos=(*at, 0.0)) for at in kept_free(scene))]
+    for x, y in product(
+        (0.24, -0.24, 0.30, -0.30, 0.18, -0.18, 0.36, -0.36, 0.12, -0.12), (-0.20, -0.16, -0.28, -0.34)
+    ):
+        if x * hands.pose(name)[0][0] < 0:
+            continue
+        spot = replace(scene[name], pos=(x, y, 0.0))
+        if min(layouts.clear(spot, other) for other in away) >= 0.03:
+            try:
+                return set_doll(hands, scene, name, spot.pos)
+            except Unreachable:
+                continue
     raise Unreachable(f"no free spot for {name}")
 
 
-def finds_its_mat_taken(hands: Hands, scene) -> None:
-    own = layouts.own_mats(scene)
-    taken = {scene[name].on for name in layouts.to_shift(scene)}
-    first = next(name for name in BLOCKERS if f"mat{own[name]}" in taken)
-    set_down(hands, scene, first)
-    sort_dolls(hands, scene, (first, *(name for name in BLOCKERS if name != first)))
-    nest_all(hands, scene)
+def kept_free(scene) -> list[tuple[float, float]]:
+    """Where the big bowl will be put down."""
+    return [] if layouts.middle_bowl(scene) == "bowl_big" else [layouts.beside(scene, "bowl_big")]
 
 
-def fills_free_mats(hands: Hands, scene, nearest: bool = False) -> None:
+def fill_free_mats(hands: Hands, scene, nearest: bool = False) -> None:
     own, taken = layouts.own_mats(scene), {scene[name].on for name in layouts.ON_MATS}
     free, order = [i for i in range(5) if f"mat{i}" not in taken], sorted(BLOCKERS, key=lambda name: own[name])
     if nearest:
@@ -149,17 +167,167 @@ def fills_free_mats(hands: Hands, scene, nearest: bool = False) -> None:
         free.sort(key=lambda i: float(np.linalg.norm(np.array(scene[f"mat{i}"].pos) - bowl)))
     for name, mat in zip(order, free, strict=True):
         doll_to(hands, scene, name, mat)
-    nest_all(hands, scene)
 
 
-def nests_first(hands: Hands, scene) -> None:
+# Bowls --------------------------------------------------------------------------------------------------------
+
+
+def onto(hands: Hands, scene, name: str, below: str) -> None:
+    """A nested bowl touches the one below, and so does the finger on the outside of its rim."""
+    goal = hands.pose(below)[0] + (0.0, 0.0, SEAT[below, name] + OFF)
+    bring(hands, scene, name, goal, rim_grips(scene[name]), drop=0.004, fine=0.008, high=150)
+
+
+def next_to_the_middle(hands: Hands, scene, name: str) -> None:
+    """On the table next to the bowl that both arms reach."""
+    bring(hands, scene, name, np.array([*layouts.beside(scene, name), 0.0]), rim_grips(scene[name]), drop=0.003)
+
+
+def far_bowl(scene) -> str:
+    """The bowl that the arm next to the big one does not reach."""
+    return next(name for name in BY_SIZE if name not in ("bowl_big", layouts.middle_bowl(scene)))
+
+
+def stack(hands: Hands, scene) -> None:
+    """By size, where both arms reach."""
+    if layouts.middle_bowl(scene) != "bowl_big":
+        next_to_the_middle(hands, scene, "bowl_big")
+    onto(hands, scene, "bowl_medium", "bowl_big")
+    onto(hands, scene, "bowl_small", "bowl_medium")
+    hands.all_home()
+
+
+def give(hands: Hands, name: str, far: str, near: str, first: Grip, turn: float, second: Grip) -> None:
+    """The ``far`` hand holds a bowl between the arms by the one side of its rim, the ``near`` one takes the other."""
+    hands.make_way(far, hands.pose(name)[0])
+    hands.careful(CAREFUL, SWAY)
+    hands.take(far, name, first, over=OVER)
+    hands.up(far, OVER)
+    hands.bring(far, BETWEEN, turn, over=OVER)
+    hands.take(near, name, second, over=OVER)
+    hands.release(far, 0.05)
+    hands.home(far)
+
+
+def pass_over(hands: Hands, scene, name: str, below: str) -> None:
+    """From hand to hand in the air, and then onto the bowl that only the second arm reaches."""
+    near = layouts.arm_at(scene["bowl_big"])
+    far, inward = ("left", -1) if near == "right" else ("right", 1)  # to which side the far hand turns
+    position, quaternion = hands.pose(name)
+    yaw, goal = yaw_of(quaternion), hands.pose(below)[0] + (0.0, 0.0, SEAT[below, name] + OFF)
+
+    def ways():
+        for pitch, ahead, back in product((60, 50, 70), ACROSS, (0, 180)):
+            mine, yours = inward * ahead, -inward * ahead
+            for turn in range(0, 360, 30):  # of the bowl on its way to the middle; there the hands face each other
+                first = rim_grip(scene[name], pitch, mine + back - turn, mine - turn)
+                if choose((far,), ((position, yaw), (BETWEEN, yaw + turn)), (first,)) is None:
+                    continue
+                for over in (180, 150, 210):
+                    second = rim_grip(scene[name], pitch, mine + back + over - turn, yours - turn)
+                    second = turned_to_the_rim(scene[name], second, mine + back + over - turn, yours - turn, pitch)
+                    if reaches(near, second, BETWEEN, yaw + turn) is None:
+                        continue
+                    for on in range(0, 360, 45):
+                        if reaches(near, second, goal, yaw + on) is not None:
+                            yield partial(hand_over, first=first, turn=yaw + turn, second=second, on=yaw + on)
+                            break
+
+    def hand_over(hands: Hands, first, turn, second, on) -> None:
+        give(hands, name, far, near, first, turn, second)
+        hands.up(near, OVER)
+        hands.put(near, goal, on, over=OVER, drop=0.004, width=LET_GO)
+        hands.up(near, OVER)
+
+    if not hands.first_clean(scene, ways(), 0.008, tries=60):
+        raise Unreachable(f"{name} cannot be passed from the {far} hand to the {near} one")
+
+
+def turned_to_the_rim(item, grip: Grip, at: float, closing: float, pitch: float) -> Grip:
+    """The hand closes across the rim where it takes it, whichever way it comes from."""
+    return min(
+        (rim_grip(item, pitch, at, at + back) for back in (0, 180)),
+        key=lambda g: abs(
+            (at + (0 if g.rotation[:, 1] @ grip.rotation[:, 1] > 0 else 180) - closing + 180) % 360 - 180
+        ),
+    )
+
+
+# Executions ---------------------------------------------------------------------------------------------------
+
+
+def empties_sorts_stacks(hands: Hands, scene, order=BLOCKERS) -> None:
+    sort_dolls(hands, scene, order)
+    stack(hands, scene)
+
+
+def slides_the_doll_up(hands: Hands, scene) -> None:
+    own = layouts.own_mats(scene)
+    for name in layouts.to_shift(scene):
+        slide_doll(hands, scene, name, own[name])
+    for name in BLOCKERS:
+        doll_to(hands, scene, name, own[name])
+    stack(hands, scene)
+
+
+def passes_it_over(hands: Hands, scene, *, in_the_air: bool = True) -> None:
+    """The big bowl stays where it stands, and the arm that reaches it gets the far bowl from the other one."""
+    sort_dolls(hands, scene)
+    for name, below in (("bowl_medium", "bowl_big"), ("bowl_small", "bowl_medium")):
+        if name == far_bowl(scene) and in_the_air:
+            pass_over(hands, scene, name, below)
+            continue
+        if name == far_bowl(scene):
+            next_to_the_middle(hands, scene, name)
+        onto(hands, scene, name, below)
+    hands.all_home()
+
+
+def onto_the_middle_one(hands: Hands, scene) -> None:
+    """Each arm sets its bowl on the one in the middle, whatever the sizes."""
+    sort_dolls(hands, scene)
+    below = layouts.middle_bowl(scene)
+    for name in (n for n in BY_SIZE if n != layouts.middle_bowl(scene)):
+        onto(hands, scene, name, below)
+        below = name
+    hands.all_home()
+
+
+def small_bowl_first(hands: Hands, scene) -> None:
+    """Small into medium, then both into the big bowl."""
+    sort_dolls(hands, scene, BLOCKERS[::-1])
+    onto(hands, scene, "bowl_small", "bowl_medium")
+    onto(hands, scene, "bowl_medium", "bowl_big")
+    hands.all_home()
+
+
+def dolls_on_the_table_first(hands: Hands, scene) -> None:
     for name in BLOCKERS:
         set_down(hands, scene, name)
-    nest_all(hands, scene)
+    stack(hands, scene)
     own = layouts.own_mats(scene)  # the outer mat first: on the way there a hand is low and grazes a doll next to it
     sort_dolls(hands, scene, sorted(BLOCKERS, key=lambda name: -abs(own[name] - 2)))
-    for side in ("left", "right"):
-        hands.home(side)
+    hands.all_home()
+
+
+def sorts_again(hands: Hands, scene) -> None:
+    """Fills the free mats, sees that the row is not in order, and sorts it."""
+    fill_free_mats(hands, scene)
+    own = layouts.own_mats(scene)
+    spots = {name: np.array(scene[f"mat{mat}"].pos[:2]) for name, mat in own.items()}
+    wrong = [name for name in own if np.linalg.norm(hands.pose(name)[0][:2] - spots[name]) > 0.02]
+    while wrong:  # a doll whose mat is free goes there; if there is none, one makes room
+        free = [
+            name
+            for name in wrong
+            if all(np.linalg.norm(hands.pose(other)[0][:2] - spots[name]) > 0.04 for other in own if other != name)
+        ]
+        if free:
+            doll_to(hands, scene, free[0], own[free[0]])
+            wrong.remove(free[0])
+        else:
+            set_down(hands, scene, wrong[0])
+    stack(hands, scene)
 
 
 def turns_the_row_round(hands: Hands, scene) -> None:
@@ -172,23 +340,52 @@ def turns_the_row_round(hands: Hands, scene) -> None:
         except Unreachable:  # from one end of the row to the other: no arm carries it all the way
             set_down(hands, scene, name)
             doll_to(hands, scene, name, mat)
-    nest_all(hands, scene)
+    stack(hands, scene)
+
+
+def fills_free_mats(hands: Hands, scene, nearest: bool = False) -> None:
+    fill_free_mats(hands, scene, nearest)
+    stack(hands, scene)
+
+
+def on_a_doll(hands: Hands, scene, name: str, doll: str) -> None:
+    top = hands.pose(doll)[0] + (0.0, 0.0, scene[doll].size[2] - layouts.BOWL_FLOOR[name] + 0.002)
+    bring(hands, scene, name, top, rim_grips(scene[name]), drop=0.004, fine=0.01)
 
 
 def stacks_on_the_dolls(hands: Hands, scene) -> None:
     """The bowls go on top of each other with the dolls still in them."""
-    for name, below in (("bowl_medium", "doll_in_big"), ("bowl_small", "doll_in_medium")):
-        doll = hands.pose(below)[0]
-        top = doll + (0.0, 0.0, scene[below].size[2] - layouts.BOWL_FLOOR[name] + 0.002)
-        bring(hands, scene, name, top, rim_grips(scene[name]), drop=0.004, fine=0.01)
-    for side in ("left", "right"):
-        hands.home(side)
+    if layouts.middle_bowl(scene) != "bowl_big":
+        next_to_the_middle(hands, scene, "bowl_big")
+    on_a_doll(hands, scene, "bowl_medium", "doll_in_big")
+    on_a_doll(hands, scene, "bowl_small", "doll_in_medium")
+    hands.all_home()
 
 
-def dolls_put_aside(hands: Hands, scene) -> None:
+def falls_short(hands: Hands, scene) -> None:
+    """The stack grows where the big bowl stands. The arm with the last bowl does not get there and lets go of it."""
+    sort_dolls(hands, scene)
+    onto(hands, scene, layouts.middle_bowl(scene), "bowl_big")
+    towards = math.copysign(1.0, scene["bowl_big"].pos[0])
+    name = far_bowl(scene)
+    for x in (0.24, 0.20, 0.16, 0.12):
+        try:
+            bring(hands, scene, name, np.array([x * towards, -0.24, 0.0]), rim_grips(scene[name]), drop=0.003)
+            return hands.all_home()
+        except Unreachable:
+            continue
+    raise Unreachable(f"{name} gets nowhere near the stack")
+
+
+def leaves_dolls_on_the_table(hands: Hands, scene) -> None:
     for name in BLOCKERS:
         set_down(hands, scene, name)
-    nest_all(hands, scene)
+    stack(hands, scene)
+
+
+def leaves_the_bowls(hands: Hands, scene) -> None:
+    sort_dolls(hands, scene)
+    hands.all_home()
 
 
 def leaves_a_doll_lying(hands: Hands, scene) -> None:
@@ -217,18 +414,25 @@ def leaves_a_doll_lying(hands: Hands, scene) -> None:
     hands.up(side, OVER)
     hands.home(side)
     hands.grip(side, arm.OPENING)
-    nest_all(hands, scene)
+    stack(hands, scene)
 
 
 ACTS = {
-    "empties_sorts_nests": empties_sorts_nests,
-    "other_doll_first": partial(empties_sorts_nests, order=BLOCKERS[::-1]),
-    "finds_its_mat_taken": finds_its_mat_taken,
+    "empties_sorts_stacks": empties_sorts_stacks,
+    "other_doll_first": partial(empties_sorts_stacks, order=BLOCKERS[::-1]),
+    "slides_the_doll_up": slides_the_doll_up,
+    "passes_it_over": passes_it_over,
+    "puts_it_down_between": partial(passes_it_over, in_the_air=False),
+    "onto_the_middle_one": onto_the_middle_one,
+    "small_bowl_first": small_bowl_first,
+    "dolls_on_the_table_first": dolls_on_the_table_first,
+    "sorts_again": sorts_again,
+    "turns_the_row_round": turns_the_row_round,
     "fills_free_mats": fills_free_mats,
     "nearest_free_mats": partial(fills_free_mats, nearest=True),
-    "nests_first": nests_first,
-    "turns_the_row_round": turns_the_row_round,
-    "stacks_on_the_dolls": stacks_on_the_dolls,
-    "dolls_put_aside": dolls_put_aside,
+    "falls_short": falls_short,
     "leaves_a_doll_lying": leaves_a_doll_lying,
+    "leaves_the_bowls": leaves_the_bowls,
+    "leaves_dolls_on_the_table": leaves_dolls_on_the_table,
+    "stacks_on_the_dolls": stacks_on_the_dolls,
 }

@@ -5,17 +5,16 @@ from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 BLOCKS = ("big0", "small0", "small1", "big1")
 STANDS = ("large_stand", "small_stand")
-TOP = (0.07, 0.075, 0.085)  # the stands are black all over; a grey top shows where it ends
 
 
 class align_blocks_tri_plane(PilotTask, TaskEnv):
     def __init__(self, config, app, **kwargs):
         super().__init__(config, app, **kwargs)
-        # The tops look flat, but the convex pieces the asset collides with lie 1.1 mm below to 2.0 mm above them: blocks
-        # stood at a slant and got stuck on ridges nobody can see.
+        # The convex pieces that a mat collides with are up to 2 mm uneven on top: blocks stood at a slant and got stuck
+        # on ridges nobody can see. A mat is convex, so its hull is its shape.
         overrides = self.scene_manager.physics_overrides
         self.scene_manager.set_physics_overrides(
-            overrides | {stand: overrides.get(stand, {}) | {"flat_top": TOP} for stand in STANDS}
+            overrides | {stand: overrides.get(stand, {}) | {"convex_hull": True} for stand in STANDS}
         )
 
     def run_reward(self):

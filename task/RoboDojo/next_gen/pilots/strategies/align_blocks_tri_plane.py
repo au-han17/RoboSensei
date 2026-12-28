@@ -5,8 +5,9 @@ Every execution is computed from the sampled scene, so it runs on any seed (``bu
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import partial
-from itertools import permutations
+from itertools import pairwise, permutations
 import math
 
 import numpy as np
@@ -157,21 +158,37 @@ def by_hand(compiled, seed=0, *, off=0.0005, askew=0.3):
     return common.finish(s)
 
 
-def along_the_edge(compiled, seed=0):
-    """No ruler: every block is set flush with the edge of the stand, which looks straight and is not."""
-    s, scene = _scene(compiled, seed)
-    where = best(scene)
+def flush_with_edge(scene, where: str, order) -> dict[str, tuple]:
+    """Position and heading of every block if all stand flush with the near edge of a stand, which is curved, side by
+    side and as close to each other as their inner corners allow."""
     surface, (a, b) = surface_of(scene, where), np.array(scene[where].size[:2]) / 2
     angles = np.linspace(-math.pi, 0.0, 2001)
     rim = np.stack([a * np.cos(angles), b * np.sin(angles)], axis=1)
     length = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(rim, axis=0).T))])
-    for name, x in row(scene, surface).items():
-        angle = float(np.interp(length[-1] / 2 + x, length, angles))
-        out = np.array([math.cos(angle) / a, math.sin(angle) / b])
-        out /= np.linalg.norm(out)
-        spot = np.array([a * math.cos(angle), b * math.sin(angle)]) - out * (EDGE[name] / 2 + 0.002)
-        common.place(s, name, surface.world(*spot), lift=0.07)
-        common.turn(s, name, surface.yaw + math.degrees(math.atan2(out[1], out[0])) + 90)
+    for gap in np.arange(0.004, 0.06, 0.002):
+        goals, x = {}, length[-1] / 2 - (sum(EDGE[name] for name in order) + (len(order) - 1) * gap) / 2
+        for name in order:
+            angle = float(np.interp(x + EDGE[name] / 2, length, angles))
+            out = np.array([math.cos(angle) / a, math.sin(angle) / b])
+            out /= np.linalg.norm(out)
+            spot = np.array([a * math.cos(angle), b * math.sin(angle)]) - out * (EDGE[name] / 2 + 0.002)
+            heading = surface.yaw + math.degrees(math.atan2(out[1], out[0])) + 90
+            goals[name] = (np.array(surface.world(*spot)), heading)
+            x += EDGE[name] + gap
+        there = [replace(scene[name], pos=tuple(spot), yaw=heading) for name, (spot, heading) in goals.items()]
+        if all(layouts.clear(first, second) >= 0.004 for first, second in pairwise(there)):
+            break
+    return goals
+
+
+def along_the_edge(compiled, seed=0):
+    """No ruler: every block is set flush with the edge of the stand, which looks straight and is not."""
+    s, scene = _scene(compiled, seed)
+    where = best(scene)
+    spots = row(scene, surface_of(scene, where))
+    for name, (spot, heading) in flush_with_edge(scene, where, sorted(spots, key=spots.__getitem__)).items():
+        common.place(s, name, spot, lift=0.07)
+        common.turn(s, name, heading)
         s.step(2)
     return common.finish(s)
 

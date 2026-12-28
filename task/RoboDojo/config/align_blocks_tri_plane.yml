@@ -1,5 +1,6 @@
 # Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts.py samples them and
 # checks every clearance, and task/RoboDojo/layouts/arx_x5/<seed>/align_blocks_tri_plane_<n>.json holds the result.
+
 Geometry:
   -
     common:
@@ -7,13 +8,14 @@ Geometry:
 
     category:
       -
-        name: "laptop_stand"
+        name: "cube_cushion"
         index: [1]
 
     select_mode:
       nums: 2
       mode: "allow_duplicate"
       label: ["large_stand", "small_stand"]
+
 Rigid:
   -
     common:
@@ -28,6 +30,7 @@ Rigid:
       nums: 2
       mode: "allow_duplicate"
       label: ["big0", "big1"]
+
   -
     common:
       relative_plane: "Table"
@@ -41,6 +44,7 @@ Rigid:
       nums: 2
       mode: "allow_duplicate"
       label: ["small0", "small1"]
+
   -
     common:
       relative_plane: "Table"

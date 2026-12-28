@@ -16,12 +16,12 @@ PILOT = "stack_bowls_with_blockers"
 BY_SIZE = ("bowl_big", "bowl_medium", "bowl_small")
 # Underside of a bowl above that of the one it rests on, as they came to rest in the simulator (``steady.py``).
 SEAT = {
-    ("bowl_big", "bowl_medium"): 0.012,
+    ("bowl_big", "bowl_medium"): 0.022,
     ("bowl_medium", "bowl_small"): 0.008,
-    ("bowl_big", "bowl_small"): 0.008,
+    ("bowl_big", "bowl_small"): 0.018,
     ("bowl_small", "bowl_medium"): 0.045,
-    ("bowl_medium", "bowl_big"): 0.040,
-    ("bowl_small", "bowl_big"): 0.055,
+    ("bowl_medium", "bowl_big"): 0.030,
+    ("bowl_small", "bowl_big"): 0.045,
 }
 BLOCKERS = tuple(layouts.IN_BOWLS)
 BETWEEN = (0.0, -0.12, 0.17)  # where one hand gives a bowl to the other

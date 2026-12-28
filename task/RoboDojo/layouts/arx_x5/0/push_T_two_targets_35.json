@@ -10,26 +10,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_big",
+    "label": "t_medium",
     "default_pos": [
-     0.291757,
-     -0.117219,
+     -0.257301,
+     -0.139898,
      0.7725
     ],
     "default_ori": [
-     0.95178608,
+     0.81573334,
      0.0,
      0.0,
-     0.30676256
+     0.57842815
     ],
     "scale": [
-     1.6,
-     1.6,
+     1.3,
+     1.3,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.896
+     "mass": 0.591
     },
     "visual": {
      "color": [
@@ -48,55 +48,17 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_match",
+    "label": "t_small",
     "default_pos": [
-     0.10059,
-     -0.2315,
+     0.244142,
+     -0.182252,
      0.7725
     ],
     "default_ori": [
-     0.99431046,
+     -0.42511587,
      0.0,
      0.0,
-     0.10652091
-    ],
-    "scale": [
-     1.2,
-     1.2,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.504
-    },
-    "visual": {
-     "color": [
-      0.1,
-      0.17,
-      0.33
-     ]
-    }
-   },
-   {
-    "category": "t",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "t_spare",
-    "default_pos": [
-     -0.23012,
-     -0.228647,
-     0.7725
-    ],
-    "default_ori": [
-     0.98094995,
-     0.0,
-     0.0,
-     0.19426064
+     0.90513894
     ],
     "scale": [
      1.0,
@@ -106,6 +68,44 @@
     "physics": {
      "type": "rigid",
      "mass": 0.35
+    },
+    "visual": {
+     "color": [
+      0.1,
+      0.17,
+      0.33
+     ]
+    }
+   },
+   {
+    "category": "t",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "t_big",
+    "default_pos": [
+     -0.082753,
+     -0.252578,
+     0.7725
+    ],
+    "default_ori": [
+     0.24571336,
+     0.0,
+     0.0,
+     0.96934253
+    ],
+    "scale": [
+     1.6,
+     1.6,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.896
     },
     "visual": {
      "color": [
@@ -128,21 +128,21 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "outline_small",
+    "label": "outline_big",
     "default_pos": [
-     0.246677,
-     -0.208308,
+     -0.025818,
+     -0.067598,
      0.76505
     ],
     "default_ori": [
-     -0.53307497,
+     -0.12266276,
      0.0,
      0.0,
-     0.84606801
+     0.99244841
     ],
     "scale": [
-     1.2,
-     1.129412,
+     1.056,
+     1.056,
      1.0
     ],
     "physics": {
@@ -166,21 +166,21 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "outline_big",
+    "label": "outline_small",
     "default_pos": [
-     0.010774,
-     -0.100354,
+     -0.235276,
+     -0.211259,
      0.76505
     ],
     "default_ori": [
-     0.76770137,
+     0.47289262,
      0.0,
      0.0,
-     0.64080778
+     0.88112007
     ],
     "scale": [
-     1.6,
-     1.505882,
+     0.8,
+     0.8,
      1.0
     ],
     "physics": {
@@ -297,5 +297,89 @@
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
  },
- "Process": {}
+ "Process": {
+  "shapes": {
+   "t_big": [
+    [
+     -0.064,
+     -0.032,
+     -0.048,
+     0.048
+    ],
+    [
+     -0.032,
+     0.064,
+     -0.016,
+     0.016
+    ]
+   ],
+   "t_medium": [
+    [
+     -0.052,
+     -0.026,
+     -0.039,
+     0.039
+    ],
+    [
+     -0.026,
+     0.052,
+     -0.013,
+     0.013
+    ]
+   ],
+   "t_small": [
+    [
+     -0.04,
+     -0.02,
+     -0.03,
+     0.03
+    ],
+    [
+     -0.02,
+     0.04,
+     -0.01,
+     0.01
+    ]
+   ],
+   "outline_big": [
+    [
+     -0.044352,
+     -0.023232,
+     -0.035904,
+     0.035904
+    ],
+    [
+     -0.023232,
+     0.044352,
+     -0.01056,
+     0.01056
+    ]
+   ],
+   "outline_small": [
+    [
+     -0.0336,
+     -0.0176,
+     -0.0272,
+     0.0272
+    ],
+    [
+     -0.0176,
+     0.0336,
+     -0.008,
+     0.008
+    ]
+   ]
+  },
+  "miss_medium_small": 0.0018224,
+  "miss_small_medium": 0.0029104,
+  "miss_big_small": 0.0039104,
+  "miss_small_big": 0.0049984,
+  "miss_medium_big": 0.0055664,
+  "miss_big_medium": 0.0055664,
+  "least_unmatched": 0.0018224,
+  "unmatched_span": 0.0028111,
+  "shortest_push": 0.897,
+  "across_big": 0.0,
+  "across_medium": 1.0
+ }
 }

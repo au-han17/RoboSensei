@@ -2,7 +2,7 @@
 
     python -m task.RoboDojo.next_gen.pilots.blind_brief align_blocks_tri_plane --seed 0 > brief.md
 
-The start images of the same seed come from ``rollout.py`` (``start_*.png``). Object names are neutral here: a
+The start images of the same seed come from ``look.py``. Object names are neutral here: a
 name like "small stand" or "spare" would tell what the design thinks of an object.
 """
 
@@ -14,8 +14,8 @@ from task.RoboDojo.next_gen.pilots import layouts, run
 
 NAMES = {
     "align_blocks_tri_plane": {
-        "large_stand": "stand 1 (fixed to the table; the size is that of its flat top, and its height)",
-        "small_stand": "stand 2 (fixed to the table; the size is that of its flat top, and its height)",
+        "large_stand": "stand 1 (solid, an ellipse seen from above, fixed to the table; the size is that of its flat top, and its height)",
+        "small_stand": "stand 2 (solid, an ellipse seen from above, fixed to the table; the size is that of its flat top, and its height)",
         "big0": "block 1",
         "small0": "block 2",
         "big1": "block 3",
@@ -26,11 +26,11 @@ NAMES = {
         "outline_small": "red T shape 1 (flat, painted)",
         "outline_big": "red T shape 2 (flat, painted)",
         "t_big": "T block 1",
-        "t_spare": "T block 2",
-        "t_match": "T block 3",
+        "t_medium": "T block 2",
+        "t_small": "T block 3",
     },
     "pack_objects_into_box_knapsack": {
-        "box": "open cardboard box, inner floor 18.0 x 17.3 cm, walls 3.5 cm high, a slanting flap at both ends",
+        "box": "open cardboard box (inner floor 27.9 cm from left to right and 19.9 cm from front to back, walls 7.8 cm high; in front and behind a flap that leans outward)",
         "tape": "correction tape",
         "hammer": "hammer",
         "power_bank": "power bank",
@@ -39,12 +39,12 @@ NAMES = {
         "toothbrush": "electric toothbrush",
     },
     "pour_liquid_into_cup_to_level": {
-        "mug_a": "mug 1, 5.8 cm wide and 6.9 cm deep inside, with a red line around the inner wall {line:.1f} cm above its floor",
-        "mug_b": "mug 2, like mug 1",
-        "bottle": "bottle with water in it, opaque, open at the top",
-        "solid_1": "stone block 1",
-        "solid_2": "stone block 2",
-        "solid_3": "stone block 3",
+        "mug_a": "mug 1 (5.8 cm wide and 6.9 cm deep inside, with a red line around the inner wall {line:.1f} cm above its floor)",
+        "mug_b": "mug 2 (like mug 1)",
+        "bottle": "bottle (opaque, open at the top, with liquid in it)",
+        "block_small_1": "block 1 (stone)",
+        "block_small_2": "block 2 (stone)",
+        "block_big": "block 3 (stone)",
     },
     "stack_bowls_with_blockers": {
         **{f"mat{i}": f"mat {i + 1} (thin, fixed to the table)" for i in range(5)},
@@ -63,7 +63,8 @@ ALIKE = [
     ("large_stand", "small_stand"),
     ("big0", "small0", "big1", "small1"),
     ("outline_small", "outline_big"),
-    ("t_big", "t_spare", "t_match"),
+    ("t_big", "t_medium", "t_small"),
+    ("block_small_1", "block_small_2", "block_big"),
     ("doll_row0", "doll_row1", "doll_row2", "doll_in_big", "doll_in_medium"),
     ("bowl_big", "bowl_medium", "bowl_small"),
 ]
@@ -71,11 +72,14 @@ ROBOT = """\
 Two arms with six joints each stand at the near edge of the table, 30 cm left and right of its middle. Each has a
 hand with two parallel fingers that open up to 8.8 cm. Near the table top an
 arm reaches 50 cm from its base with the hand pointing straight down, 56 cm with the hand tilted by 15 degrees, 62 cm
-by 30 degrees and 66 cm by 40 degrees. Three cameras: one between
+by 30 degrees, 69 cm by 45 degrees and 77 cm with the hand level. Three cameras: one between
 the arms that looks down and forward over the table, and one on each wrist. The robot can look before, during and
-after every movement. It can grasp, lift, carry, set down, slide, push, turn and tilt things, and use one arm to
-hold while the other moves. It has no scale: it learns a weight only by lifting. There is a time limit, but a
-careful execution without mistakes uses about half of it."""
+after every movement. It can grasp, lift, carry, set down, slide, push, turn and tilt things, use one arm to
+hold while the other moves, and pass a thing from one hand to the other. It has no scale: it learns a weight only by
+lifting. There is a time limit, but a careful execution without mistakes uses about half of it."""
+RESET = """\
+If the robot asks for its reset, everything, liquid included, goes back to where it was at the start and the time starts
+again. The robot remembers what it did and saw."""
 
 
 def brief(pilot: str, seed: int) -> str:
@@ -87,7 +91,7 @@ def brief(pilot: str, seed: int) -> str:
     params = layouts.episode_params(scene)
     if "line" in params:
         names["mug_a"] = names["mug_a"].format(line=100 * params["line"])
-    lines = ["# Instruction", "", layouts.worded(run.compile_pilot(pilot).spec.instruction, params), ""]
+    lines = ["# Instruction", "", run.compile_pilot(pilot).spec.instruction, ""]
     lines += ["# Objects at the start", ""]
     lines += [
         "The robot does not get this list, only the instruction and its cameras. It is here because you cannot measure in"
@@ -99,16 +103,20 @@ def brief(pilot: str, seed: int) -> str:
         " (-30, -45) and (30, -45); the table reaches from -70 to 70 in x and from -60 to 50 in y.",
         "",
     ]
+    area = "Area (cm2) | " if pilot == "push_T_two_targets" else ""
     lines += [
-        "| Object | Length x width x height (cm) | Mass (kg) | x, y | Stands on or in |",
-        "| :-- | :-- | --: | :-- | :-- |",
+        f"| Object | Length x width x height (cm) | {area}Mass (kg) | x, y | Stands on or in |",
+        f"| :-- | :-- | {'--: | ' if area else ''}--: | :-- | :-- |",
     ]
     for name, item in sorted(scene.items(), key=lambda pair: names[pair[0]]):
         size = " x ".join(f"{100 * edge:.1f}" for edge in item.size)
         mass = f"{item.mass:g}" if item.mass and name not in ("large_stand", "small_stand", "bottle") else "-"
-        on = names[item.on].split(" (")[0].split(",")[0] if item.on in names else item.on
+        on = names[item.on].split(" (")[0] if item.on in names else item.on
+        if area:
+            mass = f"{1e4 * layouts.flat_area(layouts.rectangles(item)):.0f} | {mass}"
         lines.append(f"| {names[name]} | {size} | {mass} | {100 * item.pos[0]:.0f}, {100 * item.pos[1]:.0f} | {on} |")
-    return "\n".join([*lines, "", "# The robot", "", ROBOT, ""])
+    more = ["", RESET] if "bottle" in scene else []
+    return "\n".join([*lines, "", "# The robot", "", ROBOT, *more, ""])
 
 
 def main() -> None:

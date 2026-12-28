@@ -12,20 +12,20 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     0.007335,
-     -0.086105,
+     0.015753,
+     -0.062993,
      0.765
     ],
     "default_ori": [
-     0.62417511,
+     0.12446567,
      0.0,
      0.0,
-     0.78128447
+     0.99222391
     ],
     "scale": [
-     1.085,
-     0.9425,
-     0.36
+     1.7,
+     1.07,
+     0.82
     ],
     "physics": {
      "type": "rigid",
@@ -34,9 +34,43 @@
     "visual": {}
    }
   ],
-  "correction_tape": [
+  "shoe": [
    {
-    "category": "correction_tape",
+    "category": "shoe",
+    "category_idx": 6,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "shoe",
+    "default_pos": [
+     -0.321285,
+     -0.104196,
+     0.80215
+    ],
+    "default_ori": [
+     0.58713513,
+     0.0,
+     0.0,
+     0.80948894
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.32
+    },
+    "visual": {}
+   }
+  ],
+  "electric_toothbrush": [
+   {
+    "category": "electric_toothbrush",
     "category_idx": 0,
     "group": null,
     "relative_plane": "Table",
@@ -44,26 +78,26 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "tape",
+    "label": "toothbrush",
     "default_pos": [
-     0.005705,
-     -0.088149,
-     0.77836
+     0.242904,
+     -0.006349,
+     0.77526
     ],
     "default_ori": [
-     -0.97468551,
-     0.0,
-     0.0,
-     0.22358031
+     0.19506374,
+     -0.19506374,
+     -0.67966914,
+     0.67966914
     ],
     "scale": [
      1.0,
-     1.25,
+     1.0,
      1.0
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.12
+     "mass": 0.08
     },
     "visual": {}
    }
@@ -80,18 +114,18 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     -0.343005,
-     -0.162601,
+     -0.235136,
+     -0.019547,
      0.79243
     ],
     "default_ori": [
-     0.14829229,
+     0.64541572,
      0.0,
      0.0,
-     0.98894358
+     0.76383149
     ],
     "scale": [
-     1.08,
+     1.0,
      1.0,
      1.0
     ],
@@ -114,15 +148,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     -0.032304,
-     -0.284011,
+     0.34551,
+     -0.091295,
      0.77562
     ],
     "default_ori": [
-     0.57063643,
+     -0.66552466,
      0.0,
      0.0,
-     0.82120281
+     0.74637586
     ],
     "scale": [
      1.0,
@@ -148,19 +182,19 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     0.23165,
-     -0.241284,
+     0.264798,
+     -0.219334,
      0.77943
     ],
     "default_ori": [
-     -0.89884901,
+     -0.87644625,
      0.0,
      0.0,
-     0.43825844
+     0.4814997
     ],
     "scale": [
      1.0,
-     1.12,
+     1.0,
      1.0
     ],
     "physics": {
@@ -170,49 +204,9 @@
     "visual": {}
    }
   ],
-  "shoe": [
+  "correction_tape": [
    {
-    "category": "shoe",
-    "category_idx": 6,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "shoe",
-    "default_pos": [
-     0.368915,
-     -0.088254,
-     0.80215
-    ],
-    "default_ori": [
-     0.76778085,
-     0.0,
-     0.0,
-     0.64071254
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.32
-    },
-    "visual": {
-     "color": [
-      0.045,
-      0.022,
-      0.008
-     ]
-    }
-   }
-  ],
-  "electric_toothbrush": [
-   {
-    "category": "electric_toothbrush",
+    "category": "correction_tape",
     "category_idx": 0,
     "group": null,
     "relative_plane": "Table",
@@ -220,17 +214,17 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "toothbrush",
+    "label": "tape",
     "default_pos": [
-     -0.221944,
-     -0.076755,
-     0.77526
+     -0.304905,
+     -0.289693,
+     0.77716
     ],
     "default_ori": [
-     -0.16273755,
-     0.16273755,
-     -0.68812535,
-     0.68812535
+     0.97463071,
+     0.0,
+     0.0,
+     0.22381906
     ],
     "scale": [
      1.0,
@@ -239,7 +233,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.08
+     "mass": 0.12
     },
     "visual": {}
    }
@@ -347,22 +341,5 @@
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
  },
- "Process": {
-  "values": [
-   115,
-   75,
-   30,
-   40,
-   35,
-   0
-  ],
-  "worth_shoe": 115,
-  "worth_toothbrush": 75,
-  "worth_car": 30,
-  "worth_hammer": 40,
-  "worth_power_bank": 35,
-  "best": 155,
-  "n_best": 2,
-  "next_best": 150
- }
+ "Process": {}
 }

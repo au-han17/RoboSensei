@@ -11,7 +11,7 @@ from itertools import groupby
 import json
 import sys
 
-from task.RoboDojo.next_gen.pilots import layouts, run
+from task.RoboDojo.next_gen.pilots import run
 from task.RoboDojo.next_gen.pilots.report import LETTERS, ROOT, verdict
 
 ORDER = {
@@ -60,8 +60,7 @@ def section(pilot: str) -> str:
     shots = json.loads(path.read_text()) if path.exists() else []
     about = {case.name: case.doc for case in run.cases_of(pilot)}
     text = f"<section id={pilot}><h2>{ORDER[pilot]} <span class=soft>{pilot}</span></h2>"
-    instruction = layouts.worded(spec.instruction, layouts.episode_params(layouts.sample(pilot, 0)))
-    text += f"<blockquote>{escape(instruction)}</blockquote>"
+    text += f"<blockquote>{escape(spec.instruction)}</blockquote>"
     links = {"design": f"{pilot}/design.md", "table": f"{pilot}/rollouts.md", "reviews": f"{pilot}/reviews/"}
     text += "<p>" + " &middot; ".join(f"<a href='{link}'>{name}</a>" for name, link in links.items()) + "</p>"
     for script, some in groupby(shots, key=lambda shot: shot["script"]):

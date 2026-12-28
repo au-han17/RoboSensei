@@ -16,9 +16,9 @@ from pxr import Sdf, UsdGeom, UsdPhysics, UsdShade
 import torch
 
 from env.scene_manager.objects.physics_utils import (
+    collide_as_hull,
     enable_collision_tree,
     enable_contact_report,
-    flatten_top,
     set_kinematic_body,
 )
 
@@ -134,8 +134,8 @@ class GeometryObject(SingleGeometryPrim):
         """
         if collision:
             enable_collision_tree(prim)
-        if flat_top := self.physics_config.get("flat_top", False):
-            flatten_top(prim, color=None if flat_top is True else flat_top)
+        if self.physics_config.get("convex_hull", False):
+            collide_as_hull(prim)
         if self.physics_config.get("kinematic", False):
             set_kinematic_body(prim)
         if self.physics_config.get("contact_report", False):
