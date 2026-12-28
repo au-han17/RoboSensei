@@ -544,6 +544,122 @@ def test_a_cube_is_read_on_whichever_side_it_lies():
         assert np.all(np.abs(geo.wrap_angle(geo.quat_yaw(facing) - geo.quat_yaw(yaw), np.pi / 2)) < 1e-6)
 
 
+def test_a_row_is_straight_when_flush_or_centred():
+    """The row error is the widest gap under a ruler, and cubes of two sizes may be flush on either side or centred."""
+    edges = np.array([0.03, 0.04, 0.04, 0.03])
+    along = np.array([-0.055, -0.02, 0.02, 0.055])
+    turn = np.radians([0.0, 90.0, 180.0, 270.0])
+    for heading in np.radians([0.0, 17.0, 100.0, -65.0]):
+        direction, normal = (np.array([np.cos(a), np.sin(a)]) for a in (heading, heading + np.pi / 2))
+
+        def error(across, twist=(0.0, 0.0, 0.0, 0.0)) -> float:
+            points = along[:, None] * direction + np.asarray(across)[:, None] * normal  # noqa: B023
+            return float(geo.row_error(points[None], (heading + turn + twist)[None], edges)[0])  # noqa: B023
+
+        for straight in (np.zeros(4), edges / 2, -edges / 2):
+            assert error(straight) < 2e-4, (heading, straight)
+        for off in (0.001, 0.003, 0.010):  # one big block in the middle sticks out: the ruler lies on it and the ends
+            assert abs(error((0.0, off, 0.0, 0.0)) - off) < 4e-4, (heading, off, error((0.0, off, 0.0, 0.0)))
+        # A big block that is turned by 10 degrees has one end of its face 6.9 mm further out than the other. Turning
+        # the ruler a little towards it takes 1.1 mm off that.
+        assert abs(error(np.zeros(4), (0.0, np.radians(10.0), 0.0, 0.0)) - 0.0058) < 3e-4
+
+
+def test_which_side_of_a_line():
+    compiled = _spec("align_blocks_tri_plane")
+    trace = idle_trace(compiled, steps=3)
+    trace.pos["cube0"][:], trace.pos["cube1"][:] = (0.1, 0.1, 0.0), (0.3, 0.3, 0.0)
+    trace.pos["cube2"][:] = [(0.1, 0.2, 0.5), (0.2, 0.1, 0.0), (0.9, 0.9, 0.0)]
+    query = {"beyond": ["cube2", ["cube0", "cube1"]]}
+    distance, side = compiled.series(trace, query, {"sign": query}).values()
+    assert np.allclose(distance, [0.1 / 2**0.5, -0.1 / 2**0.5, 0.0]) and list(side[:2]) == [1.0, -1.0]
+
+
+def test_distance_to_the_edge_of_an_ellipse():
+    """Against the nearest of many points on the edge; for a circle also against the exact distance."""
+    rng = np.random.default_rng(5)
+    angle = np.linspace(0.0, 2 * np.pi, 20000, endpoint=False)
+    for half in ((0.13, 0.0925), (0.093, 0.05), (0.02, 0.10), (0.05, 0.05)):
+        points = rng.uniform(-1.3, 1.3, (200, 2)) * np.array(half)
+        edge = np.stack([half[0] * np.cos(angle), half[1] * np.sin(angle)], axis=1)
+        nearest = np.array([np.linalg.norm(edge - point, axis=1).min() for point in points])
+        inside = ((points / half) ** 2).sum(axis=1) < 1.0
+        found = geo.ellipse_distance(points, half)
+        assert np.all((found < 0) == inside)
+        assert np.abs(np.abs(found) - nearest).max() < 1e-5, (half, np.abs(np.abs(found) - nearest).max())
+    assert np.allclose(geo.ellipse_distance(np.array([[0.07, 0.0], [0.0, 0.01]]), (0.05, 0.05)), [0.02, -0.04])
+
+
+def test_a_surface_can_be_an_ellipse():
+    """What stands beyond the curved edge is not on it, although a box of that size would hold it."""
+    raw = copy.deepcopy(_spec("align_blocks_tri_plane").spec.raw)
+    raw["regions"]["stand_top"]["shape"] = "ellipse"
+    round_one, square_one = compile_spec(raw), _spec("align_blocks_tri_plane")
+    region = square_one.spec.regions["stand_top"]
+    trace = idle_trace(square_one, steps=2)
+    top = trace.pos["stand"][0] + np.array([0.0, 0.0, region.top])
+    for share, on_the_ellipse in ((0.65, True), (0.75, False)):  # of both half axes: 1/sqrt(2) lies on the edge
+        trace.pos["cube0"][:] = top + np.array([share * region.half[0], share * region.half[1], 0.0])
+        query = {"on": ["cube0", "stand_top"]}
+        assert square_one.series(trace, query)[repr(query)].all()
+        assert round_one.series(trace, query)[repr(query)].all() == on_the_ellipse, share
+
+
+def test_area_that_two_shapes_share():
+    square = np.array([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]])
+
+    def turned(points, angle, shift=(0.0, 0.0)):
+        cos, sin = np.cos(angle), np.sin(angle)
+        return (points @ np.array([[cos, sin], [-sin, cos]]) + shift)[None]
+
+    for first, second, area in (
+        (turned(square, 0.0), turned(square, 0.0), 1.0),
+        (turned(square, 0.3, (5.0, 2.0)), turned(square, 0.3, (5.0, 2.0)), 1.0),
+        (turned(square, 0.0), turned(square, np.pi / 4), 2.0 * (2.0**0.5 - 1.0)),  # an octagon
+        (turned(square, 0.0), turned(square, 0.0, (0.25, 0.5)), 0.375),
+        (turned(square, 0.0), turned(0.5 * square, 1.0), 0.25),  # one within the other
+        (turned(square, 0.0), turned(square, 0.7, (2.0, 0.0)), 0.0),
+    ):
+        assert _close(float(geo.convex_overlap(first, second)[0]), area, 1e-9), area
+        assert _close(float(geo.convex_overlap(second, first)[0]), area, 1e-9), area
+    rng = np.random.default_rng(11)  # and pairs of rectangles in any position, against counting points
+    grid = np.stack(np.meshgrid(*[np.arange(-1.5, 1.5, 0.01) + 0.005] * 2), axis=-1).reshape(-1, 2)
+    for _ in range(20):
+        sizes, angles, shifts = rng.uniform(0.2, 1.2, (2, 2)), rng.uniform(-3, 3, 2), rng.uniform(-0.5, 0.5, (2, 2))
+        shapes = [turned(square * size, a, s) for size, a, s in zip(sizes, angles, shifts, strict=True)]
+        within = np.ones(len(grid), dtype=bool)
+        for size, a, s in zip(sizes, angles, shifts, strict=True):
+            local = (grid - s) @ np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+            within &= np.all(np.abs(local) <= size / 2, axis=1)
+        assert abs(float(geo.convex_overlap(*shapes)[0]) - 1e-4 * within.sum()) < 0.01
+
+
+def test_unmatched_area_deals_out_the_blocks():
+    """What stays bare plus what sticks out; a block counts for one outline only, and one that misses costs nothing."""
+    t = [[-0.04, -0.02, -0.03, 0.03], [-0.02, 0.04, -0.01, 0.01]]  # 24 cm2
+    wide = [[-0.05, -0.02, -0.04, 0.04], [-0.02, 0.05, -0.01, 0.01]]  # 38 cm2, contains the T
+    raw = copy.deepcopy(_spec("push_T_two_targets").spec.raw)
+    raw["params"] = {**raw.get("params", {}), "shapes": {"doc": "bars and stems", "example": {
+        "t": t, "brick": t, "outline0": t, "outline1": wide
+    }}}  # fmt: skip
+    compiled = compile_spec(raw)
+    trace = idle_trace(compiled, steps=5)
+    places = {"outline0": (0.2, 0.0), "outline1": (-0.2, 0.0), "t": (0.0, 0.3), "brick": (0.0, -0.3)}
+    for name, place in places.items():
+        trace.pos[name][:, :2] = place
+    trace.pos["t"][1:, :2] = places["outline1"]  # step 1: only the T, on the wide outline
+    trace.pos["brick"][2:, :2] = places["outline0"]  # step 2: and the other one on the one that it matches
+    trace.pos["brick"][3, 0] += 0.01  # step 3: 1 cm off, along its stem
+    trace.pos["brick"][4:, :2] = places["outline1"]  # step 4: both on the wide outline, where one of them counts
+    areas = {"unmatched": [["t", "brick"], ["outline0", "outline1"], "$shapes"]}
+    cover = {"covers": ["brick", "outline0", "$shapes"]}
+    unmatched, covers = (1e4 * v for v in compiled.series(trace, areas, cover).values())
+    assert np.allclose(unmatched[[0, 1, 2, 4]], [24 + 38, 24 + 14, 14, 24 + 14]), unmatched
+    bare = 1.0 * 6.0  # moved by 1 cm along the stem, the T leaves this strip of its outline bare and as much sticks out
+    assert _close(unmatched[3], 14 + 2 * bare, 1e-6), unmatched
+    assert np.allclose(covers / 1e4, [0.0, 0.0, 1.0, 1.0 - bare / 24, 0.0]), covers
+
+
 def _quarter_turns(axis: str) -> list[np.ndarray]:
     index = "xyz".index(axis) + 1
     turns = np.zeros((4, 4))
