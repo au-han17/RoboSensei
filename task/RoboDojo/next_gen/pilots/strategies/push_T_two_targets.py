@@ -191,6 +191,28 @@ def shoves_it_off(compiled, seed=0):
     return common.finish(p.s)
 
 
+def carried(onto_the_red: bool):
+    """The best pair, but the last block is lifted and carried: onto its shape, or beside it and pushed on from there."""
+
+    def build(compiled, seed=0):
+        p = Push(compiled, seed)
+        *before, (name, points, yaw) = layouts.pushes(p.scene)
+        for each in before:
+            p.bring(*each)
+        home, start = np.asarray(points[-1]), p.s.pos[name][:2].copy()
+        spot = home if onto_the_red else home + 0.12 * (start - home) / np.linalg.norm(start - home)
+        arm, table = common.arm_for(float(start[0])), float(p.s.pos[name][2])
+        p.s.carry(arm, name, [*spot, table + 0.04], release=False)
+        common.turn(p.s, name, yaw)
+        p.s.carry(arm, name, [*spot, table], steps=6, lift=0.0)
+        p.yaw[name] = yaw
+        p.s.step(4)
+        p.slide(name, home, yaw=yaw, steps=6)
+        return common.finish(p.s)
+
+    return build
+
+
 def one_shape_only(compiled, seed=0):
     p = Push(compiled, seed)
     for name, points, yaw in layouts.pushes(p.scene):
@@ -293,6 +315,23 @@ CASES = [
         equal=True,
     ),
     Case(
+        "carried_beside_then_pushed",
+        carried(onto_the_red=False),
+        SAME + "but the last block is lifted, set down 12 cm beside its shape and pushed on from there",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "carried_onto_the_red",
+        carried(onto_the_red=True),
+        SAME + "but the last block is lifted and set down on its shape, which is not a push",
+        success=False,
+        low=15,
+        high=25,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
         "a_little_off",
         a_little_off,
         SAME + "both blocks 2 mm and 2 degrees off, as a careful robot leaves them",
@@ -381,5 +420,14 @@ CASES = [
         success=False,
         high=40,
         axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "one_hand_stays_out",
+        common.hand_stays_out(best_pair),
+        "as the reference, but one hand stays out over the table",
+        success=False,
+        low=55.5,
+        high=56.5,
+        axes={"outcome": (0.9, 0.9)},
     ),
 ]
