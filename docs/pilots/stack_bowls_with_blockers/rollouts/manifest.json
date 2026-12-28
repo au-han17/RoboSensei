@@ -1,6 +1,29 @@
 [
  {
   "script": "empties_sorts_stacks",
+  "seed": 0,
+  "commit": "0d283a038629f0c76a0d6fea115fb2e885fcb1f2",
+  "actions": 1235,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
+  "script": "empties_sorts_stacks",
   "seed": 1,
   "commit": "b2352873f8406dae3d9ea3f3b41d60c3a180b569",
   "actions": 1253,

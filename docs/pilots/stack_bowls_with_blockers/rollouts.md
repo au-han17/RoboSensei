@@ -10,6 +10,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 <!-- rollouts: begin -->
 | Execution | Scene | Designed | In the simulator | Points in percent | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
+| `empties_sorts_stacks` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1235 |  |
 | `empties_sorts_stacks` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1253 |  |
 | `empties_sorts_stacks` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1095 |  |
 | `empties_sorts_stacks` | 17 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1232 |  |
@@ -30,10 +31,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `leaves_dolls_on_the_table` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 100 | 1039 |  |
 | `stacks_on_the_dolls` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E100 | 100 | 711 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `other_doll_first` (0), `slides_the_doll_up` (1),
-`passes_it_over` (2), `puts_it_down_between` (2), `onto_the_middle_one` (1), `small_bowl_first` (2), `dolls_on_the_table_first`
-(1), `sorts_again` (0), `turns_the_row_round` (0), `leaves_a_doll_lying` (1), `fills_free_mats` (1), `nearest_free_mats` (0),
-`falls_short` (1), `leaves_the_bowls` (0), `leaves_dolls_on_the_table` (1), `stacks_on_the_dolls` (1).
+Of the executions that the robot can carry out, fewer than three rollouts: `other_doll_first` (0), `slides_the_doll_up` (1), `passes_it_over` (2), `puts_it_down_between` (2), `onto_the_middle_one` (1), `small_bowl_first` (2), `dolls_on_the_table_first` (1), `sorts_again` (0), `turns_the_row_round` (0), `leaves_a_doll_lying` (1), `fills_free_mats` (1), `nearest_free_mats` (0), `falls_short` (1), `leaves_the_bowls` (0), `leaves_dolls_on_the_table` (1), `stacks_on_the_dolls` (1).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator

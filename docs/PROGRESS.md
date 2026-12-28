@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 116 films after your notes, all with the verdict of the design; second and third films follow today |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 136 films after your notes, all with the verdict of the design; second and third films are being added today |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
@@ -165,20 +165,21 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 ## Stage 5: pilots and reference rollouts — done, more films follow today
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 08:30 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded. As of 10:25 on 29 December:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
-| align | 15 | 11 | 15 | 14 | 100 in 4 of 4 scenes |
+| align | 34 | 11 | 34 | 29 | 100 in 4 of 4 scenes |
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
 | push T | 36 | 24 | 36 | 36 | 100 in 7 of 7 |
-| bowls | 19 | 12 | 19 | 19 | 100 in 5 of 5 |
+| bowls | 20 | 12 | 20 | 20 | 100 in 6 of 6 |
 | pack | 19 | 13 | 19 | 19 | 100 in 4 of 4 |
 
 - **The scenes stand as they were designed.** All 250 saved scenes come to rest in the simulator. Nothing moves by more than 3 mm or
   turns by more than 3°, except a doll in its bowl in five scenes of bowls, by 3.1 mm and 4.1° at most (`settle.py`).
-- The two films whose score is further off are failures, as designed: a row pushed along the edge of a stand (32 points instead of 20)
-  and a pour beside the mug (25 instead of 30). Each pilot's `rollouts.md` says why.
+- Where the score is further off, the verdict is still the one that was designed: five runs of align, in which the robot lays the
+  blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
+- **More scenes without cameras:** the intended executions of align and push T pass with 100 in ten more scenes each (16 to 25).
 - What the simulator corrected:
   - **push T:** RoboDojo's own check of the final scene compared the middles of block and red shape and gave perfect runs 0. It
     asks for the block's best place on the shape now.
@@ -186,9 +187,9 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
     right in front of its own arm. Both were faults of the script's plan, not of the scoring.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
-- **Still running today:** every reference once more through the agent tools, ten more scenes of each reference without
-  cameras, and a second and third film of the other executions. It should end at about 18:30. No decision waits for it. If you need
-  the graphics card before that, tell me to stop: what is recorded by then stays.
+- **Still running today:** ten more scenes without cameras of the other three intended executions, and a second and third film of the
+  other executions. It should end at about 18:30. No decision waits for it. If you need the graphics card before that, tell me to
+  stop: what is recorded by then stays.
 - The films from before your notes are still there: `docs/pilots/<pilot>/rollouts_until_2026-12-27.md`.
 
 ## Coding agents on the pilots — working, Claude Code not signed in
@@ -202,6 +203,9 @@ Asked for on 26 December: can a frontier model play the pilots through Claude Co
 - **What was built.** `src/agent_eval`: the simulator offers the robot's hands and cameras as tools (MCP), a coding agent
   plays with them in a sandbox that hides this repository, and KATA scores the episode. How to use it, what an agent is
   told and what has been tested: `docs/agents.md`.
+- **Tested again on 29 December, without a model:** the intended execution of every pilot passes with 100 through these tools. The first
+  try with the bowls failed and showed a fault in the tools, not in the task: on some ways a hand went twice as fast as the tool
+  promises, and the bowl it carried swept a doll off its mat. That is mended (`b763600`, `0d283a0`).
 - **What a run costs.** It uses the plan with which the agent is signed in. One Codex episode of push T read 0.8 million
   tokens, 96% of them from the cache, and wrote 2,500.
 
