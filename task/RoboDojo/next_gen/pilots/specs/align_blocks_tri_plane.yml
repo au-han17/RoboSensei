@@ -61,9 +61,10 @@ signals:
   gathered: {ge: [n_together, 4]}
   crooked: {row_error: blocks}
   straight: {closeness: {value: crooked, scale: 0.025, tol: 0.005}}
-  # The preparation is over when the ruler, once picked up, meets the first block: until then the other hand may still set
-  # blocks down. What counts is where they stood right before that.
-  pushes: {and: [{contact: [ruler, blocks]}, {gt: [{speed: ruler}, 0.01]}]}
+  # The preparation is over when the ruler, once picked up, meets the first block of the four that are to become the row:
+  # until then the other hand may still set blocks down, and the ruler may serve to line up those that are there already.
+  # What counts is where they stood right before that.
+  pushes: {and: [{contact: [ruler, blocks]}, {gt: [{speed: ruler}, 0.01]}, gathered]}
   not_yet: {not: pushes}
   # The baseline runs through the middles of the two big blocks. A small one whose middle is 5 mm off it on the side of
   # the ruler is flush with them there; "a little over" is 10 mm, 7 more or less.
@@ -164,7 +165,7 @@ metrics:
       signal: {sum: [{mul: [pushed, a_little_over]}, {mul: [{not: pushed}, gathered, straight]}]}
       at: end
       doc: >-
-        when the ruler meets the first block, the small blocks stand a little over the line through the two big ones, on the
+        when all four are there and the ruler meets one, the small blocks stand a little over the line through the two big ones, on the
         side of the ruler: 3 to 17 mm for their middles, that is from flush to 12 mm further out. Nothing 27 mm behind the
         line or 47 mm over it. Where the ruler is never pushed against a block there was nothing to prepare for it, and the
         row itself counts

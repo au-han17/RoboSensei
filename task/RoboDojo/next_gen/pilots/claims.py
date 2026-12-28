@@ -68,6 +68,9 @@ def align_facts(scene: dict) -> dict:
         "ruler_from_depth_deg": abs((ruler.yaw - 90 + 90) % 180 - 90),
         "ruler_to_stands_cm": 100 * min(clear(ruler, stand) for stand in stands),
         "block_to_block_deg": min(turn(a.yaw, b.yaw) for a, b in combinations(raised, 2) if a.on == b.on),
+        "off_the_stands_axis_deg": min(
+            layouts.across_stand(a, b, scene[a.on]) for a, b in combinations(raised, 2) if a.on == b.on
+        ),
         "block_inset_cm": 100 * min(inset(block, scene[block.on]) for block in raised),
         "out_of_line_cm": 100 * min(layouts.out_of_line(*three) for three in combinations(blocks, 3)),
         "clearance_on_table_cm": 100
@@ -351,6 +354,7 @@ CLAIMS = {
         ("ruler_from_depth_deg", ">=", 2.99, "but not parallel to its edge"),
         ("ruler_to_stands_cm", ">=", 8.99, "with room for a hand on either side"),
         ("block_to_block_deg", ">=", 11.99, "two blocks on one stand are not parallel"),
+        ("off_the_stands_axis_deg", ">=", 9.99, "nor lined up with the stand"),
         ("out_of_line_cm", ">=", 1.19, "nor do any three blocks stand in line"),
         ("block_inset_cm", ">=", 0.99, "every block starts fully on its stand"),
         ("clearance_on_table_cm", ">=", 2.99, "fingers fit round the block on the table"),

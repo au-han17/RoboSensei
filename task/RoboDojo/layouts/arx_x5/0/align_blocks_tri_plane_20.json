@@ -46,8 +46,8 @@
     "need_check_stable": true,
     "label": "big0",
     "default_pos": [
-     0.005272,
-     -0.086182,
+     0.025454,
+     -0.091668,
      0.863
     ],
     "default_ori": [
@@ -78,8 +78,8 @@
     "need_check_stable": true,
     "label": "small0",
     "default_pos": [
-     0.106323,
-     -0.140045,
+     0.102358,
+     -0.128523,
      0.858
     ],
     "default_ori": [
@@ -110,8 +110,8 @@
     "need_check_stable": true,
     "label": "small1",
     "default_pos": [
-     -0.204827,
-     -0.092893,
+     -0.216712,
+     -0.097191,
      0.83
     ],
     "default_ori": [
@@ -142,15 +142,15 @@
     "need_check_stable": true,
     "label": "big1",
     "default_pos": [
-     -0.08144,
-     0.012152,
+     -0.087729,
+     0.033579,
      0.785
     ],
     "default_ori": [
-     0.98876133,
+     -0.89571302,
      0.0,
      0.0,
-     0.14950264
+     0.44463263
     ],
     "scale": [
      1.0,

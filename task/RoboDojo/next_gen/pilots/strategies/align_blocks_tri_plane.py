@@ -254,6 +254,26 @@ def pushes_before_gathering(compiled, seed=0):
     return common.finish(s)
 
 
+def pushes_then_sets_against(compiled, seed=0):
+    """The ruler pushes the two blocks that are there into line and stays where it is; the others are set against it."""
+    s, scene = _scene(compiled, seed)
+    where, edge = best(scene), -0.015
+    surface, here = surface_of(scene, where), standing(scene, where)
+    spots = row(scene, surface, gap=0.004)
+    for name in here:
+        _put(s, surface, name, spots[name], -0.02, yaw=6)
+    _push(s, surface, edge, names=here)
+    s.release("ruler")
+    for name in (n for n in ALL if n not in here):
+        _put(s, surface, name, spots[name], edge + 0.006)
+        start = s.pos[name].copy()
+        goal = np.array(surface.world(spots[name], edge + EDGE[name] / 2))
+        for part in np.arange(1, 5) / 4:
+            s.pos[name][:2] = start[:2] + part * (goal[:2] - start[:2])
+            s.step(contacts={(f"{common.arm_for(float(start[0]))}_gripper", name): 0.02, ("ruler", name): 0.02})
+    return common.finish(s)
+
+
 def one_alone(scene) -> bool:
     """Whether exactly one block starts on the stand that is not the best."""
     return len(standing(scene, other_stand(scene))) == 1
@@ -413,11 +433,18 @@ CASES = [
     Case(
         "pushes_before_gathering",
         pushes_before_gathering,
-        "straightens the two blocks that are there, brings the others and fetches the ruler again",
+        "straightens the two blocks that are there with the ruler, brings the others and fetches the ruler again",
         success=True,
-        low=85,
-        high=93,
-        axes={"staging": (0.0, 0.5)},
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "pushes_then_sets_against",
+        pushes_then_sets_against,
+        "pushes the two blocks that are there into line with the ruler, leaves it there and sets the others against it",
+        success=True,
+        low=99.9,
+        equal=True,
     ),
     Case(
         "drops_one",
@@ -495,5 +522,14 @@ CASES = [
         success=False,
         high=30,
         axes={"outcome": (0.2, 0.3)},
+    ),
+    Case(
+        "one_hand_stays_out",
+        common.hand_stays_out(heavy_first),
+        "as the reference, but one hand stays out over the table",
+        success=False,
+        low=35.5,
+        high=36.5,
+        axes={"outcome": (0.9, 0.9)},
     ),
 ]

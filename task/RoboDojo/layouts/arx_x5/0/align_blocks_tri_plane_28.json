@@ -46,8 +46,8 @@
     "need_check_stable": true,
     "label": "big0",
     "default_pos": [
-     -0.117356,
-     -0.039736,
+     -0.109383,
+     -0.056954,
      0.863
     ],
     "default_ori": [
@@ -78,8 +78,8 @@
     "need_check_stable": true,
     "label": "small0",
     "default_pos": [
-     -0.01302,
-     -0.125959,
+     -0.025349,
+     -0.11926,
      0.858
     ],
     "default_ori": [
@@ -110,8 +110,8 @@
     "need_check_stable": true,
     "label": "small1",
     "default_pos": [
-     0.206648,
-     -0.103159,
+     0.216411,
+     -0.102615,
      0.83
     ],
     "default_ori": [

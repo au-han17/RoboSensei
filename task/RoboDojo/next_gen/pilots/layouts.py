@@ -214,6 +214,13 @@ def ellipse(name: str, size, x: float, y: float, yaw: float) -> Item:
     )
 
 
+def across_stand(first: Item, second: Item, stand: Item) -> float:
+    """Degrees between the line through two blocks and the long axis of their stand, along which a row has the most
+    room."""
+    x, y = np.array(second.pos[:2]) - np.array(first.pos[:2])
+    return abs((math.degrees(math.atan2(y, x)) - stand.yaw + 90) % 180 - 90)
+
+
 def weight_to_move(scene: dict[str, Item]) -> dict[str, float]:
     """Kilograms that are not yet on each surface."""
     return {
@@ -327,16 +334,18 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
     placed["ruler"] = draw(ruler)
 
     def standing(surface: Item, names: tuple[str, ...]) -> list[Item]:
-        """One or two blocks anywhere on a stand, not parallel and with room for fingers between them."""
+        """One or two blocks anywhere on a stand, with room for fingers between them, neither parallel to each other nor
+        lined up with the stand."""
         found: list[Item] = []
         for name in names:
             radius = np.sqrt(rng.uniform(0, 1))
             angle = rng.uniform(0, 2 * math.pi)
-            half = np.array(surface.size[:2]) / 2 * radius
+            # Its middle is at least 1 cm and half its edge from the rim, so further out no draw could hold.
+            half = (np.array(surface.size[:2]) / 2 - 0.010 - BLOCK[name]["size"][0] / 2) * radius
             x, y = surface.rotation @ (half * (math.cos(angle), math.sin(angle))) + np.array(surface.pos[:2])
             block = Item(name, pos=(x, y, surface.top), yaw=float(rng.uniform(0, 360)), on=surface.name, **BLOCK[name])
-            need(inset(block, surface) >= 0.010)
-            need(all(clear(block, other) >= 0.020 and turn(block.yaw, other.yaw) >= 12 for other in found))
+            need(all(turn(block.yaw, other.yaw) >= 12 and across_stand(block, other, surface) >= 10 for other in found))
+            need(inset(block, surface) >= 0.010 and all(clear(block, other) >= 0.020 for other in found))
             found.append(block)
         return found
 
