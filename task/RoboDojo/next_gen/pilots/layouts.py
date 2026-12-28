@@ -1092,8 +1092,8 @@ BLOCK_SETS = {
 }
 # (up to which share of the scenes, how much the bottle is short of both lines in heights that one small block raises
 # the water, layers of water). No set of blocks makes up for that exactly: the best one misses by a fifth of a small
-# block, too low or too high, and the next best by four fifths. Around blocks that went in after the water the simulated
-# surface stands up to 2.3 mm lower than real water would, so a shortage of 3.2 is left out: there it would look as if one
+# block, too low or too high, and the next best by four fifths. Beside blocks that lie on each other the simulated
+# surface stands 1 to 4 mm lower than real water would, so a shortage of 3.2 is left out: there it would look as if one
 # set came as close as the next. In the last kind everything is needed, and the blocks have to be shared out between the
 # mugs before the first one is full. The line is at the same height in all of them, give or take 0.6 mm.
 SHORT_BY = (

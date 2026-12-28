@@ -14,13 +14,22 @@ This is the version after the user's notes of 28 December 2026. The one before i
 | **S**taging | Was the scene prepared before the step that depends on it? | 15 | after a pass |
 | **C**are | Was anything knocked over, spilled or spoiled on the way? | 10 | after a pass |
 | **O**utcome | Is the final scene right? | 40 | always |
-| **P**lan | Was the best of the options the scene offers chosen? | 20 | always |
+| **P**lan | Was the best of the options the scene offers chosen? | 20 | always in push T, pack and bowls, after a pass in align and pour |
 | **E**conomy | How much did it take, compared with the best plan? | 15 | after a pass |
 
 Each pilot has one measurement per letter, a number between 0 and 1. The score is the sum of share times number.
 
-- **Two critical steps decide.** A run passes when outcome and plan are both full. Staging, care and economy count only
-  then. So a failed run stays below 60 points, a passed one gets 60 or more, and no failed run can beat a passed one.
+- **Critical steps decide.** Each task names the measurements that decide about a pass; the others count only after it.
+  So no failed run can beat a passed one:
+
+  | | Critical | A failed run gets | A passed run gets |
+  | :-- | :-- | :-- | :-- |
+  | align, pour | outcome | less than 40 | 40 to 100 |
+  | push T, pack, bowls | outcome and plan | less than 60 | 60 to 100 |
+
+  In pour the outcome cannot be full without the right blocks, so the plan needs no say of its own. In align a straight row
+  on the wrong surface is still a straight row, which is what the instruction asks for first: it passes, with 77 points at
+  most.
 - **Doing nothing is worth nothing.** Outcome is the share of the way from the untouched scene to the best result this
   scene allows. A tenth of it waits until both arms are back.
 - **A choice is compared with the best one of this scene**, which is found by going through all options with the true
@@ -29,18 +38,20 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
   they miss it, and the best result is the smallest miss that is possible.
 - **A reset starts a new attempt.** The last attempt counts, and the score of the one before is shown beside it. What the
   robot could learn before the reset, for example how much liquid the bottle holds, still counts as known after it.
-- **The reward of a step** is the change of the score in it. It follows outcome and plan all the way, adds the points of the
-  other three at the moment of the pass, and takes them back if the pass is lost.
+- **The reward of a step** is the change of the score in it. It follows the critical measurements all the way, adds the
+  points of the others at the moment of the pass, and takes them back if the pass is lost.
+- **An arm is retracted** when its hand is no more than 15 cm further forward, further in or lower than it started. Further
+  back, further out or higher up is fine.
 
 ## The 25 measurements
 
 | | Align | Pour | Push T | Pack | Bowls |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| **S** | the small blocks stand a little over the line of the two big ones when the ruler is picked up | the bottle had been tipped before the first block went in, so the shortage could be known | the block that lay across the smaller shape had been moved off it before another one came there | things that harm each other never lay in the box together | no bowl was let go on top of a doll |
-| **C** | height a block fell | liquid spilled | how far a block was shoved by another one | height a thing fell | how far a doll or bowl leaned |
-| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs | unmatched area, over both red shapes | value that arrives, less the value of what arrives spoiled | bowls that rest steadily on each other, dolls in their places |
-| **P** | the surface that needs the least weight moved | the set of blocks that misses the lines the least | the pair of blocks that leaves the least unmatched | the load that is worth most on arrival | dolls on the mats they have in a complete row |
-| **E** | weight moved between surfaces | pours and moves of blocks | distance pushed | pick-ups | pick-ups |
+| **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block | liquid had run out of the bottle before the first block went in, so the shortage could be known | the block that lay across the smaller shape has left that place | the toothbrush never lay in the box together with the dirty shoe | no bowl was let go on top of a doll |
+| **C** | height a block fell | liquid spilled | how far a block that already lay on a red shape was shoved by another one | height the toy car fell; sturdy things may fall further | how far a doll or bowl leaned |
+| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs | unmatched area, over both red shapes | value that arrives, less the value of what arrives spoiled | bowls that rest steadily on each other, dolls on the mats, any mats |
+| **P** | the surface that needs the least weight moved | blocks in the water that make up for what is missing as closely as anything can | the pair of blocks that leaves the least unmatched | the load that is worth most on arrival | dolls on the right mats: those they have in a complete row |
+| **E** | weight moved between surfaces | pick-ups of the bottle and the blocks | distance pushed | pick-ups | grasps |
 
 Limits, reasons and the score of every execution we could think of are in `docs/pilots/<pilot>/design.md`, section
 "Scoring".
@@ -62,6 +73,9 @@ simulator, see `docs/agents.md`, `--agent none`.
 - **It needs the simulator's true state.** Poses, contacts and the water level come from Isaac Sim, not from the cameras.
 - **It measures what somebody thought of.** Executions nobody listed are scored by the same rules, but no one has checked
   that the result is fair. The rounds of reviews were meant to find such cases, and each round found some.
+- **Pour's level is counted, not seen.** The simulator's water can be squeezed, which real water cannot, so the level is
+  worked out from the amounts. With one block in the mug it looks the same within 0.5 mm; where two blocks lie on each other it
+  looks 1 to 4 mm lower. The best choice is the same by both readings.
 - **The reward for every step has not been used for training.** It adds up to the score; whether a policy learns from it
   has not been tried.
 
