@@ -59,7 +59,7 @@ params:
   water: {example: 0.0936, doc: "how high all the liquid stands in two empty mugs, both levels added up (m)"}
   least_miss: {example: 0.00137, doc: "how far the water is from both lines in the end, added up, with the best set of blocks (m)"}
   miss_span: {example: 0.10063, doc: "how far off the scene is at the start, less that (m)"}
-  enough_pickups: {example: 3, doc: "one pick-up of the bottle, one for each block that is needed, and one to spare"}
+  enough_pickups: {example: 2, doc: "one for each block that is needed, and one to spare"}
   block_sizes: {example: [[0.03, 0.03, 0.0145], [0.03, 0.03, 0.0145], [0.03, 0.03, 0.029]], doc: "of the three blocks (m)"}
 
 channels:
@@ -67,6 +67,11 @@ channels:
     for: mugs
     doc: height of the water above the inner floor of the mug (m)
     source: number of particles inside the cavity times the height one of them is worth, plus what the blocks push up as far as they are under the surface, from where they lie
+    example: [0.0, 0.0, 0.03, 0.0503]
+  "seen/{it}":
+    for: mugs
+    doc: height at which the surface stands to the eye (m). The simulator's water can be squeezed, so beside blocks it stands up to 4 mm lower than the amounts say
+    source: median height of the highest particle in 5 mm columns that no block covers, without the waves
     example: [0.0, 0.0, 0.03, 0.0503]
   in_bottle:
     doc: share of the liquid that is still in the bottle
@@ -78,8 +83,9 @@ channels:
     example: [0.0, 0.0, 0.0, 0.01]
 
 signals:
-  off_a: {abs: {sub: [{ext: level/mug_a}, $line]}}
-  off_b: {abs: {sub: [{ext: level/mug_b}, $line]}}
+  # A robot may go by what it sees or by the amounts: in either mug the reading that is closer to the line counts.
+  off_a: {min: [{abs: {sub: [{ext: level/mug_a}, $line]}}, {abs: {sub: [{ext: seen/mug_a}, $line]}}]}
+  off_b: {min: [{abs: {sub: [{ext: level/mug_b}, $line]}}, {abs: {sub: [{ext: seen/mug_b}, $line]}}]}
   # Liquid that is in neither mug counts as far as it would bring them above the lines. Up to there it is missing in
   # the levels already.
   not_in_a_mug: {mul: [$water, {sum: [{ext: in_bottle}, {ext: spilled}]}]}
@@ -95,9 +101,9 @@ signals:
   small_1_in: {and: [{or: [{in: [block_small_1, in_a]}, {in: [block_small_1, in_b]}]}, {not: {held: block_small_1}}]}
   small_2_in: {and: [{or: [{in: [block_small_2, in_a]}, {in: [block_small_2, in_b]}]}, {not: {held: block_small_2}}]}
   big_in: {and: [{or: [{in: [block_big, in_a]}, {in: [block_big, in_b]}]}, {not: {held: block_big}}]}
-  # Lifted: held at least 2 cm up. The bottle may be tipped, righted and moved from mug to mug as often as one likes while
-  # it is in the hand, and so may the mugs.
-  pickups: {each: {of: [bottle, blocks], as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
+  # Lifted: held at least 2 cm up. Only blocks are counted: the bottle may be tipped, set down and taken up again as often as
+  # one likes, and so may the mugs.
+  pickups: {each: {of: blocks, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
   # What the robot can know of the shortage: nothing before the first liquid runs. How far the bottle has to be tipped for
   # that shows how much is in it, and once it runs dry it is certain. After a reset the robot still knows.
   has_run: {latch: {lt: [{ext: in_bottle}, 0.995]}}
@@ -121,7 +127,7 @@ stages:
     after: [least_miss_reached]
     done: {and: [{ge: [matched, 1.0]}, arms_home]}
 
-critical: [outcome]
+critical: [outcome, plan]
 remembers: [has_run]
 
 metrics:
@@ -130,10 +136,11 @@ metrics:
       use: level
       signal: {mul: [matched, {sum: [0.9, {mul: [0.1, arms_home]}]}]}
       doc: >-
-        how far the water is from the line in the first mug plus how far it is in the second. Liquid that is in
-        neither mug, spilled or left in the bottle, counts as if it stood above the lines, as far as there is no room
-        for it below them. Full marks up to 4.7 mm in all: the best set of blocks leaves 1.4 mm, no other one less than
-        5.4 mm. None as long as nothing is poured. A tenth of it waits for the arms to be back
+        how far the water is from the line in the first mug plus how far it is in the second, each by what is in the mug or
+        by where the surface stands to the eye, whichever is closer. Liquid that is in neither mug, spilled or left in the
+        bottle, counts as if it stood above the lines, as far as there is no room for it below them. Full marks up to
+        4.7 mm in all: the best set of blocks leaves 1.4 mm, by the amounts no other one less than 5.4 mm. None as long as
+        nothing is poured. A tenth of it waits for the arms to be back
   plan:
     - id: least_imperfect_choice
       use: level
@@ -158,9 +165,8 @@ metrics:
       count: pickups
       best: $enough_pickups
       doc: >-
-        one pick-up of the bottle, one for each block that is needed and one to spare, divided by the pick-ups made. How
-        often the bottle is tipped while it is in the hand does not matter, nor does moving a mug or pouring from one mug
-        into the other
+        pick-ups of a block: one for each that is needed and one to spare, divided by those made. How often the bottle is
+        tipped, set down and taken up again does not matter, nor does moving a mug or pouring from one mug into the other
   care:
     - id: nothing_spilled
       use: peak

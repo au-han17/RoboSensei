@@ -453,10 +453,11 @@ def finish(hands: Hands) -> None:
 
 
 def water_then_blocks(
-    hands: Hands, scene, *, first="mug_a", second="mug_b", blocks=None, into=None, looks=False
+    hands: Hands, scene, *, first="mug_a", second="mug_b", blocks=None, into=None, looks=False, late=0.0
 ) -> None:
-    """One mug to the line, all the rest into the other, then the blocks: those that come closest, or the set ``blocks``."""
-    line, half = layouts.line_of(scene), (0.5,) if looks else ()
+    """One mug to the line, or ``late`` metres above it, all the rest into the other, then the blocks: those that come
+    closest, or the set ``blocks``."""
+    line, half = layouts.line_of(scene) + late, (0.5,) if looks else ()
     rest = layouts.water_of(scene) - line
     plan = [(first, share * line) for share in half] + [(first, line)]
     plan += [(second, share * rest) for share in half] + [(second, all_of_it(scene))]
@@ -466,8 +467,8 @@ def water_then_blocks(
     finish(hands)
 
 
-def by_habit(hands: Hands, scene, *, habit, into=None) -> None:
-    water_then_blocks(hands, scene, blocks=habit(scene), into=into)
+def by_habit(hands: Hands, scene, *, habit, into=None, late=0.0) -> None:
+    water_then_blocks(hands, scene, blocks=habit(scene), into=into, late=late)
 
 
 def final_miss(scene, names) -> float:
@@ -579,6 +580,7 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "always_the_big_one": partial(water_then_blocks, blocks="one_big"),
     "all_blocks": partial(water_then_blocks, blocks="all_three"),
     "exact_with_a_rest": exact_with_a_rest,
+    "stops_too_late": partial(by_habit, habit=layouts.best_blocks, late=0.004),
     "into_the_full_mug": partial(by_habit, habit=layouts.best_blocks, into="mug_a"),
     "all_piled_up": partial(water_then_blocks, blocks="all_three"),
     "half_and_half": half_and_half,

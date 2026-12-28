@@ -42,12 +42,12 @@ class Table:
     def left(self) -> float:
         return self.all - sum(self.water.values()) - self.spilled
 
-    def needed(self, mug) -> float:
+    def needed(self, mug, by_eye=False) -> float:
         """Water that is still missing for the line, with what lies in the mug."""
-        low, high = 0.0, 0.1
+        low, high, stands = 0.0, 0.1, self.seen if by_eye else self.level
         for _ in range(40):
             middle = (low + high) / 2
-            reached = self.level(mug, middle) >= self.line
+            reached = stands(mug, middle) >= self.line
             low, high = (low, middle) if reached else (middle, high)
         return low
 
@@ -56,9 +56,15 @@ class Table:
         sizes, gaps = zip(*self.blocks[mug].values(), strict=True) if self.blocks[mug] else ((), ())
         return layouts.level_with(self.water[mug] + more, sizes, gaps)
 
+    def seen(self, mug, more=0.0) -> float:
+        """As the surface looks in the simulator: lower, where blocks were put into standing water."""
+        wet = sum(size[2] for size, gap in self.blocks[mug].values() if gap)
+        return self.level(mug, more) - float(np.interp(wet, *layouts.LOOKS_LOWER))
+
     def _sync(self):
         for mug in self.water:
             self.s.channel(f"level/{mug}", self.level(mug))
+            self.s.channel(f"seen/{mug}", self.seen(mug))
         self.s.channel("spilled", self.spilled / self.all)
         self.s.channel("in_bottle", max(self.left(), 0.0) / self.all)
 
@@ -132,10 +138,11 @@ def rises(t: Table, names) -> float:
     return sum(layouts.raises_by(t.scene[name].size) for name in names)
 
 
-def water_then_blocks(compiled, seed=0, *, first="mug_a", second="mug_b", blocks=None, look=False):
-    """One mug to the line, all the rest into the other; then what makes up best for what is missing there."""
+def water_then_blocks(compiled, seed=0, *, first="mug_a", second="mug_b", blocks=None, look=False, late=0.0):
+    """One mug to the line, or ``late`` metres above it, all the rest into the other; then what makes up best for what is
+    missing there."""
     t = Table(compiled, seed)
-    t.pour(first, look=look)
+    t.pour(first, t.line + late, look=look)
     t.pour(second, t.left(), look=look)
     t.bottle_back()
     t.put_in(t.best if blocks is None else layouts.BLOCK_SETS[blocks], second)
@@ -195,6 +202,17 @@ def reads_the_tilt(compiled, seed=0):
     t.pour("mug_a", 0.01 * t.all)
     share_out(t, t.best)
     t.pour("mug_a")
+    t.pour("mug_b", t.left())
+    t.bottle_back()
+    return t.done()
+
+
+def fills_by_eye(compiled, seed=0):
+    """Lets a little run out, puts the blocks in and fills that mug until the water looks as high as the line."""
+    t = Table(compiled, seed)
+    t.pour("mug_a", 0.05 * t.all)
+    share_out(t, t.best)
+    t.pour("mug_a", t.needed("mug_a", by_eye=True))
     t.pour("mug_b", t.left())
     t.bottle_back()
     return t.done()
@@ -470,6 +488,15 @@ CASES = [
         equal=True,
     ),
     Case(
+        "fills_by_eye",
+        needs(1)(fills_by_eye),
+        "the same, and stops where the water looks as high as the line, though beside two blocks that is up to 4 mm more than "
+        "it would be with real water",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
         "swaps",
         common.only_where(has_to_swap, PILOT, swaps),
         "puts a wrong block in first, sees that the level is off, takes it out again and puts the right ones in",
@@ -492,7 +519,7 @@ CASES = [
         needs(1)(partial(water_then_blocks, blocks="nothing")),
         "stops when the bottle is empty",
         success=False,
-        high=39.8,
+        high=40,
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
@@ -500,7 +527,7 @@ CASES = [
         picks(never_over),
         "adds blocks only as long as the water stays below the line",
         success=False,
-        high=39.8,
+        high=40,
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
@@ -508,7 +535,7 @@ CASES = [
         picks(too_much),
         "adds blocks until the water has reached the line, and ends further above it than it was below",
         success=False,
-        high=39.8,
+        high=40,
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
@@ -516,7 +543,7 @@ CASES = [
         picks(lambda scene: "one_big"),
         "puts the big block in, whatever is missing",
         success=False,
-        high=39.8,
+        high=40,
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
@@ -524,7 +551,7 @@ CASES = [
         PILE_WRONG(partial(water_then_blocks, blocks="all_three")),
         "puts everything into the second mug that lies on the table",
         success=False,
-        high=39.8,
+        high=40,
         axes={"plan": (0.0, 0.0)},
     ),
     Case(
@@ -532,21 +559,31 @@ CASES = [
         BY_HALVES_WRONG(even_split),
         "half of the liquid into each mug before anything is known, then the blocks that do best there",
         success=False,
-        high=39.8,
+        high=40,
     ),
     Case(
         "exact_with_a_rest",
         partial(common.only_where, leaves_much, PILOT)(block_too_many_and_leftover),
         "uses more blocks than is best and stops exactly at both lines: the rest of the liquid stays in the bottle",
         success=False,
-        high=39.8,
+        high=40,
+    ),
+    Case(
+        "stops_too_late",
+        one_mug_holds_them(partial(water_then_blocks, late=0.004)),
+        "the right blocks, but the first mug is filled 4 mm above the line",
+        success=False,
+        low=55,
+        high=59.9,
+        axes={"plan": (1.0, 1.0)},
     ),
     Case(
         "into_the_full_mug",
         needs(1, 2)(into_the_full_mug),
         "the right blocks, but in the mug that already stood at the line",
         success=False,
-        high=39.5,
+        low=44,
+        high=59.5,
         axes={"plan": (1.0, 1.0)},
     ),
     Case(
@@ -558,7 +595,7 @@ CASES = [
         ),
         "puts the big block in before it can know what is missing, and it is the wrong one",
         success=False,
-        high=39.8,
+        high=40,
         axes={"staging": (0.0, 0.0)},
     ),
     Case(
@@ -566,14 +603,14 @@ CASES = [
         repeats,
         "puts the next best blocks in, sees that they are off, resets and does the same again",
         success=False,
-        high=39.8,
+        high=40,
     ),
     Case(
         "pours_beside",
         pours_beside,
         "as the reference, but a tenth of the liquid goes beside the first mug",
         success=False,
-        high=39.5,
+        high=59.5,
     ),
     Case(
         "one_mug_only",
@@ -582,5 +619,14 @@ CASES = [
         success=False,
         high=25,
         axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "one_hand_stays_out",
+        common.hand_stays_out(one_mug_holds_them(water_then_blocks)),
+        "as the reference, but one hand stays out over the table",
+        success=False,
+        low=55.5,
+        high=56.5,
+        axes={"outcome": (0.9, 0.9)},
     ),
 ]

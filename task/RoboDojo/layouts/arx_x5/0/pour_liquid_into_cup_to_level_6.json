@@ -439,7 +439,7 @@
   "water": 0.09948093999999999,
   "least_miss": 0.00136,
   "miss_span": 0.09948,
-  "enough_pickups": 2,
+  "enough_pickups": 1,
   "block_sizes": [
    [
     0.03,

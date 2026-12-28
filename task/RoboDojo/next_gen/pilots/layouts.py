@@ -1133,19 +1133,21 @@ BLOCK_SETS = {
 # (up to which share of the scenes, how much the bottle is short of both lines in heights that one small block raises
 # the water, layers of water). No set of blocks makes up for that exactly: the best one misses by a fifth of a small
 # block, too low or too high, and the next best by four fifths. Beside blocks that lie on each other the simulated
-# surface stands 1 to 4 mm lower than real water would, so a shortage of 3.2 is left out: there it would look as if one
-# set came as close as the next. In the last kind everything is needed, and the blocks have to be shared out between the
-# mugs before the first one is full. The line is at the same height in all of them, give or take 0.6 mm.
+# surface stands 1 to 4 mm lower than real water would, so shortages of 2.2 and 3.2 are left out: there it would look as
+# if the wrong set came as close as the right one. The best set ends too low in 56% of the scenes, too high in 44%. In
+# the last kind everything is needed, and the blocks have to be shared out between the mugs before the first one is full.
+# The line is at the same height in all of them, give or take 0.6 mm.
 SHORT_BY = (
-    (0.16, 0.2, 34),
-    (0.30, 0.8, 33),
-    (0.46, 1.2, 32),
-    (0.60, 1.8, 31),
-    (0.75, 2.2, 30),
-    (0.88, 2.8, 28),
+    (0.22, 0.2, 34),
+    (0.34, 0.8, 33),
+    (0.54, 1.2, 32),
+    (0.71, 1.8, 31),
+    (0.86, 2.8, 28),
     (1.00, 4.2, 25),
 )
 UNDER_BLOCK = 0.0025  # of water stays under a block that is put into standing water (measured with ``liquid.py``)
+# How much lower than the count the surface looks (m), by the height of the blocks that were put into standing water.
+LOOKS_LOWER = ((0.0, 0.0145, 0.0290, 0.0435, 0.0580), (0.0, 0.0002, 0.0009, 0.0042, 0.0045))
 
 
 def mug_axis(mug: Item) -> np.ndarray:
@@ -1367,7 +1369,7 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["line"], params["water"] = line_of(items), water_of(items)
         params["least_miss"] = round(min(off.values()), 5)
         params["miss_span"] = round(2 * params["line"] - params["least_miss"], 5)
-        params["enough_pickups"] = 2 + len(BLOCK_SETS[best_blocks(items)])  # the bottle, the blocks, and one to spare
+        params["enough_pickups"] = 1 + len(BLOCK_SETS[best_blocks(items)])  # the blocks, and one to spare
         params["block_sizes"] = [[round(v, 5) for v in items[name].size] for name in BLOCKS]
     return params
 

@@ -9,23 +9,27 @@ from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 MUGS = ("mug_a", "mug_b")
 MOUTH = 0.218  # of the bottle, above its underside
+NEW = 0.1  # weight of the latest look at the surface against the ones before: it is uneven and never quite still
 
 
 class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
     resets = 1  # "You only have one chance to reset the scene."
 
     def __init__(self, config, app, **kwargs):
-        self._water, self._strays = {}, {}
+        self._forget()
         super().__init__(config, app, **kwargs)
 
+    def _forget(self):
+        self._water, self._strays, self._lower = {}, {}, {}
+
     def reset(self, seed=None, options=None):
-        self._water, self._strays = {}, {}
+        self._forget()
         super().reset(seed=seed, options=options)
 
     def reset_scene(self) -> bool:
         done = super().reset_scene()
         if done:
-            self._water, self._strays = {}, {}
+            self._forget()
         return done
 
     def sim_step(self, render=True):
@@ -36,8 +40,12 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         def level(mug):
             return lambda env, env_idx: env.level(env_idx, mug)
 
+        def seen(mug):
+            return lambda env, env_idx: env.calm_surface(env_idx, mug)
+
         return (
             {f"level/{mug}": level(mug) for mug in MUGS}
+            | {f"seen/{mug}": seen(mug) for mug in MUGS}
             | {"in_bottle": lambda env, env_idx: env.in_bottle(env_idx)}
             | {"spilled": lambda env, env_idx: env.spilled(env_idx)}
         )
@@ -61,19 +69,46 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
     def level(self, env_idx, mug) -> float:
         """Height of the water above the inner floor of a mug: what is in it, pushed up by the blocks that lie in it.
 
-        It is counted, not read off the surface. That is uneven by 2 mm, and 1 mm higher or up to 1.5 mm lower than the
-        surface of real water would be, depending on whether the blocks went in before or after the water: two equal
-        sets of blocks would not count the same.
+        It is counted, not read off the surface: see :meth:`seen` for that. Real water would stand where the count says.
         """
+        amount = np.count_nonzero(water.inside(self.within(env_idx, mug, self.particles(env_idx))))
+        return layouts.level_around(amount * layouts.PER_PARTICLE, self.blocks_in(env_idx, mug))
+
+    def blocks_in(self, env_idx, mug) -> list[tuple]:
+        """Centre, rotation and size of every block in a mug, in the frame of its cavity."""
         turn, blocks = rotation_of(self.recorders[env_idx].pose(mug)[1]), []
         for name, size in zip(layouts.BLOCKS, self.episode_params(env_idx)["block_sizes"], strict=True):
             position, quaternion = self.recorders[env_idx].pose(name)
             facing = rotation_of(quaternion)
             centre = self.within(env_idx, mug, (position + facing[:, 2] * size[2] / 2)[None])[0]
             if np.hypot(*centre[:2]) < layouts.MUG_RADIUS and 0 < centre[2] < 0.1:
-                blocks.append((centre, turn.T @ facing, size))
-        amount = np.count_nonzero(water.inside(self.within(env_idx, mug, self.particles(env_idx))))
-        return layouts.level_around(amount * layouts.PER_PARTICLE, blocks)
+                blocks.append((centre, turn.T @ facing, np.asarray(size)))
+        return blocks
+
+    def seen(self, env_idx, mug) -> float:
+        """Height at which the surface of the water stands to the eye. The particles can be squeezed, which real water
+        cannot: where two blocks that were put into standing water lie on each other, it is 3 to 4 mm lower than the count."""
+        points = self.within(env_idx, mug, self.particles(env_idx))
+        tops = water.tops(points[water.inside(points)], self.blocks_in(env_idx, mug))
+        return float(np.median(tops)) if len(tops) else self.level(env_idx, mug)
+
+    def calm_surface(self, env_idx, mug) -> float:
+        """The same without the waves. To be read once per recorded step."""
+        counted = self.level(env_idx, mug)
+        now, key = counted - self.seen(env_idx, mug), (env_idx, mug)
+        self._lower[key] = NEW * now + (1 - NEW) * self._lower.get(key, now)
+        return counted - self._lower[key]
+
+    def levels_mm(self, env_idx) -> dict[str, dict]:
+        """How far the water is over the line in each mug, counted and as it looks, for the record of a rollout."""
+        line = self.episode_params(env_idx)["line"]
+        return {
+            mug: {
+                "counted": round(1000 * (self.level(env_idx, mug) - line), 1),
+                "seen": round(1000 * (self.seen(env_idx, mug) - line), 1),
+            }
+            for mug in MUGS
+        }
 
     def _held_by_bottle(self, env_idx) -> np.ndarray:
         """Which particles are in the bottle."""

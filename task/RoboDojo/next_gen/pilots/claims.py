@@ -514,7 +514,7 @@ SHARES = {
     "pour_liquid_into_cup_to_level": [
         ("right_nothing", 0.1, 0.25, "every choice is right in some of the scenes: no block at all"),
         ("right_one_small", 0.2, 0.4, "one small block"),
-        ("right_one_big", 0.2, 0.4, "the big one or both small ones"),
+        ("right_one_big", 0.1, 0.25, "the big one or both small ones"),
         ("right_small_and_big", 0.1, 0.25, "a small one and the big one"),
         ("right_all_three", 0.05, 0.2, "all three"),
         ("all_three_stick_out", 1.0, 1.0, "which have to be shared out: piled up in one mug they stick out"),

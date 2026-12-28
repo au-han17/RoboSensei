@@ -73,6 +73,7 @@ def play(env, act: str, seed: int) -> dict:
         "end": {name: np.round(env.recorders[0].pose(name)[0], 4).tolist() for name in scene},
         "hands": world.log,
         **({"water": env.where_the_water_is(0)} if hasattr(env, "where_the_water_is") else {}),
+        **({"over_the_line_mm": env.levels_mm(0)} if hasattr(env, "levels_mm") else {}),
     }
 
 
