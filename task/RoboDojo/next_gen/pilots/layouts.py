@@ -25,6 +25,7 @@ import zlib
 
 import numpy as np
 
+from kata import geometry as geo
 from kata.geometry import ellipse_distance
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -480,22 +481,31 @@ T_BLOCK = ((-0.04, -0.02, -0.03, 0.03), (-0.02, 0.04, -0.01, 0.01))
 T_RED = ((-0.042, -0.022, -0.034, 0.034), (-0.022, 0.042, -0.01, 0.01))
 # The kinds of scene: share of the scenes, scale of the big red shape along its stem and across it, the same for the
 # small one, block that starts across the small one, best pair (for the big shape, for the small one), and what is asked of
-# them besides. The blocks are scaled evenly, the red shapes are not: some are long, some short and wide. So no block fits
-# any of them, and the sizes do not tell which two leave the least unmatched area:
-# - "alike": the red shapes are about equally big, and their proportions decide which of them gets the big block. In half
-#   of these scenes that is the smaller one.
+# them besides. The blocks are scaled evenly, the red shapes are not: some are long and slim, some short and wide. So no
+# block fits any of them, and no single measure of them tells which two blocks leave the least unmatched area:
+# - "alike": the red shapes are about equally big, and their proportions decide which of them gets the big block. The other
+#   one is short and wide or long and slim. In half of these scenes the big block belongs on the smaller shape.
 # - "greedy": the big block fits the smaller shape better than any block fits any shape, but then nothing is left that
-#   fits the bigger one, where it belongs.
+#   fits the bigger one, where it belongs. The smaller one also looks more like a block, and in half of these scenes it is
+#   the longer one.
 _BIG, _MEDIUM = ((1.54, 1.80), (1.50, 1.80)), ((1.48, 1.72), (1.42, 1.70))  # shapes on which the big block looks right
 _WIDE, _FLAT = ((1.22, 1.36), (1.94, 2.20)), ((1.22, 1.34), (1.68, 2.12))  # on which the medium one does nearly as well
+_LONG, _SLIM = ((2.04, 2.36), (1.20, 1.29)), ((1.78, 2.30), (1.23, 1.31))  # and here, too
 _GREEDY = ((1.56, 1.84), (1.62, 1.96)), ((1.32, 1.62), (1.30, 1.68))
+_GREEDY_WIDE = ((1.48, 1.72), (1.86, 2.32)), ((1.55, 2.02), (1.24, 1.32))
 PUSH_KINDS = (
-    (0.17, _WIDE, _MEDIUM, "medium", ("medium", "big"), "alike"),
-    (0.13, _WIDE, _MEDIUM, "big", ("medium", "big"), "alike"),
-    (0.14, _BIG, _FLAT, "big", ("big", "medium"), "alike"),
-    (0.14, _BIG, _FLAT, "medium", ("big", "medium"), "alike"),
-    (0.15, *_GREEDY, "big", ("big", "medium"), "greedy"),
-    (0.13, *_GREEDY, "medium", ("big", "medium"), "greedy"),
+    (0.10, _WIDE, _MEDIUM, "medium", ("medium", "big"), "alike"),
+    (0.08, _WIDE, _MEDIUM, "big", ("medium", "big"), "alike"),
+    (0.06, _LONG, _MEDIUM, "medium", ("medium", "big"), "alike"),
+    (0.06, _LONG, _MEDIUM, "big", ("medium", "big"), "alike"),
+    (0.08, _BIG, _FLAT, "big", ("big", "medium"), "alike"),
+    (0.08, _BIG, _FLAT, "medium", ("big", "medium"), "alike"),
+    (0.06, _BIG, _SLIM, "big", ("big", "medium"), "alike"),
+    (0.06, _BIG, _SLIM, "medium", ("big", "medium"), "alike"),
+    (0.07, *_GREEDY, "big", ("big", "medium"), "greedy"),
+    (0.07, *_GREEDY, "medium", ("big", "medium"), "greedy"),
+    (0.07, *_GREEDY_WIDE, "big", ("big", "medium"), "greedy"),
+    (0.07, *_GREEDY_WIDE, "medium", ("big", "medium"), "greedy"),
     (0.07, ((1.50, 1.95), (1.42, 1.72)), ((0.78, 0.96), (0.76, 0.94)), "medium", ("big", "small"), None),
     (0.07, ((1.04, 1.32), (0.94, 1.22)), ((0.74, 0.96), (0.66, 0.90)), "medium", ("medium", "small"), None),
 )
@@ -549,7 +559,7 @@ def best_fit(kind: str, scale: tuple[float, float]) -> tuple[float, float]:
     heading matches better (``claims.py`` tries them)."""
     block = [[v * T_SCALE[kind] for v in rect] for rect in T_BLOCK]
     red = [[x0 * scale[0], x1 * scale[0], y0 * scale[1], y1 * scale[1]] for x0, x1, y0, y1 in T_RED]
-    shift = np.arange(-0.03, 0.03005, 0.0001)
+    shift = np.arange(-0.06, 0.06005, 0.0001)
     shared = np.zeros(len(shift))
     for x0, x1, y0, y1 in block:
         for u0, u1, v0, v1 in red:
@@ -558,6 +568,39 @@ def best_fit(kind: str, scale: tuple[float, float]) -> tuple[float, float]:
     good = shift[shared >= shared.max() - 1e-9]
     middle = float(good[np.argmin(np.abs(good - (good[0] + good[-1]) / 2))])
     return flat_area(block) + flat_area(red) - 2 * float(shared.max()), round(middle, 4)
+
+
+def left_at(kind: str, scale: tuple[float, float], poses: np.ndarray) -> np.ndarray:
+    """The area (m2) that a block leaves unmatched on a red shape, for every pose (x, y, degrees) of it seen from there."""
+    block, red = (rectangles(item) for item in (tee(kind, "", 0, 0, 0), pad(scale, "", 0, 0, 0)))
+    place = np.concatenate([poses[:, :2], np.zeros((len(poses), 1))], axis=1)
+    there = geo.rect_corners(block, place, np.radians(poses[:, 2]))
+    fixed = geo.rect_corners(red, 0 * place, np.zeros(len(poses)))
+    shared = sum(geo.convex_overlap(there[:, i], fixed[:, j]) for i in range(len(block)) for j in range(len(red)))
+    return flat_area(block) + flat_area(red) - 2 * shared
+
+
+@lru_cache(maxsize=4096)
+def laid_badly(kind: str, scale: tuple[float, float], way: float = 0.003, angle: float = 3.0) -> float:
+    """What a block that lies ``way`` (m) and ``angle`` (degrees) beside its best place leaves unmatched more than
+    there (m2), in the worst direction."""
+    best, shift = best_fit(kind, scale)
+    around = np.radians(np.arange(0, 360, 15))
+    poses = [(shift + way * math.cos(a), way * math.sin(a), side * angle) for a in around for side in (-1, 1)]
+    return float(left_at(kind, scale, np.array(poses)).max()) - best
+
+
+def likeness(shape: Item) -> float:
+    """How much a red shape looks like a block, whatever its size: 0 if it is as much longer than wide, else less."""
+    (length, width), (along, across) = shape.size[:2], (0.08, 0.06)
+    return -abs(math.log(length / width * across / along))
+
+
+def as_exact_as_asked(items: dict[str, Item], pair: tuple[str, str]) -> float:
+    """What the two blocks may leave unmatched more than the least (m2): as much as if both lay 3 mm and 3 degrees beside
+    their best places, in the worst direction. So every scene asks for the same care, whatever the size of its shapes."""
+    shapes = (items[name].scale[:2] for name in ("outline_big", "outline_small"))
+    return sum(laid_badly(name[2:], scale) for name, scale in zip(pair, shapes, strict=True))
 
 
 def pairings(items: dict[str, Item]) -> dict[tuple[str, str], float]:
@@ -598,7 +641,9 @@ def best_single_fit_first(red: dict[str, Item]) -> tuple[str, str]:
 
 
 def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
-    """What simple habits pick, as (block for the big red shape, block for the small one)."""
+    """What simple habits pick, as (block for the big red shape, block for the small one). The last three compare one
+    measure of the red shapes only: the two blocks nearest to them in size are taken, and the bigger one goes on the shape
+    with more of it."""
     red = ("outline_big", "outline_small")
     miss = fits_of(items)
     area = {name: flat_area(rectangles(items[name])) for name in (*TEES, *red)}
@@ -617,6 +662,13 @@ def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
     first, by_size = across_small(items), sorted(TEES, key=lambda name: -items[name].size[0])
     near = [block for block in TEES if block != first]
     same_size = area["outline_small"] >= 0.8 * area["outline_big"]
+    length, wide = ({name: items[name].size[axis] for name in red} for axis in (0, 1))
+    like_a_block = {name: likeness(items[name]) for name in red}
+
+    def bigger_where(measure: dict[str, float]) -> tuple[str, str]:
+        bigger, smaller = (name for name in by_size if name in alike())
+        return (bigger, smaller) if measure[red[0]] >= measure[red[1]] else (smaller, bigger)
+
     stays_out = max(TEES, key=lambda name: min(off[name, shape] for shape in red))
     return {
         "best_single_fit_first": best_single_fit_first(items),
@@ -628,6 +680,9 @@ def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
         "smaller_shape_first": then_the_rest(items, min(TEES, key=lambda name: miss[name, red[1]]), red[1]),
         "leaves_the_one_that_lies_there": then_the_rest(items, first, "outline_small"),
         "nearest_blocks": (min(near, key=lambda name: math.dist(items[name].pos, items["outline_big"].pos)), first),
+        "bigger_on_the_longer": bigger_where(length),
+        "bigger_on_the_wider": bigger_where(wide),
+        "bigger_on_the_likest": bigger_where(like_a_block),
     }
 
 
@@ -656,6 +711,23 @@ def net_unmatched(items: dict[str, Item], pair) -> float:
     """What sticks out less what stays red (m2) for two blocks, wherever they lie: the two may cancel out."""
     blocks = sum(flat_area(rectangles(items[name])) for name in pair)
     return blocks - sum(flat_area(rectangles(items[name])) for name in ("outline_big", "outline_small"))
+
+
+def balance_point(kind: str, yaw: float) -> np.ndarray:
+    """From the origin of a block to its balance point (m), for a block that points that way (degrees)."""
+    return _balance_point(tee(kind, "", 0.0, 0.0, yaw))
+
+
+def _balance_point(item: Item) -> np.ndarray:
+    parts = np.array(rectangles(item))
+    area = (parts[:, 1] - parts[:, 0]) * (parts[:, 3] - parts[:, 2])
+    along = float(np.average(parts[:, :2].mean(axis=1), weights=area))
+    return np.array(item.pos[:2]) + item.rotation @ (along, 0.0)
+
+
+def middles_apart(block: Item, shape: Item) -> float:
+    """Distance (m) of the balance points of a block and a red shape. A block has arrived on a shape within 5 cm."""
+    return math.dist(_balance_point(block), _balance_point(shape))
 
 
 def home_of(items: dict[str, Item], name: str, red: str) -> Item:
@@ -806,6 +878,7 @@ def one_best_pair(red: dict[str, Item], pair: tuple[str, str]) -> bool:
         and set(min(least, key=lambda names: abs(net_unmatched(items, names)))) == set(pair)
         and red_left(items, pair) <= min(red_left(items, names) for names in least) + 0.6e-4
         and min(best_fit(kind, shape.scale[:2])[0] for kind in T_SCALE for shape in red.values()) >= 2e-4
+        and as_exact_as_asked(red, pair) <= NEXT_PAIR - 1e-4
     )
 
 
@@ -835,7 +908,9 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         small = pad(scale[1], "outline_small", *(middle if small_in_the_middle else side), rng.uniform(0, 360))
         both = {"outline_big": big, "outline_small": small}
         need(one_best_pair(both, tuple(f"t_{kind}" for kind in wanted)))
-        need(asked != "greedy" or best_single_fit_first(both) == ("t_medium", "t_big"))
+        if asked == "greedy":
+            need(best_single_fit_first(both) == ("t_medium", "t_big"))
+            need(likeness(small) > likeness(big))
         need(asked != "alike" or flat_area(rectangles(small)) >= 0.86 * flat_area(rectangles(big)))
         need(turn(small.yaw) >= 10 and turn(big.yaw) >= 10 and turn(big.yaw, small.yaw) >= 10)
         need(math.dist(small.pos, big.pos) >= 0.24)
@@ -863,7 +938,7 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         angle = math.radians(rng.uniform(50, 130))
         away = rng.uniform(0.045, 0.110)
         item = block(first, small.pos[0] + away * math.cos(angle), small.pos[1] + away * math.sin(angle))
-        need(0.10 <= covered(item, small) <= 0.35)
+        need(0.10 <= covered(item, small) <= 0.35 and middles_apart(item, small) >= 0.055)
         bar, one_end, other_end, stem = edges_seen(small, item)
         need(min(bar, stem, max(one_end, other_end)) >= 0.008)
         need(within_push(*item.pos[:2]))
@@ -887,7 +962,10 @@ def push_t(rng: np.random.Generator, share: float) -> list[Item]:
         for item in items:
             item.pos = (-item.pos[0], *item.pos[1:])
             item.yaw = (180.0 - item.yaw) % 360
-    pushes({item.name: item for item in items})  # every way is open
+    from task.RoboDojo.next_gen.pilots.acts.push_T_two_targets import in_reach
+
+    scene = {item.name: item for item in items}
+    need(all(in_reach(scene[name], points, yaw) for name, points, yaw in pushes(scene)))  # and every way is open
     return items
 
 
@@ -1499,6 +1577,7 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["least_unmatched"] = round(min(least.values()), 7)
         red = sum(flat_area(params["shapes"][name]) for name in ("outline_big", "outline_small"))
         params["unmatched_span"] = round(red - min(least.values()), 7)
+        params["close_enough"] = round(as_exact_as_asked(items, best_pair(items)) + 1e-6, 7)
         params["shortest_push"] = round(shortest_push(items), 4)
         params |= {f"across_{name[2:]}": float(name == across_small(items)) for name in ("t_big", "t_medium")}
     if "bottle" in items:

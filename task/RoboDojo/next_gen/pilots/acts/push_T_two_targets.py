@@ -69,6 +69,18 @@ def stretch(side: str, grip: Grip, poses) -> int:
     return covered
 
 
+def in_reach(item: layouts.Item, points, yaw: float) -> bool:
+    """Whether upright hands, changing over where one no longer reaches, can slide a block along ``points`` to ``yaw``."""
+    start = (np.array(item.pos), item.yaw)
+    poses = [(start[0][:2], start[1]), *path(start, yaw, points)]
+    while len(poses) > 1:
+        covered = max(stretch(side, grip, poses) for side in ("left", "right") for grip in holds(item))
+        if not covered:
+            return False
+        poses = poses[covered:]
+    return True
+
+
 def slide(hands: Hands, scene, name: str, points, yaw: float, *, pitch: float = 90.0, turn: str = "on the way") -> None:
     """Slide a block along ``points`` and turn it to ``yaw``: on the way, first where it lies, or last when it is there.
     The hands change where one no longer reaches."""
@@ -240,6 +252,9 @@ HABITS = (
     "like_to_like",
     "swapped_if_alike",
     "without_the_least_alike",
+    "bigger_on_the_longer",
+    "bigger_on_the_wider",
+    "bigger_on_the_likest",
     "smaller_shape_first",
     "best_single_fit_first",
     "biggest_on_biggest",

@@ -104,6 +104,39 @@ def lifts_to_correct(compiled, seed=0):
     return common.finish(p.s)
 
 
+def turned_there(carried: bool):
+    """Every block gets to its shape still pointing the way it did at the start, with its balance point where it has to
+    be; there it is lifted by 1 cm, turned and set down. It is pushed there, or ``carried``."""
+
+    def build(compiled, seed=0):
+        p = Push(compiled, seed)
+        for name, points, yaw in layouts.pushes(p.scene):
+            if name not in p.best:
+                p.bring(name, points, yaw)
+                continue
+            kind, home = name[2:], np.asarray(points[-1])
+            old, new = (layouts.balance_point(kind, angle) for angle in (p.yaw[name], yaw))
+            spot, arm, table = home + new - old, common.arm_for(float(p.s.pos[name][0])), float(p.s.pos[name][2])
+            if carried:
+                p.s.carry(arm, name, [*spot, table + 0.04], release=False)
+                p.s.carry(arm, name, [*spot, table], steps=6, lift=0.0)
+                common.turn(p.s, name, yaw)
+                p.s.pos[name][:2] = home
+                p.yaw[name] = yaw
+                p.s.step(6)
+                continue
+            for point in [*points[:-1], spot]:
+                p.slide(name, point)
+            p.s.carry(arm, name, [*spot, table + 0.010], steps=4, lift=0.0, release=False)
+            common.turn(p.s, name, yaw)
+            p.s.carry(arm, name, [*home, table + 0.010], steps=4, lift=0.0, release=False)
+            p.s.carry(arm, name, [*home, table], steps=4, lift=0.0)
+            p.yaw[name] = yaw
+        return common.finish(p.s)
+
+    return build
+
+
 def hand_stays_there(compiled, seed=0):
     """The best pair, but the hand that pushed last stays where it was, just above the block."""
     p = Push(compiled, seed)
@@ -346,6 +379,14 @@ CASES = [
         equal=True,
     ),
     Case(
+        "turned_there_by_lifting",
+        turned_there(carried=False),
+        SAME + "but every block is pushed home without turning it, then lifted by 1 cm, turned and set down",
+        success=True,
+        low=98,
+        equal=True,
+    ),
+    Case(
         "grazes",
         grazes,
         SAME + "but the first block brushes the other one on its way and moves it by 4 mm",
@@ -387,6 +428,14 @@ CASES = [
         axes={"outcome": (0.49, 0.51), "plan": (1.0, 1.0)},
     ),
     Case(
+        "carried_there_then_turned",
+        turned_there(carried=True),
+        SAME + "but every block is carried over its shape, set down there as it pointed at the start and then turned",
+        success=False,
+        high=25,
+        axes={"outcome": (0.0, 0.01), "plan": (1.0, 1.0)},
+    ),
+    Case(
         "three_mm_off",
         off_by(0.003, 3.0),
         SAME + "both blocks 3 mm and 3 degrees off, the most that always passes",
@@ -407,7 +456,7 @@ CASES = [
         shoves_it_out_again,
         "the best pair, but the second block shoves the first one 3 cm out of its place, and it is brought back",
         success=True,
-        low=88,
+        low=87,
         high=98,
         axes={"care": (0.0, 0.8), "plan": (1.0, 1.0)},
     ),
@@ -448,6 +497,30 @@ CASES = [
         "without_the_least_alike",
         tempted("without_the_least_alike"),
         "leaves out the block that is least like either shape and lays the others in order of size",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "bigger_on_the_longer",
+        tempted("bigger_on_the_longer"),
+        "takes the two blocks nearest to the shapes in size and puts the bigger one on the longer shape",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "bigger_on_the_wider",
+        tempted("bigger_on_the_wider"),
+        "the same two blocks, the bigger one on the wider shape",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "bigger_on_the_likest",
+        tempted("bigger_on_the_likest"),
+        "the same two blocks, the bigger one on the shape that looks more like a block",
         success=False,
         high=40,
         axes={"plan": (0.0, 0.0)},

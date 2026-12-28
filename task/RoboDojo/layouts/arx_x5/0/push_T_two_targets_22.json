@@ -378,6 +378,7 @@
   "miss_medium_big": 0.0053974,
   "least_unmatched": 0.0016534,
   "unmatched_span": 0.0031519,
+  "close_enough": 0.0004911,
   "shortest_push": 0.5101,
   "across_big": 0.0,
   "across_medium": 1.0

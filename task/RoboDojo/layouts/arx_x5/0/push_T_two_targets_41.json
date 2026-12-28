@@ -10,55 +10,17 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_big",
-    "default_pos": [
-     -0.032261,
-     -0.075114,
-     0.7725
-    ],
-    "default_ori": [
-     -0.89299959,
-     0.0,
-     0.0,
-     0.45005748
-    ],
-    "scale": [
-     1.6,
-     1.6,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.896
-    },
-    "visual": {
-     "color": [
-      0.1,
-      0.17,
-      0.33
-     ]
-    }
-   },
-   {
-    "category": "t",
-    "category_idx": 0,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
     "label": "t_medium",
     "default_pos": [
-     0.244775,
-     -0.249347,
+     -0.267519,
+     -0.11748,
      0.7725
     ],
     "default_ori": [
-     -0.48340127,
+     0.6478587,
      0.0,
      0.0,
-     0.87539889
+     0.76176053
     ],
     "scale": [
      1.3,
@@ -86,17 +48,55 @@
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "t_small",
+    "label": "t_big",
     "default_pos": [
-     -0.075805,
-     -0.232425,
+     0.261861,
+     -0.203095,
      0.7725
     ],
     "default_ori": [
-     -0.92364513,
+     -0.93668571,
      0.0,
      0.0,
-     0.38324884
+     0.35017123
+    ],
+    "scale": [
+     1.6,
+     1.6,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.896
+    },
+    "visual": {
+     "color": [
+      0.1,
+      0.17,
+      0.33
+     ]
+    }
+   },
+   {
+    "category": "t",
+    "category_idx": 0,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "t_small",
+    "default_pos": [
+     -0.030878,
+     -0.216959,
+     0.7725
+    ],
+    "default_ori": [
+     -0.81358569,
+     0.0,
+     0.0,
+     0.58144503
     ],
     "scale": [
      1.0,
@@ -130,19 +130,19 @@
     "need_check_stable": true,
     "label": "outline_big",
     "default_pos": [
-     -0.271687,
-     -0.249146,
+     0.006603,
+     -0.069122,
      0.76505
     ],
     "default_ori": [
-     0.13451529,
+     0.78038979,
      0.0,
      0.0,
-     0.99091152
+     0.62529336
     ],
     "scale": [
-     1.769,
-     1.821,
+     1.746,
+     1.731,
      1.0
     ],
     "physics": {
@@ -168,19 +168,19 @@
     "need_check_stable": true,
     "label": "outline_small",
     "default_pos": [
-     -0.03327,
-     -0.125987,
+     -0.278223,
+     -0.215516,
      0.76505
     ],
     "default_ori": [
-     -0.85745024,
+     -0.48720101,
      0.0,
      0.0,
-     0.51456689
+     0.87328986
     ],
     "scale": [
-     1.381,
-     1.455,
+     1.445,
+     1.342,
      1.0
     ],
     "physics": {
@@ -343,43 +343,44 @@
    ],
    "outline_big": [
     [
-     -0.074298,
-     -0.038918,
-     -0.061914,
-     0.061914
+     -0.073332,
+     -0.038412,
+     -0.058854,
+     0.058854
     ],
     [
-     -0.038918,
-     0.074298,
-     -0.01821,
-     0.01821
+     -0.038412,
+     0.073332,
+     -0.01731,
+     0.01731
     ]
    ],
    "outline_small": [
     [
-     -0.058002,
-     -0.030382,
-     -0.04947,
-     0.04947
+     -0.06069,
+     -0.03179,
+     -0.045628,
+     0.045628
     ],
     [
-     -0.030382,
-     0.058002,
-     -0.01455,
-     0.01455
+     -0.03179,
+     0.06069,
+     -0.01342,
+     0.01342
     ]
    ]
   },
-  "miss_big_medium": 0.0036091,
-  "miss_big_small": 0.0052651,
-  "miss_medium_big": 0.0054501,
-  "miss_small_big": 0.0071061,
-  "miss_medium_small": 0.0073531,
-  "miss_small_medium": 0.0073531,
-  "least_unmatched": 0.0036091,
+  "miss_big_medium": 0.0028984,
+  "miss_big_small": 0.0045544,
+  "miss_medium_big": 0.0049475,
+  "miss_small_big": 0.0066035,
+  "miss_medium_small": 0.0066424,
+  "miss_small_medium": 0.0066424,
+  "least_unmatched": 0.0028984,
   "unmatched_span": 0.0102,
-  "shortest_push": 0.8016,
-  "across_big": 1.0,
-  "across_medium": 0.0
+  "close_enough": 0.0010544,
+  "shortest_push": 0.624,
+  "across_big": 0.0,
+  "across_medium": 1.0
  }
 }

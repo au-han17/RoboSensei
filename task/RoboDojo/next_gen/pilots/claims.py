@@ -19,7 +19,6 @@ import sys
 
 import numpy as np
 
-from kata import geometry as geo
 from task.RoboDojo.next_gen.pilots import layouts, sight
 from task.RoboDojo.next_gen.pilots.layouts import clear, heading, inset, sample, turn
 from task.RoboDojo.next_gen.pilots.strategies import pour_liquid_into_cup_to_level as water_pilot
@@ -88,18 +87,6 @@ def align_facts(scene: dict) -> dict:
 # push_T_two_targets ---------------------------------------------------------------------------------------
 
 
-def left_at(kind: str, scale: tuple[float, float], poses: np.ndarray) -> np.ndarray:
-    """The area (m2) that a block leaves unmatched on a red shape, for every pose (x, y, degrees) of it seen from there."""
-    block, red = (
-        layouts.rectangles(item) for item in (layouts.tee(kind, "", 0, 0, 0), layouts.pad(scale, "", 0, 0, 0))
-    )
-    place = np.concatenate([poses[:, :2], np.zeros((len(poses), 1))], axis=1)
-    there = geo.rect_corners(block, place, np.radians(poses[:, 2]))
-    fixed = geo.rect_corners(red, 0 * place, np.zeros(len(poses)))
-    shared = sum(geo.convex_overlap(there[:, i], fixed[:, j]) for i in range(len(block)) for j in range(len(red)))
-    return layouts.flat_area(block) + layouts.flat_area(red) - 2 * shared
-
-
 def least_by_trying(kind: str, scale: tuple[float, float]) -> float:
     """The least area (m2) a block leaves unmatched on a red shape, found by laying it down in every direction and
     everywhere on a grid, and closer and closer around the best places. ``layouts.best_fit`` only tries one direction."""
@@ -112,17 +99,8 @@ def least_by_trying(kind: str, scale: tuple[float, float]) -> float:
     turns = np.stack([np.zeros(24), np.zeros(24), np.arange(0, 360, 15)], axis=1)
     poses = around(turns, 0.04, 0.0, 9)
     for way, angle in ((0.005, 5.0), (0.002, 2.0), (0.0008, 0.8), (0.0003, 0.3)):
-        poses = around(poses[np.argsort(left_at(kind, scale, poses))[:12]], way, angle, 5)
-    return float(left_at(kind, scale, poses).min())
-
-
-def laid_badly(kind: str, scale: tuple[float, float], way: float, angle: float) -> float:
-    """What a block that lies ``way`` (m) and ``angle`` (degrees) beside its best place leaves unmatched more than
-    there (m2), in the worst direction."""
-    best, shift = layouts.best_fit(kind, scale)
-    around = np.radians(np.arange(0, 360, 15))
-    poses = [(shift + way * math.cos(a), way * math.sin(a), side * angle) for a in around for side in (-1, 1)]
-    return float(left_at(kind, scale, np.array(poses)).max()) - best
+        poses = around(poses[np.argsort(layouts.left_at(kind, scale, poses))[:12]], way, angle, 5)
+    return float(layouts.left_at(kind, scale, poses).min())
 
 
 def push_t_facts(scene: dict) -> dict:
@@ -153,8 +131,7 @@ def push_t_facts(scene: dict) -> dict:
         "next_leaves_more_cm2": 1e4 * (second - best),
         "next_leaves_more_share": second / best - 1,
         "a_block_on_a_shape_leaves_cm2": 1e4 * min(single),
-        "three_mm_and_degrees_cost_cm2": 1e4
-        * sum(laid_badly(n[2:], shape.scale[:2], 0.003, 3.0) for n, shape in zip(pair, red.values(), strict=True)),
+        "may_leave_more_cm2": 1e4 * layouts.as_exact_as_asked(scene, pair),
         "trying_finds_less_cm2": 1e4 * max(fit - least_by_trying(*how) for fit, how in zip(single, fits, strict=True)),
         "less_red_elsewhere_cm2": 1e4
         * (layouts.red_left(scene, pair) - min(layouts.red_left(scene, names) for names in least)),
@@ -166,6 +143,7 @@ def push_t_facts(scene: dict) -> dict:
             for part in [min((homes[name], shape), key=lambda item: layouts.flat_area(layouts.rectangles(item)))]
         ),
         "covered": layouts.covered(scene[first], red["outline_small"]),
+        "not_there_yet_cm": 100 * layouts.middles_apart(scene[first], red["outline_small"]),
         "must_give_way_mm": 1000 * layouts.must_give_way(scene[first], homes[pair[1]]) if in_the_way else math.inf,
         "moves_from_there_cm": 100 * (math.inf if in_the_way else math.dist(scene[first].pos, homes[first].pos)),
         "the_one_there_is_right": not in_the_way,
@@ -406,10 +384,10 @@ CLAIMS = {
         ("best_leaves_cm2", ">=", 6.0, "so even the best pair leaves something unmatched"),
         ("next_leaves_more_cm2", ">=", 14.99, "and every other pair leaves clearly more"),
         (
-            "three_mm_and_degrees_cost_cm2",
+            "may_leave_more_cm2",
             "<=",
             14.0,
-            "both blocks of the best pair 3 mm and 3 degrees off, in the worst direction, still pass",
+            "what both blocks of the best pair leave more if they lie 3 mm and 3 degrees off, which still passes",
         ),
         ("trying_finds_less_cm2", "<=", 0.15, "no other way to lay a block matches better than the one scored as best"),
         (
@@ -428,6 +406,7 @@ CLAIMS = {
         ("bigger_by", ">=", 1.039, "one red shape is bigger than the other"),
         ("covered", ">=", 0.09, "the block across the smaller shape really lies on it (10%, on a 2 mm grid)"),
         ("covered", "<=", 0.37, "and leaves enough of the red visible to judge its size (35% covered)"),
+        ("not_there_yet_cm", ">=", 5.5, "and it does not count as having arrived on it, which it does within 5 cm"),
         (
             "outline_readable_mm",
             ">=",
@@ -560,6 +539,9 @@ SHARES = {
         ("habit_swapped_if_alike", 0.0, 0.76, "the same, but swapped if the red shapes are about equally big"),
         ("habit_without_the_least_alike", 0.0, 0.75, "the block least like either shape stays out"),
         ("habit_smaller_shape_first", 0.0, 0.75, "the smaller shape gets what fits it best"),
+        ("habit_bigger_on_the_longer", 0.0, 0.75, "of the two blocks of that size the bigger on the longer shape"),
+        ("habit_bigger_on_the_wider", 0.0, 0.75, "on the wider one"),
+        ("habit_bigger_on_the_likest", 0.0, 0.75, "or on the one that looks more like a block"),
         ("habit_nearest_blocks", 0.0, 0.35, "the nearest blocks"),
         ("habit_leaves_the_one_that_lies_there", 0.3, 0.5, "the one that lies on the smaller shape stays there"),
         (

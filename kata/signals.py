@@ -1220,6 +1220,22 @@ def _covers(ctx, block, outline, shapes):
     return _shared_area(ctx, block, outline, shapes) / min(_flat_area(shapes, block), _flat_area(shapes, outline))
 
 
+@op("middles_apart", (("block", ENT), ("outline", ENT), ("shapes", LIST)))
+def _middles_apart(ctx, block, outline, shapes):
+    """Horizontal distance (m) between the balance points of two flat shapes, made up as for ``covers``. It says that a
+    block has arrived on an outline whichever way it points."""
+
+    def balance_point(name) -> np.ndarray:
+        parts = np.array(shapes[name], dtype=float)
+        area = (parts[:, 1] - parts[:, 0]) * (parts[:, 3] - parts[:, 2])
+        x, y = (np.average((parts[:, k] + parts[:, k + 1]) / 2, weights=area) for k in (0, 2))
+        yaw = geo.quat_yaw(ctx.quat(name))
+        turned = np.stack([np.cos(yaw) * x - np.sin(yaw) * y, np.sin(yaw) * x + np.cos(yaw) * y], axis=1)
+        return ctx.pos(name)[:, :2] + turned
+
+    return np.linalg.norm(balance_point(block) - balance_point(outline), axis=1)
+
+
 @op("unmatched", (("blocks", GROUP), ("outlines", GROUP), ("shapes", LIST)))
 def _unmatched(ctx, blocks, outlines, shapes):
     """Area (m2) in which flat outlines and the flat blocks laid on them do not match: what of an outline stays
