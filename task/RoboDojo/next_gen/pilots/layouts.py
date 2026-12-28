@@ -897,13 +897,14 @@ def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5
     bends = bends[within_push(*bends.T)]
     bends = bends[_free(bends, obstacles) >= radius]
     lengths = np.linalg.norm(bends - s, axis=1) + np.linalg.norm(bends - g, axis=1)
-    for index in np.argsort(lengths):
-        if lengths[index] > limit * np.linalg.norm(g - s):
-            break
-        bend = bends[index]
-        way = np.concatenate([s + share * (bend - s), bend + share * (g - bend)])
-        if _free(way, obstacles).min() >= radius:
-            return [bend, g], float(lengths[index])
+    shortest_first = [index for index in np.argsort(lengths) if lengths[index] <= limit * np.linalg.norm(g - s)]
+    for some in (shortest_first[at : at + 50] for at in range(0, len(shortest_first), 50)):
+        bend = bends[some][:, None]
+        ways = np.concatenate([s + share * (bend - s), bend + share * (g - bend)], axis=1)
+        free = _free(ways.reshape(-1, 2), obstacles).reshape(len(some), -1).min(axis=1) >= radius
+        if free.any():
+            index = some[int(free.argmax())]
+            return [bends[index], g], float(lengths[index])
     return [], math.inf
 
 
@@ -1036,9 +1037,25 @@ def way_beside(now: dict[str, Item], there: Item, beside: Item, limit: float = 2
     return there.name, way, there.yaw
 
 
+PUSHED = (*TEES, "outline_big", "outline_small")
+
+
 def other_three(items: dict[str, Item]) -> tuple[float, list[Way]]:
     """All three blocks without the best pair, as well as that goes: the area (m2) that they leave unmatched, and the ways
     there, in the first order in which every block finds one. Raises ``Retry`` if there is no such order."""
+    lies = tuple(
+        (name, tuple(items[name].scale[:2]), *map(float, items[name].pos[:2]), items[name].yaw) for name in PUSHED
+    )
+    least, ways = _other_three(lies)
+    need(ways)
+    return least, ways
+
+
+@lru_cache(maxsize=512)
+def _other_three(lies: tuple) -> tuple[float, list[Way]]:
+    items = {
+        name: tee(name[2:], name, *pose) if name in TEES else pad(scale, name, *pose) for name, scale, *pose in lies
+    }
     least, laid = all_three_laid(items, False)
     for order in permutations(TEES):
         now, ways = dict(items), []
@@ -1047,12 +1064,12 @@ def other_three(items: dict[str, Item]) -> tuple[float, list[Way]]:
                 near = min(
                     (laid[other] for other in TEES if other != name), key=lambda b: math.dist(b.pos, laid[name].pos)
                 )
-                ways.append(way_beside(now, laid[name], near))
+                ways.append(way_beside(now, laid[name], near, limit=1.6))
                 now[name] = laid[name]
         except Retry:
             continue
         return least, ways
-    raise Retry
+    return least, []
 
 
 def shortest_push(items: dict[str, Item]) -> float:

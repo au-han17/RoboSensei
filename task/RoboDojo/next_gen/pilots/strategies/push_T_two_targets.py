@@ -318,10 +318,10 @@ def other_three_leave(at_most: bool):
     """Whether all three blocks without the best pair leave ``at_most`` what that pair may leave, or more than that."""
 
     def fits(scene) -> bool:
+        pair = layouts.best_pair(scene)
+        may = layouts.pairings(scene)[pair] + layouts.as_exact_as_asked(scene, pair)
         try:
-            pair = layouts.best_pair(scene)
-            may = layouts.pairings(scene)[pair] + layouts.as_exact_as_asked(scene, pair)
-            return (layouts.other_three(scene)[0] <= may) == at_most
+            return (layouts.all_three_laid(scene, False)[0] <= may) == at_most and bool(layouts.other_three(scene))
         except layouts.Retry:
             return False
 
