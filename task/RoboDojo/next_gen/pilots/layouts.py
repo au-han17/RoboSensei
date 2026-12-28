@@ -1028,8 +1028,8 @@ def way_beside(now: dict[str, Item], there: Item, beside: Item, limit: float = 2
     ):
         if straight >= shortest - 1e-9:
             break
-        last = (replace(there, pos=(*(goal + share * np.array(back)), 0.0)) for share in np.linspace(0.1, 1.0, 10))
-        if within_push(*(goal + back)) and all(apart(step, other, 0.0) for step in last for other in others):
+        last = (replace(there, pos=(*(goal + share * np.array(back)), 0.0)) for share in np.linspace(0.1, 1.0, 16))
+        if within_push(*(goal + back)) and all(apart(step, other, 0.001) for step in last for other in others):
             points, length = way_round(block.pos, goal + back, others, passing(block), limit)
             if length + away < shortest:
                 shortest, way = length + away, [*points, goal]

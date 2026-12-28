@@ -81,9 +81,11 @@ def in_reach(item: layouts.Item, points, yaw: float) -> bool:
     return True
 
 
-def slide(hands: Hands, scene, name: str, points, yaw: float, *, pitch: float = 90.0, turn: str = "on the way") -> None:
+def slide(
+    hands: Hands, scene, name: str, points, yaw: float, *, pitch: float = 90.0, turn: str = "on the way", wary=None
+) -> None:
     """Slide a block along ``points`` and turn it to ``yaw``: on the way, first where it lies, or last when it is there.
-    The hands change where one no longer reaches."""
+    The hands change where one no longer reaches. ``wary``: the blocks that they should stay away from, and how far."""
     position, quaternion = hands.pose(name)
     start = (position[:2], yaw_of(quaternion))
     if turn == "first":
@@ -107,7 +109,7 @@ def slide(hands: Hands, scene, name: str, points, yaw: float, *, pitch: float = 
             for count, side, grip in options
             if count == covered
         ]
-        hands.first_clean(scene, ways, fine=0.001)
+        hands.first_clean(scene, ways, fine=0.001, wary=wary)
         poses = poses[covered:]
     hands.all_home()
 
@@ -247,9 +249,12 @@ def covers_the_rest(hands: Hands, scene) -> None:
 
 
 def the_other_three(hands: Hands, scene) -> None:
-    """All three blocks, two of them side by side on one shape, but not the best pair among them."""
-    for way in layouts.other_three(scene)[1]:
-        slide(hands, scene, *way)
+    """All three blocks, two of them side by side on one shape, but not the best pair among them. For the last centimetres
+    the hand takes a new hold, with no finger between the block and its neighbour."""
+    for name, points, yaw in layouts.other_three(scene)[1]:
+        wary = {other: 0.004 for other in layouts.TEES if other != name}
+        slide(hands, scene, name, points[:-1], yaw, wary=wary)
+        slide(hands, scene, name, points[-1:], yaw, wary=wary)
 
 
 def one_shape_only(hands: Hands, scene) -> None:
