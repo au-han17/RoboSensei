@@ -75,9 +75,9 @@ simulator, see `docs/agents.md`, `--agent none`.
 - **It needs the simulator's true state.** Poses, contacts and the water level come from Isaac Sim, not from the cameras.
 - **It measures what somebody thought of.** Executions nobody listed are scored by the same rules, but no one has checked
   that the result is fair. The rounds of reviews were meant to find such cases, and each round found some.
-- **Pour's level has two readings.** The simulator's water can be squeezed, which real water cannot: where a small and the
-  big block were put into standing water, the surface looks 4 to 5 mm lower than the amounts say. In either mug the reading that is closer to the
-  line counts, so a robot loses nothing by going by its eyes. The best choice is the same by both.
+- **Pour's level has two readings.** The simulator's water can be squeezed, which real water cannot: where a small and the big
+  block were put into standing water, the surface looks 4 to 5 mm lower than the amounts say. In either mug the reading that is
+  closer to the line counts, so a robot loses nothing by going by its eyes. The best choice is the same by both.
 - **The reward for every step has not been used for training.** It adds up to the score; whether a policy learns from it
   has not been tried.
 

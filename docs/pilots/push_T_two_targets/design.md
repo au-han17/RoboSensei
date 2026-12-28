@@ -57,8 +57,8 @@ than the straight one, and upright hands reach all of it, checked with the arm's
 
 ## The choice
 
-What the pairs leave at least, over 480 scenes; in the 50 saved ones the shares are the same to within 2%. "Next" is the second-best pair,
-and it leaves at least 15 cm² more in every scene:
+What the pairs leave at least, over 480 scenes; in the 50 saved ones the shares are the same to within 2%. "Next" is the
+second-best pair, and it leaves at least 15 cm² more in every scene:
 
 | Share | Areas of the red shapes (cm²) | Best pair: bigger shape, smaller shape | It leaves | The next pair leaves more by (median) | Stays out | Across the smaller shape |
 | --: | :-- | :-- | --: | --: | :-- | :-- |
@@ -80,10 +80,11 @@ points the same way as the shape was checked by laying it down in every directio
 
 ## Lures, and what rules them out
 
-Each rule of thumb in this table is right in some scenes, none in more than 72 of 100. Most of them fail in every scene of at least one kind, so
-a robot that follows one shows itself when results are listed by kind of scene. The three that go by the length, the width
-or the proportions alone are wrong in four to six of ten scenes of at least two kinds. The columns are the best pair, the block for the bigger shape first; "equal" are the scenes in
-which both shapes are about equally large, "fits the smaller" those in which the big block fits the smaller shape best of all; 480 scenes:
+Each rule of thumb in this table is right in some scenes, none in more than 72 of 100. Most of them fail in every scene of at
+least one kind, so a robot that follows one shows itself when results are listed by kind of scene. The three that go by the
+length, the width or the proportions alone are wrong in four to six of ten scenes of at least two kinds. The columns are the
+best pair, the block for the bigger shape first; "equal" are the scenes in which both shapes are about equally large, "fits the
+smaller" those in which the big block fits the smaller shape best of all; 480 scenes:
 
 | Lure | What is tempting | medium, big; equal | big, medium; equal | big, medium; fits the smaller | big, small | medium, small | All | The 50 saved ones |
 | :-- | :-- | --: | --: | --: | --: | --: | --: | --: |
@@ -109,10 +110,11 @@ proportions, and the answers of 480 other scenes, is right in 80%. A wrong pair 
 ## Executions that must score the same
 
 Either shape first; either arm; pushing with closed fingers or holding a block by its stem and sliding it; turning it before,
-while or after pushing; lifting a block that was pushed onto its shape by a centimetre to set it right or to turn it there; brushing another block by up to 5 mm; pushing the block across the smaller shape only half way first; letting the
-block that belongs there shove it off; any place for the block that is not needed, and lifting that one instead of pushing it;
-lifting a block that is needed and setting it down beside its shape, if it is pushed on from there; laying both blocks 3 mm and 3°
-beside the best place; arms drawn back to where they started or further.
+while or after pushing; lifting a block that was pushed onto its shape by a centimetre to set it right or to turn it there;
+brushing another block by up to 5 mm; pushing the block across the smaller shape only half way first; letting the block that
+belongs there shove it off; any place for the block that is not needed, and lifting that one instead of pushing it; lifting a
+block that is needed and setting it down beside its shape, if it is pushed on from there; laying both blocks 3 mm and 3° beside
+the best place; arms drawn back to where they started or further.
 
 ## Scoring
 
@@ -128,29 +130,31 @@ A block lies on a shape if more than half of the smaller of the two is covered b
 it is best for the robot; a spare one that lies on the red as well neither helps nor harms. S follows from O in a run that
 passes; it is there to tell a robot in training that clearing the shape was a step in the right direction.
 
-A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further
-back make up for 3 cm closer to the middle or lower down. A hand that stays just above the block it pushed last is not
-retracted, on whichever of the two shapes that is.
+A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
+forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
+an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further back make up for 3 cm
+closer to the middle or lower down. A hand that stays just above the block it pushed last is not retracted, on whichever of the
+two shapes that is.
 
-The instruction says "push". So a block that a hand *carried* onto a red shape, more than 5 mm above the table, does not count there:
-one such block takes half of O, two take all of it. What counts is how it came onto the shape. For this check alone, it has
-arrived once it covers half of the shape, or once its middle (the balance point) is within 5 cm of the shape's, whichever way it points. A block that is set down beside the
-shape and pushed on counts, even if it had been carried onto the shape before, and so does one that was pushed on and is lifted a
-little there to turn it or to set it right. Pushed blocks rise by 0.1 mm at most in the simulator.
+The instruction says "push". So a block that a hand *carried* onto a red shape, more than 5 mm above the table, does not count
+there: one such block takes half of O, two take all of it. What counts is how it came onto the shape. For this check alone, it
+has arrived once it covers half of the shape, or once its middle (the balance point) is within 5 cm of the shape's, whichever
+way it points. A block that is set down beside the shape and pushed on counts, even if it had been carried onto the shape
+before, and so does one that was pushed on and is lifted a little there to turn it or to set it right. Pushed blocks rise by 0.1
+mm at most in the simulator.
 
 Why the limit of O stays below what the next pair leaves, though P judges the pair anyway: otherwise two results that leave the same
 area could get different verdicts.
 
-Why a wrong pair laid down well (40 points at most) can get less than the right one laid down badly (32 to 55), though it may leave less
-unmatched: the choice is what the task is about, and it gets its own 20 points. Neither passes. Among runs with the same blocks the one
-that leaves less always gets more.
+Why a wrong pair laid down well (40 points at most) can get less than the right one laid down badly (32 to 55), though it may
+leave less unmatched: the choice is what the task is about, and it gets its own 20 points. Neither passes. Among runs with the
+same blocks the one that leaves less always gets more.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.
 
-Points per measurement, mean over 60 scenes; the last column is the range of the total. A lure is listed with the scenes in which it is
-wrong; where it happens to be right it does the same as the first row and gets 100 points:
+Points per measurement, mean over 60 scenes; the last column is the range of the total. A lure is listed with the scenes in
+which it is wrong; where it happens to be right it does the same as the first row and gets 100 points:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
@@ -199,12 +203,13 @@ says so.
 - **"Minimise unmatched area (red left showing plus block sticking out)."** All eight reviewers since the notes said that the sentence
   can also mean the red that stays visible alone. Read like that, the same pair is the single best in 86 of 100 scenes; in the
   others, those with a small red shape, another pair leaves as little red and fails.
-- **Short and over are added up.** In the example of the notes, 10 cm² short and 8 cm² over give 2 cm². Built: 18 cm². If they were set off
-  against each other, a block laid down askew would cost nothing, and the two best blocks could be exchanged. Which two are
-  best is the same either way.
-- **"Push, without lifting."** Three reviewers, one of them with weight: whoever reads "push" as "put" lifts the blocks onto the shapes and
-  fails, with an exact result. "Push, do not carry" says the same.
-- **S can never change a total here:** a run that passes has always cleared the smaller shape, and in one that fails only O and P count.
+- **Short and over are added up.** In the example of the notes, 10 cm² short and 8 cm² over give 2 cm². Built: 18 cm². If they
+  were set off against each other, a block laid down askew would cost nothing, and the two best blocks could be exchanged. Which
+  two are best is the same either way.
+- **"Push, without lifting."** Three reviewers, one of them with weight: whoever reads "push" as "put" lifts the blocks onto the
+  shapes and fails, with an exact result. "Push, do not carry" says the same.
+- **S can never change a total here:** a run that passes has always cleared the smaller shape, and in one that fails only O and
+  P count.
 
 ## Reviews
 

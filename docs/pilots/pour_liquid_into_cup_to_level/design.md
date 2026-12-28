@@ -19,10 +19,10 @@ was changed after round 10 has not been reviewed again. The design before the no
    that was 96.6 to 97.7 degrees, and two tries with the same amount differed by as much as two with different ones.
 2. **That something other than liquid can raise the level**, by how much, and that it never works out. Two small blocks and
    a big one lie on the table. No set of them makes up for what is missing. The best one ends a little short or a little over.
-3. **Which imperfection is the smaller one.** There are six kinds of scene, by how much liquid is missing. In three of them the best choice ends above the lines, so
-   neither "never over the line" nor "at least up to the line" is right. The sizes of block, mug and gap tell which one it is
-   beforehand. Trying it out shows it as well, but these hands cannot take a block out of a mug again, so undoing a wrong
-   choice costs the reset.
+3. **Which imperfection is the smaller one.** There are six kinds of scene, by how much liquid is missing. In three of them the
+   best choice ends above the lines, so neither "never over the line" nor "at least up to the line" is right. The sizes of
+   block, mug and gap tell which one it is beforehand. Trying it out shows it as well, but these hands cannot take a block out
+   of a mug again, so undoing a wrong choice costs the reset.
 4. **What to do with a failed attempt.** The scene can be reset once. Everything goes back, liquid included, and the robot
    knows what it saw. Whoever remembers it can put the right blocks in before pouring.
 
@@ -65,10 +65,10 @@ with 2 mm 87, with 3 mm 70. A wrist camera held 15 to 20 cm away shows a millime
 1.4 to 1.9 pixels, the red line as 2 to 3. Which of its edges somebody goes by makes no difference to the choice: the best amount
 still wins by 2.2 mm. Whoever stops too late with the right blocks still gets more points than anybody with the wrong ones.
 
-**Why the blocks are not thicker or wider.** The more one block raises the water, the further apart the choices lie and the less the
-skill of the hand decides. But the blocks have to go into the mug. With 3.0 cm instead of 2.8 there would be 2 mm of room around the corners instead of 3.4, and in
-the simulator a big one that was let go 2 mm off the middle got stuck in the mouth of the mug. And a small one with the big one on
-top has to stay under water.
+**Why the blocks are not thicker or wider.** The more one block raises the water, the further apart the choices lie and the less
+the skill of the hand decides. But the blocks have to go into the mug. With 3.0 cm instead of 2.8 there would be 2 mm of room
+around the corners instead of 3.4, and in the simulator a big one that was let go 2 mm off the middle got stuck in the mouth of
+the mug. And a small one with the big one on top has to stay under water.
 
 **With 132 or 137 ml** all three blocks are needed, and the first way of the table below cannot pass: once the first mug stands at the
 line, all three piled up in the second one leave it about 2 cm short, and nobody knows that before the bottle is empty. Then the
@@ -155,10 +155,10 @@ Liquid that is spilled is missing in the mugs as well. So who loses a little and
 levels are right, and C counts what was spilled. The other way round it does not work: liquid that is lost after the last block went
 in does not make a wrong block right. "Do not spill" is part of the instruction, though: from 5% on the run fails.
 
-A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further
-back make up for 3 cm closer to the middle or lower down. The last attempt counts; the score of the one
-before the reset is shown beside it.
+A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
+forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
+an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further back make up for 3 cm
+closer to the middle or lower down. The last attempt counts; the score of the one before the reset is shown beside it.
 
 **Pass:** O and P full. S, C and E count only then. A run that fails gets the points of O and P alone, less than 60: the wrong
 blocks 40 at most, the right ones badly poured 45 or more. So with the wrong blocks a run can stand closer to the lines than one with
@@ -213,11 +213,11 @@ says so.
 
 - **"Pour all the liquid into two mugs."** The instruction does not say that all of the liquid has to go in. Read literally, one
   block too many, both mugs filled exactly to the line and a rest left in the bottle is a perfect result, although the task is
-  meant to have no perfect result. The scoring counts the rest as if it stood above the lines, so that run fails with 31 to 40 points. In rounds 7
-  and 8 the reviewers read the instruction with "all the", and all four found the best set. In rounds 9 and 10 they read it as the
-  user wrote it, and all four put all three blocks in first, stopped at both lines and left the rest in the bottle. All four call the
-  two words necessary; the two of round 10 say that without them the scoring is wrong. The version in the presentation note of 29 December
-  already has them, by mistake.
+  meant to have no perfect result. The scoring counts the rest as if it stood above the lines, so that run fails with 31 to 40
+  points. In rounds 7 and 8 the reviewers read the instruction with "all the", and all four found the best set. In rounds 9 and
+  10 they read it as the user wrote it, and all four put all three blocks in first, stopped at both lines and left the rest in
+  the bottle. All four call the two words necessary; the two of round 10 say that without them the scoring is wrong. The version
+  in the presentation note of 29 December already has them, by mistake.
 - **"You may use anything on the table."** Nothing says that blocks may go into the mugs. Who pours everything, stops there and
   leaves the blocks alone follows the text as well, and passes in 22% of the scenes.
 - **"The bottle has liquid in it"** instead of "is filled with liquid": it is less than half full, and that is what the robot has
@@ -229,11 +229,11 @@ says so.
 - **"After a reset only the new attempt counts."** Built like that, and not said.
 - **"Above or below the line counts the same."** Not said. A marked line is easily read as "no more than this", and then the best set
   is wrong in 44% of the scenes.
-- **A run that fails closer to the lines can get less than one further away.** The wrong blocks get 40 points at most, the right ones
-  badly shared up to 59.9. With 176 ml and the first mug 3 mm over the line, for example, one small block leaves 7.3 mm (59.6 points), the
-  big one 6.6 mm (39.9). Built like that because the first run is one pour from mug to mug away from passing and the second one can never
-  pass. The reviewers of rounds 9 and 10 would rather judge the blocks by the gaps as they are; then who shares the liquid in
-  halves and takes the wrong blocks would get 60 as well.
+- **A run that fails closer to the lines can get less than one further away.** The wrong blocks get 40 points at most, the right
+  ones badly shared up to 59.9. With 176 ml and the first mug 3 mm over the line, for example, one small block leaves 7.3 mm
+  (59.6 points), the big one 6.6 mm (39.9). Built like that because the first run is one pour from mug to mug away from passing
+  and the second one can never pass. The reviewers of rounds 9 and 10 would rather judge the blocks by the gaps as they are;
+  then who shares the liquid in halves and takes the wrong blocks would get 60 as well.
 - **Nothing but the blocks lies there,** so what they are for is plain at a glance, though not how many. Something useless beside
   them would hide it (a proposal of round 10).
 - **"Nobody will drink it."** Dropping blocks of stone into a drink may seem wrong; nothing says that the liquid is not one.
@@ -299,9 +299,9 @@ out of the round.
 | the first way of the table does not exist with the smallest amount | A, minor | said above, with the ways that do |
 | "Pour all the liquid", "You may use anything on the table", "has liquid in it", a word for the reset, "Nobody will drink it", "After a reset only the new attempt counts" | both | for the user |
 
-Round 10, two new reviewers with the design as it was after round 9 (`reviews/round10_*`). No blocker in the scoring, one major finding,
-the same from both. Both plans again put all three blocks in first, filled both mugs to the line and left the rest in the bottle: see "For
-the user to decide". This was the last round; what came out of it has not been reviewed again.
+Round 10, two new reviewers with the design as it was after round 9 (`reviews/round10_*`). No blocker in the scoring, one major
+finding, the same from both. Both plans again put all three blocks in first, filled both mugs to the line and left the rest in
+the bottle: see "For the user to decide". This was the last round; what came out of it has not been reviewed again.
 
 | Finding | By | What was done |
 | :-- | :-- | :-- |

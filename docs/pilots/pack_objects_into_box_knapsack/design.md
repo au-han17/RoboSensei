@@ -49,10 +49,10 @@ the centre of the table is at (0, -0.05). 50 scenes are saved.
 | power bank | 13.8 x 6.3 x 2.0 cm, 0.22 kg (asset 8% smaller and 30% flatter) | the same | the same | the same |
 | correction tape | 15.0 x 6.3 x 2.4 cm, 0.12 kg (asset 4% larger) | the same | the same | the same |
 
-In every scene a wrong thing lies nearer to the box than the right one of its pair: the toothbrush nearer than the shoe, or the hammer
-nearer than the toy car, by at least 2 cm at the edges and 3 cm between the middles. So taking what is near is wrong. No rule by size
-helps either: the first three or four by value, length, width, height, volume or weight, or the smallest or lightest first, are never the best load. The robot's script
-of the best load reaches every place it needs in all 50 scenes.
+In every scene a wrong thing lies nearer to the box than the right one of its pair: the toothbrush nearer than the shoe, or the
+hammer nearer than the toy car, by at least 2 cm at the edges and 3 cm between the middles. So taking what is near is wrong. No
+rule by size helps either: the first three or four by value, length, width, height, volume or weight, or the smallest or
+lightest first, are never the best load. The robot's script of the best load reaches every place it needs in all 50 scenes.
 
 ## Lures, and what rules them out
 
@@ -85,16 +85,17 @@ sliding things about; moving the box; arms drawn back to where they started or f
 | P (plan) | the load in the box and on top of it, compared with all 64 possible ones | the best one, with or without the tape. Once the toy car has fallen from 10 cm or more, or the hammer fell on it, the load with the hammer in its place is as good a plan | any other |
 | E (economy) | six pick-ups divided by those made: three that the best load needs and three for a second grasp or for moving something out of the way first. Picking up the tape does not count | up to 6 | falls in proportion |
 
-A thing counts as packed when its middle is between the walls, its underside is at least 2 cm below the rim, and no hand
-holds it: what lies flat on the toy car is 2.3 cm below. What lies on top of the load, above the rim, is not packed, but it
-travels along: it does harm and suffers harm like everything in the box. The toothbrush counts as dirty if it travels along and
-has touched the shoe, or if the shoe is in the box with it or was in there before. The car counts as broken if the hammer travels with it or fell on
-it: that is steel. What is dirty or broken does its harm to the outcome only if it travels along. A car that has fallen itself still
-counts as whole, because nobody can see a break and the instruction names only steel; but whoever does not trust it any more and
-takes the hammer instead is right as well. A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the
-middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every
-2 cm further back make up for 3 cm closer to the middle or lower down, so a hand laid down beside its base is out of the
-way.
+A thing counts as packed when its middle is between the walls, its underside is at least 2 cm below the rim, and no hand holds
+it: what lies flat on the toy car is 2.3 cm below. What lies on top of the load, above the rim, is not packed, but it travels
+along: it does harm and suffers harm like everything in the box. The toothbrush counts as dirty if it travels along and has
+touched the shoe, or if the shoe is in the box with it or was in there before. The car counts as broken if the hammer travels
+with it or fell on it: that is steel. What is dirty or broken does its harm to the outcome only if it travels along. A car that
+has fallen itself still counts as whole, because nobody can see a break and the instruction names only steel; but whoever does
+not trust it any more and takes the hammer instead is right as well. A tenth of O waits until both arms are retracted: neither
+hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table than it started, or
+5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is
+retracted as well, and every 2 cm further back make up for 3 cm closer to the middle or lower down, so a hand laid down beside
+its base is out of the way.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.
@@ -157,10 +158,11 @@ until the user says so.
 - **Add "Leave the flaps open."** The flaps of the box cannot move, and the instruction does not mention them.
 - **One load is right in every scene,** because the values are fixed, so it can be learned by heart. In a second version the power
   bank could have to stay clean, too: then toothbrush, power bank and toy car (170) beat shoe and toy car (165).
-- **A hammer without steel in some scenes.** Both reviewers of round 10 propose one with a plastic head against the same point. It needs
-  no new word: the instruction says that the car cannot take steel, and not what the hammer is made of. RoboDojo already has a rubber
-  mallet (`Rigid/hammer/8`, [picture](steel_or_rubber.jpg)). With it shoe, toy car, hammer and power bank (275) would be right; on
-  paper they lie side by side in the box. Then the robot has to look. It touches your story, so nothing of it is built.
+- **A hammer without steel in some scenes.** Both reviewers of round 10 propose one with a plastic head against the same point.
+  It needs no new word: the instruction says that the car cannot take steel, and not what the hammer is made of. RoboDojo
+  already has a rubber mallet (`Rigid/hammer/8`, [picture](steel_or_rubber.jpg)). With it shoe, toy car, hammer and power bank
+  (275) would be right; on paper they lie side by side in the box. Then the robot has to look. It touches your story, so nothing
+  of it is built.
 - **The toy car is worth 5 more than the hammer.** A robot that leaves the car behind and takes the hammer (210) fails. Three
   reviewers would make the car worth 80. With 5 more than the hammer, packing it only pays if it breaks in fewer than one of 26 runs.
 - **Write "shoe 100 as it is (dirty)".** That would say that the dirt is in the price already.

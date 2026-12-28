@@ -54,9 +54,10 @@ What starts where. In half of the scenes the best stand is the large one, in the
 | 1/4 | big, big | small | small | 0.30, 0.75 kg | 2 against 3 |
 | 1/4 | big, small | big | small | 0.45, 0.60 kg | 2 against 3 |
 
-A program redraws a scene until the best stand also wins by distance (at least 2 cm shorter) and by weight times distance (at least 5%
-less). It tries every order of the blocks and every place of the row, for a row that is pushed straight with the ruler, with and
-without the distance that the ruler travels, and for a row that is set down by hand. What a row costs in 200 scenes (least, median, most):
+A program redraws a scene until the best stand also wins by distance (at least 2 cm shorter) and by weight times distance (at
+least 5% less). It tries every order of the blocks and every place of the row, for a row that is pushed straight with the ruler,
+with and without the distance that the ruler travels, and for a row that is set down by hand. What a row costs in 200 scenes
+(least, median, most):
 
 | | Best stand | The best of the other surfaces |
 | :-- | :-- | :-- |
@@ -79,11 +80,11 @@ without the distance that the ruler travels, and for a row that is set down by h
 
 ## Executions that must score the same
 
-Either order of the big blocks, any order in the row, with gaps between the blocks or without; blocks flush on either face
-or centred; the ruler pushed from either side, with one hand or two, and fetched before, while or after the blocks are set down;
-the ruler laid down as a straight edge and the blocks set against it; the ruler pushed against the blocks that are there already and
-left there as the edge for the others; no ruler at all, if the row is as straight; any place and direction of the row on the best stand; moving a block about on its stand; passing one from hand to hand, or setting it down
-on the table on its way.
+Either order of the big blocks, any order in the row, with gaps between the blocks or without; blocks flush on either face or
+centred; the ruler pushed from either side, with one hand or two, and fetched before, while or after the blocks are set down;
+the ruler laid down as a straight edge and the blocks set against it; the ruler pushed against the blocks that are there already
+and left there as the edge for the others; no ruler at all, if the row is as straight; any place and direction of the row on the
+best stand; moving a block about on its stand; passing one from hand to hand, or setting it down on the table on its way.
 
 ## Scoring
 
@@ -95,16 +96,17 @@ on the table on its way.
 | P (plan) | the surface on which the row stands | the one that needs the least weight moved | any other |
 | E (economy) | the least weight that has to be moved to another surface, divided by the weight that was moved. A block counts each time it comes to rest on another stand than before, and once if it ends on the table. The ruler never counts, nor does moving a block about on one surface or setting it down on the table on its way | no more than that | falls in proportion |
 
-A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further
-back make up for 3 cm closer to the middle or lower down.
+A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
+forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
+an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further back make up for 3 cm
+closer to the middle or lower down.
 
 **Pass:** O full. S, C, P and E count only then: a run that fails gets the points of O alone, less than 40, and one that passes gets
 those 40 and what it earns in the others. So a straight row on another surface passes, but for 77 points at most:
 the instruction asks for a straight row first and for efficiency besides.
 
-Points per measurement, as the mean over those of 60 scenes in which an execution is possible. In a failed run only O counts; the other
-columns show what it would have got. The last column is the range of the total:
+Points per measurement, as the mean over those of 60 scenes in which an execution is possible. In a failed run only O counts;
+the other columns show what it would have got. The last column is the range of the total:
 
 | Execution | Pass | S | C | O | P | E | Score |
 | :-- | :-- | --: | --: | --: | --: | --: | --: |
@@ -156,20 +158,22 @@ two apart, because two small blocks never weigh less than one big one.
 The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user
 says so.
 
-- **Add "Carry as little weight as possible from one surface to another."** The instruction names the weights without saying that weight is
-  the cost. The scenes are made so that the best stand wins by every other cost as well, the distance of the ruler included. For now a
-  straight row on another surface passes, with 77 points at most. One reviewer of round 10 finds even that too harsh, since P and E
-  both charge the one choice.
-- **Add "Use the ruler to straighten the row."** The instruction does not name the ruler, and a row set down by hand passes if it is as
-  straight. Seven of the eight reviewers since the notes would have left the ruler where it lies.
-- **The small blocks a little closer to the ruler than the big ones (S).** The notes ask for it, the instruction does not, and only a robot that uses the
-  ruler can lose these points: setting the blocks down roughly and leaving the rest to the ruler costs 3 to 12. All eight
-  reviewers object to it. A straight row that is then pushed loses nothing any more, whichever way it is flush.
+- **Add "Carry as little weight as possible from one surface to another."** The instruction names the weights without saying
+  that weight is the cost. The scenes are made so that the best stand wins by every other cost as well, the distance of the
+  ruler included. For now a straight row on another surface passes, with 77 points at most. One reviewer of round 10 finds even
+  that too harsh, since P and E both charge the one choice.
+- **Add "Use the ruler to straighten the row."** The instruction does not name the ruler, and a row set down by hand passes if
+  it is as straight. Seven of the eight reviewers since the notes would have left the ruler where it lies.
+- **The small blocks a little closer to the ruler than the big ones (S).** The notes ask for it, the instruction does not, and
+  only a robot that uses the ruler can lose these points: setting the blocks down roughly and leaving the rest to the ruler
+  costs 3 to 12. All eight reviewers object to it. A straight row that is then pushed loses nothing any more, whichever way it
+  is flush.
 - **When the preparation is over.** The notes say: when the ruler is picked up. Built: when the ruler meets the first block, once all
   four are on one surface, because one hand can fetch the ruler while the other one still carries a block.
-- **A big block 2.5 to 3 times as heavy as a small one,** instead of twice, and some scenes with one big and three small blocks. Then it
-  would be less work to bring two small blocks to one big one than the other way round, but three small ones would outweigh it, and
-  only a robot that reckons with the weight would see that. It makes sense only if the instruction says that weight is the cost.
+- **A big block 2.5 to 3 times as heavy as a small one,** instead of twice, and some scenes with one big and three small blocks.
+  Then it would be less work to bring two small blocks to one big one than the other way round, but three small ones would
+  outweigh it, and only a robot that reckons with the weight would see that. It makes sense only if the instruction says that
+  weight is the cost.
 - **How straight is straight.** The instruction gives no figure. Built: no gap of more than 7 mm under a ruler. A row in which every
   block is out by up to 4 mm and 4° passes in 91 of 100 cases, and drops from 100 points to under 40 in the other nine.
 
@@ -226,9 +230,9 @@ were drawn anew after it.
 | nothing shows that the ruler can be brought to the small stand, 75 cm from the arm next to it | B, minor | the rehearsal with the kinematics of the arm does it in all 50 scenes, and the simulator's runs are in `rollouts.md` |
 | "one straight row" does not say whether gaps are allowed | B, minor | with gaps or without, both pass and score the same |
 
-Round 10, two new reviewers with the design as it was after round 9 (`reviews/round10_*`). No blocker. Both plans go to the right stand and
-set the row down by hand, without the ruler: 100 points. The place of the ruler, the kinds of scene and the limits of S are what came out
-of it. This was the last round; what came out of it has not been reviewed again.
+Round 10, two new reviewers with the design as it was after round 9 (`reviews/round10_*`). No blocker. Both plans go to the
+right stand and set the row down by hand, without the ruler: 100 points. The place of the ruler, the kinds of scene and the
+limits of S are what came out of it. This was the last round; what came out of it has not been reviewed again.
 
 | Finding | By | What was done |
 | :-- | :-- | :-- |

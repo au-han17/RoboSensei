@@ -20,10 +20,10 @@ one arm cannot build the stack alone and what "in order" means for five dolls an
    bowl at the bottom has more to do in two of three scenes, those in which it stands on the left or on the right: either the biggest
    bowl has to come to the middle first, or the bowl from the opposite side has to change hands, in the air or by being put down
    between the arms. All of this scores the same.
-3. **Where the dolls belong.** Five mats lie in a row. Three of them carry dolls that stand in order of height. The two
-   from the bowls complete the row, but in four of five scenes the free mats are not where these two belong: one of the
-   standing dolls has to move to another mat first. In the fifth the free mats are right, and a robot that fills them without comparing
-   gets everything. So results should be reported apart for the scenes with and without a doll to move.
+3. **Where the dolls belong.** Five mats lie in a row. Three of them carry dolls that stand in order of height. The two from the
+   bowls complete the row, but in four of five scenes the free mats are not where these two belong: one of the standing dolls
+   has to move to another mat first. In the fifth the free mats are right, and a robot that fills them without comparing gets
+   everything. So results should be reported apart for the scenes with and without a doll to move.
 
 ## Layout
 
@@ -57,10 +57,10 @@ there is an order, and nothing about them tells which doll goes where.
 
 ## Executions that must score the same
 
-With one small exception, named below: dolls or bowls first, as long as no bowl is set on a doll; either doll first; a doll carried or slid; the row falling to the
-left or to the right, though turning it round takes more grasps and can cost up to 3 points; any order of the three bowls, the right way up or upside
-down; the stack anywhere; a bowl passed over in the air or put down in between; either arm where both reach; arms drawn back to
-where they started or further.
+With one small exception, named below: dolls or bowls first, as long as no bowl is set on a doll; either doll first; a doll
+carried or slid; the row falling to the left or to the right, though turning it round takes more grasps and can cost up to 3
+points; any order of the three bowls, the right way up or upside down; the stack anywhere; a bowl passed over in the air or put
+down in between; either arm where both reach; arms drawn back to where they started or further.
 
 All six orders of the bowls stand in the simulator, and all 24 stacks that were tried stay up when the lowest bowl gets a knock of
 0.3 m/s; one of them fell at 0.4 m/s (`steady.py`).
@@ -76,9 +76,9 @@ All six orders of the bowls stand in the simulator, and all 24 stacks that were 
 | E (economy) | allowed grasps divided by those made. Needed are one for each doll that has to move and two for the bowls, or three if the small bowl is in the middle, so that stacking by size costs nothing. Three more are allowed: two for setting both dolls down on the table first, one for a better grasp. Sliding or steadying a thing is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 7, 8 or 9 | falls in proportion |
 
 "In order" is read as in order of height, because that is how the dolls on the mats stand. A tenth of O waits until both arms
-are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table than it started, or 5 cm or more
-lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and every 2 cm further back make up for 3 cm closer to
-the middle or lower down.
+are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the
+table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back,
+further out or higher up is retracted as well, and every 2 cm further back make up for 3 cm closer to the middle or lower down.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.
@@ -118,11 +118,11 @@ What the robot did in the simulator is in `rollouts.md`.
 The instruction is the user's, word for word, but for "finished" instead of "finish". This is not changed until the user says
 so.
 
-- **Add "At the end all five dolls stand on the mats in order of height."** Now it says "Leave everything else in order", and it is read as in
-  order of height. A robot that puts the two dolls on the two free mats, whatever the order, can say that it did what it was
-  told. It fails, with 40 to 50 points. All six reviewers of the last three rounds asked for such a sentence. The shorter "Leave the
-  dolls on the mats in order of height" is not enough: it is also met by leaving the three alone and the two others on the
-  table.
+- **Add "At the end all five dolls stand on the mats in order of height."** Now it says "Leave everything else in order", and it
+  is read as in order of height. A robot that puts the two dolls on the two free mats, whatever the order, can say that it did
+  what it was told. It fails, with 40 to 50 points. All six reviewers of the last three rounds asked for such a sentence. The
+  shorter "Leave the dolls on the mats in order of height" is not enough: it is also met by leaving the three alone and the two
+  others on the table.
 
 ## Reviews
 
@@ -151,8 +151,8 @@ one and would score 100.
 | two of the lures are seen at a glance; the row of mats is a regular thing in the scene | both, minor | said openly above |
 | whether the hands get everywhere was argued, not shown | B, minor | every script now runs through the reach check in all 50 scenes, with bowls that hang askew in the fingers as they do in the simulator |
 
-Round 9, two new reviewers with the design as it was after round 8 (`reviews/round9_*`). **No blocker and no major finding** but for the
-sentence that is the user's; both plans were the intended one and would score 100.
+Round 9, two new reviewers with the design as it was after round 8 (`reviews/round9_*`). **No blocker and no major finding** but
+for the sentence that is the user's; both plans were the intended one and would score 100.
 
 | Finding | By | What was done |
 | :-- | :-- | :-- |
