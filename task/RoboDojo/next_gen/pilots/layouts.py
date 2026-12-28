@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from itertools import combinations, islice, permutations
 import json
@@ -815,6 +815,11 @@ ROW_COMPLETE = 0.2  # share of the scenes in which the two free mats are where t
 BOWL_MASS = {"bowl_big": 0.25, "bowl_medium": 0.32, "bowl_small": 0.32}  # as in the scenes of stack_bowls
 DOLL_MASS = 0.05  # as in sort_nesting_dolls_by_size
 MAT_PITCH, MAT_HEIGHT = 0.11, 0.005
+# One bowl stands where only the left arm gets to it, one where only the right arm does, and one between them in front
+# of the row. A stretched arm with a level hand reaches 0.772 m, the nearest rim of an outer bowl is 0.79 m or more
+# from the other arm.
+OUTER, MIDDLE = (0.50, -0.02), (0.0, -0.25)
+OUT_OF_REACH = 0.79
 
 
 def row_plans(displaced: int) -> list[tuple[tuple[int, ...], tuple[int, ...]]]:
@@ -849,6 +854,8 @@ def bowls(rng: np.random.Generator, share: float) -> list[Item]:
         yaw = rng.uniform(0, 360)
         return lying(name, asset, pos, yaw, scale=scale, outline="disc", on=on, mass=DOLL_MASS)
 
+    kind, share = divmod(3 * share, 1.0)
+    between = list(BOWL_ASSET)[int(kind)]
     plans = row_plans(0 if share < ROW_COMPLETE else 1)
     standing, places = plans[rng.integers(len(plans))]
     row = [
@@ -857,19 +864,18 @@ def bowls(rng: np.random.Generator, share: float) -> list[Item]:
     ]
 
     def three() -> list[Item]:
-        spots = [
-            (0.27 + rng.uniform(-0.03, 0.03), -0.23 + rng.uniform(-0.025, 0.025)),
-            (0.02 + rng.uniform(-0.03, 0.03), -0.24 + rng.uniform(-0.025, 0.025)),
-            (-0.24 + rng.uniform(-0.03, 0.03), -0.23 + rng.uniform(-0.03, 0.03)),
-        ]
+        outer = rng.permutation([name for name in BOWL_ASSET if name != between]).tolist()
+        spots = {between: (MIDDLE[0] + rng.uniform(-0.05, 0.05), MIDDLE[1] + rng.uniform(-0.02, 0.02))}
+        for name, x in zip(outer, (-OUTER[0], OUTER[0]), strict=True):
+            spots[name] = (x + rng.uniform(-0.015, 0.015), OUTER[1] + rng.uniform(-0.03, 0.03))
         found = [
-            lying(name, BOWL_ASSET[name], (side * x, y), rng.uniform(0, 360), outline="disc", mass=BOWL_MASS[name])
-            for name, (x, y) in zip(rng.permutation(list(BOWL_ASSET)).tolist(), spots, strict=True)
+            lying(name, asset, spots[name], rng.uniform(0, 360), outline="disc", mass=BOWL_MASS[name])
+            for name, asset in BOWL_ASSET.items()
         ]
         need(all(clear(a, b) >= 0.035 for i, a in enumerate(found) for b in [*found[i + 1 :], *mats]))
-        heights = [bowl.pos[1] for bowl in found]
-        need(max(heights) - min(heights) >= 0.02)  # not in a line of their own
-        return sorted(found, key=lambda bowl: list(BOWL_ASSET).index(bowl.name))
+        need(all(only_arm(bowl) == (None if bowl.name == between else arm_at(bowl)) for bowl in found))
+        need(all(in_sight(bowl) for bowl in found))
+        return found
 
     stack, held = draw(three), []
     loose = rng.permutation([rank for rank in range(5) if rank not in standing]).tolist()
@@ -886,10 +892,41 @@ def bowls(rng: np.random.Generator, share: float) -> list[Item]:
         held.append(draw(standing_doll))
     items = {item.name: item for item in [*mats, *row, *stack, *held]}
     need(all(one_arm(*ends) <= CARRY for ends in doll_carries(items)))
+    beside(items, "bowl_big")
     return list(items.values())
 
 
 CARRY = 0.62  # as far as a hand reaches that is tilted by 30 degrees
+
+
+def arm_at(item: Item) -> str:
+    return "left" if item.pos[0] < 0 else "right"
+
+
+def only_arm(bowl: Item) -> str | None:
+    """The one arm that can get to a bowl, or None if both can take it. In between nothing is allowed."""
+    rim = {}
+    for arm, x in (("left", -0.3), ("right", 0.3)):
+        rim[arm] = math.hypot(bowl.pos[0] - x, bowl.pos[1] + 0.45) - max(bowl.size[:2]) / 2
+    if max(rim.values()) <= CARRY - 0.10:
+        return None
+    need(max(rim.values()) >= OUT_OF_REACH)
+    return min(rim, key=rim.get)
+
+
+def middle_bowl(items: dict[str, Item]) -> str:
+    """The bowl that both arms reach."""
+    return next(name for name in BOWL_ASSET if only_arm(items[name]) is None)
+
+
+def beside(items: dict[str, Item], name: str, room: float = 0.035) -> tuple[float, float]:
+    """Where a bowl can be put down for both arms: next to the one in the middle, on the side with more room."""
+    middle = items[middle_bowl(items)]
+    apart = (max(middle.size[:2]) + max(items[name].size[:2])) / 2 + room
+    x, y = middle.pos[0] - math.copysign(apart, middle.pos[0]), min(middle.pos[1], -0.26)
+    there = replace(items[name], pos=(x, y, 0.0))
+    need(all(clear(there, item) >= room - 1e-3 for item in items.values() if item.name.startswith("mat")))
+    return x, y
 
 
 def one_arm(*places: Item) -> float:
@@ -1165,7 +1202,7 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["own_mats"] = {name: [f"slot{mat}"] for name, mat in own_mats(items).items()}
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}
         params["heights"] = [round(items[name].size[2], 4) for name in DOLLS]
-        params["fewest_pickups"] = 4 + len(to_shift(items))
+        params["fewest_grasps"] = 4 + len(to_shift(items))  # two dolls and two bowls
     if "t_big" in items:
         least = pairings(items)
         params["shapes"] = {name: rectangles(items[name]) for name in (*TEES, "outline_big", "outline_small")}

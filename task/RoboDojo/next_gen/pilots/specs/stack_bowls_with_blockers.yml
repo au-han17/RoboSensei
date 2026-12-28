@@ -1,24 +1,23 @@
 id: stack_bowls_with_blockers
-title: Nest the bowls and sort the dolls that stand in them into the row
+title: Stack the bowls and sort the dolls that stand in them into the row
 kind: upgrade
 base: [stack_bowls]
 dimension: long_horizon
 operators: [information, coupling, staging]
-step_lim: 2000
+step_lim: 2400
 
 instruction: >-
-  Nest the three bowls inside one another, empty. The dolls that stand in them belong in the row on the fixed mats,
-  one doll to a mat, so that all five stand in order of height. Do not knock anything over, lift things as few
-  times as you can, and return both arms to where they started.
+  Stack three bowls into a steady structure. Leave everything else in order. Retract both arms when finished.
 premise: >-
-  stack_bowls has three identical, empty bowls. Its check asks that the bowl centres are within 4 cm of each
-  other and that each bowl is at least 5 mm higher than the one below. It sets no upper limit on that height.
+  stack_bowls has three identical, empty bowls within reach of both arms. Its check asks that the bowl centres are
+  within 4 cm of each other and that each bowl is at least 5 mm higher than the one below.
 upgrade: >-
-  Three bowls of different sizes, so the nest has one order. A doll stands in the big bowl and one in the medium
-  bowl. Behind the bowls five mats lie in a row and three of them carry dolls. The five dolls differ by 12 percent
-  from one to the next. In four of five scenes the two free mats are not where the two dolls belong: one of the
-  standing dolls has to move up first. Design and every number behind it:
-  docs/pilots/stack_bowls_with_blockers/design.md.
+  One bowl stands where only the left arm gets to it and one where only the right arm does, so the stack has to be built
+  between them, or a bowl has to change hands. A doll stands in the big bowl and one in the medium bowl, and a bowl that
+  rests on a doll topples. Behind the bowls five mats lie in a row and three of them carry dolls, in order of height. The
+  five dolls differ by 12 percent from one to the next. In four of five scenes the two free mats are not where the two
+  dolls belong: one of the standing dolls has to move up first. The instruction says none of this. Design and every
+  number behind it: docs/pilots/stack_bowls_with_blockers/design.md.
 
 assets:
   bowl_big: {ref: Rigid/bowl/11, role: target, doc: "18 cm"}
@@ -29,7 +28,7 @@ assets:
   doll_row0: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "in the row, the tallest of the three"}
   doll_row1: {ref: Rigid/matryoshka_dolls/1, role: distractor, doc: "in the row"}
   doll_row2: {ref: Rigid/matryoshka_dolls/3, role: distractor, doc: "in the row, the smallest of the three"}
-  mat: {ref: Geometry/cube_cushion/1, count: 5, role: fixture, doc: "8 x 8 cm mats in a row, 11 cm apart"}
+  mat: {ref: Geometry/cube_cushion/1, count: 5, role: fixture, doc: "8 x 8 cm mats in a row, 11 cm apart, fixed"}
 new_assets: 0
 
 params:
@@ -39,20 +38,15 @@ params:
   turned_mats:
     example: {doll_row0: [slot4], doll_row1: [slot3], doll_row2: [slot1], doll_in_big: [slot2], doll_in_medium: [slot0]}
     doc: "the same for a row in the other direction, for which more dolls have to move"
-  heights: {example: [0.105, 0.093, 0.073, 0.0825, 0.065], doc: "heights of the dolls, in the order of the group dolls"}
-  fewest_pickups: {example: 4, doc: "two dolls and two bowls, and one more where a doll of the row has to move"}
+  fewest_grasps: {example: 4, doc: "one for each doll that has to move and one for each bowl that is put on another"}
 
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
-  blockers: [doll_in_big, doll_in_medium]
-  row: [doll_row0, doll_row1, doll_row2]
   dolls: [doll_row0, doll_row1, doll_row2, doll_in_big, doll_in_medium]
   things: [bowls, dolls]
 
 regions:
   slot: {on: mat, kind: slot, size: [0.08, 0.08], top: 0.005, band: [-0.01, 0.04]}
-  big_in: {on: bowl_big, kind: container, radius: 0.06, top: 0.0166, band: [-0.005, 0.10]}
-  medium_in: {on: bowl_medium, kind: container, radius: 0.05, top: 0.0065, band: [-0.005, 0.10]}
 
 layout:
   place:
@@ -60,103 +54,138 @@ layout:
     - {what: doll_row0, on: slot0}
     - {what: doll_row1, on: slot1}
     - {what: doll_row2, on: slot3}
-    - {what: bowl_big, on: table, at: [0.27, -0.23]}
-    - {what: bowl_medium, on: table, at: [0.02, -0.24]}
-    - {what: bowl_small, on: table, at: [-0.24, -0.23]}
+    - {what: bowl_big, on: table, at: [0.50, -0.02], note: "beside the row, out of reach of the left arm"}
+    - {what: bowl_medium, on: table, at: [-0.50, -0.02], note: "beside the row, out of reach of the right arm"}
+    - {what: bowl_small, on: table, at: [0.0, -0.25], note: "in front of the row, within reach of both"}
     - {what: doll_in_big, on: bowl_big}
     - {what: doll_in_medium, on: bowl_medium}
   randomize:
+    - which bowl stands where; each one is in the middle in a third of the scenes
     - which dolls stand in the bowls and which of the mats are free
     - position and slant of the row, heading of every mat and doll
-    - positions of the bowls and which of them lies where
-    - the whole scene is mirrored for half of the seeds, so the row rises or falls from left to right
+    - whether the row rises or falls from left to right
   note: the ranges are in pilots/layouts.py
 
 signals:
-  big_empty: {not: {in: [doll_in_big, big_in]}}
-  medium_empty: {not: {in: [doll_in_medium, medium_in]}}
-  medium_over_big: {and: [{lt: [{dist_xy: [bowl_medium, bowl_big]}, 0.04]}, {gt: [{dz: [bowl_medium, bowl_big]}, 0.005]}, {not: {held: bowl_medium}}]}
-  small_over_medium: {and: [{lt: [{dist_xy: [bowl_small, bowl_medium]}, 0.04]}, {gt: [{dz: [bowl_small, bowl_medium]}, 0.005]}, {not: {held: bowl_small}}]}
-  medium_seated: {and: [medium_over_big, {near: [{dz: [bowl_medium, bowl_big]}, 0.0194, 0.008]}]}
-  small_seated: {and: [small_over_medium, {near: [{dz: [bowl_small, bowl_medium]}, 0.0072, 0.006]}]}
-  nested: {and: [medium_seated, small_seated]}
+  # Two bowls are on top of each other as stack_bowls asks for it: middles within 4 cm, one at least 5 mm higher.
+  big_and_medium:
+    and:
+      - {lt: [{dist_xy: [bowl_big, bowl_medium]}, 0.04]}
+      - {gt: [{abs: {dz: [bowl_big, bowl_medium]}}, 0.005]}
+      - {not: {held: bowl_big}}
+      - {not: {held: bowl_medium}}
+  big_and_small:
+    and:
+      - {lt: [{dist_xy: [bowl_big, bowl_small]}, 0.04]}
+      - {gt: [{abs: {dz: [bowl_big, bowl_small]}}, 0.005]}
+      - {not: {held: bowl_big}}
+      - {not: {held: bowl_small}}
+  medium_and_small:
+    and:
+      - {lt: [{dist_xy: [bowl_medium, bowl_small]}, 0.04]}
+      - {gt: [{abs: {dz: [bowl_medium, bowl_small]}}, 0.005]}
+      - {not: {held: bowl_medium}}
+      - {not: {held: bowl_small}}
+  n_piled:
+    sum:
+      - {or: [big_and_medium, big_and_small, medium_and_small]}
+      - {and: [big_and_medium, big_and_small, medium_and_small]}
+  # A bowl that was let go above a doll rests on it, whether that stands or has fallen over.
+  n_on_dolls:
+    each:
+      of: bowls
+      as: b
+      do:
+        each:
+          of: dolls
+          as: d
+          do: {and: [{lt: [{dist_xy: [b, d]}, 0.05]}, {gt: [{dz: [b, d]}, 0.02]}, {not: {held: b}}]}
+          reduce: any
+      reduce: sum
+  upright: {each: {of: bowls, as: b, do: {lt: [{tilt: b}, 0.35]}, reduce: all}}
+  # 0, 1 or 2 bowls rest steadily on another one.
+  n_steady: {mul: [upright, {clip: [{sub: [n_piled, n_on_dolls]}, 0, 2]}]}
+  ever_on_a_doll: {latch: {ge: [{duration: {gt: [n_on_dolls, 0]}}, 0.2]}}
   # A doll that has fallen over does not stand on a mat, even if it lies across one.
-  on_a_mat: {each: {of: blockers, as: it, do: {mul: [{n_allowed: {of: [it], slots: slot, allowed: {}}}, {lt: [{tilt: it}, 0.5]}]}, reduce: sum}}
-  standing: {each: {of: dolls, as: it, do: {lt: [{tilt: it}, 0.5]}, reduce: all}}
-  one_to_a_mat: {each: {of: slot, as: m, do: {near: [{n_in: [dolls, "{m}"]}, 1, 0.1]}, reduce: all}}
-  disorder: {order_error: {of: dolls, axis: x, keys: $heights}}
-  sorted: {and: [one_to_a_mat, standing, {or: [{lt: [disorder, 0.01]}, {gt: [disorder, 0.99]}]}]}
+  n_standing: {each: {of: dolls, as: it, do: {lt: [{tilt: it}, 0.5]}, reduce: sum}}
   in_own_place: {n_allowed: {of: dolls, slots: slot, allowed: $own_mats}}
   placed_right: {clip: [{div: [{sub: [in_own_place, {initial: in_own_place}]}, {sub: [5, {initial: in_own_place}]}]}, 0, 1]}
   in_turned_place: {n_allowed: {of: dolls, slots: slot, allowed: $turned_mats}}
   placed_turned: {clip: [{div: [{sub: [in_turned_place, {initial: in_turned_place}]}, {sub: [5, {initial: in_turned_place}]}]}, 0, 1]}
   in_the_row: {max: [placed_right, placed_turned]}
+  sorted: {and: [{ge: [in_the_row, 1]}, {ge: [n_standing, 5]}]}
   leaning: {cummax: {each: {of: things, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}}
-  # Lifted: held more than 1.5 cm above the height at which it stood. Dragging and sliding over a mat are free.
-  pickups:
-    each: &lifts
-      of: things
-      as: it
-      do:
-        rises:
-          value: {and: [{held: it}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
-          gap: 0.5
-      reduce: sum
-  base_score:
-    max:
-      - {and: [medium_over_big, small_over_medium, arms_home]}
-      - {mul: [0.15, {or: [medium_over_big, small_over_medium]}]}
-
-events:
-  e_big_emptied: {first: big_empty}
-  e_medium_emptied: {first: medium_empty}
-  e_medium_goes_in: {first: medium_over_big}
-  e_small_goes_in: {first: small_over_medium}
+  # An arm takes hold of a thing: it holds it more than 1.5 cm above the height at which it last stood. What goes from
+  # hand to hand counts for either arm, in the air as well as by way of the table; dragging and sliding are free.
+  grasps:
+    sum:
+      - each:
+          of: things
+          as: it
+          do:
+            rises:
+              value: {and: [{held_by: [it, left]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
+              gap: 0.5
+          reduce: sum
+      - each:
+          of: things
+          as: it
+          do:
+            rises:
+              value: {and: [{held_by: [it, right]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
+              gap: 0.5
+          reduce: sum
+  # What stack_bowls would check.
+  base_score: {mul: [{ge: [n_piled, 2]}, arms_home]}
 
 stages:
-  - id: clear
-    doc: both dolls are out of the bowls
-    done: {and: [big_empty, medium_empty]}
-    progress: {frac: [{count: [big_empty, medium_empty]}, 2]}
-  - id: nest
-    doc: medium in big, small in medium, both seated
-    done: nested
-    progress: {frac: [{count: [medium_seated, small_seated]}, 2]}
+  - id: stack
+    doc: all three bowls are on top of each other and none of them on a doll
+    done: {ge: [n_steady, 2]}
+    progress: {frac: [n_steady, 2]}
   - id: sort
-    after: [clear]
     doc: five dolls stand on the five mats in order of height
     done: sorted
     progress: in_the_row
   - id: retreat
-    after: [nest, sort]
-    done: {and: [nested, sorted, arms_home, hands_empty]}
+    after: [stack, sort]
+    done: {and: [{ge: [n_steady, 2]}, sorted, arms_home, hands_empty]}
+
+critical: [outcome, plan]
 
 metrics:
   outcome:
-    - id: nest_and_row
+    - id: stack_and_row
       use: level
-      signal: {mean: [medium_seated, small_seated, {frac: [on_a_mat, 2]}, sorted]}
-      doc: of four things asked for, how many hold (two bowls seated in the nest, both dolls on mats, the row in order)
+      signal:
+        mul:
+          - {mean: [{frac: [n_steady, 2]}, {mul: [in_the_row, {frac: [n_standing, 5]}]}]}
+          - {sum: [0.9, {mul: [0.1, arms_home]}]}
+      doc: >-
+        half for the bowls, by how many rest steadily on another one, half for the row, by how many of the dolls that were
+        out of place stand where they belong. A tenth waits for the arms to be back
   plan:
     - id: dolls_in_their_own_places
       use: level
       signal: in_the_row
       doc: >-
-        share of the dolls not yet in their places (the two from the bowls and any of the row that is in the way)
-        that end where they belong in a complete row, whichever way it runs; economy charges the longer way
+        share of the dolls that were out of place (the two from the bowls and any of the row that is in the way) that
+        end where they belong in a complete row, whichever way it runs
   staging:
-    - id: emptied_before_nesting
-      use: precedence
-      pairs: [[e_big_emptied, e_medium_goes_in], [e_medium_emptied, e_small_goes_in]]
-      doc: a bowl is emptied before another bowl goes into it
+    - id: emptied_before_stacking
+      use: level
+      signal: {not: ever_on_a_doll}
+      at: end
+      doc: no bowl was ever let go on top of a doll. A bowl has to be empty before another one goes into it
   economy:
-    - id: pickups
+    - id: few_grasps
       use: count_ratio
-      count: pickups
-      best: $fewest_pickups
+      count: grasps
+      best: $fewest_grasps
+      slack: 1.25
       doc: >-
-        two dolls and two bowls once each, and the doll of the row that has to move. Whoever slides that one along the
-        table has a lift to spare, so that the same number of lifts always scores the same
+        fewest grasps with which it can be done, divided by those made. One more is free. Whether a bowl is passed from
+        hand to hand or put down between the arms makes no difference
   care:
     - id: nothing_falls_over
       use: peak
@@ -165,11 +194,6 @@ metrics:
       hard: 0.9
       doc: largest angle at which a doll or a bowl leaned while no hand held it
 
-success:
-  all: [nested, sorted, arms_home, hands_empty, {lt: [leaning, 0.9]}]
-
 notes: >-
-  One measurement per axis. The order of independent steps, the arm that moves each thing and the direction from
-  which it comes make no difference. A row that runs the other way round passes too, but it takes more pick-ups.
-  Cavities were profiled on the meshes: the medium bowl sits 1.94 cm above the underside of the big one, the small
-  bowl 0.72 cm above the medium one. base_score is the is_stacked check of stack_bowls.
+  One measurement per axis. The order of independent steps, the arm that moves each thing, where the stack stands, and
+  how a bowl gets from one arm to the other make no difference.

@@ -13,9 +13,18 @@ from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, layouts
 
 PILOT = "stack_bowls_with_blockers"
-IN_BIG = 0.0194  # underside of the medium bowl above that of the big one, measured on the meshes
-IN_MEDIUM = IN_BIG + 0.0072  # the same for the small bowl in the medium one
+BY_SIZE = ("bowl_big", "bowl_medium", "bowl_small")
+# Underside of a bowl above that of the one it rests on, as they came to rest in the simulator (``steady.py``).
+SEAT = {
+    ("bowl_big", "bowl_medium"): 0.012,
+    ("bowl_medium", "bowl_small"): 0.008,
+    ("bowl_big", "bowl_small"): 0.008,
+    ("bowl_small", "bowl_medium"): 0.045,
+    ("bowl_medium", "bowl_big"): 0.040,
+    ("bowl_small", "bowl_big"): 0.055,
+}
 BLOCKERS = tuple(layouts.IN_BOWLS)
+BETWEEN = (0.0, -0.12, 0.17)  # where one hand gives a bowl to the other
 
 
 class Table:
@@ -39,11 +48,12 @@ class Table:
         for name in (*self.shifts, *order):
             self.doll(name)
 
-    def bowl(self, name, height, riders=()):
-        """Set a bowl into the nest; what stands in it rides along."""
-        s, goal = self.s, np.array([*self.s.pos["bowl_big"][:2], height])
-        arm = common.arm_for(float(s.pos[name][0]))
-        s.grasp(arm, name)
+    def bowl(self, name, goal, *, arm=None, riders=(), release=True):
+        """Take a bowl somewhere; what stands in it rides along."""
+        s, goal = self.s, np.array(goal, dtype=float)
+        arm = arm or common.arm_for(float(s.pos[name][0]))
+        if name not in s.holding:
+            s.grasp(arm, name)
         start = s.pos[name].copy()
         above = {rider: s.pos[rider] - start for rider in riders}
         for index in range(1, 13):
@@ -54,12 +64,29 @@ class Table:
                 s.pos[rider] = here + offset
             s.pos[f"{arm}_ee"] = here + np.array([0.0, 0.0, 0.10])
             s.step(contacts={(f"{arm}_gripper", name): 0.02})
-        s.release(name)
+        if release:
+            s.release(name)
 
-    def nest(self):
-        self.bowl("bowl_medium", IN_BIG)
-        self.bowl("bowl_small", IN_MEDIUM)
+    def onto(self, name, below, **how):
+        """Set a bowl down on another one."""
+        self.bowl(name, self.s.pos[below] + (0.0, 0.0, SEAT[below, name]), **how)
+
+    def big_to_the_middle(self):
+        """Unless it is there already, the big bowl goes next to the one that both arms reach."""
+        if layouts.middle_bowl(self.scene) != "bowl_big":
+            self.bowl("bowl_big", [*layouts.beside(self.scene, "bowl_big"), 0.0])
+
+    def stack(self):
+        """By size, where both arms reach."""
+        self.big_to_the_middle()
+        self.onto("bowl_medium", "bowl_big")
+        self.onto("bowl_small", "bowl_medium")
         return common.finish(self.s)
+
+    def fill_free_mats(self):
+        """The taller doll from the bowls on the free mat nearer to the tall end, the other one on the other."""
+        for name, mat in zip(sorted(BLOCKERS, key=lambda n: self.own[n]), self.free_mats(), strict=True):
+            self.doll(name, self.mat(mat))
 
 
 def complete(scene) -> bool:
@@ -67,10 +94,15 @@ def complete(scene) -> bool:
     return not layouts.to_shift(scene)
 
 
-def empties_sorts_nests(compiled, seed=0, *, order=BLOCKERS):
+def big_outside(scene) -> bool:
+    """The big bowl is one of the two that only one arm reaches."""
+    return layouts.middle_bowl(scene) != "bowl_big"
+
+
+def empties_sorts_stacks(compiled, seed=0, *, order=BLOCKERS):
     t = Table(compiled, seed)
     t.dolls(order)
-    return t.nest()
+    return t.stack()
 
 
 def slides_the_doll_up(compiled, seed=0):
@@ -80,65 +112,98 @@ def slides_the_doll_up(compiled, seed=0):
         t.doll(name, lift=0.008)
     for name in BLOCKERS:
         t.doll(name)
-    return t.nest()
+    return t.stack()
 
 
-def drags_small_bowl_nearer(compiled, seed=0):
-    """No arm has to carry the small bowl all the way: one drags it to the middle, the other nests it."""
+def onto_the_middle_one(compiled, seed=0):
+    """Each arm sets its bowl on the one in the middle, whatever the sizes: in the simulator such stacks stand, too."""
     t = Table(compiled, seed)
     t.dolls()
-    middle = [0.0, -0.33, 0.0]
-    t.bowl("bowl_medium", IN_BIG)
-    arm = common.arm_for(float(t.s.pos["bowl_small"][0]))
-    t.s.grasp(arm, "bowl_small")
-    t.s.carry(arm, "bowl_small", middle, lift=0.0, release=False)
-    t.s.release("bowl_small")
-    t.s.step(12)
-    t.bowl("bowl_small", IN_MEDIUM)
+    below = layouts.middle_bowl(t.scene)
+    for name in (n for n in BY_SIZE if n != layouts.middle_bowl(t.scene)):
+        t.onto(name, below)
+        below = name
+    return common.finish(t.s)
+
+
+def passes_it_over(compiled, seed=0, *, in_the_air=True):
+    """The big bowl stays where it stands, and the arm that reaches it gets the far bowl from the other one."""
+    t = Table(compiled, seed)
+    t.dolls()
+    near = common.arm_for(float(t.s.pos["bowl_big"][0]))
+    middle = layouts.middle_bowl(t.scene)
+    for name in ("bowl_medium", "bowl_small"):
+        below = "bowl_big" if name == "bowl_medium" else "bowl_medium"
+        if name != middle:
+            if in_the_air:
+                t.bowl(name, BETWEEN, release=False)
+                t.s.grasp(near, name)
+                t.s.step(6)
+                t.s.holding[name] = near
+            else:
+                t.bowl(name, [*layouts.beside(t.scene, name), 0.0])
+        t.onto(name, below, arm=near)
     return common.finish(t.s)
 
 
 def small_bowl_first(compiled, seed=0):
-    """Nests small in medium first, then carries both into the big bowl."""
+    """Small into medium first, then both into the big bowl."""
     t = Table(compiled, seed)
     t.dolls(BLOCKERS[::-1])
-    s = t.s
-    common.place(s, "bowl_small", [*s.pos["bowl_medium"][:2], IN_MEDIUM - IN_BIG], lift=0.12)
-    t.bowl("bowl_medium", IN_BIG, riders=("bowl_small",))
-    return common.finish(s)
+    t.onto("bowl_small", "bowl_medium")
+    t.onto("bowl_medium", "bowl_big", riders=("bowl_small",))
+    return common.finish(t.s)
 
 
-def nests_first(compiled, seed=0):
-    """Both dolls stand on the table while the bowls are nested, and go to the row last."""
+def dolls_on_the_table_first(compiled, seed=0):
+    """Both dolls stand on the table while the bowls are stacked, and go to the row last."""
     t = Table(compiled, seed)
-    side = np.sign(t.s.pos["bowl_big"][0]) or 1.0
-    for name, x in zip(BLOCKERS, (0.12, -0.12), strict=True):
-        t.doll(name, [side * x, -0.34, 0.0])
-    t.bowl("bowl_medium", IN_BIG)
-    t.bowl("bowl_small", IN_MEDIUM)
+    for name, x in zip(BLOCKERS, (0.30, -0.30), strict=True):
+        t.doll(name, [np.sign(t.s.pos[name][0]) * abs(x), -0.20, 0.0])
+    t.big_to_the_middle()
+    t.onto("bowl_medium", "bowl_big")
+    t.onto("bowl_small", "bowl_medium")
     t.dolls()
     return common.finish(t.s)
 
 
-def fills_free_mats(compiled, seed=0):
-    """The taller doll from the bowls goes on the free mat nearer to the tall end, the other one on the other."""
+def sorts_again(compiled, seed=0):
+    """Fills the free mats, sees that the row is not in order, and sorts it."""
     t = Table(compiled, seed)
-    for name, mat in zip(sorted(BLOCKERS, key=lambda n: t.own[n]), t.free_mats(), strict=True):
-        t.doll(name, t.mat(mat))
-    return t.nest()
-
-
-def sorts_again_low(compiled, seed=0):
-    """Fills the free mats, sees that the row is not in order, and sorts it carrying the dolls just over the mats."""
-    t = Table(compiled, seed)
-    for name, mat in zip(sorted(BLOCKERS, key=lambda n: t.own[n]), t.free_mats(), strict=True):
-        t.doll(name, t.mat(mat))
+    t.fill_free_mats()
     wrong = [n for n in t.own if np.hypot(*(np.array(t.mat(t.own[n])[:2]) - t.s.pos[n][:2])) > 0.02]
     for index, name in enumerate(wrong[1:]):
-        t.doll(name, [-0.10 + 0.10 * index, -0.36, 0.0], lift=0.025)
+        t.doll(name, [-0.10 + 0.10 * index, -0.13, 0.0])
     for name in wrong:
-        t.doll(name, lift=0.025)
-    return t.nest()
+        t.doll(name)
+    return t.stack()
+
+
+def turns_the_row_round(compiled, seed=0):
+    """Sorts the row the other way round: in order, but more dolls have to move."""
+    t = Table(compiled, seed)
+    for index, (name, mat) in enumerate(layouts.turned_row(t.scene)):
+        t.doll(name, [-0.12 + 0.04 * index, -0.13, 0.0] if mat is None else t.mat(mat))
+    return t.stack()
+
+
+def sees_the_doll_too_late(compiled, seed=0):
+    """Sets a bowl on the doll that stands in the bowl below, takes it off again and does it properly."""
+    t = Table(compiled, seed)
+    below, name = "bowl_medium", "bowl_small"
+    doll = t.scene["doll_in_medium"]
+    back = t.s.pos[name].copy()
+    t.bowl(name, [*t.s.pos[below][:2], t.s.pos["doll_in_medium"][2] + doll.size[2] - layouts.BOWL_FLOOR[name]])
+    t.s.step(6)
+    t.bowl(name, back)
+    t.dolls()
+    return t.stack()
+
+
+def fills_free_mats(compiled, seed=0):
+    t = Table(compiled, seed)
+    t.fill_free_mats()
+    return t.stack()
 
 
 def nearest_free_mats(compiled, seed=0):
@@ -147,41 +212,44 @@ def nearest_free_mats(compiled, seed=0):
     near, far = sorted(t.free_mats(), key=lambda m: np.hypot(*(np.array(t.mat(m)[:2]) - t.s.pos["bowl_big"][:2])))
     t.doll("doll_in_big", t.mat(near))
     t.doll("doll_in_medium", t.mat(far))
-    return t.nest()
-
-
-def finds_its_mat_taken(compiled, seed=0):
-    """Fetches the doll whose mat is taken, has to set it down on the table, and moves the other one up then."""
-    t = Table(compiled, seed)
-    taken = next(name for name in BLOCKERS if any(t.scene[d].on == f"mat{t.own[name]}" for d in t.shifts))
-    t.doll(taken, [0.0, -0.36, 0.0])
-    t.dolls((taken, *(name for name in BLOCKERS if name != taken)))
-    return t.nest()
-
-
-def turns_the_row_round(compiled, seed=0):
-    """Sorts the row the other way round: in order, but more dolls have to move."""
-    t = Table(compiled, seed)
-    for index, (name, mat) in enumerate(layouts.turned_row(t.scene)):
-        t.doll(name, [-0.12 + 0.04 * index, -0.36, 0.0] if mat is None else t.mat(mat))
-    return t.nest()
+    return t.stack()
 
 
 def stacks_on_the_dolls(compiled, seed=0):
-    """Leaves the dolls where they are: every bowl rests on a doll. The check of stack_bowls sees a stack."""
+    """Leaves the dolls where they are: the upper bowls rest on them. In the simulator that topples at once."""
     t = Table(compiled, seed)
-    on_big = t.s.pos["doll_in_big"][2] + t.scene["doll_in_big"].size[2]
-    t.bowl("bowl_medium", on_big, riders=("doll_in_medium",))
-    top = t.s.pos["doll_in_medium"][2] + t.scene["doll_in_medium"].size[2] - layouts.BOWL_FLOOR["bowl_small"]
-    t.bowl("bowl_small", top)
+    if layouts.middle_bowl(t.scene) != "bowl_big":
+        t.bowl("bowl_big", [*layouts.beside(t.scene, "bowl_big"), 0.0], riders=("doll_in_big",))
+    for name, below, riders in (
+        ("bowl_medium", "doll_in_big", ("doll_in_medium",)),
+        ("bowl_small", "doll_in_medium", ()),
+    ):
+        top = t.s.pos[below] + (0.0, 0.0, t.scene[below].size[2] - layouts.BOWL_FLOOR[name])
+        t.bowl(name, top, riders=riders)
     return common.finish(t.s)
 
 
-def dolls_put_aside(compiled, seed=0):
+def falls_short(compiled, seed=0):
+    """Builds the stack where the big bowl stands. The arm with the last bowl does not get there and lets go of it."""
     t = Table(compiled, seed)
-    t.doll("doll_in_big", [0.12, -0.36, 0.0])
-    t.doll("doll_in_medium", [-0.12, -0.36, 0.0])
-    return t.nest()
+    t.dolls()
+    far = next(n for n in BY_SIZE if n not in ("bowl_big", layouts.middle_bowl(t.scene)))
+    t.onto(layouts.middle_bowl(t.scene), "bowl_big", arm=common.arm_for(float(t.s.pos["bowl_big"][0])))
+    t.bowl(far, [0.24 * np.sign(t.s.pos["bowl_big"][0]), -0.24, 0.0])
+    return common.finish(t.s)
+
+
+def leaves_dolls_on_the_table(compiled, seed=0):
+    t = Table(compiled, seed)
+    for name in BLOCKERS:
+        t.doll(name, [0.30 * np.sign(t.s.pos[name][0] or 1.0), -0.20, 0.0])
+    return t.stack()
+
+
+def leaves_the_bowls(compiled, seed=0):
+    t = Table(compiled, seed)
+    t.dolls()
+    return common.finish(t.s)
 
 
 def leaves_a_doll_lying(compiled, seed=0):
@@ -192,7 +260,7 @@ def leaves_a_doll_lying(compiled, seed=0):
     t.s.quat[victim] = np.array([np.cos(0.8), np.sin(0.8), 0.0, 0.0])
     t.s.pos[victim] = t.s.pos[victim] + (0.0, 0.03, 0.02)
     t.s.step(6)
-    return t.nest()
+    return t.stack()
 
 
 def knocks_a_doll_over(compiled, seed=0):
@@ -205,25 +273,26 @@ def knocks_a_doll_over(compiled, seed=0):
     s.step(4)
     s.release(victim)
     t.dolls()
-    return t.nest()
+    return t.stack()
 
 
-full, gap = (partial(common.only_where, there, PILOT) for there in (complete, lambda scene: not complete(scene)))
+gap, outside = (partial(common.only_where, there, PILOT) for there in (lambda scene: not complete(scene), big_outside))
 
 CASES = [
     Case(
-        "empties_sorts_nests",
-        empties_sorts_nests,
-        "moves the doll of the row that is in the way, puts each doll in its place, then nests the bowls",
+        "empties_sorts_stacks",
+        empties_sorts_stacks,
+        "moves the doll of the row that is in the way, puts each doll in its place, brings the big bowl to where both "
+        "arms reach and stacks the others in it by size",
         success=True,
-        low=99,
+        low=99.9,
     ),
     Case(
         "other_doll_first",
-        partial(empties_sorts_nests, order=BLOCKERS[::-1]),
+        partial(empties_sorts_stacks, order=BLOCKERS[::-1]),
         "the same, starting with the doll of the medium bowl",
         success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
@@ -231,107 +300,145 @@ CASES = [
         gap(slides_the_doll_up),
         "the same, but the doll of the row is slid to the next mat and not picked up",
         success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
-        "drags_small_bowl_nearer",
-        drags_small_bowl_nearer,
-        "the same, but one arm drags the small bowl to the middle, where the other can take it",
+        "passes_it_over",
+        outside(passes_it_over),
+        "leaves the big bowl where it stands; the far bowl goes from hand to hand in the air",
         success=True,
-        low=99,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
+        "puts_it_down_between",
+        outside(partial(passes_it_over, in_the_air=False)),
+        "leaves the big bowl where it stands; one arm puts the far bowl down where the other can take it",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
+        "onto_the_middle_one",
+        onto_the_middle_one,
+        "each arm sets its bowl on the one in the middle, whatever the sizes",
+        success=True,
+        low=99.9,
         equal=True,
     ),
     Case(
         "small_bowl_first",
-        small_bowl_first,
+        partial(common.only_where, lambda scene: layouts.middle_bowl(scene) == "bowl_medium", PILOT)(small_bowl_first),
         "small bowl into the medium one, then both into the big one",
         success=True,
-        low=99,
+        low=99.9,
         equal=True,
     ),
     Case(
-        "finds_its_mat_taken",
-        gap(finds_its_mat_taken),
-        "fetches a doll before its mat is free and has to set it down on the way",
+        "dolls_on_the_table_first",
+        dolls_on_the_table_first,
+        "sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more",
         success=True,
-        low=97,
-        high=98,
-        axes={"plan": (1.0, 1.0), "economy": (0.8, 0.85)},
+        low=95,
+        high=99,
+        axes={"plan": (1.0, 1.0), "economy": (0.7, 0.9)},
     ),
     Case(
-        "nests_first",
-        nests_first,
-        "sets both dolls on the table, nests the bowls, then sorts the row: two pick-ups more",
+        "sorts_again",
+        gap(sorts_again),
+        "fills the free mats, sees that the row is not in order, and sorts it then",
         success=True,
-        low=94,
-        high=96,
-        axes={"plan": (1.0, 1.0), "economy": (0.65, 0.72)},
+        low=91,
+        high=99,
+        axes={"plan": (1.0, 1.0), "economy": (0.45, 0.9)},
     ),
     Case(
         "turns_the_row_round",
         turns_the_row_round,
         "sorts the row in the other direction, for which more dolls have to move",
         success=True,
-        low=91,
-        high=98,
-        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "economy": (0.45, 0.85)},
+        low=92,
+        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "economy": (0.5, 1.0)},
     ),
     Case(
-        "sorts_again_low",
-        gap(sorts_again_low),
-        "fills the free mats, then sorts the row again with the dolls carried 2.5 cm high: these are lifts as well",
+        "sees_the_doll_too_late",
+        partial(common.only_where, lambda scene: layouts.middle_bowl(scene) != "bowl_big", PILOT)(
+            sees_the_doll_too_late
+        ),
+        "sets the small bowl on the doll in the medium one, takes it off again and does it properly",
         success=True,
-        low=90,
-        high=96,
-        axes={"plan": (1.0, 1.0), "economy": (0.4, 0.72)},
-    ),
-    Case(
-        "fills_free_mats",
-        gap(fills_free_mats),
-        "puts the two dolls on the two free mats, the taller one towards the tall end: the row is not in order",
-        success=False,
-        high=70,
-        axes={"plan": (0.0, 0.34), "outcome": (0.75, 0.75)},
-    ),
-    Case(
-        "nearest_free_mats",
-        gap(nearest_free_mats),
-        "puts each doll on the nearest free mat",
-        success=False,
-        high=70,
-        axes={"plan": (0.0, 0.5), "outcome": (0.75, 0.75)},
-    ),
-    Case(
-        "stacks_on_the_dolls",
-        stacks_on_the_dolls,
-        "stacks the bowls with the dolls still in them",
-        success=False,
-        high=30,
-        axes={"plan": (0.0, 0.0), "staging": (0.0, 0.0), "outcome": (0.0, 0.0)},
-    ),
-    Case(
-        "dolls_put_aside",
-        dolls_put_aside,
-        "clears the bowls but leaves the dolls on the table",
-        success=False,
-        high=61,
-        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5)},
+        low=80,
+        high=85,
+        axes={"staging": (0.0, 0.0), "outcome": (1.0, 1.0)},
     ),
     Case(
         "knocks_a_doll_over",
         knocks_a_doll_over,
         "the right plan, but a doll of the row falls over and is stood up again",
-        success=False,
-        high=90,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "economy": (0.7, 1.0)},
+        success=True,
+        low=87,
+        high=91,
+        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0)},
     ),
     Case(
         "leaves_a_doll_lying",
         leaves_a_doll_lying,
         "the right plan, but a doll of the row is knocked over and stays where it fell, across its mat",
         success=False,
-        high=80,
-        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.75, 0.75)},
+        low=55,
+        high=57,
+        axes={"care": (0.0, 0.0), "plan": (1.0, 1.0), "outcome": (0.89, 0.91)},
+    ),
+    Case(
+        "fills_free_mats",
+        gap(fills_free_mats),
+        "puts the two dolls on the two free mats, the taller one towards the tall end: the row is not in order",
+        success=False,
+        high=34,
+        axes={"plan": (0.0, 0.34), "outcome": (0.5, 0.67)},
+    ),
+    Case(
+        "nearest_free_mats",
+        gap(nearest_free_mats),
+        "puts each doll on the nearest free mat",
+        success=False,
+        high=41,
+        axes={"plan": (0.0, 0.5), "outcome": (0.5, 0.75)},
+    ),
+    Case(
+        "falls_short",
+        outside(falls_short),
+        "builds the stack where the big bowl stands; the last bowl is out of the reach of that arm and ends on the table",
+        success=False,
+        low=49,
+        high=51,
+        axes={"plan": (1.0, 1.0), "outcome": (0.74, 0.76)},
+    ),
+    Case(
+        "leaves_the_bowls",
+        leaves_the_bowls,
+        "sorts the row and leaves the bowls where they are",
+        success=False,
+        low=39,
+        high=41,
+        axes={"plan": (1.0, 1.0), "outcome": (0.5, 0.5)},
+    ),
+    Case(
+        "leaves_dolls_on_the_table",
+        leaves_dolls_on_the_table,
+        "clears and stacks the bowls but leaves the dolls on the table",
+        success=False,
+        low=19,
+        high=21,
+        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5)},
+    ),
+    Case(
+        "stacks_on_the_dolls",
+        stacks_on_the_dolls,
+        "stacks the bowls with the dolls still in them",
+        success=False,
+        high=1,
+        axes={"plan": (0.0, 0.0), "staging": (0.0, 0.0), "outcome": (0.0, 0.0)},
     ),
 ]
