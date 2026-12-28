@@ -551,6 +551,14 @@ def exact_with_a_rest(hands: Hands, scene) -> None:
     finish(hands)
 
 
+def all_blocks_to_the_line(hands: Hands, scene) -> None:
+    """All three blocks first, shared between the mugs, then both mugs to the line: the rest stays in the bottle."""
+    share_out(hands, scene, layouts.BLOCKS)
+    line = layouts.line_of(scene)
+    pours(hands, scene, (("mug_a", line), ("mug_b", line)))
+    finish(hands)
+
+
 def pours_beside(hands: Hands, scene) -> None:
     pours(hands, scene, (("mug_a", layouts.line_of(scene)), ("mug_b", all_of_it(scene))), beside=True)
     put_in(hands, scene, layouts.BLOCK_SETS[layouts.best_blocks(scene)], "mug_b")
@@ -580,6 +588,7 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "always_the_big_one": partial(water_then_blocks, blocks="one_big"),
     "all_blocks": partial(water_then_blocks, blocks="all_three"),
     "exact_with_a_rest": exact_with_a_rest,
+    "all_blocks_to_the_line": all_blocks_to_the_line,
     "stops_too_late": partial(by_habit, habit=layouts.best_blocks, late=0.006),
     "into_the_full_mug": partial(by_habit, habit=layouts.best_blocks, into="mug_a"),
     "all_piled_up": partial(water_then_blocks, blocks="all_three"),

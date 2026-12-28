@@ -38,7 +38,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.01933,
+      "height": 0.01786,
       "width": 0.00136
      }
     }
@@ -80,7 +80,7 @@
        0.0
       ],
       "radius": 0.0286,
-      "height": 0.01933,
+      "height": 0.01786,
       "width": 0.00136
      }
     }
@@ -118,7 +118,7 @@
      "mass": 0.15
     },
     "visual": {
-     "layers": 28
+     "layers": 27
     }
    }
   ],
@@ -310,7 +310,7 @@
     "default_pos": [
      -0.273907,
      -0.132356,
-     0.812
+     0.8105
     ],
     "default_ori": [
      1.0,
@@ -321,7 +321,7 @@
     "scale": [
      0.89285714,
      0.89285714,
-     0.85365854
+     0.88607595
     ],
     "physics": {
      "type": "fluid",
@@ -362,7 +362,7 @@
      "scale": [
       1.12,
       1.12,
-      1.17142857
+      1.12857143
      ]
     }
    }
@@ -435,11 +435,11 @@
   "category_name": "brown_photostudio_02_4k.hdr"
  },
  "Process": {
-  "line": 0.05668,
-  "water": 0.09106776,
-  "least_miss": 0.00135,
+  "line": 0.05507,
+  "water": 0.08781533999999999,
+  "least_miss": 0.00132,
   "small_raises": 0.00788,
-  "miss_span": 0.11201,
+  "miss_span": 0.10882,
   "enough_pickups": 3,
   "block_sizes": [
    [

@@ -56,11 +56,11 @@ def in_the_scenes() -> dict[str, dict]:
             if off[name] > (1.0 if short < 2.5 else 1.3) * small:
                 continue
             kinds = [block.split("_")[1] for block in layouts.BLOCK_SETS[name]]
-            found[f"second_{layers}_{name}"] = case(water - line, 34, *kinds, line=line)
+            found[f"second_{short:.2f}_{layers}_{name}"] = case(water - line, 34, *kinds, line=line)
         if short > 4:
             for kinds in (("big",), ("small", "small")):
                 alone = line + (4 - short) * small / 2 - 2 * small
-                found[f"shared_{layers}_{'_'.join(kinds)}"] = case(alone, 34, *kinds, dry=True, line=line)
+                found[f"shared_{short:.2f}_{layers}_{'_'.join(kinds)}"] = case(alone, 34, *kinds, dry=True, line=line)
     return found
 
 

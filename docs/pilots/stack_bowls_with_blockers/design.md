@@ -75,8 +75,8 @@ All six orders of the bowls stand in the simulator, and all 24 stacks that were 
 | E | grasps that it takes (one for each doll that has to move, two for the bowls, three if the small one is in the middle, since it takes that many then to stack by size), divided by those made. Three more are free: two for setting both dolls down on the table first, one for a better grasp. Sliding or steadying a thing is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 7, 8 or 9 | falls in proportion |
 
 "In order" is read as in order of height, because that is how the dolls on the mats stand. A tenth of O waits until both arms
-are retracted: no hand is 15 cm or more further forward or closer to the middle of the table than it started, or 5 cm or more
-lower. Further back, further out or higher up is retracted as well, and two centimetres further back make up for three closer to
+are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table than it started, or 5 cm or more
+lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two centimetres further back make up for three closer to
 the middle or lower down.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one

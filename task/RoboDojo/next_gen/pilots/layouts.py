@@ -1351,14 +1351,19 @@ BLOCK_SETS = {
 # surface stands 1 to 4 mm lower than real water would, so shortages of 2.17 and 3.17 are left out: there it would look as
 # if the wrong set came as close as the right one. The best set ends too low in 56% of the scenes, too high in 44%. In
 # the last kind everything is needed, and the blocks have to be shared out between the mugs before the first one is full.
-# The line is at the same height in all of them, give or take 0.8 mm.
+# The line goes up and down with the liquid. Most kinds come with two amounts, so that its height, 55.0 to 57.1 mm, does
+# not tell the kind: lines at 55.0 to 55.5 mm and at 56.6 to 57.1 mm belong to the same four kinds, those at 56.0 mm to two.
 SHORT_BY = (
     (0.22, 0.17, 34),
+    (0.28, 0.83, 32),
     (0.34, 0.83, 33),
+    (0.44, 1.17, 31),
     (0.54, 1.17, 32),
     (0.71, 1.83, 30),
+    (0.785, 2.83, 27),
     (0.86, 2.83, 28),
-    (1.00, 4.17, 24),
+    (0.93, 4.17, 24),
+    (1.00, 4.17, 25),
 )
 UNDER_BLOCK = 0.0025  # of water stays under a block that is put into standing water (measured with ``liquid.py``)
 # How much lower than the count the surface looks (m), by the height of the blocks that were put into standing water.

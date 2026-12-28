@@ -96,11 +96,21 @@ signals:
   hardly_spilled: {ramp: [{ext: spilled}, 0.25, 0.05]}
   matched: {min: [{closeness: {value: {sub: [miss, $least_miss]}, scale: $miss_span, tol: 0.0050}}, hardly_spilled]}
   emptied: {lt: [{ext: in_bottle}, 0.06]}
+  small_1_in: {and: [{or: [{in: [block_small_1, in_a]}, {in: [block_small_1, in_b]}]}, {not: {held: block_small_1}}]}
+  small_2_in: {and: [{or: [{in: [block_small_2, in_a]}, {in: [block_small_2, in_b]}]}, {not: {held: block_small_2}}]}
+  big_in: {and: [{or: [{in: [block_big, in_a]}, {in: [block_big, in_b]}]}, {not: {held: block_big}}]}
+  # The blocks make up for what is missing when the last of them goes in or comes out. Liquid that is lost later does not
+  # turn a wrong choice into a right one: here it counts like a rest in the bottle.
+  blocks_in: {sum: [small_1_in, small_2_in, big_in]}
+  choosing: {or: [{lt: [blocks_in, 0.5]}, {gt: [{abs: {delta: blocks_in}}, 0.5]}]}
+  lost_by_then: {hold: [{ext: spilled}, choosing]}
+  lost_later: {mul: [$water, {max: [0.0, {sub: [{ext: spilled}, lost_by_then]}]}]}
   # Whether the blocks in the water make up for what is missing: how far both lines are missed if the liquid is shared
-  # well, against the least that any blocks can come to with the liquid that was not spilled. A block counts as far as it is
-  # under the surface, so three of them piled up in one mug, where the top one sticks out, are worth what they push up.
-  left_over: {abs: {sub: [{sum: [{ext: level/mug_a}, {ext: level/mug_b}, rest]}, {mul: [2, $line]}]}}
-  short_by: {sub: [{mul: [2, $line]}, {mul: [$water, {sub: [1.0, {ext: spilled}]}]}]}
+  # well, against the least that any blocks can come to with the liquid there was when the last one went in. A block counts
+  # as far as it is under the surface, so three of them piled up in one mug, where the top one sticks out, are worth what
+  # they push up.
+  left_over: {abs: {sub: [{sum: [{ext: level/mug_a}, {ext: level/mug_b}, rest, lost_later]}, {mul: [2, $line]}]}}
+  short_by: {sub: [{mul: [2, $line]}, {mul: [$water, {sub: [1.0, lost_by_then]}]}]}
   least_left:
     min:
       - {abs: short_by}
@@ -109,15 +119,13 @@ signals:
       - {abs: {sub: [short_by, {mul: [3, $small_raises]}]}}
       - {abs: {sub: [short_by, {mul: [4, $small_raises]}]}}
   best_blocks_in: {mul: [emptied, {closeness: {value: {sub: [left_over, least_left]}, scale: 0.0050, tol: 0.0028}}]}
-  small_1_in: {and: [{or: [{in: [block_small_1, in_a]}, {in: [block_small_1, in_b]}]}, {not: {held: block_small_1}}]}
-  small_2_in: {and: [{or: [{in: [block_small_2, in_a]}, {in: [block_small_2, in_b]}]}, {not: {held: block_small_2}}]}
-  big_in: {and: [{or: [{in: [block_big, in_a]}, {in: [block_big, in_b]}]}, {not: {held: block_big}}]}
   # Lifted: held at least 2 cm up. Only blocks are counted: the bottle may be tipped, set down and taken up again as often as
   # one likes, and so may the mugs.
   pickups: {each: {of: blocks, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
-  # What the robot can know of the shortage: nothing before the bottle has run dry. How far it has to be tipped until liquid
-  # runs does not tell: in the simulator that is 96.6 to 97.7 degrees, whatever is in it. After a reset the robot still knows.
-  ran_dry: {latch: emptied}
+  # What the robot can know of the shortage: nothing before the bottle has run dry over the mugs. How far it has to be tipped
+  # until liquid runs does not tell: in the simulator that is 96.6 to 97.7 degrees, whatever is in it. After a reset the robot
+  # still knows.
+  ran_dry: {latch: {and: [emptied, {lt: [{ext: spilled}, 0.25]}]}}
   knows: {or: [ran_dry, {remembered: ran_dry}]}
   base_score: {lt: [{sum: [{ext: in_bottle}, {ext: spilled}]}, 0.03]}  # pour_liquid_into_cup asks for 97 percent
 
@@ -159,8 +167,9 @@ metrics:
       at: end
       doc: >-
         the blocks in the mugs make up for the missing liquid as closely as anything on the table can, to within 2.8 mm: what
-        both levels would miss the lines by with the liquid shared well. What was spilled is missing as well, so a block more
-        can be the best choice then. Nothing for what the next best set leaves. Two small blocks are as good as the big one.
+        both levels would miss the lines by with the liquid shared well. What was spilled before the last block went in is
+        missing as well, so a block more can be the best choice then; what is lost later counts like a rest in the bottle.
+        Nothing for what the next best set leaves. Two small blocks are as good as the big one.
         Read off what lies in the mugs at the end, so a robot that corrects itself gets full marks here
   staging:
     - id: shortage_known
@@ -169,7 +178,8 @@ metrics:
       at: block_or_done
       doc: >-
         when the first block goes in, the bottle had run dry, in this attempt or before the reset, so the robot could know
-        how much is missing. A block that goes in before that is a guess. Full marks where none is used
+        how much is missing: less than 6 percent is left in it, and most of the rest is in the mugs. A block that goes in
+        before that is a guess. Full marks where none is used and the bottle is empty in the end
   economy:
     - id: few_pickups
       use: count_ratio

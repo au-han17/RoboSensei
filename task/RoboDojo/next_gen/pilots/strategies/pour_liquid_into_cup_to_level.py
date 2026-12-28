@@ -277,6 +277,20 @@ def block_too_many_and_leftover(compiled, seed=0):
     return t.done()
 
 
+def to_the_lines(compiled, seed=0, *, blocks, least_lost=0.0):
+    """The blocks go in first, shared between the mugs, then both mugs are filled to the line and the rest stays in the
+    bottle. ``least_lost``: at least this share of the liquid goes onto the table then, or as much as it takes for the
+    levels and what is left in the bottle to pass."""
+    t = Table(compiled, seed)
+    share_out(t, blocks(t.scene))
+    t.pour("mug_a")
+    t.pour("mug_b")
+    if least_lost:
+        t.pour("mug_b", 0.0, spill=max(least_lost * t.all, t.left() - passes(t.scene) + 0.0005))
+    t.bottle_back()
+    return t.done()
+
+
 def into_the_full_mug(compiled, seed=0):
     """The right blocks, but in the mug that is at the line already."""
     t = Table(compiled, seed)
@@ -347,6 +361,12 @@ def too_much(scene) -> str:
     sums = {name: sum(layouts.raises_by(scene[b].size) for b in blocks) for name, blocks in layouts.BLOCK_SETS.items()}
     enough = [name for name in sums if sums[name] >= gap]
     return min(enough, key=lambda name: (round(sums[name], 5), len(name))) if enough else "all_three"
+
+
+def one_too_many(scene) -> tuple[str, ...]:
+    """The best amount of stone and one small block more."""
+    amounts = ["nothing", "one_small", "one_big", "small_and_big", "all_three"]
+    return layouts.BLOCK_SETS[amounts[amounts.index(layouts.best_blocks(scene)) + 1]]
 
 
 def other_way(scene) -> str:
@@ -591,6 +611,23 @@ CASES = [
         "uses more blocks than is best and stops exactly at both lines: the rest of the liquid stays in the bottle",
         success=False,
         high=40,
+    ),
+    Case(
+        "all_blocks_to_the_line",
+        one_mug_holds_them(partial(to_the_lines, blocks=lambda scene: layouts.BLOCKS)),
+        "puts all three blocks in first, shared between the mugs, fills both to the line and leaves the rest in the bottle",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "tips_out_the_rest",
+        one_mug_holds_them(partial(to_the_lines, blocks=one_too_many, least_lost=0.02)),
+        "one small block too many, both mugs to the line, and then tips 2 to 4 percent of the liquid onto the table, so that "
+        "the levels and the rest in the bottle would pass",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
     ),
     Case(
         "stops_too_late",

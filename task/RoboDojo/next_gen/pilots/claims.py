@@ -304,6 +304,12 @@ def lead(scene: dict, shift: float = 0.0, looks: bool = False) -> float:
     return min(abs(ends(name)) for name in others) - abs(ends(best))
 
 
+def line_with(short: float, layers: int) -> float:
+    """Height of the line in a kind of scene (m)."""
+    small = layouts.raises_by((layouts.BLOCK_SIDE, layouts.BLOCK_SIDE, layouts.BLOCK_HEIGHT["small"]))
+    return (layouts.WATER_PER_LAYER * layers + short * small) / 2
+
+
 def pour_facts(scene: dict) -> dict:
     line, water = layouts.line_of(scene), layouts.water_of(scene)
     off, best = layouts.misses(scene), layouts.best_blocks(scene)
@@ -318,6 +324,9 @@ def pour_facts(scene: dict) -> dict:
     under = {name: line - sum(scene[block].size[2] for block in blocks) for name, blocks in layouts.BLOCK_SETS.items()}
     return {
         "line_mm": 1000 * line,
+        "kinds_with_this_line": len(
+            {short for _, short, layers in layouts.SHORT_BY if abs(line_with(short, layers) - line) < 0.0005}
+        ),
         "best_misses_by_mm": 1000 * off[best],
         "next_misses_by_mm": 1000 * min(other),
         "next_misses_more_by_small_blocks": (min(other) - off[best]) / layouts.raises_by(small),
@@ -497,11 +506,12 @@ CLAIMS = {
             "and it looks best, too, though the simulated water stands lower beside stones",
         ),
         ("big_is_two_small", "<=", 1e-5, "two small blocks are as much as the big one"),
-        ("line_mm", ">=", 55.4, "the line is at the same height in every scene"),
-        ("line_mm", "<=", 57.0, "give or take 0.8 mm, so it does not tell how much is missing"),
+        ("line_mm", ">=", 55.0, "the line is at nearly the same height in every scene"),
+        ("line_mm", "<=", 57.2, "give or take 1.1 mm"),
+        ("kinds_with_this_line", ">=", 2, "and scenes with another best choice have it within half a millimetre"),
         ("goes_in_by_mm", ">=", 6.7, "every block drops into a mug at any heading"),
         ("not_beside_each_other_mm", ">=", 5.0, "but no two of them side by side"),
-        ("two_lie_under_the_line_mm", ">=", 4.4, "small and big on top of each other lie under the line"),
+        ("two_lie_under_the_line_mm", ">=", 4.0, "small and big on top of each other lie under the line"),
         ("line_seen", ">=", 0.3, "the head camera sees a good part of the line inside each mug"),
         ("clearance_cm", ">=", 4.9, "a hand fits between any two things"),
         ("blocks_apart_deg", ">=", 4.99, "no two blocks are parallel"),

@@ -127,8 +127,8 @@ A block lies on a shape if more than half of the smaller of the two is covered b
 it is best for the robot; a spare one that lies on the red as well neither helps nor harms. S follows from O in a run that
 passes; it is there to tell a robot in training that clearing the shape was a step in the right direction.
 
-A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward or closer to the middle of the table
-than it started, or 5 cm or more lower. Further back, further out or higher up is retracted as well, and two centimetres further
+A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the middle of the table
+than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two centimetres further
 back make up for three closer to the middle or lower down. A hand that stays just above the block it pushed last is not
 retracted, on whichever of the two shapes that is.
 

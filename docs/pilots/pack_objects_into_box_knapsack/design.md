@@ -91,8 +91,8 @@ travels along: it does harm and suffers harm like everything in the box. The too
 has touched the shoe, or if the shoe does or did so with it. The car counts as broken if the hammer travels with it or fell on
 it: that is steel. What is dirty or broken does its harm to the outcome only if it travels along. A car that has fallen itself still
 counts as whole, because nobody can see a break and the instruction names only steel; but whoever does not trust it any more and
-takes the hammer instead is right as well. A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward or closer to the
-middle of the table than it started, or 5 cm or more lower. Further back, further out or higher up is retracted as well, and two
+takes the hammer instead is right as well. A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further forward or closer to the
+middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well, and two
 centimetres further back make up for three closer to the middle or lower down, so a hand laid down beside its base is out of the
 way.
 

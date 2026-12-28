@@ -37,6 +37,12 @@ def attempt(job) -> tuple[str, int, int, str, dict]:
     return name, seed, hands.steps, problem, hands.world.hits
 
 
+def attempts(job) -> list[tuple]:
+    """All scripts that apply to one scene, in one process, so that the scene is drawn once."""
+    pilot, names, seed = job
+    return [attempt((pilot, name, seed)) for name in names if applies(pilot, name, seed)]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilot")
@@ -46,13 +52,13 @@ def main() -> None:
     args = parser.parse_args()
     names = args.acts.split(",") if args.acts else list(acts_of(args.pilot))
     seeds = range(int(args.seeds)) if args.seeds.isdigit() else numbers(args.seeds)
-    jobs = [(args.pilot, name, seed) for seed in seeds for name in names if applies(args.pilot, name, seed)]
     results = []
     with ProcessPoolExecutor(args.jobs) as pool:
-        for name, seed, steps, problem, hits in pool.map(attempt, jobs):
-            results.append((name, seed, steps, problem, hits))
-            if problem:
-                print(f"{name} seed {seed}: {problem}", flush=True)
+        for found in pool.map(attempts, [(args.pilot, names, seed) for seed in seeds]):
+            results += found
+            for name, seed, _, problem, _ in found:
+                if problem:
+                    print(f"{name} seed {seed}: {problem}", flush=True)
     for name in names:
         mine = [r for r in results if r[0] == name]
         steps, failed = [r[2] for r in mine if not r[3]], [r for r in mine if r[3]]
