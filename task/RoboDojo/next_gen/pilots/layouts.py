@@ -927,6 +927,11 @@ def within_push(x, y):
     return np.minimum(np.hypot(x - 0.30, y + 0.45), np.hypot(x + 0.30, y + 0.45)) <= 0.52
 
 
+def at_hand(x: float, y: float) -> bool:
+    """Whether a block can be left there and taken up again. Closer to its own base an arm gets stuck."""
+    return bool(abs(x) <= 0.34 and y >= -0.30 and within_push(x, y))
+
+
 def apart(first: Item, second: Item, margin: float) -> bool:
     """Whether two footprints keep that distance. Far ones are told from their middles alone."""
     reach = (math.hypot(*first.size[:2]) + math.hypot(*second.size[:2])) / 2 + margin
@@ -942,7 +947,7 @@ def spots_aside(items: dict[str, Item], pair: tuple[str, str]):
         for angle in np.radians(np.arange(0, 360, 20)):
             x, y = float(block.pos[0] + away * math.cos(angle)), float(block.pos[1] + away * math.sin(angle))
             there = tee(block.name[2:], block.name, x, y, block.yaw)
-            if not (abs(x) <= 0.34 and y >= -0.30 and within_push(x, y)):
+            if not at_hand(x, y):
                 continue
             if all(apart(there, home, 0.012) for home in homes) and all(apart(there, items[n], 0.015) for n in pair):
                 yield there
@@ -1029,7 +1034,7 @@ def way_beside(now: dict[str, Item], there: Item, beside: Item, limit: float = 2
         if straight >= shortest - 1e-9:
             break
         last = (replace(there, pos=(*(goal + share * np.array(back)), 0.0)) for share in np.linspace(0.1, 1.0, 16))
-        if within_push(*(goal + back)) and all(apart(step, other, 0.001) for step in last for other in others):
+        if at_hand(*(goal + back)) and all(apart(step, other, 0.001) for step in last for other in others):
             points, length = way_round(block.pos, goal + back, others, passing(block), limit)
             if length + away < shortest:
                 shortest, way = length + away, [*points, goal]

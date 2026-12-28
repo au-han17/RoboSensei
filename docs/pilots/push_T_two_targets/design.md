@@ -185,7 +185,7 @@ which it is wrong; where it happens to be right it does the same as the first ro
 | the same pair, but the block that comes to the smaller shape shoves off the one that lies across it (`shoves_it_off`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same pair, and then the third block onto red that these two leave showing (`covers_the_rest`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | all three blocks without the best pair, two of them side by side, where that leaves no more than the pair may (`other_three_as_good`) | yes | 15 | 10 | 40 | 20 | 14.2 | 93 to 100 |
-| the same, where that leaves more than the pair may (`other_three_too_much`) | no | 15 | 10 | 35.9 | 0 | 14.6 | 12.7 to 39.8 |
+| the same, where that leaves more than the pair may (`other_three_too_much`) | no | 15 | 10 | 36.3 | 0 | 14.6 | 12.7 to 39.8 |
 | the same pair, but the last block is lifted, set down 12 cm beside its shape and pushed on from there (`carried_beside_then_pushed`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same pair, but the last block is lifted and set down on its shape, which is not a push (`carried_onto_the_red`) | no | 15 | 10 | 20 | 20 | 15 | 40 |
 | the same pair, but every block is carried over its shape, set down there as it pointed at the start and then turned (`carried_there_then_turned`) | no | 15 | 10 | 0 | 20 | 15 | 20 |
