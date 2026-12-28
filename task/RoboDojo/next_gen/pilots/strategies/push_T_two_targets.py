@@ -6,7 +6,6 @@ Every execution is computed from the sampled scene, so it runs on any seed (``bu
 from __future__ import annotations
 
 from functools import partial
-import math
 
 import numpy as np
 
@@ -14,13 +13,7 @@ from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, layouts
 
 PILOT = "push_T_two_targets"
-
-
-def way_of(scene) -> list:
-    """The matching T's way to its pad, round the spare block, with the big T at home."""
-    pad, block = scene["outline_big"], scene["t_match"]
-    home = layouts.tee("big", "t_big", *pad.pos[:2], pad.yaw)
-    return layouts.way_round(block.pos, scene["outline_small"].pos, [scene["t_spare"], home], layouts.passing(block))[0]
+RED = ("outline_big", "outline_small")
 
 
 class Push:
@@ -30,6 +23,8 @@ class Push:
         self.s = common.scenario(compiled, PILOT, seed=seed)
         self.scene = layouts.sample(PILOT, seed)
         self.yaw = {name: item.yaw for name, item in self.scene.items()}
+        self.best = layouts.best_pair(self.scene)
+        self.across = layouts.across_small(self.scene)
 
     def slide(self, name, goal, *, yaw=None, steps=14, also=None):
         """Push a block in a straight line, turning it the short way round to ``yaw`` on the way."""
@@ -39,217 +34,198 @@ class Push:
         common.slide(self.s, arm, name, goal, yaw_from=start, yaw_to=end, steps=steps, also=also)
         self.yaw[name] = end
 
-    def big_home(self):
-        pad = self.scene["outline_big"]
-        self.slide("t_big", pad.pos[:2], yaw=pad.yaw, steps=16)
-        self.s.step(4)
-
-    def way(self):
-        """The bends of the matching T's way round the spare block, with the big T at home."""
-        return way_of(self.scene)
-
-    def match_home(self, *, turn="on the way"):
-        pad, points = self.scene["outline_small"], self.way()
+    def bring(self, name, points, yaw, *, turn="on the way"):
+        """Push a block along a way and turn it to ``yaw``: first, on the last stretch, or when it is there."""
         if turn == "first":
-            self.slide("t_match", self.s.pos["t_match"][:2], yaw=pad.yaw, steps=6)
+            self.slide(name, self.s.pos[name][:2], yaw=yaw, steps=6)
         for index, point in enumerate(points):
             last = index == len(points) - 1
-            self.slide("t_match", point, yaw=pad.yaw if turn == "on the way" and last else None, steps=16)
+            self.slide(name, point, yaw=yaw if turn == "on the way" and last else None, steps=16)
         if turn == "last":
-            self.slide("t_match", points[-1], yaw=pad.yaw, steps=6)
+            self.slide(name, points[-1], yaw=yaw, steps=6)
         self.s.step(4)
 
-    def park_the_spare_one(self):
-        pad = self.scene["outline_small"]
-        self.slide("t_spare", pad.pos[:2], yaw=pad.yaw, steps=12)
-        self.s.step(4)
+    def play(self, pair=None, *, limit=1.15, turn="on the way"):
+        for name, points, yaw in layouts.pushes(self.scene, pair, limit):
+            self.bring(name, points, yaw, turn=turn)
 
 
-def right_blocks(compiled, seed=0, *, turn="on the way"):
+def best_pair(compiled, seed=0, *, turn="on the way"):
     p = Push(compiled, seed)
-    p.big_home()
-    p.match_home(turn=turn)
+    p.play(turn=turn)
+    return common.finish(p.s)
+
+
+def aside_first(compiled, seed=0):
+    """The block across the smaller shape is only pushed half way, the smaller shape served, then the first brought home."""
+    p = Push(compiled, seed)
+    (name, points, yaw), (other, way, heading) = layouts.pushes(p.scene)
+    begin = p.s.pos[name][:2].copy()
+    p.slide(name, begin + 0.62 * (points[0] - begin), yaw=yaw)
+    p.bring(other, way, heading)
+    p.bring(name, points, yaw)
     return common.finish(p.s)
 
 
 def looks_then_nudges(compiled, seed=0):
-    """The matching T ends 6 mm off; the hand goes up over the pad for a look and nudges it onto the pad."""
+    """The last block ends 8 mm off; the hand goes up for a look and nudges it onto its shape."""
     p = Push(compiled, seed)
-    p.big_home()
-    p.match_home()
-    pad = p.scene["outline_small"]
-    p.s.pos["t_match"][:2] += (0.006, 0.0)
+    p.play()
+    name, points, yaw = layouts.pushes(p.scene)[-1]
+    p.s.pos[name][:2] += (0.008, 0.0)
     p.s.step(30)
-    p.slide("t_match", pad.pos[:2], yaw=pad.yaw, steps=4)
+    p.slide(name, points[-1], yaw=yaw, steps=4)
     p.s.step(4)
     return common.finish(p.s)
 
 
 def grazes(compiled, seed=0):
-    """The big T brushes the matching block for 2 cm of its way and moves it by 4 mm."""
+    """The first block brushes another one for 2 cm of its way and moves it by 4 mm."""
     p = Push(compiled, seed)
-    begin, pad = p.s.pos["t_big"][:2].copy(), p.scene["outline_big"]
-    way = np.array(pad.pos[:2]) - begin
+    name, points, _ = layouts.pushes(p.scene)[0]
+    brushed = next(block for block in p.best if block != name)
+    begin = p.s.pos[name][:2].copy()
+    way = points[0] - begin
     ahead = way / np.linalg.norm(way)
-    p.slide("t_big", begin + 0.4 * way, yaw=pad.yaw, steps=8)
+    p.slide(name, begin + 0.4 * way, steps=8)
     side = np.array([-ahead[1], ahead[0]])
-    side *= np.copysign(1.0, (p.s.pos["t_match"][:2] - begin) @ side)  # away from the big T
-    aside = p.s.pos["t_match"][:2] + 0.004 * side
-    p.slide("t_big", begin + 0.4 * way + 0.02 * ahead, steps=4, also={"t_match": aside})
-    p.big_home()
-    p.match_home()
+    side *= np.copysign(1.0, (p.s.pos[brushed][:2] - begin) @ side)  # away from the first block
+    aside = p.s.pos[brushed][:2] + 0.004 * side
+    p.slide(name, begin + 0.4 * way + min(0.02, 0.5 * np.linalg.norm(way)) * ahead, steps=4, also={brushed: aside})
+    p.play()
     return common.finish(p.s)
 
 
-def big_aside_first(compiled, seed=0):
-    """Moves the big T half way, serves the small pad, then finishes the big one."""
+def askew(compiled, seed=0):
+    """The best pair, but both blocks stay where they first stop: 6 mm and 7 degrees off."""
     p = Push(compiled, seed)
-    begin, pad = p.s.pos["t_big"][:2].copy(), p.scene["outline_big"]
-    p.slide("t_big", begin + 0.62 * (np.array(pad.pos[:2]) - begin), yaw=pad.yaw, steps=8)
-    way = p.way()
-    for index, point in enumerate(way):
-        p.slide("t_match", point, yaw=p.scene["outline_small"].yaw if index == len(way) - 1 else None, steps=16)
-    p.s.step(4)
-    p.big_home()
+    for name, points, yaw in layouts.pushes(p.scene):
+        if name in p.best:
+            points = [*points[:-1], points[-1] + (0.006, 0.0)]
+            yaw += 7.0
+        p.bring(name, points, yaw)
     return common.finish(p.s)
 
 
-def wrong_block(compiled, seed=0):
+def tempted(habit: str):
+    """The pair that a habit picks, matched to the red shapes as well as it goes."""
+
+    def build(compiled, seed=0):
+        p = Push(compiled, seed)
+        p.play(layouts.tempting_pairs(p.scene)[habit], limit=2.5)
+        return common.finish(p.s)
+
+    def misled(scene) -> bool:
+        pair = layouts.tempting_pairs(scene)[habit]
+        if pair == layouts.best_pair(scene):
+            return False
+        try:
+            layouts.pushes(scene, pair, 2.5)
+        except layouts.Retry:
+            return False
+        return True
+
+    return common.only_where(misled, PILOT, build)
+
+
+def corrects(compiled, seed=0):
+    """Brings a wrong block onto the bigger shape, sees that the smaller one gets nothing that fits, and starts over."""
     p = Push(compiled, seed)
-    p.big_home()
-    p.park_the_spare_one()
+    wrong = layouts.tempting_pairs(p.scene)["biggest_on_biggest"]
+    plan = layouts.pushes(p.scene, wrong, 2.5)
+    for name, points, yaw in plan:
+        back = p.s.pos[name][:2].copy()
+        p.bring(name, points, yaw)
+        if name == wrong[0]:
+            break
+    p.s.step(20)
+    p.slide(name, back, steps=12)
+    p.play()
     return common.finish(p.s)
 
 
-def wrong_then_corrects(compiled, seed=0):
+def shoves_it_off(compiled, seed=0):
+    """Brings the block for the smaller shape first and lets it push off the one that lies across it."""
     p = Push(compiled, seed)
-    p.big_home()
-    way = p.way()
-    p.park_the_spare_one()
-    p.s.step(10)  # no red shows around the block, or too much of it: it is the wrong one
-    p.slide("t_spare", p.scene["t_spare"].pos[:2], steps=10)
-    for index, point in enumerate(way):
-        p.slide("t_match", point, yaw=p.scene["outline_small"].yaw if index == len(way) - 1 else None, steps=16)
-    p.s.step(4)
-    return common.finish(p.s)
-
-
-def straight_through(compiled, seed=0):
-    """Takes the straight line and pushes the spare block ahead of it, onto the pad.
-
-    So it went in the simulator on seed 3. On seeds 0 and 5 the second hand tipped the spare block up when it came
-    down for the matching T, which ended the episode halfway.
-    """
-    p = Push(compiled, seed)
-    p.big_home()
-    start, goal = p.s.pos["t_match"][:2].copy(), np.array(p.scene["outline_small"].pos[:2])
-    ahead = (goal - start) / np.linalg.norm(goal - start)
-    p.slide("t_match", goal - 0.08 * ahead, steps=30, also={"t_spare": goal})
-    p.s.step(4)
-    return common.finish(p.s)
-
-
-def squeezes_past(compiled, seed=0):
-    """Goes round the spare block too closely and shoves it aside by 5 cm; in the simulator it was 3 to 16 cm."""
-    p = Push(compiled, seed)
-    p.big_home()
-    pad, (*bends, goal), spare = p.scene["outline_small"], p.way(), p.s.pos["t_spare"][:2].copy()
-    for bend in bends:
-        away = (spare - bend) / np.linalg.norm(spare - bend)
-        p.slide("t_match", bend, steps=16, also={"t_spare": spare + 0.05 * away})
-    p.slide("t_match", goal, yaw=pad.yaw, steps=16)
-    p.s.step(4)
-    return common.finish(p.s)
-
-
-def shoves_the_big_one(compiled, seed=0):
-    """Brings the matching T first and lets it push the big one off the pad."""
-    p = Push(compiled, seed)
-    pad = p.scene["outline_small"]
-    *way, goal = p.way()
+    plan = {name: (points, yaw) for name, points, yaw in layouts.pushes(p.scene)}
+    points, yaw = plan[p.best[1]]
+    *way, goal = points
     for point in way:
-        p.slide("t_match", point, steps=16)
-    begin = p.s.pos["t_match"][:2].copy()
-    near = goal + 0.09 * (begin - goal) / np.linalg.norm(begin - goal)
-    p.slide("t_match", near, steps=8)
-    big = p.s.pos["t_big"][:2]
-    p.slide(
-        "t_match", goal, yaw=pad.yaw, steps=8, also={"t_big": big + 0.05 * (big - goal) / np.linalg.norm(big - goal)}
-    )
+        p.slide(p.best[1], point, steps=16)
+    begin = p.s.pos[p.best[1]][:2].copy()
+    ahead = (goal - begin) / np.linalg.norm(goal - begin)
+    p.slide(p.best[1], goal - 0.05 * ahead, steps=8)
+    lying = p.s.pos[p.across][:2].copy()
+    off = (lying - goal) / np.linalg.norm(lying - goal)
+    p.slide(p.best[1], goal, yaw=yaw, steps=8, also={p.across: lying + 0.05 * off})
     p.s.step(4)
-    p.big_home()
+    if p.across in p.best:
+        p.bring(p.across, *plan[p.across])
+    else:
+        p.bring(p.best[0], *plan[p.best[0]])
     return common.finish(p.s)
 
 
-def big_straight_through(compiled, seed=0):
-    """Slides the big T straight home, through the matching one beside its way, and fetches that afterwards."""
+def one_shape_only(compiled, seed=0):
     p = Push(compiled, seed)
-    begin, pad = p.s.pos["t_big"][:2].copy(), p.scene["outline_big"]
-    ahead = (np.array(pad.pos[:2]) - begin) / math.dist(pad.pos[:2], begin)
-    side = np.array([-ahead[1], ahead[0]])
-    off = float((p.s.pos["t_match"][:2] - begin) @ side)
-    aside = p.s.pos["t_match"][:2] + 0.03 * side * np.copysign(1.0, off)
-    p.slide("t_big", pad.pos[:2], yaw=pad.yaw, steps=16, also={"t_match": aside})
-    p.s.step(4)
-    p.match_home()
+    for name, points, yaw in layouts.pushes(p.scene):
+        p.bring(name, points, yaw)
+        if name == p.best[0]:
+            break
     return common.finish(p.s)
 
 
-def big_only(compiled, seed=0):
-    p = Push(compiled, seed)
-    p.big_home()
-    return common.finish(p.s)
+needed = partial(common.only_where, lambda scene: layouts.across_small(scene) in layouts.best_pair(scene), PILOT)
 
 
-def spare_is_near(scene) -> bool:
-    pad = scene["outline_small"].pos
-    return math.dist(scene["t_spare"].pos, pad) < math.dist(scene["t_match"].pos, pad)
+def restarts(scene) -> bool:
+    """Whether the biggest block is the wrong one for the bigger shape and can be brought there and back."""
+    wrong = layouts.tempting_pairs(scene)["biggest_on_biggest"]
+    if wrong == layouts.best_pair(scene):
+        return False
+    try:
+        return bool(layouts.pushes(scene, wrong, 2.5))
+    except layouts.Retry:
+        return False
 
 
-near_is_wrong = partial(common.only_where, spare_is_near, PILOT)
-far_is_wrong = partial(common.only_where, lambda scene: not spare_is_near(scene), PILOT)
-
-
-def goes_round(scene) -> bool:
-    """Whether the matching T needs a bend to get past the spare one."""
-    return spare_is_near(scene) and len(way_of(scene)) > 1
-
-
-spare_in_the_way = partial(common.only_where, goes_round, PILOT)
-right_one_in_the_way = partial(
-    common.only_where,
-    lambda scene: layouts.straight_home_hits(scene["t_big"], scene["outline_big"], [scene["t_match"]]),
-    PILOT,
-)
-
+SAME = "the same pair, "
 CASES = [
     Case(
-        "right_blocks",
-        right_blocks,
-        "big T home, then the matching T, round the spare block if that is in the way, onto its pad",
+        "best_pair",
+        best_pair,
+        "compares the totals, clears the smaller shape and pushes the two blocks that leave the least unmatched onto them",
         success=True,
         low=99,
     ),
     Case(
         "leaning_hand",
-        right_blocks,
-        "the same with the hand leaning 25 degrees; the trace is the same, the simulator shows whether a block rises",
+        best_pair,
+        SAME + "with the hand leaning 25 degrees; the trace is the same, the simulator shows whether a block rises",
         success=True,
         low=99,
         equal=True,
     ),
     Case(
         "turns_before_the_way",
-        partial(right_blocks, turn="first"),
-        "the same, turning the matching T where it stands before pushing it on",
+        partial(best_pair, turn="first"),
+        SAME + "turning every block where it stands before pushing it on",
         success=True,
         low=99,
         equal=True,
     ),
     Case(
-        "turns_on_the_pad",
-        partial(right_blocks, turn="last"),
-        "the same, turning the matching T only once it is on the pad",
+        "turns_on_the_red",
+        partial(best_pair, turn="last"),
+        SAME + "turning every block only once it is on its red shape",
+        success=True,
+        low=99,
+        equal=True,
+    ),
+    Case(
+        "aside_first",
+        needed(aside_first),
+        SAME + "but the block across the smaller shape is pushed half way first and brought home last",
         success=True,
         low=99,
         equal=True,
@@ -257,15 +233,7 @@ CASES = [
     Case(
         "looks_then_nudges",
         looks_then_nudges,
-        "the matching T lands 6 mm off, the hand waits above it for a look and then nudges it onto the pad",
-        success=True,
-        low=99,
-        equal=True,
-    ),
-    Case(
-        "big_aside_first",
-        big_aside_first,
-        "clears the pad half way, serves it, then brings the big T home",
+        SAME + "but the last block lands 8 mm off, the hand waits above it for a look and then nudges it",
         success=True,
         low=99,
         equal=True,
@@ -273,74 +241,75 @@ CASES = [
     Case(
         "grazes",
         grazes,
-        "the big T brushes the matching block on its way home and moves it by 4 mm",
+        SAME + "but the first block brushes the other one on its way and moves it by 4 mm",
         success=True,
-        low=99,
+        low=98,
         equal=True,
     ),
     Case(
-        "near_block",
-        near_is_wrong(wrong_block),
-        "big T home, then the near block onto the smaller pad, although it is too large or too small for it",
-        success=False,
-        high=45,
-        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5), "care": (0.0, 0.0)},
+        "corrects_itself",
+        common.only_where(restarts, PILOT, corrects),
+        "brings the biggest block onto the bigger shape, sees that it is the wrong one, takes it back and starts over",
+        success=True,
+        low=85,
+        axes={"plan": (1.0, 1.0)},
     ),
     Case(
-        "far_block",
-        far_is_wrong(wrong_block),
-        "big T home, then the far block onto the smaller pad, although the near one is the right one",
-        success=False,
-        high=45,
-        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5), "care": (0.0, 0.0)},
+        "shoves_it_off",
+        shoves_it_off,
+        "the best pair, but the block that comes to the smaller shape shoves off the one that lies across it",
+        success=True,
+        low=60,
+        high=80,
+        axes={"staging": (0.0, 0.2), "care": (0.0, 0.1), "plan": (1.0, 1.0)},
     ),
     Case(
-        "near_block_then_corrects",
-        near_is_wrong(wrong_then_corrects),
-        "takes the near block, sees that it does not fit, pushes it back and fetches the right one",
+        "askew",
+        askew,
+        "the best pair, but both blocks stay where they first stop, 6 mm and 7 degrees off",
         success=False,
-        high=75,
-        axes={"plan": (0.0, 0.0), "outcome": (1.0, 1.0), "care": (0.0, 0.0)},
+        low=40,
+        high=59.9,
+        axes={"plan": (1.0, 1.0)},
     ),
     Case(
-        "straight_through",
-        near_is_wrong(straight_through),
-        "the matching T straight towards its pad, pushing the spare one ahead of it",
+        "leaves_the_one_that_lies_there",
+        tempted("leaves_the_one_that_lies_there"),
+        "straightens the block that already lies on the smaller shape and brings the best of the others to the bigger one",
         success=False,
-        high=45,
-        axes={"plan": (0.0, 0.0), "outcome": (0.4, 0.5), "care": (0.0, 0.0)},
-    ),
-    Case(
-        "squeezes_past",
-        spare_in_the_way(squeezes_past),
-        "right blocks, but the matching T goes round the spare one too closely and shoves it aside",
-        success=False,
-        high=90,
-        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "care": (0.0, 0.0)},
-    ),
-    Case(
-        "big_straight_through",
-        right_one_in_the_way(big_straight_through),
-        "right blocks, but the big T goes straight home and shoves the matching one beside its way by 3 cm",
-        success=False,
-        high=90,
-        axes={"plan": (1.0, 1.0), "care": (0.0, 0.0)},
-    ),
-    Case(
-        "shoves_the_big_one",
-        shoves_the_big_one,
-        "brings the matching T while the big one still lies on the pad, and pushes it off with it",
-        success=False,
-        high=86,
-        axes={"plan": (1.0, 1.0), "staging": (0.0, 0.0)},
-    ),
-    Case(
-        "big_only",
-        big_only,
-        "brings the big T home and leaves the smaller pad empty",
-        success=False,
-        low=20,
         high=40,
-        axes={"plan": (0.0, 0.0), "outcome": (0.5, 0.5), "staging": (0.0, 0.0)},
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "best_single_fit_first",
+        tempted("best_single_fit_first"),
+        "gives the block that fits one shape best to that shape and what is left to the other",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "biggest_on_biggest",
+        tempted("biggest_on_biggest"),
+        "the biggest block onto the bigger shape without a comparison, then the best of the others",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "by_order_of_size",
+        tempted("by_order_of_size"),
+        "the biggest block onto the bigger shape, the second biggest onto the smaller one",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
+    ),
+    Case(
+        "one_shape_only",
+        one_shape_only,
+        "serves the bigger shape and leaves the smaller one as it is",
+        success=False,
+        high=40,
+        axes={"plan": (0.0, 0.0)},
     ),
 ]

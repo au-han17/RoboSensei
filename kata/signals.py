@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from itertools import permutations
 from typing import Any
 
 import numpy as np
@@ -1155,6 +1156,49 @@ def _overhang(ctx, a, region, side):
     turn = geo.quat_yaw(ctx.quat(a)) - frame
     half = float(side) / 2.0 * (np.abs(np.cos(turn)) + np.abs(np.sin(turn)))
     return np.maximum(np.abs(local) + half[:, None] - np.asarray(spec.half), 0.0).max(axis=1)
+
+
+def _shared_area(ctx, block, outline, shapes) -> np.ndarray:
+    key = ("shared area", block, outline)
+    if key not in ctx._cache:
+        corners = [
+            geo.rect_corners(shapes[name], ctx.pos(name), geo.quat_yaw(ctx.quat(name))) for name in (block, outline)
+        ]
+        pairs = [(i, j) for i in range(corners[0].shape[1]) for j in range(corners[1].shape[1])]
+        ctx._cache[key] = sum(geo.convex_overlap(corners[0][:, i], corners[1][:, j]) for i, j in pairs)
+    return ctx._cache[key]
+
+
+def _flat_area(shapes, name) -> float:
+    return float(sum((x1 - x0) * (y1 - y0) for x0, x1, y0, y1 in shapes[name]))
+
+
+@op("covers", (("block", ENT), ("outline", ENT), ("shapes", LIST)))
+def _covers(ctx, block, outline, shapes):
+    """How much of the smaller of two flat shapes lies under or on the other, 0 to 1. ``shapes`` gives for each name
+    the rectangles ``[x0, x1, y0, y1]`` it is made of, in its own frame (m)."""
+    return _shared_area(ctx, block, outline, shapes) / min(_flat_area(shapes, block), _flat_area(shapes, outline))
+
+
+@op("unmatched", (("blocks", GROUP), ("outlines", GROUP), ("shapes", LIST)))
+def _unmatched(ctx, blocks, outlines, shapes):
+    """Area (m2) in which flat outlines and the flat blocks laid on them do not match: what of an outline stays
+    uncovered plus what of its block lies outside of it. Every outline gets at most one block, dealt out so that the
+    least stays unmatched. An outline counts with its own area at most, so a block that matches none of it adds nothing."""
+    gain = np.array(
+        [
+            [
+                np.maximum(2.0 * _shared_area(ctx, block, outline, shapes) - _flat_area(shapes, block), 0.0)
+                for outline in outlines
+            ]
+            for block in blocks
+        ]
+    )
+    if len(blocks) < len(outlines):
+        raise TraceError("unmatched needs a block for every outline")
+    dealt = permutations(range(len(blocks)), len(outlines))
+    best = np.max([sum(gain[i, j] for j, i in enumerate(pick)) for pick in dealt], axis=0)
+    return sum(_flat_area(shapes, outline) for outline in outlines) - best
 
 
 @op("in", (("a", ENT), ("region", REGION)))

@@ -191,6 +191,57 @@ def point_rect_distance(local_xy: np.ndarray, half: Sequence[float]) -> np.ndarr
     return np.hypot(dx, dy)
 
 
+def rect_corners(rects: Sequence[Sequence[float]], pos: np.ndarray, yaw: np.ndarray) -> np.ndarray:
+    """Corners ``[T, n, 4, 2]``, counter-clockwise, of rectangles ``[x0, x1, y0, y1]`` that ride on a body."""
+    x0, x1, y0, y1 = np.asarray(rects, dtype=float).T
+    local = np.stack([np.stack([x0, x1, x1, x0], axis=1), np.stack([y0, y0, y1, y1], axis=1)], axis=2)  # [n, 4, 2]
+    cos, sin = np.cos(yaw)[:, None, None], np.sin(yaw)[:, None, None]
+    x = cos * local[None, ..., 0] - sin * local[None, ..., 1] + np.asarray(pos)[:, None, None, 0]
+    y = sin * local[None, ..., 0] + cos * local[None, ..., 1] + np.asarray(pos)[:, None, None, 1]
+    return np.stack([x, y], axis=-1)
+
+
+def convex_overlap(first: np.ndarray, second: np.ndarray) -> np.ndarray:
+    """Area ``[T]`` that two convex polygons ``[T, n, 2]`` and ``[T, m, 2]``, both counter-clockwise, share.
+
+    The corners of the shared polygon are the corners of either that lie in the other, and the crossings of their edges.
+    """
+    first, second = np.asarray(first, dtype=float), np.asarray(second, dtype=float)
+    shift = first.mean(axis=1, keepdims=True)
+    first, second = first - shift, second - shift
+
+    def edges(polygon: np.ndarray) -> np.ndarray:
+        return np.roll(polygon, -1, axis=1) - polygon
+
+    def cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+
+    def within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
+        side = cross(edges(polygon)[:, None], points[:, :, None] - polygon[:, None])
+        return np.all(side >= -1e-12, axis=2)
+
+    p, r = first[:, :, None], edges(first)[:, :, None]
+    q, s = second[:, None], edges(second)[:, None]
+    across = cross(r, s)
+    parallel = np.abs(across) < 1e-15
+    safe = np.where(parallel, 1.0, across)
+    t, u = cross(q - p, s) / safe, cross(q - p, r) / safe
+    meets = ~parallel & (t >= 0) & (t <= 1) & (u >= 0) & (u <= 1)
+    steps = len(first)
+    points = np.concatenate([first, second, (p + t[..., None] * r).reshape(steps, -1, 2)], axis=1)
+    valid = np.concatenate([within(first, second), within(second, first), meets.reshape(steps, -1)], axis=1)
+    count = np.maximum(valid.sum(axis=1), 1)
+    centre = np.where(valid[..., None], points, 0.0).sum(axis=1) / count[:, None]
+    points = np.where(valid[..., None], points - centre[:, None], 0.0)
+    angle = np.where(valid, np.arctan2(points[..., 1], points[..., 0]), np.inf)
+    order = np.argsort(angle, axis=1)
+    ring = np.take_along_axis(points, order[..., None], axis=1)
+    known = np.take_along_axis(valid, order, axis=1)
+    ring = np.where(known[..., None], ring, ring[:, :1])  # the rest repeats the first corner and closes the ring
+    area = 0.5 * cross(ring, np.roll(ring, -1, axis=1)).sum(axis=1)
+    return np.where(valid.sum(axis=1) >= 3, np.maximum(area, 0.0), 0.0)
+
+
 def levenshtein(a: Sequence, b: Sequence) -> int:
     """Edit distance between two symbol sequences."""
     if not a:

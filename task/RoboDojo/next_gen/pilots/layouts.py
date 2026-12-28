@@ -17,7 +17,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import lru_cache
-from itertools import combinations
+from itertools import combinations, islice, permutations
 import json
 import math
 from pathlib import Path
@@ -77,12 +77,9 @@ class Item:
             angles = np.radians(np.arange(0, 360, 20))
             radius = max(self.size[:2]) / 2
             return [np.array(self.pos[:2]) + radius * np.stack([np.cos(angles), np.sin(angles)], axis=1)]
-        length, width = self.size[:2]
-        bar, stem = length / 4, width / 3  # proportions of Rigid/t/0
-        pieces = [(-length / 2, -length / 2 + bar, width / 2), (-length / 2 + bar, length / 2, stem / 2)]
         return [
-            np.array([[x0, -y], [x1, -y], [x1, y], [x0, y]]) @ self.rotation.T + np.array(self.pos[:2])
-            for x0, x1, y in pieces
+            np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) @ self.rotation.T + np.array(self.pos[:2])
+            for x0, x1, y0, y1 in rectangles(self)
         ]
 
     @property
@@ -113,12 +110,14 @@ def gap(first: np.ndarray, second: np.ndarray) -> float:
     """Free distance between two convex polygons, 0 if they touch or overlap."""
     if overlap(first, second):
         return 0.0
-    return min(
-        _segment_distance(p, polygon[i], polygon[(i + 1) % len(polygon)])
-        for points, polygon in ((first, second), (second, first))
-        for p in points
-        for i in range(len(polygon))
-    )
+    least = math.inf
+    for points, polygon in ((first, second), (second, first)):
+        edges = np.roll(polygon, -1, axis=0) - polygon
+        away = points[:, None] - polygon[None]
+        share = np.clip((away * edges).sum(-1) / np.maximum((edges * edges).sum(-1), 1e-12), 0.0, 1.0)
+        off = away - share[..., None] * edges
+        least = min(least, float((off * off).sum(-1).min()))
+    return math.sqrt(least)
 
 
 def clear(first: Item, second: Item) -> float:
@@ -309,9 +308,22 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
 
 # push_T_two_targets ---------------------------------------------------------------------------------------
 
-T_SCALE = {"small": 1.0, "medium": 1.2, "big": 1.6}
+T_SCALE = {"small": 1.0, "medium": 1.3, "big": 1.6}
+TEES = ("t_big", "t_medium", "t_small")
 RED, SLATE = [0.75, 0.05, 0.05], [0.10, 0.17, 0.33]
-PAD_NARROWER = 6.4 / 6.8  # the pad's bar is 8 mm wider than the T's but its length only 4 mm: even out the rim
+# The rectangles [x0, x1, y0, y1] that make up a block and a red shape of scale 1, bar and stem, measured on the meshes.
+T_BLOCK = ((-0.04, -0.02, -0.03, 0.03), (-0.02, 0.04, -0.01, 0.01))
+T_RED = ((-0.042, -0.022, -0.034, 0.034), (-0.022, 0.042, -0.01, 0.01))
+# The kinds of scene: (up to which share of the scenes, scale of the big red shape, scale of the small one, block that
+# starts across the small one). No block fits any red shape; which two leave the least unmatched area follows from the
+# sizes alone (``pairings``), and every block is the one to leave out in some scenes. The block across the small red
+# shape never belongs there.
+PUSH_KINDS = (
+    (0.24, (1.61, 1.64), (1.45, 1.47), "big"),  # big and medium, both too small; the big one fits the small shape best
+    (0.42, (1.59, 1.64), (1.21, 1.25), "big"),  # big and medium, one too small, the other too large
+    (0.66, (1.59, 1.64), (0.81, 0.85), "medium"),  # big and small
+    (1.00, (1.06, 1.10), (0.81, 0.85), "medium"),  # medium and small, both too large; the small one fits both best
+)
 
 
 def tee(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
@@ -329,18 +341,97 @@ def tee(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
     )
 
 
-def pad(kind: str, name: str, x: float, y: float, yaw: float) -> Item:
-    s = T_SCALE[kind]
+def pad(s: float, name: str, x: float, y: float, yaw: float) -> Item:
     return Item(
         name,
         "Geometry/t_cushion/0",
-        (0.084 * s, 0.064 * s, 0.0001),
+        (0.084 * s, 0.068 * s, 0.0001),
         (x, y, 0.0),
         yaw % 360,
-        scale=(s, s * PAD_NARROWER, 1.0),
+        scale=(s, s, 1.0),
         visual={"color": RED},
         outline="t",
     )
+
+
+def rectangles(item: Item) -> list[list[float]]:
+    """Bar and stem of a T block or of a red T shape, in its own frame."""
+    shape = T_RED if item.asset == "Geometry/t_cushion/0" else T_BLOCK
+    sx, sy = item.scale[:2]
+    return [[round(x0 * sx, 6), round(x1 * sx, 6), round(y0 * sy, 6), round(y1 * sy, 6)] for x0, x1, y0, y1 in shape]
+
+
+def flat_area(rects) -> float:
+    return sum((x1 - x0) * (y1 - y0) for x0, x1, y0, y1 in rects)
+
+
+@lru_cache(maxsize=4096)
+def best_fit(kind: str, scale: float) -> tuple[float, float]:
+    """A block of that size laid on a red shape of that scale as well as it goes: the area that stays unmatched (m2),
+    and how far the block's middle is from the red shape's then, along its stem."""
+    block = [[v * T_SCALE[kind] for v in rect] for rect in T_BLOCK]
+    red = [[v * scale for v in rect] for rect in T_RED]
+    shift = np.arange(-0.03, 0.03005, 0.0001)
+    shared = np.zeros(len(shift))
+    for x0, x1, y0, y1 in block:
+        for u0, u1, v0, v1 in red:
+            along = np.minimum(x1 + shift, u1) - np.maximum(x0 + shift, u0)
+            shared += np.maximum(along, 0.0) * max(min(y1, v1) - max(y0, v0), 0.0)
+    good = shift[shared >= shared.max() - 1e-9]
+    middle = float(good[np.argmin(np.abs(good - (good[0] + good[-1]) / 2))])
+    return flat_area(block) + flat_area(red) - 2 * float(shared.max()), round(middle, 4)
+
+
+def pairings(items: dict[str, Item]) -> dict[tuple[str, str], float]:
+    """Every way to put one block on the big and another on the small red shape, with the least area (m2) that it
+    leaves unmatched: red that stays visible plus block that lies outside of the red. The best one comes first."""
+    scale = [items[name].scale[0] for name in ("outline_big", "outline_small")]
+    least = {
+        pair: sum(best_fit(name[2:], s)[0] for name, s in zip(pair, scale, strict=True))
+        for pair in permutations(TEES, 2)
+    }
+    return dict(sorted(least.items(), key=lambda entry: entry[1]))
+
+
+def best_pair(items: dict[str, Item]) -> tuple[str, str]:
+    """The block for the big red shape and the one for the small red shape."""
+    return next(iter(pairings(items)))
+
+
+def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
+    """What simple habits pick, as (block for the big red shape, block for the small one)."""
+    red = ("outline_big", "outline_small")
+    scale = dict(zip(red, (items[name].scale[0] for name in red), strict=True))
+    miss = {(name, shape): best_fit(name[2:], scale[shape])[0] for name in TEES for shape in red}
+    share = {key: miss[key] / flat_area(rectangles(items[key[1]])) for key in miss}
+
+    def then_the_rest(name: str, shape: str) -> tuple[str, str]:
+        other = next(entry for entry in red if entry != shape)
+        rest = min((block for block in TEES if block != name), key=lambda block: miss[block, other])
+        return (name, rest) if shape == "outline_big" else (rest, name)
+
+    first, by_size = across_small(items), sorted(TEES, key=lambda name: -items[name].size[0])
+    near = [block for block in TEES if block != first]
+    return {
+        "best_single_fit_first": then_the_rest(*min(share, key=share.get)),
+        "biggest_on_biggest": then_the_rest("t_big", "outline_big"),
+        "by_order_of_size": (by_size[0], by_size[1]),
+        "leaves_the_one_that_lies_there": then_the_rest(first, "outline_small"),
+        "nearest_blocks": (min(near, key=lambda name: math.dist(items[name].pos, items["outline_big"].pos)), first),
+    }
+
+
+def net_unmatched(items: dict[str, Item], pair) -> float:
+    """What sticks out less what stays red (m2) for two blocks, wherever they lie: the two may cancel out."""
+    blocks = sum(flat_area(rectangles(items[name])) for name in pair)
+    return blocks - sum(flat_area(rectangles(items[name])) for name in ("outline_big", "outline_small"))
+
+
+def home_of(items: dict[str, Item], name: str, red: str) -> Item:
+    """The block ``name`` where it matches the red shape best."""
+    kind, target = name[2:], items[red]
+    x, y = np.array(target.pos[:2]) + target.rotation @ (best_fit(kind, target.scale[0])[1], 0.0)
+    return tee(kind, name, float(x), float(y), target.yaw)
 
 
 def passing(block: Item) -> float:
@@ -385,11 +476,6 @@ def way_round(start, goal, blocks: list[Item], radius: float, limit: float = 1.5
     return [], math.inf
 
 
-# The kinds of scene: which size the smaller pad is made for, and whether that block starts near the pad or on the
-# other side of the table. No habit ("the near one", "the far one", "the smallest") is right in all of them.
-PUSH_KINDS = [(0.25, "small", False), (0.5, "medium", False), (0.75, "small", True), (1.0, "medium", True)]
-
-
 SEEN = 0.7  # share of every object that some camera shows while the arms are still at rest
 
 
@@ -399,96 +485,146 @@ def in_sight(item: Item) -> bool:
     return max(sight.shown(item).values()) >= SEEN
 
 
+def across_small(items: dict[str, Item]) -> str:
+    """The block that lies across the small red shape at the start."""
+    return min(TEES, key=lambda name: clear(items[name], items["outline_small"]))
+
+
+def apart(first: Item, second: Item, margin: float) -> bool:
+    """Whether two footprints keep that distance. Far ones are told from their middles alone."""
+    reach = (math.hypot(*first.size[:2]) + math.hypot(*second.size[:2])) / 2 + margin
+    return math.dist(first.pos[:2], second.pos[:2]) >= reach or clear(first, second) >= margin
+
+
+def spots_aside(items: dict[str, Item], pair: tuple[str, str]):
+    """Where the block across the small red shape can go if neither shape gets it, the nearest place first: off both
+    shapes and clear of the other blocks."""
+    block = items[across_small(items)]
+    homes = [home_of(items, pair[0], "outline_big"), home_of(items, pair[1], "outline_small")]
+    for away in np.arange(0.02, 0.16, 0.01):
+        for angle in np.radians(np.arange(0, 360, 20)):
+            x, y = float(block.pos[0] + away * math.cos(angle)), float(block.pos[1] + away * math.sin(angle))
+            there = tee(block.name[2:], block.name, x, y, block.yaw)
+            if not (abs(x) <= 0.34 and -0.30 <= y <= 0.03):
+                continue
+            if all(apart(there, home, 0.012) for home in homes) and all(apart(there, items[n], 0.015) for n in pair):
+                yield there
+
+
+Way = tuple[str, list[np.ndarray], float]  # a block, the points its middle goes through, its heading at the end
+
+
+def ways_home(items: dict[str, Item], now: dict[str, Item], pair: tuple[str, str], limit: float) -> list[Way]:
+    """How two blocks get from where they are ``now`` onto the big and the small red shape, one after the other."""
+    big, small = pair
+    goal = {big: home_of(items, big, "outline_big"), small: home_of(items, small, "outline_small")}
+    now, plan, first = dict(now), [], across_small(items)
+    for name in sorted(goal, key=lambda name: name != first):  # else the big red shape first
+        block, home = now[name], goal[name]
+        points, length = way_round(block.pos, home.pos, [now[n] for n in TEES if n != name], passing(block), limit)
+        need(length <= limit * max(math.dist(block.pos, home.pos), 0.02))
+        plan.append((name, points, home.yaw))
+        now[name] = home
+    return plan
+
+
+def pushes(items: dict[str, Item], pair: tuple[str, str] | None = None, limit: float = 1.15) -> list[Way]:
+    """The pushes that bring a pair of blocks, by default the best one, onto the big and the small red shape. First the
+    block across the small shape leaves it, for its own shape or, if neither gets it, just out of the way; then the
+    others go home. Raises ``Retry`` if a way gets longer than ``limit`` times the straight one."""
+    pair, first = pair or best_pair(items), across_small(items)
+    if first in pair:
+        return ways_home(items, items, pair, limit)
+    for there in islice(spots_aside(items, pair), 24):
+        try:
+            ways = ways_home(items, items | {first: there}, pair, limit)
+        except Retry:
+            continue
+        return [(first, [np.array(there.pos[:2])], there.yaw), *ways]
+    raise Retry
+
+
+def shortest_push(items: dict[str, Item]) -> float:
+    """How far the middles of the blocks travel at least: straight to where they go, plus the arc a block's middle
+    describes when it is turned about a hand at its bar (at 3.8 cm times its scale)."""
+    total = 0.0
+    for name, points, yaw in pushes(items):
+        block = items[name]
+        total += math.dist(block.pos[:2], points[-1])
+        total += 0.038 * block.scale[0] * math.radians(heading(yaw, block.yaw))
+    return total
+
+
 def push_t(rng: np.random.Generator, share: float) -> list[Item]:
-    size, near = next((size, near) for upto, size, near in PUSH_KINDS if share < upto)
-    other = {"small": "medium", "medium": "small"}[size]
+    _, big_scale, small_scale, first = next(kind for kind in PUSH_KINDS if share <= kind[0])
+    others = [str(name) for name in rng.permutation([kind for kind in T_SCALE if kind != first])]
 
     def around(x: float, y: float, dx: float, dy: float) -> tuple[float, float]:
         return x + rng.uniform(-dx, dx), y + rng.uniform(-dy, dy)
 
-    def turned(from_yaw: float) -> float:
-        """A heading clearly different from ``from_yaw`` that is not a multiple of 90 degrees off it."""
-        yaw = from_yaw + either_way(rng, 35, 145)
-        need(turn(yaw, from_yaw) >= 10 and turn(yaw) >= 8)
-        return yaw
-
-    def pads() -> tuple[Item, Item]:
-        small = pad(size, "outline_small", *around(0.25, -0.225, 0.03, 0.025), rng.uniform(0, 360))
-        big = pad("big", "outline_big", *around(0.01, -0.085, 0.03, 0.02), rng.uniform(0, 360))
+    def pads() -> dict[str, Item]:
+        scale = [round(float(rng.uniform(*limits)), 3) for limits in (big_scale, small_scale)]
+        big = pad(scale[0], "outline_big", *around(0.01, -0.085, 0.03, 0.02), rng.uniform(0, 360))
+        small = pad(scale[1], "outline_small", *around(0.25, -0.225, 0.03, 0.025), rng.uniform(0, 360))
         need(turn(small.yaw) >= 10 and turn(big.yaw) >= 10 and turn(big.yaw, small.yaw) >= 10)
         need(math.dist(small.pos, big.pos) >= 0.24)
-        return small, big
+        return {"outline_big": big, "outline_small": small}
 
-    small_pad, big_pad = draw(pads)
+    red = draw(pads)
+    pair = best_pair(red)
+    goal = dict(zip(pair, red.values(), strict=True))
+    placed = dict(red)
 
-    def big_t() -> Item:
-        """The big T starts across the far side of the small outline, so it has to leave first."""
-        angle = math.radians(rng.uniform(55, 125))
-        away = rng.uniform(0.075, 0.105)
-        x, y = small_pad.pos[0] + away * math.cos(angle), small_pad.pos[1] + away * math.sin(angle)
-        block = tee("big", "t_big", x, y, turned(big_pad.yaw))
-        need(0.11 <= covered(block, small_pad) <= 0.32)
-        need(turn(block.yaw, small_pad.yaw) >= 8)
-        need(must_give_way(block, small_pad, size) >= 0.020)
-        need(clear(block, big_pad) >= 0.03 and in_sight(block))
-        return block
+    def block(kind: str, x: float, y: float) -> Item:
+        """At a heading clearly different from the one it has to reach and not a multiple of 90 degrees off it."""
+        name = f"t_{kind}"
+        yaw = goal[name].yaw + either_way(rng, 35, 145) if name in goal else rng.uniform(0, 360)
+        item = tee(kind, name, x, y, yaw)
+        need(turn(item.yaw) >= 8 and all(turn(item.yaw, other.yaw) >= 8 for other in placed.values()))
+        need(clear(item, red["outline_big"]) >= 0.02 and in_sight(item))
+        need(all(clear(item, placed[other]) >= 0.025 for other in TEES if other in placed))
+        return item
 
-    big = draw(big_t, 500)
+    def across() -> Item:
+        """Starts across the far side of the small red shape, so it has to leave first."""
+        small = red["outline_small"]
+        angle = math.radians(rng.uniform(50, 130))
+        away = rng.uniform(0.045, 0.110)
+        item = block(first, small.pos[0] + away * math.cos(angle), small.pos[1] + away * math.sin(angle))
+        need(0.10 <= covered(item, small) <= 0.40)
+        need(must_give_way(item, home_of(red, pair[1], "outline_small")) >= 0.020)
+        return item
 
-    def far_t() -> Item:
-        kind, name = (other, "t_spare") if near else (size, "t_match")
-        # Beside the hand, not under it: at 0.30 to 0.40 the hand at rest hides a block from the head camera.
-        block = tee(kind, name, *around(-0.255, -0.205, 0.025, 0.045), turned(small_pad.yaw))
-        need(clear(block, big_pad) >= 0.03 and in_sight(block))
-        need(min(turn(block.yaw, thing.yaw) for thing in (big, big_pad)) >= 8)
-        return block
+    def rest() -> list[Item]:
+        """One on the far side of the table, beside the hand at rest and not under it, one nearer to the red shapes."""
+        far = block(others[0], *around(-0.255, -0.205, 0.03, 0.045))
+        near = block(others[1], *around(0.07, -0.235, 0.05, 0.035))
+        need(all(clear(item, red["outline_small"]) >= 0.02 for item in (far, near)))
+        need(clear(far, near) >= 0.025)
+        need(turn(far.yaw, near.yaw) >= 8)
+        pushes(placed | {far.name: far, near.name: near})
+        return [far, near]
 
-    far = draw(far_t)
-
-    def near_t() -> Item:
-        away, angle = rng.uniform(0.145, 0.175), math.radians(rng.uniform(160, 200))
-        x, y = small_pad.pos[0] + away * math.cos(angle), small_pad.pos[1] + away * math.sin(angle)
-        need(y >= -0.25)
-        yaw = turned(small_pad.yaw)
-        need(min(turn(yaw, thing.yaw) for thing in (big, big_pad, far)) >= 8)
-        kind, name = (size, "t_match") if near else (other, "t_spare")
-        block = tee(kind, name, x, y, yaw)
-        need(min(clear(block, thing) for thing in (small_pad, big_pad, big, far)) >= 0.025 and in_sight(block))
-        start, goal, middle = (np.array(item.pos[:2]) for item in (far, small_pad, block))
-        need(_segment_distance(middle, start, goal) <= 0.035)  # it stands in the way of the far one
-        match, spare = (block, far) if near else (far, block)
-        home = tee("big", "t_big", *big_pad.pos[:2], big_pad.yaw)
-        length = way_round(match.pos, small_pad.pos, [spare, home], passing(match), 1.12)[1]
-        need(length <= 1.12 * math.dist(match.pos, small_pad.pos))
-        length = way_round(big.pos, big_pad.pos, [block, far], passing(big), 1.12)[1]
-        need(length <= 1.12 * math.dist(big.pos, big_pad.pos))
-        return block
-
-    items = [small_pad, big_pad, big, draw(near_t, 200), far]
-    if rng.random() < 0.5:  # the far block may be on either side, so neither arm is favoured
+    placed[f"t_{first}"] = draw(across, 500)
+    items = [*placed.values(), *draw(rest, 300)]
+    if rng.random() < 0.5:  # neither arm is favoured
         for item in items:
             item.pos = (-item.pos[0], *item.pos[1:])
             item.yaw = (180.0 - item.yaw) % 360
+    pushes({item.name: item for item in items})  # every way is open
     return items
 
 
-def straight_home_hits(big: Item, big_pad: Item, others: list[Item]) -> bool:
-    """Whether the big T runs into another block if it is slid straight to its pad, turning evenly on the way."""
-    start, goal = np.array(big.pos[:2]), np.array(big_pad.pos[:2])
-    turned = (big_pad.yaw - big.yaw + 180.0) % 360.0 - 180.0
-    way = (tee("big", "t", *(start + s * (goal - start)), big.yaw + s * turned) for s in np.linspace(0, 1, 41))
-    return any(clear(block, other) <= 0 for block in way for other in others)
-
-
-def must_give_way(big: Item, small_pad: Item, size: str) -> float:
-    """How far the big T has to be shoved, at least, before the block of that size can lie on the smaller pad."""
-    home, least = tee(size, "home", *small_pad.pos[:2], small_pad.yaw), math.inf
+def must_give_way(block: Item, home: Item) -> float:
+    """How far a block has to be shoved, at least, before another one can lie at ``home``."""
+    least = math.inf
     for angle in np.radians(np.arange(0, 360, 15)):
-        low, high = 0.0, 0.12
+        low, high = 0.0, 0.14
         while high - low > 0.0005:
             middle = (low + high) / 2
-            x, y = big.pos[0] + middle * math.cos(angle), big.pos[1] + middle * math.sin(angle)
-            low, high = (low, middle) if clear(tee("big", "big", x, y, big.yaw), home) > 0 else (middle, high)
+            x, y = block.pos[0] + middle * math.cos(angle), block.pos[1] + middle * math.sin(angle)
+            there = tee(block.name[2:], block.name, x, y, block.yaw)
+            low, high = (low, middle) if clear(there, home) > 0 else (middle, high)
         least = min(least, low)
     return least
 
@@ -792,34 +928,50 @@ def turned_row(items: dict[str, Item]) -> list[tuple[str, int | None]]:
 MUG_AXIS = np.array([-0.0136, 0.0])  # of the cavity, from the middle of the outline; the handle points to +x
 MUG_RADIUS, MUG_FLOOR, MUG_DEPTH = 0.0290, 0.0059, 0.0688  # of the cavity; its floor is above the underside
 MUG_AREA = math.pi * MUG_RADIUS**2
-# What the bottle holds, in layers of particles, and the levels in both mugs added up once it is empty (m). Measured
-# with ``liquid.py``, less the 0.5 mm that stay behind in the bottle. More than 34 layers do not fit into it.
-WATER = {25: 0.0539, 26: 0.0560, 29: 0.0623, 30: 0.0641, 33: 0.0702, 34: 0.0722}
-# (up to which share of the scenes, height of the red line above the inner floor, what the bottle holds). In a quarter
-# of the scenes nothing but water is needed, and 7 mm of it are left over; in 40 percent the bottle is about 9 mm short
-# for both mugs, in 35 about 17 mm. A low line does not promise that the water suffices, and a high one does not tell
-# which gap it will be.
-KINDS = (
-    (0.125, 0.0316, 33),
-    (0.250, 0.0326, 34),
-    (0.300, 0.0316, 25),
-    (0.350, 0.0326, 26),
-    (0.500, 0.0399, 33),
-    (0.650, 0.0408, 34),
-    (0.825, 0.0399, 29),
-    (1.000, 0.0408, 30),
-)
-STONES = {  # width, depth, height, or for a round one diameter, height
-    "small_cube": (0.0285, 0.0285, 0.0285),
-    # Round, because the corners of a cube that lifts the water as much divide it into pockets that take long to even
-    # out; flat, so that it ends well under water: what lies on a stone that sticks out runs off for 400 commands.
-    "cylinder": (0.0445, 0.031),
-    "wide_cube": (0.048, 0.048, 0.048),  # narrower than a mug, but its corners do not go in
+# What the bottle holds, in layers of particles, and how high it stands in one empty mug once it is poured out (m).
+# Measured with ``liquid.py``, less the 0.5 mm that stay behind in the bottle; 23, 27, 28, 31 and 32 follow from the
+# measured ones. More than 34 layers do not fit into it.
+WATER = {
+    23: 0.0498,
+    25: 0.0539,
+    26: 0.0560,
+    27: 0.0581,
+    28: 0.0602,
+    29: 0.0623,
+    30: 0.0641,
+    31: 0.0661,
+    32: 0.0682,
+    33: 0.0702,
+    34: 0.0722,
 }
-ROUNDED = 0.92  # how far a stone's corners are apart, as a share of what sharp ones would be; measured on the mesh
-STONE_ASSET = {"small_cube": "Rigid/block/20", "cylinder": "Rigid/minus/0", "wide_cube": "Rigid/block/7"}
-SOLIDS = ("solid_1", "solid_2", "solid_3")  # the three stones, dealt out anew in every scene
-SOLID_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
+# Three blocks of one footprint: two small ones and a big one, twice as high. Flat, so that they lie under water at the
+# line however they are stacked, and two of them do not fit beside each other in a mug.
+BLOCK_SIDE, BLOCK_HEIGHT = 0.0355, {"small": 0.0111, "big": 0.0222}
+BLOCKS = ("block_small_1", "block_small_2", "block_big")
+BLOCK_ASSET = {"small": "Rigid/block/20", "big": "Rigid/block/7"}
+BLOCK_DENSITY, STONE = 2400, [0.05, 0.05, 0.048]  # a light material would float
+# What can go into the mugs. Two small blocks are as much as the big one.
+BLOCK_SETS = {
+    "nothing": (),
+    "one_small": ("block_small_1",),
+    "one_big": ("block_big",),
+    "two_small": ("block_small_1", "block_small_2"),
+    "small_and_big": ("block_small_1", "block_big"),
+    "all_three": BLOCKS,
+}
+# (up to which share of the scenes, how much the bottle is short of both lines in heights that one small block raises
+# the water, layers of water). No set of blocks makes up for that exactly: the best one misses by 0.3 of a small block,
+# too low or too high, and the next best by 0.7 or more. In the last kind everything is needed: piled up in one mug, the
+# three blocks stick out of the water, so they have to be shared out, which has to be known before the first mug is full.
+SHORT_BY = (
+    (0.12, 0.3, 34),
+    (0.26, 0.7, 33),
+    (0.40, 1.3, 31),
+    (0.56, 1.7, 30),
+    (0.72, 2.3, 28),
+    (0.88, 2.7, 27),
+    (1.00, 4.3, 23),
+)
 
 
 def mug_axis(mug: Item) -> np.ndarray:
@@ -832,27 +984,30 @@ def mug_axis(mug: Item) -> np.ndarray:
 UNDER_STONE, KEPT_OFF = 0.003, 1.04
 
 
-def footprint(size) -> float:
-    """Area that a solid (width, depth, height) or (diameter, height) covers (m2)."""
-    return math.pi * size[0] ** 2 / 4 if len(size) == 2 else size[0] * size[1]
-
-
 def volume(size) -> float:
-    return footprint(size) * size[-1]
+    return size[0] * size[1] * size[2]
 
 
 def pushed_aside(size, level: float) -> float:
-    """How much water a solid in a mug pushes aside if the water stands at ``level`` (m3)."""
-    return footprint(size) * min(max(level - UNDER_STONE, 0.0), size[-1] * (1.0 if len(size) == 2 else KEPT_OFF))
+    """How much water a block in a mug pushes aside if the water stands at ``level`` (m3)."""
+    return size[0] * size[1] * min(max(level - UNDER_STONE, 0.0), size[2] * KEPT_OFF)
 
 
-def level_with(liquid: float, solids=()) -> float:
-    """Level in a mug whose liquid alone would stand ``liquid`` metres high, with solids standing in it side by
-    side: they push it up as far as they are under the surface."""
+def raises_by(size) -> float:
+    """How much higher the water stands in a mug with a block of this size under it (m)."""
+    return volume(size) * KEPT_OFF / MUG_AREA
+
+
+def level_with(liquid: float, blocks=()) -> float:
+    """Level in a mug whose liquid alone would stand ``liquid`` metres high, with blocks lying in it one on the other:
+    they push it up as far as they are under the surface."""
     low, high = 0.0, 0.5
     for _ in range(60):
         level = (low + high) / 2
-        under = sum(pushed_aside(size, level) for size in solids)
+        under = floor = 0.0
+        for size in blocks:
+            under += pushed_aside(size, level - floor)
+            floor += size[2]
         low, high = (level, high) if level * MUG_AREA - under < liquid * MUG_AREA else (low, level)
     return level
 
@@ -870,63 +1025,32 @@ def water_of(items: dict[str, Item]) -> float:
     return WATER[items["bottle"].visual["layers"]]
 
 
-def shape_of(item: Item) -> tuple[float, ...]:
-    """The size of a stone as in ``STONES``."""
-    return (item.size[0], item.size[2]) if item.outline == "disc" else item.size
+def short_by(items: dict[str, Item]) -> float:
+    """How much water is missing for both lines, as a height in one mug (m)."""
+    return 2 * line_of(items) - water_of(items)
 
 
-def solids_of(items: dict[str, Item]) -> dict[str, tuple[float, ...]]:
-    return {name: shape_of(items[name]) for name in SOLIDS}
+def misses(items: dict[str, Item]) -> dict[str, float]:
+    """For everything that can go into the mugs: how far the water is from the two lines in the end, both added up
+    (m), if all of it is poured and shared well. The least comes first, of equal ones the one with fewer blocks."""
+    gap = short_by(items)
+    off = {
+        name: abs(sum(raises_by(items[block].size) for block in blocks) - gap) for name, blocks in BLOCK_SETS.items()
+    }
+    return dict(sorted(off.items(), key=lambda entry: (round(entry[1], 5), len(BLOCK_SETS[entry[0]]))))
 
 
-def stone_of(item: Item) -> str:
-    """Which of ``STONES`` this is."""
-    own = shape_of(item)
-    alike = [name for name, size in STONES.items() if len(size) == len(own)]
-    return min(alike, key=lambda name: math.dist(STONES[name], own))
-
-
-def goes_in(size) -> bool:
-    """Whether a solid drops into a mug: in no position are its corners further apart than the mug is wide."""
-    return corners_of(size) < 2 * MUG_RADIUS
-
-
-def corners_of(size) -> float:
-    """How far the corners of a stone are apart, across its slimmest section; for a round one, its diameter."""
-    return size[0] if len(size) == 2 else ROUNDED * math.hypot(*sorted(size)[:2])
-
-
-def lacks(items: dict[str, Item], solids=()) -> float:
-    """How much water is missing for both lines once ``solids`` stand in the mugs, as a height in one mug."""
-    line = line_of(items)
-    under = sum(pushed_aside(size, line) for size in solids)
-    return 2 * line - under / MUG_AREA - water_of(items)
-
-
-def closes_gap(items: dict[str, Item], name: str) -> bool:
-    """Whether this one solid brings both mugs to within 3.3 mm of the line, if the water is shared well."""
-    size = shape_of(items[name])
-    return goes_in(size) and lacks(items, [size]) < 2 * 0.0033
-
-
-def off_with(items: dict[str, Item], name: str) -> float:
-    """Where the second mug ends, against the line, when the first is at the line, the bottle is empty and the
-    solid ``name`` goes in after that."""
-    line = line_of(items)
-    return level_with(water_of(items) - line, [shape_of(items[name])]) - line
-
-
-def fitting(items: dict[str, Item]) -> str | None:
-    """The smallest solid that makes up for the water that is missing, if any is."""
-    if lacks(items) <= 0:
-        return None
-    return min((name for name in SOLIDS if closes_gap(items, name)), key=lambda name: volume(shape_of(items[name])))
+def best_blocks(items: dict[str, Item]) -> str:
+    """The name of the set of blocks that leaves the least miss with the fewest blocks."""
+    return next(iter(misses(items)))
 
 
 def pour(rng: np.random.Generator, share: float) -> list[Item]:
-    """Two mugs in the middle, the bottle on one side; the solids lie anywhere around them."""
+    """Two mugs in the middle, the bottle on one side; the blocks lie anywhere around them."""
     side = float(rng.choice([-1.0, 1.0]))
-    above, layers = next(kind[1:] for kind in KINDS if share < kind[0])
+    short, layers = next(kind[1:] for kind in SHORT_BY if share <= kind[0])
+    small = (BLOCK_SIDE, BLOCK_SIDE, BLOCK_HEIGHT["small"])
+    above = (WATER[layers] + short * raises_by(small)) / 2  # of the line, over the inner floor
     height = round(above + MUG_FLOOR - MUG_ORIGIN, 5)
     line = {"centre": MUG_AXIS.tolist(), "radius": MUG_RADIUS - 0.0004, "height": height}
 
@@ -945,20 +1069,20 @@ def pour(rng: np.random.Generator, share: float) -> list[Item]:
     placed.append(lying("bottle", "Rigid/wuliangye/0", spot, rng.uniform(0, 360), **look))
     need(all(clear(placed[-1], mug) >= 0.07 for mug in placed[:-1]))
 
-    def solid(name: str, stone: str) -> Item:
-        size, asset, outline = STONES[stone], STONE_ASSET[stone], "disc" if len(STONES[stone]) == 2 else "box"
-        full = (size[0], *size) if outline == "disc" else size
-        scale = tuple(round(v / own, 6) for v, own in zip(full, FRAMES[asset]["size"], strict=True))
+    def block(name: str) -> Item:
+        kind = "big" if name == "block_big" else "small"
+        asset, size = BLOCK_ASSET[kind], (BLOCK_SIDE, BLOCK_SIDE, BLOCK_HEIGHT[kind])
+        scale = tuple(round(v / own, 6) for v, own in zip(size, FRAMES[asset]["size"], strict=True))
         spot = (rng.uniform(-0.32, 0.32), rng.uniform(-0.30, 0.02))
-        look = {"mass": round(SOLID_DENSITY * volume(size), 4), "visual": {"color": STONE}, "outline": outline}
+        look = {"mass": round(BLOCK_DENSITY * volume(size), 4), "visual": {"color": STONE}}
         item = lying(name, asset, spot, rng.uniform(0, 90), scale=scale, **look)
         need(all(clear(item, other) >= 0.05 for other in placed))
-        need(all(turn(item.yaw, other.yaw) >= 5 for other in placed if other.name in SOLIDS) and turn(item.yaw) >= 5)
+        need(all(turn(item.yaw, other.yaw) >= 5 for other in placed if other.name in BLOCKS) and turn(item.yaw) >= 5)
         need(in_sight(item))
         return item
 
-    for name, stone in zip(SOLIDS, rng.permutation(list(STONES)), strict=True):
-        placed.append(draw(lambda name=name, stone=str(stone): solid(name, stone)))
+    for name in rng.permutation(list(BLOCKS)):
+        placed.append(draw(lambda name=str(name): block(name)))
     return placed
 
 
@@ -1041,6 +1165,15 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["turned_mats"] = {name: [f"slot{4 - mat}"] for name, mat in own_mats(items).items()}
         params["heights"] = [round(items[name].size[2], 4) for name in DOLLS]
         params["fewest_pickups"] = 4 + len(to_shift(items))
+    if "t_big" in items:
+        least = pairings(items)
+        params["shapes"] = {name: rectangles(items[name]) for name in (*TEES, "outline_big", "outline_small")}
+        params |= {f"miss_{big[2:]}_{small[2:]}": round(area, 7) for (big, small), area in least.items()}
+        params["least_unmatched"] = round(min(least.values()), 7)
+        red = sum(flat_area(params["shapes"][name]) for name in ("outline_big", "outline_small"))
+        params["unmatched_span"] = round(red - min(least.values()), 7)
+        params["shortest_push"] = round(shortest_push(items), 4)
+        params |= {f"across_{name[2:]}": float(name == across_small(items)) for name in ("t_big", "t_medium")}
     if "tape" in items:
         ranked = loads(items)
         params["values"] = [items[name].value for name in GOODS]
@@ -1049,12 +1182,13 @@ def episode_params(items: dict[str, Item]) -> dict:
         params["n_best"] = len(ranked[0][1])
         params["next_best"] = next(value for value, _ in ranked if value < ranked[0][0])
     if "bottle" in items:
-        params["line"] = line_of(items)
-        bulk = {name: round(1e6 * volume(size), 1) for name, size in solids_of(items).items()}
-        params |= {f"bulk_{name}": ml for name, ml in bulk.items()}
-        params["needed"] = bulk[solid] if (solid := fitting(items)) else 0.0
-        params["short"] = round(max(0.0, lacks(items)), 4)
-        params["solid_sizes"] = [[round(v, 5) for v in size] for size in solids_of(items).values()]
+        off = misses(items)
+        params["line"], params["water"] = line_of(items), water_of(items)
+        params |= {f"miss_{name}": round(miss, 5) for name, miss in off.items()}
+        params["least_miss"] = round(min(off.values()), 5)
+        params["miss_span"] = round(2 * params["line"] + params["water"] - params["least_miss"], 5)
+        params["fewest_moves"] = 2 + len(BLOCK_SETS[best_blocks(items)])
+        params["block_sizes"] = [[round(v, 5) for v in items[name].size] for name in BLOCKS]
     return params
 
 

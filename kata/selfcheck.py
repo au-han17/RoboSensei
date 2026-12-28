@@ -306,8 +306,8 @@ def test_what_was_seen_before_a_reset_still_counts_after_it():
     )
     short, long = idle_trace(compiled, steps=20), idle_trace(compiled, steps=80)
     assert compiled.evaluate(long).axes["staging"] == 0.0
-    assert compiled.evaluate_attempts([short, long]).axes["staging"] == 0.0
-    card = compiled.evaluate_attempts([long, short])
+    assert compiled.evaluate([short, long]).axes["staging"] == 0.0
+    card = compiled.evaluate([long, short])
     assert card.axes["staging"] == 1.0 and len(card.earlier) == 1 and card.earlier[0].axes["staging"] == 0.0
     assert "earlier_attempts" in card.to_dict() and "attempt 1" in card.format()
     try:

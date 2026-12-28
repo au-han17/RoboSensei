@@ -111,7 +111,20 @@ class CompiledSpec:
             times[f"{stage_id}.done"] = done
         return times
 
-    def run(self, trace: Trace) -> Evaluation:
+    def run(self, trace: Trace | Sequence[Trace]) -> Evaluation:
+        """Score an episode. A sequence holds its attempts, if the robot reset the scene: the last one counts, with
+        what the robot can know from the ones before, and their scorecards are kept in ``scorecard.earlier``."""
+        if not isinstance(trace, Trace):
+            *earlier, final = trace
+            known: dict[str, float] = {}
+            cards = []
+            for attempt in earlier:
+                cards.append(self.evaluate(replace(attempt, params={**attempt.params, **known})))
+                for name, value in self.remember(attempt).items():
+                    known[name] = max(value, known.get(name, 0.0))
+            result = self.run(replace(final, params={**final.params, **known}))
+            result.scorecard.earlier = cards
+            return result
         trace.validate()
         self.check_trace(trace)
         ctx = RunContext(self.program, trace)
@@ -161,14 +174,18 @@ class CompiledSpec:
             passed = None
             score = sum(self.weights[axis] * axis_series[axis] for axis in AXES)
 
-        success = bool(passed[last]) if critical else (
-            all(bool(signal(ctx)[last] > 0.5) for signal in self.success_signals)
-            and all(event(ctx) is not None for event in self.success_events)
-            and all(
-                getattr(ctx.decisions[name][0], what) >= bar - 1e-9
-                for name, (what, bar) in self.success_decisions.items()
+        success = (
+            bool(passed[last])
+            if critical
+            else (
+                all(bool(signal(ctx)[last] > 0.5) for signal in self.success_signals)
+                and all(event(ctx) is not None for event in self.success_events)
+                and all(
+                    getattr(ctx.decisions[name][0], what) >= bar - 1e-9
+                    for name, (what, bar) in self.success_decisions.items()
+                )
+                and not any(rule.broken for rule in rule_scores)
             )
-            and not any(rule.broken for rule in rule_scores)
         )
         card = Scorecard(
             task=self.spec.id,
@@ -194,7 +211,7 @@ class CompiledSpec:
             dt=ctx.dt,
         )
 
-    def evaluate(self, trace: Trace) -> Scorecard:
+    def evaluate(self, trace: Trace | Sequence[Trace]) -> Scorecard:
         return self.run(trace).scorecard
 
     def remember(self, trace: Trace) -> dict[str, float]:
@@ -203,19 +220,6 @@ class CompiledSpec:
             return {}
         ctx = RunContext(self.program, trace)
         return {remembered_param(name): float(ctx.signal(name)[-1]) for name in self.spec.remembers}
-
-    def evaluate_attempts(self, traces: Sequence[Trace]) -> Scorecard:
-        """Score an episode in which the robot reset the scene: the last attempt counts, the others are shown."""
-        *earlier, final = traces
-        known: dict[str, float] = {}
-        cards = []
-        for trace in earlier:
-            cards.append(self.evaluate(replace(trace, params={**trace.params, **known})))
-            for name, value in self.remember(trace).items():
-                known[name] = max(value, known.get(name, 0.0))
-        card = self.evaluate(replace(final, params={**final.params, **known}))
-        card.earlier = cards
-        return card
 
     def probe(self, trace: Trace, names: Sequence[str], step: int = -1) -> dict[str, float]:
         """Values of named signals at one step (default: the last); handy when tuning a spec."""

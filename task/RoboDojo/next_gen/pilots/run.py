@@ -22,6 +22,7 @@ from kata.scorecard import AXIS_LETTER, SCOPE_ORDER
 from kata.spec import load_spec
 from kata.strategies import run_cases
 from kata.synthetic import idle_trace
+from kata.trace import Trace
 from task.RoboDojo.next_gen.pilots import scenes
 
 HERE = Path(__file__).resolve().parent
@@ -106,6 +107,7 @@ def score_pilot(pilot_id: str) -> dict:
         trace = case.build(compiled)
         run = compiled.run(trace)
         card = run.scorecard
+        trace = trace if isinstance(trace, Trace) else trace[-1]  # after a reset the last attempt counts
         out["weights"] = {axis: round(card.weights[axis], 3) for axis in SCOPE_ORDER}
         base = compiled.probe(trace, ["base_score"])["base_score"]
         events = compiled.event_times(trace)
