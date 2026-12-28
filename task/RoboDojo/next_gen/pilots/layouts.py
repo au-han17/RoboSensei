@@ -322,7 +322,7 @@ PUSH_KINDS = (
     (0.24, (1.61, 1.64), (1.45, 1.47), "big"),  # big and medium, both too small; the big one fits the small shape best
     (0.42, (1.59, 1.64), (1.21, 1.25), "big"),  # big and medium, one too small, the other too large
     (0.66, (1.59, 1.64), (0.81, 0.85), "medium"),  # big and small
-    (1.00, (1.06, 1.10), (0.81, 0.85), "medium"),  # medium and small, both too large; the small one fits both best
+    (1.00, (1.055, 1.075), (0.80, 0.82), "medium"),  # medium and small, both too large; the small one fits both best
 )
 
 
@@ -403,7 +403,6 @@ def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
     red = ("outline_big", "outline_small")
     scale = dict(zip(red, (items[name].scale[0] for name in red), strict=True))
     miss = {(name, shape): best_fit(name[2:], scale[shape])[0] for name in TEES for shape in red}
-    share = {key: miss[key] / flat_area(rectangles(items[key[1]])) for key in miss}
 
     def then_the_rest(name: str, shape: str) -> tuple[str, str]:
         other = next(entry for entry in red if entry != shape)
@@ -413,7 +412,7 @@ def tempting_pairs(items: dict[str, Item]) -> dict[str, tuple[str, str]]:
     first, by_size = across_small(items), sorted(TEES, key=lambda name: -items[name].size[0])
     near = [block for block in TEES if block != first]
     return {
-        "best_single_fit_first": then_the_rest(*min(share, key=share.get)),
+        "best_single_fit_first": then_the_rest(*min(miss, key=miss.get)),
         "biggest_on_biggest": then_the_rest("t_big", "outline_big"),
         "by_order_of_size": (by_size[0], by_size[1]),
         "leaves_the_one_that_lies_there": then_the_rest(first, "outline_small"),

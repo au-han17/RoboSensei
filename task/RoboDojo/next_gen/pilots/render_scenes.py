@@ -4,6 +4,7 @@ Run it with Blender 5.x (it never starts Isaac Sim)::
 
     blender -b --factory-startup -P task/RoboDojo/next_gen/pilots/render_scenes.py -- \
         [pilot_id ...] [--which original|upgraded|both] [--samples N] [--out DIR] [--centre rest|turned]
+        [--scenes FILE]
 
 Without a pilot id every pilot is rendered. A scene gives ``<pilot_id>_<which>.png``, 1600 x 900, taken with
 one camera for all scenes so that an original and its upgrade can be compared directly. An upgraded scene
@@ -451,6 +452,21 @@ def point_sun(sun, travels: Vector, angle: float) -> None:
     sun.data.angle = angle
 
 
+def add_line(name: str, spec: dict) -> None:
+    """The red line in a mug, as its entry gives it: ``mark`` has the middle of the opening in the frame of the
+    mug's outline, the height above the underside, and the radius of the wall there."""
+    mark = spec["mark"]
+    yaw = Matrix.Rotation(math.radians(spec["yaw"]), 3, "Z")
+    middle = Vector(spec["pos"]) + yaw @ Vector((*mark["middle"], mark["height"]))
+    bpy.ops.mesh.primitive_torus_add(
+        location=middle, major_radius=mark["radius"], minor_radius=MARK_TUBE, major_segments=96
+    )
+    ring = bpy.context.object
+    ring.name = f"{name}:mark"
+    ring.data.materials.append(flat_material("mark", MARK_COLOR))
+    ring.data.shade_smooth()
+
+
 def add_level_marks(scene, placed: dict, pour: dict) -> None:
     """The marked line: a thin ring on the inner wall of each marked cup."""
     material = flat_material("mark", MARK_COLOR)
@@ -504,8 +520,10 @@ def build_scene(data: dict, pilot_id: str, which: str, centre: str = "rest") -> 
         if problem:
             problems.append(problem)
         placed[spec["name"]] = parts
+        if "mark" in spec:
+            add_line(spec["name"], spec)
     bpy.context.view_layer.update()
-    if pilot_id == POUR_PILOT and which == "upgraded":
+    if pilot_id == POUR_PILOT and which == "upgraded" and "pour" in data:
         add_level_marks(scene, placed, data["pour"])
     return problems
 
@@ -588,6 +606,7 @@ def main() -> None:
     parser.add_argument("--which", choices=("original", "upgraded", "both"), default="both")
     parser.add_argument("--samples", type=int, default=128)
     parser.add_argument("--out", type=Path, default=OUT_DIR, help=f"output folder (default {OUT_DIR})")
+    parser.add_argument("--scenes", type=Path, default=SCENES, help="scene file (default: the one of the old deck)")
     parser.add_argument(
         "--centre",
         choices=("rest", "turned"),
@@ -595,7 +614,7 @@ def main() -> None:
         help="the bounding box that is centred on pos: of the object before yaw (default) or after yaw",
     )
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
-    data = json.loads(SCENES.read_text(encoding="utf-8"))
+    data = json.loads(args.scenes.read_text(encoding="utf-8"))
     unknown = [pilot_id for pilot_id in args.pilots if pilot_id not in data["pilots"]]
     if unknown:
         parser.error(f"unknown pilot id {', '.join(unknown)}; the file has {', '.join(data['pilots'])}")
