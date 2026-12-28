@@ -101,18 +101,18 @@
    },
    {
     "category": "block",
-    "category_idx": 7,
+    "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "big1",
+    "label": "small1",
     "default_pos": [
      0.206648,
      -0.103159,
-     0.835
+     0.83
     ],
     "default_ori": [
      0.52572507,
@@ -127,24 +127,24 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.3
+     "mass": 0.15
     },
     "visual": {}
    },
    {
     "category": "block",
-    "category_idx": 20,
+    "category_idx": 7,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "small1",
+    "label": "big1",
     "default_pos": [
      0.071432,
      0.027363,
-     0.78
+     0.785
     ],
     "default_ori": [
      -0.91190516,
@@ -159,7 +159,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.15
+     "mass": 0.3
     },
     "visual": {}
    }

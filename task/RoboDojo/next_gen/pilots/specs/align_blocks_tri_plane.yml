@@ -13,12 +13,13 @@ premise: >-
   align_blocks puts three equal blocks on the table and checks, at the end, that they are in line within 8 mm and
   8 degrees. Nothing has to be decided before the push.
 upgrade: >-
-  Two big blocks and two small ones start on three surfaces, and only a surface that holds all four can carry one
+  Two big blocks and two small ones start on two or three surfaces, and only a surface that holds all four can carry one
   straight row: the stands differ in height. Which surface needs the least follows from what stands where already; it is
-  the large stand in one half of the scenes and the small one in the other, never the table. Both stands are ellipses, so
-  no edge helps to line anything up, and the one straight thing in the scene is a ruler that the instruction does not
-  mention. It pushes best if the two heavy blocks are in line already and the small ones stand a little over that line:
-  then it meets the light ones first. Design and every number behind it: docs/pilots/align_blocks_tri_plane/design.md.
+  the large stand in one half of the scenes and the small one in the other, never the table. In a quarter of the scenes
+  both stands hold two blocks and only their weight tells. Both stands are ellipses, so no edge helps to line anything up.
+  A ruler lies there that the instruction does not mention. It pushes best if the two heavy blocks are in line already and
+  the small ones stand a little over that line: then it meets the light ones first. Design and every number behind it:
+  docs/pilots/align_blocks_tri_plane/design.md.
 
 assets:
   ruler: {ref: Rigid/triangular_prism/0, role: tool, doc: "the 55 cm ruler with a triangular cross-section of align_blocks"}
@@ -44,8 +45,8 @@ layout:
     - {what: large_stand, on: table, at: [0.085, -0.10]}
     - {what: small_stand, on: table, at: [-0.25, -0.115], note: "at least 10 cm from the large stand"}
     - {what: [big0, small0], on: small_top, note: "or both big ones; in half of the scenes the two are on the large stand"}
-    - {what: big1, on: large_top, note: "one block, on the stand that does not hold two"}
-    - {what: small1, on: table, at: [-0.10, 0.01], note: "one block, in or behind the gap between the stands"}
+    - {what: big1, on: large_top, note: "one block, or both small ones, on the other stand"}
+    - {what: small1, on: table, at: [-0.10, 0.01], note: "the last block, if there is one left, in or behind the gap between the stands"}
     - {what: ruler, on: table, at: [0.36, -0.085], note: "along the depth of the table"}
   randomize:
     - which blocks start together and on which stand
@@ -60,40 +61,41 @@ signals:
   gathered: {ge: [n_together, 4]}
   crooked: {row_error: blocks}
   straight: {closeness: {value: crooked, scale: 0.025, tol: 0.005}}
-  # The ruler pushes a block for the first time, and the last moment before that at which it was picked up. If nobody
-  # picked it up, the push itself counts.
-  ruler_held: {held: ruler}
-  picked_up: {gt: [{delta: {rises: {value: ruler_held, gap: 0.5}}}, 0]}
+  # The preparation is over when the ruler, once picked up, meets the first block: until then the other hand may still set
+  # blocks down. What counts is where they stood right before that.
   pushes: {and: [{contact: [ruler, blocks]}, {gt: [{speed: ruler}, 0.01]}]}
-  ready: {or: [picked_up, {and: [{not: {latch: ruler_held}}, pushes]}]}
+  not_yet: {not: pushes}
   # The baseline runs through the middles of the two big blocks. A small one whose middle is 5 mm off it on the side of
   # the ruler is flush with them there; "a little over" is 10 mm, 7 more or less.
   ruler_side: {at: [{sign: {beyond: [ruler, [big0, big1]]}}, first_push]}
-  over_0: {mul: [ruler_side, {at: [{hold: [{beyond: [small0, [big0, big1]]}, ready]}, first_push]}]}
-  over_1: {mul: [ruler_side, {at: [{hold: [{beyond: [small1, [big0, big1]]}, ready]}, first_push]}]}
+  over_0: {mul: [ruler_side, {at: [{hold: [{beyond: [small0, [big0, big1]]}, not_yet]}, first_push]}]}
+  over_1: {mul: [ruler_side, {at: [{hold: [{beyond: [small1, [big0, big1]]}, not_yet]}, first_push]}]}
   a_little_over:
     mean:
       - {closeness: {value: {abs: {sub: [over_0, 0.010]}}, scale: 0.037, tol: 0.007}}
       - {closeness: {value: {abs: {sub: [over_1, 0.010]}}, scale: 0.037, tol: 0.007}}
   pushed: {fired: first_push}
   worst_fall: {each: {of: blocks, as: it, do: {fallen: it}, reduce: max}}
-  # Where a block rests: 1 table, 2 large stand, 3 small stand, 0 while it is held or falling. It has been moved each
-  # time it comes to rest on another surface than before, no matter how; within one surface it may be moved at will.
+  # On which stand a block rests or rested last: 2 the large one, 3 the small one, 0 none so far. It has been moved each
+  # time that changes, no matter how, and once more if it ends on the table. A stop on the table on the way is free, like
+  # a hand-over, and within one surface it may be moved at will.
   big_moves:
     each:
       of: [big0, big1]
       as: it
       do: &moves
-        rises:
-          value:
-            gt:
-              - abs:
-                  delta:
-                    hold:
-                      - {sum: [{on: [it, table]}, {mul: [2, {on: [it, large_top]}]}, {mul: [3, {on: [it, small_top]}]}]}
-                      - {or: [{on: [it, table]}, {on: [it, large_top]}, {on: [it, small_top]}]}
-              - 0.5
-          gap: 0.5
+        sum:
+          - rises:
+              value:
+                gt:
+                  - abs:
+                      delta: &stand
+                        hold:
+                          - {sum: [{mul: [2, {on: [it, large_top]}]}, {mul: [3, {on: [it, small_top]}]}]}
+                          - {or: [{on: [it, large_top]}, {on: [it, small_top]}]}
+                  - 0.5
+              gap: 0.5
+          - {and: [{on: [it, table]}, {gt: [*stand, 1]}]}
       reduce: sum
   small_moves: {each: {of: [small0, small1], as: it, do: *moves, reduce: sum}}
   weight_moved: {sum: [{mul: [0.30, big_moves]}, {mul: [0.15, small_moves]}]}
@@ -122,7 +124,7 @@ stages:
     after: [straighten]
     done: {and: [gathered, {ge: [straight, 1]}, arms_home]}
 
-critical: [outcome, plan]
+critical: [outcome]
 
 decisions:
   plane:
@@ -136,8 +138,8 @@ decisions:
     at: end
     doc: >-
       Which surface receives all four blocks. Its cost is the weight that is not on it yet. In every scene the best surface
-      also needs the fewest blocks moved, the shortest ways and the least weight times distance, so no sensible reading of
-      "efficiency" leads to another one
+      also has the shortest ways and the least weight times distance, and none needs fewer blocks moved, so no sensible
+      reading of "efficiency" leads to another one
 
 metrics:
   outcome:
@@ -150,7 +152,7 @@ metrics:
       doc: >-
         half for all four blocks on one surface, half for how straight their row is: the widest gap that a ruler laid
         along it leaves. Full marks up to 5 mm, none from 25 mm on. Blocks may be flush on either side or centred, with
-        gaps between them or without. A tenth waits for the arms to be back
+        gaps between them or without. A tenth waits for the arms to be retracted
   plan:
     - id: surface_choice
       use: regret
@@ -162,18 +164,19 @@ metrics:
       signal: {sum: [{mul: [pushed, a_little_over]}, {mul: [{not: pushed}, gathered, straight]}]}
       at: end
       doc: >-
-        when the ruler is picked up to push, the small blocks stand a little over the line through the two big ones, on the
+        when the ruler meets the first block, the small blocks stand a little over the line through the two big ones, on the
         side of the ruler: 3 to 17 mm for their middles, that is from flush to 12 mm further out. Nothing 27 mm behind the
         line or 47 mm over it. Where the ruler is never pushed against a block there was nothing to prepare for it, and the
         row itself counts
   economy:
     - id: weight_moved
-      use: count_ratio
-      count: weight_moved
-      best: $least_weight
+      use: level
+      signal: {div: [$least_weight, {max: [$least_weight, weight_moved]}]}
+      at: end
       doc: >-
         weight that has to change surface at least, divided by the weight that did; a block counts each time it comes to rest
-        on another surface than before. The ruler does not count, nor does moving a block about on one surface
+        on another stand than before, or on the table for good. The ruler does not count, nor does moving a block about on
+        one surface or setting it down on the table on its way
   care:
     - id: no_block_falls
       use: peak

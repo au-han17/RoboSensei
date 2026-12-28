@@ -48,7 +48,7 @@ def align_facts(scene: dict) -> dict:
     weight, count = layouts.weight_to_move(scene), layouts.blocks_to_move(scene)
     ways = {name: layouts.ways_to(scene, name) for name in weight}
     raised = [block for block in blocks if block.on != "table"]
-    (loose,) = [block for block in blocks if block.on == "table"]
+    loose = [block for block in blocks if block.on == "table"]
     there = Counter(block.on for block in blocks)
     return {
         "row_to_spare_cm": 100 * min(room_for_a_row(stand) - layouts.ROW for stand in stands),
@@ -61,14 +61,16 @@ def align_facts(scene: dict) -> dict:
         "small_is_best": best == "small_stand",
         "table_is_best": best == "table",
         "where_two_blocks_are": there[best] == 2,
+        "both_stands_hold_two": all(there[name] == 2 for name in STANDS),
         "stand_gap_cm": 100 * clear(*stands),
         "stand_heights_apart_cm": 100 * abs(stands[0].size[2] - stands[1].size[2]),
         "ruler_from_depth_deg": abs((ruler.yaw - 90 + 90) % 180 - 90),
         "ruler_to_stands_cm": 100 * min(clear(ruler, stand) for stand in stands),
         "block_to_block_deg": min(turn(a.yaw, b.yaw) for a, b in combinations(raised, 2) if a.on == b.on),
         "block_inset_cm": 100 * min(inset(block, scene[block.on]) for block in raised),
-        "out_of_line_cm": 100 * min(layouts.out_of_line(*three) for three in combinations(raised, 3)),
-        "clearance_on_table_cm": 100 * min(clear(loose, other) for other in (*stands, ruler)),
+        "out_of_line_cm": 100 * min(layouts.out_of_line(*three) for three in combinations(blocks, 3)),
+        "clearance_on_table_cm": 100
+        * min((clear(b, other) for b in loose for other in (*stands, ruler)), default=math.inf),
         "x_reach_cm": 100 * max(abs(item.pos[0]) for item in (*blocks, ruler)),
     }
 
@@ -316,7 +318,7 @@ CLAIMS = {
             "a straight row of the four blocks fits on either stand, in the right direction",
         ),
         ("edge_bends_mm", ">=", 12.0, "no edge is a ruler: along it a row is bent by more than twice what passes"),
-        ("more_blocks", ">=", 1, "one surface needs fewer blocks moved than any other"),
+        ("more_blocks", ">=", 0, "no surface needs fewer blocks moved than the best one"),
         ("more_weight_kg", ">=", 0.149, "less weight"),
         ("longer_ways_cm", ">=", 1.99, "shorter ways"),
         ("more_work", ">=", 0.049, "and less weight times distance, so every reading of 'efficiency' agrees"),
@@ -327,7 +329,7 @@ CLAIMS = {
         ("ruler_from_depth_deg", ">=", 2.99, "but not parallel to its edge"),
         ("ruler_to_stands_cm", ">=", 8.99, "with room for a hand on either side"),
         ("block_to_block_deg", ">=", 11.99, "two blocks on one stand are not parallel"),
-        ("out_of_line_cm", ">=", 1.19, "nor do the three on the stands stand in line"),
+        ("out_of_line_cm", ">=", 1.19, "nor do any three blocks stand in line"),
         ("block_inset_cm", ">=", 0.99, "every block starts fully on its stand"),
         ("clearance_on_table_cm", ">=", 2.99, "fingers fit round the block on the table"),
         ("x_reach_cm", "<=", 45.0, "everything lies in the range of align_blocks, left to right"),
@@ -433,7 +435,8 @@ SHARES = {
     "align_blocks_tri_plane": [
         ("large_is_best", 0.4, 0.6, "the large stand is right in half of the scenes"),
         ("small_is_best", 0.4, 0.6, "and the small one in the other half"),
-        ("where_two_blocks_are", 1.0, 1.0, "it is always the stand that holds two blocks already"),
+        ("where_two_blocks_are", 1.0, 1.0, "it is always a stand that holds two blocks already"),
+        ("both_stands_hold_two", 0.2, 0.3, "but in a quarter of the scenes both do, and only the weight tells"),
     ],
     "push_T_two_targets": [
         (

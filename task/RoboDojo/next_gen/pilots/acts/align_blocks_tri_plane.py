@@ -246,13 +246,14 @@ def ruler_grips(scene, shifts=(0.0, 0.03, -0.03, 0.06, -0.06, 0.09, -0.09), pitc
     ]
 
 
-def lay_across(hands: Hands, scene, spot, *, side: str, grip: Grip) -> None:
+def lay_across(hands: Hands, scene, spot, *, side: str, grip: Grip, over: float = 0.0) -> None:
     """One hand picks the ruler up, turns it above everything and lays it down at ``spot``, parallel to the front edge
-    of the table. Its near end swings to the middle of the table, away from the arm that holds it."""
+    of the table. Its near end swings to the middle of the table, away from the arm that holds it. ``over`` is the height
+    in which the hand comes to it, where a stand is in the straight way."""
     position, quaternion = hands.pose("ruler")
     now, turn = yaw_of(quaternion), quarter_turn(side, yaw_of(quaternion))
     hands.aside("left" if side == "right" else "right")
-    hands.take(side, "ruler", grip, above=0.05)
+    hands.take(side, "ruler", grip, above=0.05, over=over)
     hands.up(side, OVERHEAD + grip.offset[2])
     hands.line(side, *hands.hand_for(side, overhead(position), now + turn))
     hands.line(side, *hands.hand_for(side, (*spot[:2], OVERHEAD), now + turn))
@@ -360,7 +361,8 @@ def ways_to_push(hands: Hands, scene, places, row: Row, front: float):
         for x, y in spots if all(found.values()) else ():
             spot = np.array([x, y, 0.0])
             if turning[x, y] and from_there(scene, places, (spot, yaw), found, surface.top + 0.09) is not None:
-                ways = [partial(lay_across, scene=scene, spot=spot, side=side, grip=grip) for grip in turning[x, y]]
+                lay = partial(lay_across, scene=scene, spot=spot, side=side)
+                ways = [partial(lay, grip=grip, over=over) for over in (0.0, LIFT) for grip in turning[x, y]]
                 yield side, ways, spot, shift, found, flip
 
 

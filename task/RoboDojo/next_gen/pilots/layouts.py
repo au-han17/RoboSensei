@@ -16,7 +16,7 @@ import argparse
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from itertools import combinations, islice, permutations
 import json
 import math
@@ -194,12 +194,14 @@ SMALL = {"asset": "Rigid/block/20", "size": (0.03, 0.03, 0.03), "mass": 0.15}
 BLOCK = {"big0": BIG, "big1": BIG, "small0": SMALL, "small1": SMALL}
 ROW = 0.14  # length of the four blocks shoulder to shoulder
 RULER = (0.55, 0.027, 0.020)
-# What starts where: on the stand with two blocks, on the other one, on the table. The first is the surface that needs the
-# least: two blocks have to come instead of three, and less weight, whichever of the three kinds it is.
+# What starts where: on one stand, on the other one, on the table. The first stand is the surface that needs the least. In
+# the first three kinds two blocks have to come instead of three, and less weight. In the last one two have to come either
+# way, and only their weight tells.
 ALIGN_KINDS = (
-    (("big0", "big1"), "small0", "small1"),
-    (("big0", "small0"), "big1", "small1"),
-    (("big0", "small0"), "small1", "big1"),
+    (("big0", "big1"), ("small0",), "small1"),
+    (("big0", "small0"), ("big1",), "small1"),
+    (("big0", "small0"), ("small1",), "big1"),
+    (("big0", "big1"), ("small0", "small1"), None),
 )
 
 
@@ -278,11 +280,11 @@ def ways_to(scene: dict[str, Item], surface: str) -> tuple[float, float]:
 
 
 def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
-    """Whether a surface wins by every cost a sensible person could have in mind: blocks moved, weight moved, distance
-    and work (weight times distance)."""
+    """Whether a surface wins by every cost a sensible person could have in mind: weight moved, distance and work (weight
+    times distance), while none needs fewer blocks moved."""
     weight, count = weight_to_move(scene), blocks_to_move(scene)
     others = [name for name in weight if name != surface]
-    if any(weight[name] <= weight[surface] or count[name] <= count[surface] for name in others):
+    if any(weight[name] <= weight[surface] or count[name] < count[surface] for name in others):
         return False
     way, work = ways_to(scene, surface)
     return all(there[0] >= way + 0.02 and there[1] >= 1.05 * work for there in (ways_to(scene, n) for n in others))
@@ -291,12 +293,8 @@ def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
 def align(rng: np.random.Generator, share: float) -> list[Item]:
     kinds = 2 * len(ALIGN_KINDS)
     index = min(int(share * kinds), kinds - 1)
-    pair, single, loose = ALIGN_KINDS[index // 2]
-    starts = (
-        {"large_stand": pair, "small_stand": (single,)}
-        if index % 2
-        else {"large_stand": (single,), "small_stand": pair}
-    )
+    there, elsewhere, loose = ALIGN_KINDS[index // 2]
+    starts = dict(zip(("large_stand", "small_stand"), (there, elsewhere) if index % 2 else (elsewhere, there)))
 
     def stands() -> dict[str, Item]:
         length, depth, height = SMALL_STAND
@@ -342,7 +340,7 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
             found.append(block)
         return found
 
-    def lying_on_table() -> Item:
+    def lying_on_table(raised: list[Item]) -> Item:
         """In or behind the gap between the stands."""
         spot = (rng.uniform(-0.15, -0.05), rng.uniform(-0.05, 0.07), 0.0)
         from task.RoboDojo.next_gen.pilots.moves import within_grasp
@@ -350,15 +348,19 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
         block = Item(loose, pos=spot, yaw=float(rng.uniform(0, 360)), **BLOCK[loose])
         need(min(clear(block, other) for other in placed.values()) >= 0.030)
         need(within_grasp(block, placed.values()))
+        need(all(out_of_line(block, *two) >= 0.012 for two in combinations(raised, 2)))
         return block
 
     def blocks() -> list[Item]:
-        found = [block for name, names in starts.items() for block in standing(placed[name], names)]
-        # Neither the two big ones and a third nor all but one happen to be in line already.
+        found = [
+            block for name, names in starts.items() for block in draw(partial(standing, placed[name], names), 4000)
+        ]
+        # No three blocks happen to be in line already.
         need(all(out_of_line(*three) >= 0.012 for three in combinations(found, 3)))
         return found
 
-    items = [*placed.values(), *draw(blocks, 4000), draw(lying_on_table)]
+    raised = draw(blocks, 20)
+    items = [*placed.values(), *raised, *([draw(partial(lying_on_table, raised))] if loose else [])]
     scene = {item.name: item for item in items}
     need(nothing_beats(scene, best_surface(scene)))
     if rng.random() < 0.5:  # neither arm is favoured

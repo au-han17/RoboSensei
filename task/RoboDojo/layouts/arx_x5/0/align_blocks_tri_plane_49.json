@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "big0",
     "default_pos": [
-     0.133643,
-     -0.098594,
+     0.051462,
+     -0.072436,
      0.863
     ],
     "default_ori": [
-     -0.86704013,
+     -0.93277991,
      0.0,
      0.0,
-     0.49823832
+     0.36044644
     ],
     "scale": [
      1.0,
@@ -78,15 +78,47 @@
     "need_check_stable": true,
     "label": "small0",
     "default_pos": [
-     0.060532,
-     -0.058302,
+     0.100384,
+     -0.120703,
      0.858
     ],
     "default_ori": [
-     -0.12738008,
+     -0.17275959,
      0.0,
      0.0,
-     0.99185398
+     0.98496402
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.15
+    },
+    "visual": {}
+   },
+   {
+    "category": "block",
+    "category_idx": 20,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "small1",
+    "default_pos": [
+     -0.266227,
+     -0.115256,
+     0.83
+    ],
+    "default_ori": [
+     -0.02991116,
+     0.0,
+     0.0,
+     0.99955256
     ],
     "scale": [
      1.0,
@@ -110,15 +142,15 @@
     "need_check_stable": true,
     "label": "big1",
     "default_pos": [
-     -0.296664,
-     -0.125035,
-     0.835
+     -0.143832,
+     -0.026377,
+     0.785
     ],
     "default_ori": [
-     -0.2665092,
+     -0.91271563,
      0.0,
      0.0,
-     0.96383238
+     0.40859536
     ],
     "scale": [
      1.0,
@@ -128,38 +160,6 @@
     "physics": {
      "type": "rigid",
      "mass": 0.3
-    },
-    "visual": {}
-   },
-   {
-    "category": "block",
-    "category_idx": 20,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "small1",
-    "default_pos": [
-     -0.067442,
-     -0.002892,
-     0.78
-    ],
-    "default_ori": [
-     -0.17794294,
-     0.0,
-     0.0,
-     0.98404081
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.15
     },
     "visual": {}
    }
