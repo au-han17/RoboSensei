@@ -33,7 +33,7 @@ HOME_RADIUS = 0.15  # metres; the tolerance of all_robot_back_to_origin in the b
 
 # Signals every spec can use without defining them.
 PRELUDE = {
-    "arms_home": "both table arms are retracted: no hand is 15 cm or more further forward, further in or lower than it started",
+    "arms_home": "both table arms are retracted: no hand is 15 cm or more further forward or in, or 5 cm lower, than it started",
     "hands_empty": "no object is grasped",
     "arm_travel": "total path length of the two table end-effectors so far (m)",
     "elapsed": "seconds since the episode started",

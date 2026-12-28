@@ -40,9 +40,10 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
   robot could learn before the reset, for example how much liquid the bottle holds, still counts as known after it.
 - **The reward of a step** is the change of the score in it. It follows the critical measurements all the way, adds the
   points of the others at the moment of the pass, and takes them back if the pass is lost.
-- **An arm is retracted** when its hand is no more than 15 cm further forward, further in or lower than it started. Further
-  back, further out or higher up is fine, and two centimetres further back make up for three further in or lower down: an arm drawn
-  straight back from the middle of the table is out of the way.
+- **An arm is retracted** when its hand is no more than 15 cm further forward or further in than it started, and no more than
+  5 cm lower. Further back, further out or higher up is fine, and two centimetres further back make up for three further in or
+  lower down: an arm drawn straight back from the middle of the table is out of the way. A hand that is still just above what it
+  put down is not, even if that lies right in front of its base.
 
 ## The 25 measurements
 

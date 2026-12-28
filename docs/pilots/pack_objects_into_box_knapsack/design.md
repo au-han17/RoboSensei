@@ -90,9 +90,10 @@ holds it: what lies flat on the toy car is 2.3 cm below. What lies on top of the
 travels along: it does harm and suffers harm like everything in the box. The toothbrush counts as dirty if it travels along and
 has touched the shoe, or if the shoe does or did so with it. The car counts as broken if the hammer travels with it, if the
 hammer fell on it, or if it fell by more than 10 cm itself. What is dirty or broken does its harm to the outcome only if it
-travels along. A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the
-middle of the table than it started. Further back, further out or higher up is retracted as well, and two centimetres further
-back make up for three closer to the middle or lower down, so a hand laid down beside its base is out of the way.
+travels along. A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward or closer to the
+middle of the table than it started, or 5 cm or more lower. Further back, further out or higher up is retracted as well, and two
+centimetres further back make up for three closer to the middle or lower down, so a hand laid down beside its base is out of the
+way.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.

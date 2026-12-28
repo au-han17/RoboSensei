@@ -439,7 +439,8 @@ def _option_table(program: Program, name: str, cfg: dict[str, Any], where: str) 
     optional=("tie",),
     summary="No option reaches the goal: which one misses it by the least? Each option states the least it can miss by. "
     "Full marks for the smallest miss and all within 'tie' of it, none for one that misses by 'zero_at' more. "
-    "Read off the state at every step, so a choice that is corrected counts as corrected.",
+    "Read off the state at every step, so a choice that is corrected counts as corrected. If more than one option holds "
+    "at a step, the best of them counts: a spare thing that lies there too does no harm.",
 )
 def _least_miss(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
     options, chosen = cfg["options"], cfg["chosen"]
@@ -463,9 +464,10 @@ def _least_miss(program: Program, name: str, cfg: dict[str, Any], where: str) ->
             "optimal_choice": min(miss, key=miss.get),
             "detail": {"miss": {key: _round(value) for key, value in miss.items()}},
         }
-        pick = next((key for key, indicator in indicators.items() if indicator(ctx)[step] > 0.5), None)
-        if pick is None:
+        there = [key for key, indicator in indicators.items() if indicator(ctx)[step] > 0.5]
+        if not there:
             return _undecided(name, "least_miss", **known)
+        pick = min(there, key=miss.get)
         more = miss[pick] - best
         regret = 0.0 if more <= tie(ctx) + 1e-12 else min(1.0, more / span)
         return DecisionResult(

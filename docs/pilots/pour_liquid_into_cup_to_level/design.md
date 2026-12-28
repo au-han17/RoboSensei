@@ -133,9 +133,9 @@ the reset or not.
 | P | whether the blocks under water at the end make up for the missing liquid: how far both lines would be missed, by the amounts, if all of it were shared well | 4.7 mm, which only the best amount of stone reaches | what the next best amount leaves |
 | E | one pick-up for each block that is needed and one to spare, divided by the pick-ups of blocks made. How often the bottle is tipped, set down and taken up again does not matter, nor does moving a mug | no more than that | falls in proportion |
 
-A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of
-the table than it started. Further back, further out or higher up is retracted as well, and two centimetres further back make up
-for three closer to the middle or lower down. The last attempt counts; the score of the one
+A tenth of O waits until both arms are retracted: no hand is 15 cm or more further forward or closer to the middle of the table
+than it started, or 5 cm or more lower. Further back, further out or higher up is retracted as well, and two centimetres further
+back make up for three closer to the middle or lower down. The last attempt counts; the score of the one
 before the reset is shown beside it.
 
 **Pass:** O and P full. S, C and E count only then. A run that fails gets the points of O and P alone, less than 60: the wrong

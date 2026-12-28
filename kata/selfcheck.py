@@ -288,13 +288,14 @@ def test_a_few_more_actions_can_be_free():
 
 
 def test_the_lesser_miss_is_the_better_choice():
-    """No option reaches the goal; the marks follow how much more the chosen one misses it than the best."""
+    """No option reaches the goal; the marks follow how much more the chosen one misses it than the best. Of two that hold at
+    the same time the better one counts, whichever is listed first."""
     raw = _spec("align_blocks_tri_plane").spec.raw
     chosen = {
+        "far_off": {"or": [{"lt": ["elapsed", 2.0]}, {"ge": ["elapsed", 4.0]}]},
         "best": {"and": [{"ge": ["elapsed", 1.0]}, {"lt": ["elapsed", 2.0]}]},
         "as_good": {"and": [{"ge": ["elapsed", 2.0]}, {"lt": ["elapsed", 3.0]}]},
         "worse": {"and": [{"ge": ["elapsed", 3.0]}, {"lt": ["elapsed", 4.0]}]},
-        "far_off": {"ge": ["elapsed", 4.0]},
     }
     miss = {"best": 1.5, "as_good": 1.9, "worse": 3.5, "far_off": 9.0}
     decision = {"oracle": "least_miss", "options": miss, "chosen": chosen, "zero_at": 4.0, "tie": 0.5}
@@ -599,10 +600,10 @@ def test_which_side_of_a_line():
 def test_an_arm_is_retracted_when_it_is_back_or_further_back_or_out():
     compiled = _spec("align_blocks_tri_plane")
     inwards = np.array([
-        [0.0, 0.0, 0.0], [0.08, 0.10, -0.05], [0.0, -0.24, 0.0], [0.0, 0.0, 0.30], [-0.24, -0.24, 0.10], [-0.24, 0.0, 0.0],
-        [0.23, -0.06, 0.0], [0.30, -0.11, 0.20], [0.0, -0.02, -0.16], [-0.05, -0.24, -0.16],
-        [0.0, 0.16, 0.0], [0.16, 0.0, 0.0], [0.0, 0.0, -0.16], [0.24, -0.05, 0.30], [-0.24, 0.16, 0.0], [-0.24, 0.0, -0.16],
-        [0.30, -0.09, 0.0], [0.20, -0.02, -0.16],
+        [0.0, 0.0, 0.0], [0.08, 0.10, -0.02], [0.0, -0.24, 0.0], [0.0, 0.0, 0.30], [-0.24, -0.24, 0.10], [-0.24, 0.0, 0.0],
+        [0.23, -0.06, 0.0], [0.30, -0.11, 0.20], [0.0, 0.0, -0.045], [-0.05, -0.24, -0.16],
+        [0.0, 0.16, 0.0], [0.16, 0.0, 0.0], [0.0, 0.0, -0.055], [0.24, -0.05, 0.30], [-0.24, 0.16, 0.0], [-0.24, 0.0, -0.16],
+        [0.30, -0.09, 0.0], [0.05, -0.02, -0.14],
     ])  # fmt: skip
     for hand, side in (("left_ee", 1.0), ("right_ee", -1.0)):
         trace = idle_trace(compiled, steps=len(inwards))
