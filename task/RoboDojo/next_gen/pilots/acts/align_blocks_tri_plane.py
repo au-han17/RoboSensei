@@ -47,7 +47,9 @@ SQUARE = (0.0, 90.0, 180.0, 270.0)
 ACROSS = (90.0, 270.0)  # a hand that holds a block in front and behind needs no room between neighbours
 PITCHES = (90, 80, 70, 60, 50, 85, 75, 65, 55, 45, 40, 35)
 STANDS = ("large_stand", "small_stand")
-ENOUGH = 4000  # ways to look at before giving up
+HOLD = {"high": 0.056, "above": 0.05}  # how far a hand has to get away from a block it takes or puts down
+ENOUGH, LOOKS = 4000, 20000  # ways and grasps to look at before giving up: twice what any scene needs
+BESIDE_THE_MIDDLE = (0.0, 0.2, -0.2, 0.35, -0.35)  # of a face, where a stand keeps the fingers from its middle
 CLOSE, ROOM = 0.025, 0.05  # to a stand: too close to take a block well, and the room it gets elsewhere
 LIFT = 0.16  # height of the fingertips when a block travels: its underside passes over the blocks on the stands
 FRONT = -0.31  # y at which the ruler is laid down across, in front of the stands
@@ -84,22 +86,48 @@ def orders(scene, surface: Surface) -> list[tuple[str, ...]]:
     return sorted(found, key=ways)
 
 
-def way_to(scene, places, name: str, goal, closings=ACROSS):
-    """An arm and a grasp that take a block to its goal, with a finger in front of it and one behind it, or None."""
-    position, quaternion = places[name]
+class Grasps:
+    """The grasps that get a block out of its place at all. Each is looked at once, however many goals are tried then."""
+
+    def __init__(self, scene, places):
+        self.scene, self.places, self.known, self.looks = scene, places, {}, 0
+
+    def get(self, name: str, done: frozenset, side: str, beside: float, share: float, pitch: int, angle: int):
+        """The grasp of a block that is closed along ``angle``, or None if the hand does not get it out with that.
+
+        The blocks in ``done`` are gone by then. ``beside`` is how far next to the middle of the face the fingers are and
+        ``share`` how high above the underside, both as shares of the edge.
+        """
+        key = name, done, side, beside, share, pitch, angle
+        if key not in self.known:
+            (grip,) = grips(self.scene[name], EDGE[name] * share, [angle], pitches=[pitch])
+            grip.offset += about_z(angle + 90)[:, 0] * beside * EDGE[name]
+            position, facing = self.places[name]
+            yaw = facing if np.ndim(facing) == 0 else yaw_of(facing)
+            among = around(self.scene, self.places, name, *done)
+            fits = reaches(side, grip, position, yaw, **HOLD, among=among) is not None
+            self.known[key] = grip if fits else None
+        return self.known[key]
+
+
+def way_to(grasps: Grasps, places, name: str, goal, done=frozenset(), closings=ACROSS, beside=(0.0,)):
+    """An arm and a grasp that take a block to its goal, with a finger in front of it and one behind it, or None.
+
+    ``places`` is where everything is by then: the blocks in ``done`` have been moved.
+    """
+    scene, (position, quaternion) = grasps.scene, places[name]
     yaw, (end, heading) = quaternion if np.ndim(quaternion) == 0 else yaw_of(quaternion), goal
     sides = ("left", "right") if position[0] + end[0] < 0 else ("right", "left")
     among = around(scene, places, name)
     for turn in sorted(((heading + quarter - yaw + 180) % 360 - 180 for quarter in SQUARE), key=abs):
-        closing = [heading + side - (yaw + turn) for side in closings]
-        options = [
-            grip
-            for share in (0.5, 0.65, 0.8)  # of its height: a higher grasp clears what stands next to it
-            for grip in grips(scene[name], EDGE[name] * share, closing, pitches=PITCHES)
-        ]
-        poses = [(position, yaw), (end, yaw + turn)]
-        if picked := choose(sides, poses, options, high=0.056, above=0.05, among=among):
-            return (name, *picked, (end, yaw + turn))
+        angles = [round(heading + side - (yaw + turn)) % 360 for side in closings]
+        # higher up on the block a grasp clears what stands next to it
+        for shift, share, pitch, angle, side in product(beside, (0.5, 0.65, 0.8), PITCHES, angles, sides):
+            if (grip := grasps.get(name, done, side, shift, share, pitch, angle)) is None:
+                continue
+            grasps.looks += 1
+            if choose([side], [(position, yaw), (end, yaw + turn)], [grip], **HOLD, among=among):
+                return name, side, grip, (end, yaw + turn)
     return None
 
 
@@ -139,22 +167,23 @@ def gather(hands: Hands, scene, rows: Iterable[Row], *, pushed: bool, front: flo
     at the foot of a stand, where no block starts, is put down elsewhere first.
     """
     places, rows, known = {name: hands.pose(name) for name in scene}, list(rows), {}
+    grasps = Grasps(scene, places)
     low = [name for name in ALL if places[name][0][2] < 0.01]
     room = {name: min(clear(scene_at(scene, places, name), scene[on]) for on in STANDS) for name in low}
     for name in sorted(low, key=room.get) if again else ():
-        if room[name] < CLOSE and (step := elsewhere(scene, places, name)) is not None:
+        if room[name] < CLOSE and (step := elsewhere(grasps, name)) is not None:
             carry_out(hands, [step])
             return gather(hands, scene, rows, pushed=pushed, front=front, again=again - 1)
 
     def move(index: int, name: str, done: frozenset):
         """How a block gets to its place in a row once the blocks in ``done`` stand in theirs."""
-        if len(known) >= ENOUGH:
+        if len(known) >= ENOUGH or grasps.looks >= LOOKS:
             return None
         if (index, name, done) not in known:
             goals = rows[index].goals
             now = places | {other: goals[other] for other in done}
             blocked = in_the_way(scene, now, name, goals[name])
-            known[index, name, done] = None if blocked else way_to(scene, now, name, goals[name])
+            known[index, name, done] = None if blocked else way_to(grasps, now, name, goals[name], done)
         return known[index, name, done]
 
     for sequences in (heavy_ones_first(), list(permutations(ALL))):
@@ -179,8 +208,9 @@ def scene_at(scene, places, name: str):
     return replace(scene[name], pos=tuple(position), yaw=facing if np.ndim(facing) == 0 else yaw_of(facing))
 
 
-def elsewhere(scene, places, name: str):
+def elsewhere(grasps: Grasps, name: str):
     """A way for a block to a place on the table with room all around it, or None if it has that already."""
+    scene, places = grasps.scene, grasps.places
     others = [scene_at(scene, places, other) for other in ALL if other != name] + [scene[on] for on in STANDS]
     if min(clear(scene_at(scene, places, name), other) for other in others) >= ROOM:
         return None
@@ -189,7 +219,7 @@ def elsewhere(scene, places, name: str):
         there = replace(scene[name], pos=(side * x, y, 0.0), yaw=0.0)
         if min(clear(there, other) for other in others) >= ROOM:
             goal = (np.array([side * x, y, 0.0]), 0.0)
-            if (move := way_to(scene, places, name, goal, closings=(0.0, 90.0, 180.0, 270.0))) is not None:
+            if (move := way_to(grasps, places, name, goal, closings=SQUARE, beside=BESIDE_THE_MIDDLE)) is not None:
                 return move
     return None
 
