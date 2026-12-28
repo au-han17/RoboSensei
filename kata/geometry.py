@@ -292,6 +292,23 @@ def convex_overlap(first: np.ndarray, second: np.ndarray) -> np.ndarray:
     return np.where(valid.sum(axis=1) >= 3, np.maximum(area, 0.0), 0.0)
 
 
+def best_shift(block: Sequence[Sequence[float]], outline: Sequence[Sequence[float]]) -> tuple[float, float]:
+    """How far (m) a flat shape has to be moved along x over another one to share the most area with it, and that area.
+
+    Both are made of rectangles ``[x0, x1, y0, y1]``, point the same way and are symmetric about the x axis. Of equally
+    good places the middle one counts. Searched in steps of 0.1 mm, up to 6 cm either way.
+    """
+    shift = np.arange(-0.06, 0.06005, 0.0001)
+    shared = np.zeros(len(shift))
+    for x0, x1, y0, y1 in block:
+        for u0, u1, v0, v1 in outline:
+            along = np.minimum(x1 + shift, u1) - np.maximum(x0 + shift, u0)
+            shared += np.maximum(along, 0.0) * max(min(y1, v1) - max(y0, v0), 0.0)
+    good = shift[shared >= shared.max() - 1e-9]
+    middle = float(good[np.argmin(np.abs(good - (good[0] + good[-1]) / 2))])
+    return round(middle, 4), float(shared.max())
+
+
 def levenshtein(a: Sequence, b: Sequence) -> int:
     """Edit distance between two symbol sequences."""
     if not a:

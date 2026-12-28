@@ -91,14 +91,9 @@ signals:
   gain: {clip: [{div: [{sub: [arrives_whole, lost_on_the_way]}, {sub: [$best, in_doubt]}]}, 0, 1]}
   # Lifted: held at least 2 cm up. Holding an item to slide it along is free, and so is the tape.
   pickups: {each: {of: valuables, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
-  # What pack_objects_into_box would check: how many of the items are in the box.
+  # What pack_objects_into_box would check: how many of the items are in the box. Three are enough, the best load has three.
   n_packed: {n_in: [goods, box_in]}
-  base_score:
-    sum:
-      - {mul: [0.10, {ge: [n_packed, 1]}]}
-      - {mul: [0.15, {ge: [n_packed, 2]}]}
-      - {mul: [0.25, {ge: [n_packed, 3]}]}
-      - {mul: [0.50, {ge: [n_packed, 4]}]}
+  base_score: {and: [{ge: [n_packed, 3]}, arms_home]}
 
 params:
   widths:

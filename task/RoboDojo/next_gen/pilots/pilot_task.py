@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 from env.environment.process_task import ProcessTask
+from kata.geometry import best_shift
 from kata.spec import load_yaml
 from task.RoboDojo.next_gen.pilots.layouts import PROCESS, rests
 
@@ -45,7 +46,10 @@ class PilotTask(ProcessTask):
         return position, math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
 
     def fits(self, env_idx, block, pad, distance=0.007, degrees=7.0):
-        """``block`` lies on ``pad``, as push_T asks."""
+        """``block`` lies on ``pad`` as well as it can, within what push_T allows."""
         (p, a), (q, b) = self.spot(env_idx, block), self.spot(env_idx, pad)
+        shapes = self.episode_params(env_idx)["shapes"]
+        shift, _ = best_shift(shapes[block], shapes[pad])
         turn = abs((a - b + math.pi) % (2 * math.pi) - math.pi)
-        return math.dist(p[:2], q[:2]) < distance and turn < math.radians(degrees)
+        there = q[0] + shift * math.cos(b), q[1] + shift * math.sin(b)
+        return math.dist(p[:2], there) < distance and turn < math.radians(degrees)

@@ -711,6 +711,26 @@ def test_unmatched_area_deals_out_the_blocks():
     assert np.allclose(covers / 1e4, [0.0, 0.0, 1.0, 1.0 - bare / 24, 0.0]), covers
 
 
+def test_best_place_of_one_shape_on_another():
+    """A block that is shorter than its outline lies best where bar covers bar, not where the middles meet."""
+    t = [[-0.04, -0.02, -0.03, 0.03], [-0.02, 0.04, -0.01, 0.01]]
+    wide = [[-0.05, -0.02, -0.04, 0.04], [-0.02, 0.05, -0.01, 0.01]]  # its bar has 1 cm to spare for that of the T
+    long = [[-0.05, -0.03, -0.03, 0.03], [-0.03, 0.07, -0.01, 0.01]]
+    assert np.allclose(geo.best_shift(t, wide), (-0.005, 0.0024))
+    assert np.allclose(geo.best_shift(t, long), (-0.01, 0.0024))
+    raw = copy.deepcopy(_spec("push_T_two_targets").spec.raw)
+    raw["params"] = {**raw.get("params", {}), "shapes": {"doc": "bars and stems", "example": {
+        "t": t, "brick": t, "outline0": long, "outline1": wide
+    }}}  # fmt: skip
+    compiled = compile_spec(raw)
+    trace = idle_trace(compiled, steps=3)
+    trace.pos["outline0"][:, :2] = (0.2, 0.1)
+    trace.quat["outline0"][:] = trace.quat["t"][:] = (np.cos(np.pi / 4), 0.0, 0.0, np.sin(np.pi / 4))  # a quarter turn
+    trace.pos["t"][:, :2] = [(0.2, 0.09), (0.2, 0.1), (0.203, 0.09)]
+    query = {"off_best_place": ["t", "outline0", "$shapes"]}
+    assert np.allclose(compiled.series(trace, query)[repr(query)], [0.0, 0.01, 0.003], atol=1e-6)
+
+
 def _quarter_turns(axis: str) -> list[np.ndarray]:
     index = "xyz".index(axis) + 1
     turns = np.zeros((4, 4))

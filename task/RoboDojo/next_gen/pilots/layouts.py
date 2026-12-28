@@ -615,15 +615,8 @@ def best_fit(kind: str, scale: tuple[float, float]) -> tuple[float, float]:
     heading matches better (``claims.py`` tries them)."""
     block = [[v * T_SCALE[kind] for v in rect] for rect in T_BLOCK]
     red = [[x0 * scale[0], x1 * scale[0], y0 * scale[1], y1 * scale[1]] for x0, x1, y0, y1 in T_RED]
-    shift = np.arange(-0.06, 0.06005, 0.0001)
-    shared = np.zeros(len(shift))
-    for x0, x1, y0, y1 in block:
-        for u0, u1, v0, v1 in red:
-            along = np.minimum(x1 + shift, u1) - np.maximum(x0 + shift, u0)
-            shared += np.maximum(along, 0.0) * max(min(y1, v1) - max(y0, v0), 0.0)
-    good = shift[shared >= shared.max() - 1e-9]
-    middle = float(good[np.argmin(np.abs(good - (good[0] + good[-1]) / 2))])
-    return flat_area(block) + flat_area(red) - 2 * float(shared.max()), round(middle, 4)
+    shift, shared = geo.best_shift(block, red)
+    return flat_area(block) + flat_area(red) - 2 * shared, shift
 
 
 def left_at(kind: str, scale: tuple[float, float], poses: np.ndarray) -> np.ndarray:

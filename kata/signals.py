@@ -1236,6 +1236,16 @@ def _middles_apart(ctx, block, outline, shapes):
     return np.linalg.norm(balance_point(block) - balance_point(outline), axis=1)
 
 
+@op("off_best_place", (("block", ENT), ("outline", ENT), ("shapes", LIST)))
+def _off_best_place(ctx, block, outline, shapes):
+    """Horizontal distance (m) of a flat block from the place on an outline where it covers most of it, pointing the same
+    way. Both are symmetric about their x axis and made up as for ``covers``."""
+    shift, _ = geo.best_shift(shapes[block], shapes[outline])
+    yaw = geo.quat_yaw(ctx.quat(outline))
+    place = ctx.pos(outline)[:, :2] + shift * np.stack([np.cos(yaw), np.sin(yaw)], axis=1)
+    return np.linalg.norm(ctx.pos(block)[:, :2] - place, axis=1)
+
+
 @op("unmatched", (("blocks", GROUP), ("outlines", GROUP), ("shapes", LIST)))
 def _unmatched(ctx, blocks, outlines, shapes):
     """Area (m2) in which flat outlines and the flat blocks laid on them do not match: what of an outline stays
