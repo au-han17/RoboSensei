@@ -9,6 +9,7 @@ the scorecard and the head-camera video of every rollout and ``manifest.json``, 
 """
 
 import argparse
+from importlib import import_module
 import json
 from pathlib import Path
 import subprocess
@@ -91,13 +92,10 @@ def report(pilot: str, base: Path) -> int:
     for old in target.glob("*_seed*"):
         if old.stem not in named:  # a rollout of earlier scenes or scripts, which git still has
             old.unlink()
-    recorded = {script: sum(result["script"] == script for result in found) for script in order}
-    lines += [
-        "",
-        "Fewer than three rollouts: "
-        + (", ".join(f"`{script}` ({count})" for script, count in recorded.items() if count < 3) or "none")
-        + ".",
-    ]
+    acts = import_module(f"task.RoboDojo.next_gen.pilots.acts.{pilot}").ACTS
+    recorded = {script: sum(result["script"] == script for result in found) for script in order if script in acts}
+    few = ", ".join(f"`{script}` ({count})" for script, count in recorded.items() if count < 3)
+    lines += ["", f"Of the executions that the robot can carry out, fewer than three rollouts: {few or 'none'}."]
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     page = docs / "rollouts.md"
     text = page.read_text() if page.exists() else f"# {pilot}: rollouts\n\n{BEGIN}\n{END}\n"

@@ -25,7 +25,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `along_the_edge` | 3 | fail 20 | fail 32 | S59 C100 O79 P100 E100 | 0 | 482 | differs |
 | `by_eye` | 2 | fail 24 | fail 24 | S20 C100 O60 P100 E100 | 0 | 468 |  |
 
-Fewer than three rollouts: `other_order_with_gaps` (1), `centred_then_pushed` (0), `flush_behind_then_pushed` (0), `from_the_far_side` (0), `against_the_ruler` (0), `by_steady_hand` (2), `stops_on_the_table` (0), `fetches_the_ruler_early` (0), `small_ones_behind` (1), `roughly_in_line` (1), `pushes_before_gathering` (0), `pushes_then_sets_against` (0), `drops_one` (0), `moves_house` (1), `on_the_table` (1), `on_the_other_stand` (1), `along_the_edge` (1), `by_eye` (1), `over_two_stands` (0), `pushes_blocks_off` (0), `leaves_one_out` (0), `one_hand_stays_out` (0).
+Of the executions that the robot can carry out, fewer than three rollouts: `other_order_with_gaps` (1), `by_steady_hand` (2), `small_ones_behind` (1), `roughly_in_line` (1), `moves_house` (1), `on_the_table` (1), `on_the_other_stand` (1), `along_the_edge` (1), `by_eye` (1), `pushes_blocks_off` (0).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
