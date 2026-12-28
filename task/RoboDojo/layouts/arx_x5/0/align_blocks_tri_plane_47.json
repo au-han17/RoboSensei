@@ -12,15 +12,15 @@
     "need_check_stable": true,
     "label": "ruler",
     "default_pos": [
-     -0.355691,
-     -0.090815,
+     -0.407913,
+     -0.092567,
      0.77499
     ],
     "default_ori": [
-     0.68420774,
+     0.68256259,
      0.0,
      0.0,
-     0.72928716
+     0.73082714
     ],
     "scale": [
      1.0,
@@ -46,15 +46,47 @@
     "need_check_stable": true,
     "label": "big0",
     "default_pos": [
-     -0.039628,
-     -0.110204,
+     -0.162892,
+     -0.115012,
      0.863
     ],
     "default_ori": [
-     0.3404816,
+     0.9868375,
      0.0,
      0.0,
-     0.94025118
+     0.16171504
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "physics": {
+     "type": "rigid",
+     "mass": 0.3
+    },
+    "visual": {}
+   },
+   {
+    "category": "block",
+    "category_idx": 7,
+    "group": null,
+    "relative_plane": "Table",
+    "place_tag": null,
+    "margin": 0.01,
+    "check_mode": "bbox",
+    "need_check_stable": true,
+    "label": "big1",
+    "default_pos": [
+     -0.122143,
+     -0.035833,
+     0.863
+    ],
+    "default_ori": [
+     0.8197128,
+     0.0,
+     0.0,
+     0.57277476
     ],
     "scale": [
      1.0,
@@ -78,15 +110,15 @@
     "need_check_stable": true,
     "label": "small0",
     "default_pos": [
-     -0.091709,
-     -0.050946,
-     0.858
+     0.169821,
+     -0.107515,
+     0.83
     ],
     "default_ori": [
-     -0.57030763,
+     0.54727822,
      0.0,
      0.0,
-     0.82143119
+     0.83695074
     ],
     "scale": [
      1.0,
@@ -101,38 +133,6 @@
    },
    {
     "category": "block",
-    "category_idx": 7,
-    "group": null,
-    "relative_plane": "Table",
-    "place_tag": null,
-    "margin": 0.01,
-    "check_mode": "bbox",
-    "need_check_stable": true,
-    "label": "big1",
-    "default_pos": [
-     0.268348,
-     -0.1282,
-     0.835
-    ],
-    "default_ori": [
-     0.16190353,
-     0.0,
-     0.0,
-     0.98680659
-    ],
-    "scale": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "physics": {
-     "type": "rigid",
-     "mass": 0.3
-    },
-    "visual": {}
-   },
-   {
-    "category": "block",
     "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
@@ -142,15 +142,15 @@
     "need_check_stable": true,
     "label": "small1",
     "default_pos": [
-     0.032412,
-     -0.308231,
+     0.104517,
+     0.051493,
      0.78
     ],
     "default_ori": [
-     0.6040413,
+     -0.19152231,
      0.0,
      0.0,
-     0.79695301
+     0.98148826
     ],
     "scale": [
      1.0,
@@ -178,15 +178,15 @@
     "need_check_stable": true,
     "label": "large_stand",
     "default_pos": [
-     -0.081119,
-     -0.114257,
+     -0.121476,
+     -0.087103,
      0.804
     ],
     "default_ori": [
-     0.05057446,
+     -0.17265108,
      0.0,
      0.0,
-     0.99872029
+     0.98498305
     ],
     "scale": [
      3.25,
@@ -216,18 +216,18 @@
     "need_check_stable": true,
     "label": "small_stand",
     "default_pos": [
-     0.262306,
-     -0.120176,
+     0.20949,
+     -0.108965,
      0.79
     ],
     "default_ori": [
-     -0.12563163,
+     0.10680294,
      0.0,
      0.0,
-     0.99207696
+     0.99428021
     ],
     "scale": [
-     2.5,
+     2.53375,
      1.375,
      10.0
     ],
@@ -347,9 +347,9 @@
  },
  "Process": {
   "small_top": [
-   0.2,
+   0.2027,
    0.11
   ],
-  "least_weight": 0.45
+  "least_weight": 0.3
  }
 }

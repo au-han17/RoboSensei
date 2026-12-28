@@ -12,7 +12,7 @@
     "need_check_stable": true,
     "label": "ruler",
     "default_pos": [
-     0.358348,
+     0.398348,
      -0.070418,
      0.77499
     ],
@@ -37,18 +37,18 @@
   "block": [
    {
     "category": "block",
-    "category_idx": 7,
+    "category_idx": 20,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "big1",
+    "label": "small0",
     "default_pos": [
-     0.079273,
-     -0.059075,
-     0.863
+     0.123513,
+     -0.054789,
+     0.858
     ],
     "default_ori": [
      -0.61685593,
@@ -63,7 +63,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.3
+     "mass": 0.15
     },
     "visual": {}
    },
@@ -78,7 +78,7 @@
     "need_check_stable": true,
     "label": "big0",
     "default_pos": [
-     -0.293221,
+     -0.248221,
      -0.104929,
      0.835
     ],
@@ -101,18 +101,18 @@
    },
    {
     "category": "block",
-    "category_idx": 20,
+    "category_idx": 7,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
     "margin": 0.01,
     "check_mode": "bbox",
     "need_check_stable": true,
-    "label": "small0",
+    "label": "big1",
     "default_pos": [
-     -0.222493,
-     -0.137371,
-     0.83
+     -0.178898,
+     -0.13417,
+     0.835
     ],
     "default_ori": [
      0.98866081,
@@ -127,7 +127,7 @@
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.15
+     "mass": 0.3
     },
     "visual": {}
    },
@@ -142,7 +142,7 @@
     "need_check_stable": true,
     "label": "small1",
     "default_pos": [
-     -0.159932,
+     -0.109932,
      -0.226225,
      0.78
     ],
@@ -178,7 +178,7 @@
     "need_check_stable": true,
     "label": "large_stand",
     "default_pos": [
-     0.085152,
+     0.130152,
      -0.113733,
      0.804
     ],
@@ -216,7 +216,7 @@
     "need_check_stable": true,
     "label": "small_stand",
     "default_pos": [
-     -0.248256,
+     -0.203256,
      -0.11426,
      0.79
     ],
@@ -350,6 +350,6 @@
    0.1957,
    0.11
   ],
-  "least_weight": 0.45
+  "least_weight": 0.3
  }
 }

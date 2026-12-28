@@ -197,13 +197,13 @@ ROW = 0.14  # length of the four blocks shoulder to shoulder
 HAND_SPARE = 0.005  # room between a row that is set down by hand and the rim of the best stand
 RULER = (0.55, 0.027, 0.020)
 # What starts where: on one stand, on the other one, on the table. The first stand is the surface that needs the least. In
-# the first three kinds two blocks have to come instead of three, and less weight. In the last one two have to come either
-# way, and only their weight tells.
+# half of the scenes both stands hold two blocks: two have to come either way, and only their weight tells. In the other
+# half two blocks have to come instead of three, and less weight.
 ALIGN_KINDS = (
-    (("big0", "big1"), ("small0",), "small1"),
-    (("big0", "small0"), ("big1",), "small1"),
-    (("big0", "small0"), ("small1",), "big1"),
     (("big0", "big1"), ("small0", "small1"), None),
+    (("big0", "big1"), ("small0",), "small1"),
+    (("big0", "big1"), ("small0", "small1"), None),
+    (("big0", "small0"), ("big1",), "small1"),
 )
 
 
@@ -247,7 +247,7 @@ def rows_on(scene: dict[str, Item], surface: str):
     """Places (middle, heading) for a row on a surface: anywhere on a stand, or on the table within reach of both
     arms, where fingers and a ruler have 5 cm around it."""
     if surface == "table":
-        spots = np.stack(np.meshgrid(np.arange(-0.30, 0.31, 0.03), np.arange(-0.33, 0.07, 0.03)), axis=-1).reshape(
+        spots = np.stack(np.meshgrid(np.arange(-0.30, 0.31, 0.03), np.arange(-0.33, 0.10, 0.03)), axis=-1).reshape(
             -1, 2
         )
         return np.array([(x, y, turned) for x, y in spots for turned in range(0, 180, 30)])
@@ -261,9 +261,10 @@ def rows_on(scene: dict[str, Item], surface: str):
     return np.array(found)
 
 
-def ways_to(scene: dict[str, Item], surface: str) -> tuple[float, float]:
+def ways_to(scene: dict[str, Item], surface: str, ruler: bool = False) -> tuple[float, float]:
     """The shortest ways of the four blocks to a row on a surface, seen from above: metres, and metres times weight (a
-    small block counts as 1). Every order in the row is tried, and the two sums may have different rows."""
+    small block counts as 1). Every order in the row is tried, and the two sums may have different rows. With ``ruler`` its
+    way to the middle of the row counts as well, and a row may lie where it was."""
     edges, places = np.array([BLOCK[name]["size"][0] for name in BLOCK]), np.array([scene[n].pos[:2] for n in BLOCK])
     weights = np.array([BLOCK[name]["mass"] for name in BLOCK]) / SMALL["mass"]
     orders = []
@@ -276,12 +277,15 @@ def ways_to(scene: dict[str, Item], surface: str) -> tuple[float, float]:
     along = np.stack([np.cos(np.radians(rows[:, 2])), np.sin(np.radians(rows[:, 2]))], axis=1)
     slots = rows[:, None, None, :2] + np.array(orders)[None, :, :, None] * along[:, None, None, :]
     distance = np.linalg.norm(slots - places, axis=3)
+    fetched = np.linalg.norm(rows[:, :2] - scene["ruler"].pos[:2], axis=1) if ruler else np.zeros(len(rows))
+    way = distance.sum(axis=2).min(axis=1) + fetched
+    work = (distance * weights).sum(axis=2).min(axis=1) + fetched * scene["ruler"].mass / SMALL["mass"]
+    fixed = ("large_stand", "small_stand") if ruler else ("large_stand", "small_stand", "ruler")
     least = []
-    for total in ((distance.sum(axis=2)).min(axis=1), (distance * weights).sum(axis=2).min(axis=1)):
+    for total in (way, work):
         for index in np.argsort(total):
             x, y, turned = rows[index]
             row = Item("row", "", (ROW, 0.04, 0.03), (x, y, 0.0), turned)
-            fixed = ("large_stand", "small_stand", "ruler")
             if surface != "table" or all(clear(row, scene[name]) >= 0.05 for name in fixed):
                 least.append(float(total[index]))
                 break
@@ -356,8 +360,8 @@ def by_hand(scene: dict[str, Item], surface: str, spare: float = 0.0) -> tuple[i
 
 def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
     """Whether a surface wins by every cost a sensible person could have in mind, for a row that is pushed straight with the
-    ruler and for one that is set down by hand: weight, distance and work (weight times distance), while none needs fewer
-    blocks moved or picked up."""
+    ruler, whether or not its way counts, and for one that is set down by hand: weight, distance and work (weight times
+    distance), while none needs fewer blocks moved or picked up."""
     weight, count = weight_to_move(scene), blocks_to_move(scene)
     others = [name for name in weight if name != surface]
     if any(weight[name] <= weight[surface] or count[name] < count[surface] for name in others):
@@ -366,6 +370,11 @@ def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
     there = {name: ways_to(scene, name) for name in others}
     if any(there[name][0] < way + 0.02 or there[name][1] < 1.05 * work for name in others):
         return False
+    way, work = ways_to(scene, surface, ruler=True)
+    for name in others:
+        rival = ways_to(scene, name, ruler=True)
+        if rival[0] < way + 0.02 or rival[1] < 1.05 * work:
+            return False
     picked, lifted, way, work = by_hand(scene, surface, HAND_SPARE)
     for name in others:
         rival = by_hand(scene, name)
@@ -379,6 +388,7 @@ def nothing_beats(scene: dict[str, Item], surface: str) -> bool:
 def align(rng: np.random.Generator, share: float) -> list[Item]:
     kinds = 2 * len(ALIGN_KINDS)
     index = min(int(share * kinds), kinds - 1)
+    rest = share * kinds - index
     there, elsewhere, loose = ALIGN_KINDS[index // 2]
     starts = dict(zip(("large_stand", "small_stand"), (there, elsewhere) if index % 2 else (elsewhere, there)))
 
@@ -387,14 +397,14 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
         large = ellipse(
             "large_stand",
             LARGE_STAND,
-            0.085 + rng.uniform(-0.015, 0.015),
+            0.130 + rng.uniform(-0.015, 0.015),
             -0.10 + rng.uniform(-0.015, 0.015),
             either_way(rng, 5, 20),
         )
         small = ellipse(
             "small_stand",
             (round(float(rng.uniform(*length)), 4), depth, height),
-            -0.250 + rng.uniform(-0.015, 0.015),
+            -0.205 + rng.uniform(-0.015, 0.015),
             -0.115 + rng.uniform(-0.02, 0.02),
             either_way(rng, 5, 20),
         )
@@ -404,8 +414,11 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
     placed = draw(stands)
 
     def ruler() -> Item:
-        """Lies along the depth of the table, beside the large stand: across every row that is quick to make."""
-        spot = (0.360 + rng.uniform(-0.01, 0.01), -0.085 + rng.uniform(-0.015, 0.015), 0.0)
+        """Lies along the depth of the table, across every row that is quick to make, beside one of the stands: the best
+        one where both hold two blocks, or its way would speak for the other one, else either."""
+        beside_large = bool(index % 2) == (loose is None or rest < 0.5)
+        x = 0.400 if beside_large else -0.400
+        spot = (x + rng.uniform(-0.01, 0.01), -0.085 + rng.uniform(-0.015, 0.015), 0.0)
         item = Item("ruler", "Rigid/triangular_prism/0", RULER, spot, 90 + either_way(rng, 3, 8), mass=0.06)
         need(all(clear(item, stand) >= 0.090 for stand in placed.values()))  # room for the hand beside it
         return item
@@ -443,7 +456,7 @@ def align(rng: np.random.Generator, share: float) -> list[Item]:
     def lying_on_table(raised: list[Item]) -> Item:
         """Behind the gap between the stands or in front of it, far enough off the way from one to the other that a row
         beside this block takes longer ways than one on the best stand."""
-        spot = (rng.uniform(-0.17, -0.03), rng.uniform(*((0.00, 0.08) if behind else (-0.32, -0.22))), 0.0)
+        spot = (rng.uniform(-0.12, 0.02), rng.uniform(*((0.00, 0.08) if behind else (-0.32, -0.22))), 0.0)
         from task.RoboDojo.next_gen.pilots.moves import within_grasp
 
         block = Item(loose, pos=spot, yaw=float(rng.uniform(0, 360)), **BLOCK[loose])
@@ -1540,7 +1553,7 @@ REDRAWN = {("stack_bowls_with_blockers", 20)}
 
 
 @lru_cache(maxsize=8)
-def _sample(pilot: str, seed: int, attempts: int = 200) -> dict[str, Item]:
+def _sample(pilot: str, seed: int, attempts: int = 1200) -> dict[str, Item]:
     rng = np.random.default_rng([zlib.crc32(pilot.encode()), seed, *([1] if (pilot, seed) in REDRAWN else [])])
     # Where scenes come in kinds, this decides the kind: spread evenly, so ten seeds in a row hold every kind.
     share = (0.35 + seed * (math.sqrt(5) - 1) / 2) % 1
