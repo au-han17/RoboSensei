@@ -396,5 +396,28 @@
   "resets": 0,
   "designed_total": 24.21,
   "video": true
+ },
+ {
+  "script": "pushes_blocks_off",
+  "seed": 1,
+  "commit": "bac2acbc397e1f4a5d1c4cfdf75ccc0f0f3bfd72",
+  "actions": 1735,
+  "kata_success": true,
+  "total": 64.0,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 0.6,
+   "care": 0.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 64.0,
+  "video": true
  }
 ]

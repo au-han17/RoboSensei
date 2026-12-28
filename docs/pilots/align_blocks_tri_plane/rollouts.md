@@ -24,8 +24,9 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `on_the_other_stand` | 2 | pass 72 | pass 72 | S100 C100 O100 P0 E50 | 100 | 933 |  |
 | `along_the_edge` | 3 | fail 20 | fail 32 | S59 C100 O79 P100 E100 | 0 | 482 | differs |
 | `by_eye` | 2 | fail 24 | fail 24 | S20 C100 O60 P100 E100 | 0 | 468 |  |
+| `pushes_blocks_off` | 1 | pass 64 | pass 64 | S100 C0 O100 P0 E60 | 100 | 1735 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `other_order_with_gaps` (1), `by_steady_hand` (2), `small_ones_behind` (1), `roughly_in_line` (1), `moves_house` (1), `on_the_table` (1), `on_the_other_stand` (1), `along_the_edge` (1), `by_eye` (1), `pushes_blocks_off` (0).
+Of the executions that the robot can carry out, fewer than three rollouts: `other_order_with_gaps` (1), `by_steady_hand` (2), `small_ones_behind` (1), `roughly_in_line` (1), `moves_house` (1), `on_the_table` (1), `on_the_other_stand` (1), `along_the_edge` (1), `by_eye` (1), `pushes_blocks_off` (1).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -42,7 +43,8 @@ Of the executions that the robot can carry out, fewer than three rollouts: `othe
 - **Setting the blocks down roughly and leaving the rest to the ruler** works as well as designed, and costs only points for the
   preparation: 97, and 94 with the small blocks behind the big ones.
 - **The wrong surface** passes, with 71 on the table and 72 on the other stand. Carrying everything to the wrong stand first and then
-  to the right one costs 10 points.
+  to the right one costs 10 points. A robot that pushes the blocks over the edges of the stands instead of lifting them passes with
+  64: they fall 8 cm, and care gets nothing.
 - **The edge of a stand is no ruler.** A row set flush with it has a gap of 14 mm and fails, though every block touches the edge. So
   does a row that is set down as roughly as `align_blocks` lets pass (21 mm).
 
