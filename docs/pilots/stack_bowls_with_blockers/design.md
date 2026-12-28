@@ -61,8 +61,8 @@ left or to the right, though turning it round takes more grasps and can cost up 
 down; the stack anywhere; a bowl passed over in the air or put down in between; either arm where both reach; arms drawn back to
 where they started or further.
 
-All six orders of the bowls stand in the simulator, and they stay up when the lowest bowl gets a knock of 0.2 m/s. At 0.3 m/s
-one stack of 18 fell, at 0.5 m/s a second one, neither of them stacked by size (`steady.py`).
+All six orders of the bowls stand in the simulator, and all 24 stacks that were tried stay up when the lowest bowl gets a knock of
+0.3 m/s; one of them fell at 0.4 m/s (`steady.py`).
 
 ## Scoring
 
@@ -75,8 +75,9 @@ one stack of 18 fell, at 0.5 m/s a second one, neither of them stacked by size (
 | E | grasps that it takes (one for each doll that has to move, two for the bowls, three if the small one is in the middle, since it takes that many then to stack by size), divided by those made. Three more are free: two for setting both dolls down on the table first, one for a better grasp. Sliding or steadying a thing is not a grasp, and passing a bowl over counts the same as putting it down in between | up to 7, 8 or 9 | falls in proportion |
 
 "In order" is read as in order of height, because that is how the dolls on the mats stand. A tenth of O waits until both arms
-are retracted: no hand is 15 cm or more further forward, lower or closer to the middle of the table than it started. Further
-back, further out or higher up is retracted as well, and two centimetres further back make up for three closer to the middle or lower down.
+are retracted: no hand is 15 cm or more further forward or closer to the middle of the table than it started, or 5 cm or more
+lower. Further back, further out or higher up is retracted as well, and two centimetres further back make up for three closer to
+the middle or lower down.
 
 **Pass:** O and P both full. S, C and E count only then: a run that fails gets the points of O and P alone, less than 60, and one
 that passes gets 60 or more.
@@ -159,4 +160,4 @@ sentence that is the user's; both plans were the intended one and would score 10
 | filling the free mats is right in 21% of the scenes | both, minor | said above, with the advice to report those scenes apart |
 | P counts dolls on their mats, so a row further from order can get more than one closer to it | A, minor | stays: both fail, and in points they differ by 7. What counts is what is left to do |
 | reach is shown as a distance, not with the arm's kinematics; only finished stacks were tried | A, minor | the rehearsal with the kinematics of the arm finds a way for every script in all 50 scenes, and the simulator's runs are in `rollouts.md` |
-| two bowls side by side and the big one across both would be a steady structure, too | B, minor | tried in the simulator next |
+| two bowls side by side and the big one across both would be a steady structure, too | B, minor | tried in the simulator with 2 to 14 mm between the rims. It stands by itself, but one of four falls at a knock of 0.2 m/s and another at 0.4, where every stack withstands 0.3. It does not count: "stack" is read as one on top of the other, with the middles at most 4 cm apart, as in `stack_bowls` |
