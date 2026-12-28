@@ -30,7 +30,7 @@ def commit() -> str:
         done = subprocess.run(["git", *arguments], cwd=Path(__file__).parent, capture_output=True, text=True)
         return done.stdout.strip()
 
-    changed = git("status", "--porcelain", "--untracked-files=no")
+    changed = git("status", "--porcelain", "--untracked-files=no", "--", ":/", ":(top,exclude)docs")  # pages do not run
     return git("rev-parse", "HEAD") + (" with uncommitted changes" if changed else "")
 
 
