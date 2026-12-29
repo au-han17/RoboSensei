@@ -46,8 +46,8 @@ def across(item, heights, pitches=(90, 80, 70, 60, 50)):
         shifts = (0.0, 0.02, -0.02)  # held 4 cm beside its middle, it swung down and pulled the box along
     if item.name == "car":
         shifts = (0.0, 0.006, -0.006, 0.012, -0.012)  # held 2 cm beside its middle, it hung at 40 degrees
-    if item.name == "shoe":
-        shifts = (0.0, 0.01, -0.01, 0.02, -0.02)  # held 4 cm beside its middle, it swung down by 90 degrees
+    if item.name == "shoe":  # held 2 cm towards the toe it slipped away, for there it gets narrower, and 4 cm beside
+        shifts = (0.0, 0.01, 0.02)  # its middle it swung down by 90 degrees
     if item.name == "hammer":
         width, shifts, heights = HANDLE + 0.014, (BALANCE, BALANCE + 0.008, BALANCE - 0.008), (HANDLE_THICK - HELD,)
     for height in heights:
