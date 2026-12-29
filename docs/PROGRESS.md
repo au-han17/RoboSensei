@@ -169,14 +169,14 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 ## Stage 5: pilots and reference rollouts — done, more films follow today
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 15:40 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded. As of 16:30 on 29 December:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
 | align | 34 | 11 | 34 | 29 | 100 in 4 of 4 scenes |
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
 | push T | 83 | 26 | 83 | 83 | 100 in 7 of 7 |
-| bowls | 33 | 14 | 33 | 33 | 100 in 6 of 6 |
+| bowls | 54 | 17 | 54 | 54 | 100 in 6 of 6 |
 | pack | 40 | 13 | 40 | 40 | 100 in 4 of 4 |
 
 - **The scenes stand as they were designed.** All 250 saved scenes come to rest in the simulator. Nothing moves by more than 3 mm or
@@ -196,7 +196,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
   - **pack:** to lay down level what had turned in its fingers, the hand turned so flat that it rested on the edge of the box
     and tipped it, by up to 27°, in 5 of 44 runs. And one shoe was held at its toe and slipped away. Both are corrected, and the
     runs were filmed again. The run with the shoe went from 21 to 100 points, no other score changed by as much as one point.
-- **Still running today:** a second and third film of the other executions of bowls and pour. It should end at about 20:30. No
+- **Still running today:** a second and third film of the other executions of pour. It should end at about 20:30. No
   decision waits for it. If you need the graphics card before that, tell me to stop: what is recorded by then stays.
 - The films from before your notes are still there: `docs/pilots/<pilot>/rollouts_until_2026-12-27.md`.
 

@@ -1,0 +1,82 @@
+{
+ "task": "stack_bowls_with_blockers",
+ "success": true,
+ "total": 97.0,
+ "success_weighted": 97.0,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 0.8,
+  "care": 1.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "critical": [
+  "outcome",
+  "plan"
+ ],
+ "metrics": [
+  {
+   "id": "stack_and_row",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "dolls_in_their_own_places",
+   "axis": "plan",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "emptied_before_stacking",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "few_grasps",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 0.8
+  },
+  {
+   "id": "nothing_falls_over",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 1.0
+  }
+ ],
+ "decisions": [],
+ "rules": [],
+ "stages": [
+  {
+   "id": "stack",
+   "started_at": 0,
+   "done_at": 1521
+  },
+  {
+   "id": "sort",
+   "started_at": 1521,
+   "done_at": 1521
+  },
+  {
+   "id": "retreat",
+   "started_at": 1521,
+   "done_at": 1557
+  }
+ ],
+ "steps": 1575,
+ "seconds": 75.6
+}
