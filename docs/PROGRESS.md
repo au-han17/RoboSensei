@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 185 films after your notes, all with the verdict of the design; second and third films are being added today |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 238 films after your notes, all with the verdict of the design; the last ones, of pour, are being added until about 20:30 today |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
@@ -130,7 +130,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 
 | Pilot | Rounds since your notes | What the last one found | Since then |
 | :-- | :-- | :-- | :-- |
-| bowls | 6, 8, 9 | nothing major but the sentence of decision 5 | not changed |
+| bowls | 6, 8, 9 | nothing major but the sentence of decision 5 | a bowl that is carried inside another one counts as held now (stage 4); not reviewed again |
 | push T | 6, 8, 9, 10 | three major points: a length that gave the pair away, the lift that sets a block right, the words of the instruction | answered, the words are for you; not reviewed again |
 | pack | 6, 8, 9, 10 | major: one load is right in every scene (decision 4); a car broken by a fall that nobody sees | the second is answered; not reviewed again |
 | align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S and the cost that is not named (decisions 2 and 3) | the first is answered; not reviewed again |
