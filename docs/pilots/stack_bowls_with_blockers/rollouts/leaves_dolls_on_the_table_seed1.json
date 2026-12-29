@@ -64,11 +64,11 @@
   {
    "id": "stack",
    "started_at": 0,
-   "done_at": 827
+   "done_at": 891
   },
   {
    "id": "sort",
-   "started_at": 827,
+   "started_at": 891,
    "done_at": null
   },
   {
@@ -77,6 +77,6 @@
    "done_at": null
   }
  ],
- "steps": 866,
- "seconds": 41.568
+ "steps": 931,
+ "seconds": 44.688
 }

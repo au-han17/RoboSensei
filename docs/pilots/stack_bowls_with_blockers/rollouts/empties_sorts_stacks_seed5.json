@@ -64,19 +64,19 @@
   {
    "id": "stack",
    "started_at": 0,
-   "done_at": 868
+   "done_at": 907
   },
   {
    "id": "sort",
-   "started_at": 868,
-   "done_at": 868
+   "started_at": 907,
+   "done_at": 907
   },
   {
    "id": "retreat",
-   "started_at": 868,
-   "done_at": 868
+   "started_at": 907,
+   "done_at": 907
   }
  ],
- "steps": 913,
- "seconds": 43.824
+ "steps": 953,
+ "seconds": 45.744
 }

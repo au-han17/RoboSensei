@@ -10,13 +10,15 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 <!-- rollouts: begin -->
 | Execution | Scene | Designed | In the simulator | Points in percent | Original check | Commands | Note |
 | :-- | --: | :-- | :-- | :-- | --: | --: | :-- |
-| `empties_sorts_stacks` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1235 |  |
-| `empties_sorts_stacks` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1253 |  |
-| `empties_sorts_stacks` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1095 |  |
-| `empties_sorts_stacks` | 17 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1232 |  |
+| `empties_sorts_stacks` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1297 |  |
+| `empties_sorts_stacks` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1292 |  |
+| `empties_sorts_stacks` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1143 |  |
+| `empties_sorts_stacks` | 17 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1254 |  |
 | `empties_sorts_stacks` | 27 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 833 |  |
-| `empties_sorts_stacks` | 38 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1286 |  |
-| `slides_the_doll_up` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1230 |  |
+| `empties_sorts_stacks` | 38 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1349 |  |
+| `other_doll_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1289 |  |
+| `other_doll_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1212 |  |
+| `slides_the_doll_up` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1268 |  |
 | `passes_it_over` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1178 |  |
 | `passes_it_over` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1076 |  |
 | `puts_it_down_between` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1196 |  |
@@ -24,19 +26,23 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `onto_the_middle_one` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1030 |  |
 | `small_bowl_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 930 |  |
 | `small_bowl_first` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 964 |  |
-| `dolls_on_the_table_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1514 |  |
-| `leaves_a_doll_lying` | 1 | fail 43 | fail 43 | S100 C0 O75 P67 E100 | 100 | 1362 |  |
-| `fills_free_mats` | 1 | fail 47 | fail 47 | S100 C100 O100 P33 E100 | 100 | 1083 |  |
+| `dolls_on_the_table_first` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1586 |  |
+| `leaves_a_doll_lying` | 1 | fail 43 | fail 43 | S100 C0 O75 P67 E100 | 100 | 1407 |  |
+| `fills_free_mats` | 1 | fail 47 | fail 47 | S100 C100 O100 P33 E100 | 100 | 1133 |  |
 | `falls_short` | 1 | fail 50 | fail 50 | S100 C100 O75 P100 E100 | 0 | 1086 |  |
-| `leaves_dolls_on_the_table` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 100 | 1039 |  |
-| `stacks_on_the_dolls` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E100 | 100 | 711 |  |
+| `leaves_dolls_on_the_table` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 100 | 1117 |  |
+| `stacks_on_the_dolls` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E100 | 0 | 726 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `other_doll_first` (0), `slides_the_doll_up` (1), `passes_it_over` (2), `puts_it_down_between` (2), `onto_the_middle_one` (1), `small_bowl_first` (2), `dolls_on_the_table_first` (1), `sorts_again` (0), `turns_the_row_round` (0), `leaves_a_doll_lying` (1), `fills_free_mats` (1), `nearest_free_mats` (0), `falls_short` (1), `leaves_the_bowls` (0), `leaves_dolls_on_the_table` (1), `stacks_on_the_dolls` (1).
+Of the executions that the robot can carry out, fewer than three rollouts: `other_doll_first` (2), `slides_the_doll_up` (1),
+`passes_it_over` (2), `puts_it_down_between` (2), `onto_the_middle_one` (1), `small_bowl_first` (2), `dolls_on_the_table_first`
+(1), `sorts_again` (0), `turns_the_row_round` (0), `leaves_a_doll_lying` (1), `fills_free_mats` (1), `nearest_free_mats` (0),
+`falls_short` (1), `leaves_the_bowls` (0), `leaves_dolls_on_the_table` (1), `stacks_on_the_dolls` (1).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
 
-- **The intended execution passes with 100** in all five scenes that were filmed.
+- **The intended execution passes with 100** in all six scenes that were filmed.
+- **Ten more scenes, 16 and 18 to 26, played without cameras,** pass with 100 as well.
 - **All 50 saved scenes stand still** from the first moment. In five of them a doll settles in its bowl, by at most 3.1 mm and
   4.1°.
 - **No arm can do it alone, and all three ways to share the work pass with 100.** The big bowl is brought to where both arms
@@ -46,16 +52,25 @@ Of the executions that the robot can carry out, fewer than three rollouts: `othe
   first.
 - **The stacks are steady.** In every run that passes, the bowls lie in each other with a tilt of 13° at most, where 20° are
   allowed, and with their middles at most 17 mm apart, where 40 mm are allowed.
-- **The dolls end within 1 mm of the middle of their mats,** also the one that is slid to the next mat instead of being picked up.
+- **The dolls end within 1.4 mm of the middle of their mats,** also the one that is slid to the next mat instead of being picked up.
 - **What goes wrong fails as designed:** the two free mats filled without looking at the order (47), dolls left on the table
   (20), a doll tipped over and left lying (43), a last bowl that is out of the reach of its arm (50), and bowls stacked on the
-  dolls (0). RoboDojo's own check looks at the bowls only and gives four of these five runs 100.
+  dolls (0). RoboDojo's own check looks at the bowls only and gives the first three of these five runs 100.
 
 ## Different from what was designed
 
-- `stacks_on_the_dolls`, scene 2: on paper nothing falls over. In the simulator both dolls tip over under the bowls, so care
-  gets nothing instead of full points. The heap does not fall apart: the two upper bowls stay hanging on the dolls, tilted by
-  33° and 30°. KATA gives 0 points either way, and RoboDojo's own check 100.
+- `stacks_on_the_dolls`, scene 2: on paper nothing falls over, so care would get full points. In the simulator the heap falls apart:
+  the middle bowl slides off the big one, and both dolls roll across the table. In an earlier film of the same scene the two upper
+  bowls stayed hanging on the tipped dolls, tilted by 33° and 30°, and RoboDojo's own check gave that 100. KATA gives 0 points
+  either way.
+
+## Corrected in the scripts
+
+- **The big bowl dragged another one along.** Where its place lay beyond the bowl in the middle, it grazed the rim of that one on its
+  way and dragged it 3 to 4 cm along, in 5 of the first 16 scenes of the intended execution. No point was lost for it, because
+  that bowl is moved afterwards anyway. The rehearsal took the two walls for too thin to meet, and the heavy bowl hangs up to 3 cm
+  lower in the simulator than planned. Now it goes higher over the other one, up to 27 cm, or takes another way, and the
+  other one does not move at all. All scenes in which its way has changed were played again.
 
 ## Only on paper
 
