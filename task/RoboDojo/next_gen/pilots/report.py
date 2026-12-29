@@ -6,6 +6,9 @@ Reads ``<base>/<pilot>/<script>/seed<k>/`` as written by ``rollout.py`` and scor
 spec, so that a rule that was corrected after a recording counts for it, too. Writes to ``docs/pilots/<pilot>/rollouts/``
 the scorecard and the head-camera video of every rollout and ``manifest.json``, and puts the table into
 ``docs/pilots/<pilot>/rollouts.md`` between its two markers; the text around them is written by hand.
+
+A recording names the commit it was made with. ``<base>/commits.json``, if there is one, gives the present names of commits
+that were written again later.
 """
 
 import argparse
@@ -72,6 +75,8 @@ def report(pilot: str, base: Path) -> int:
         "| :-- | --: | :-- | :-- | :-- | --: | --: | :-- |",
     ]
     manifest, compiled = [], run.compile_pilot(pilot)
+    names = base / "commits.json"
+    names = json.loads(names.read_text()) if names.exists() else {}
     for result in found:
         folder, name = result.pop("folder"), f"{result['script']}_seed{result['seed']}"
         attempts = [Trace.load(path) for path in sorted(folder.glob("trace_attempt*.npz"))]
@@ -84,6 +89,8 @@ def report(pilot: str, base: Path) -> int:
         card = designed(pilot, result["script"], result["seed"])
         lines.append(row(result, card))
         kept = {key: result[key] for key in KEEP if key in result}
+        made_with, *rest = kept["commit"].split(" ", 1)
+        kept["commit"] = " ".join([names.get(made_with, made_with), *rest])
         if abs(now.total - then) > 0.05:
             print(f"{name}: scored {then} when it was recorded, {now.total:.2f} now")
             kept["total_when_recorded"] = then
