@@ -37,15 +37,18 @@ LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that ke
 HOLDS = {"shoe": (0.5,), "car": (0.5, 0.65)}
 # A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers.
 HANDLE, HANDLE_THICK, BALANCE = np.array([0.016, 0.013, 0.015]) * layouts.GOODS["hammer"][2][0]
+BRUSH_BALANCE = 0.008  # of the toothbrush, from its middle towards the end of the handle
 
 
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
     """Fingers on the long sides of an item, at one of the given fingertip heights above its underside."""
     width, shifts = item.size[1] + 2 * OPENED, (0.0, 0.02, -0.02, 0.04, -0.04)
+    if item.name == "toothbrush":  # held in the middle, it hung at up to 38 degrees
+        shifts = tuple(BRUSH_BALANCE + shift for shift in (0.0, 0.01, -0.01, 0.02, -0.02))
     if item.name == "tape":
-        shifts = (0.0, 0.02, -0.02)  # held 4 cm beside its middle, it swung down and pulled the box along
+        shifts = (0.01, 0.02, 0.0)  # where it balances; 4 cm beside its middle, it swung down and pulled the box along
     if item.name == "car":
-        shifts = (0.0, 0.006, -0.006, 0.012, -0.012)  # held 2 cm beside its middle, it hung at 40 degrees
+        shifts = (0.0, 0.006, -0.006)  # held 1.2 cm beside its middle, it hung at 59 degrees
     if item.name == "shoe":  # held 2 cm towards the toe it slipped away, for there it gets narrower, and 4 cm beside
         shifts = (0.0, 0.01, 0.02)  # its middle it swung down by 90 degrees
     if item.name == "hammer":
@@ -123,7 +126,7 @@ def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), war
         for others in heights:
             yield from others
 
-    hands.careful(PACE.get(name, 1.0), SPARE_HEIGHT)
+    hands.careful(PACE.get(name, 1.0), SPARE_HEIGHT + (0.01 if name == "toothbrush" else 0.0))  # its ends are far away
     if not hands.first_clean(scene, attempts(), tries=36, wary=wary):
         raise Unreachable(f"{name} from {np.round(position[:2], 2).tolist()}, {len(options)} grasps")
 
@@ -138,7 +141,8 @@ def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0) 
         (tip, facing), base = hands.tip(side), arm.BASE[side][:2]
         back = (base - tip[:2]) / np.linalg.norm(base - tip[:2])
         hands.swing(side, [*(tip[:2] + nearer * back), OVER], facing, over=OVER)
-    hands.put(side, goal, turned, over=OVER, drop=drop, leave=0.05)
+    box = around(scene, {"box": hands.pose("box")})
+    hands.put(side, goal, turned, over=OVER, drop=drop, leave=0.05, among=box if in_box(scene, goal) else ())
     hands.up(side, OVER)
     over_walls(hands, side, scene, goal, f"placing {name}")
 

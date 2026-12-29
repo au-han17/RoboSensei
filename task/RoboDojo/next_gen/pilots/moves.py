@@ -351,27 +351,37 @@ class Hands:
                 break
 
     def put(
-        self, side: str, position, yaw: float, *, over: float, drop: float = 0.002, leave: float = 0.06, width=None
+        self,
+        side: str,
+        position,
+        yaw: float,
+        *,
+        over: float,
+        drop: float = 0.002,
+        leave: float = 0.06,
+        width=None,
+        among: Iterable = (),
     ) -> None:
-        """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``."""
-        self.bring(side, position, yaw, over=over, above=drop)
+        """Set the held object down upright at ``position`` (its footprint centre) with heading ``yaw``. ``among`` is what
+        stands around there, from ``around``: the hand does not run into it to lay down level what hangs askew."""
+        self.bring(side, position, yaw, over=over, above=drop, among=among)
         if isinstance(self.world, Paper) and self.world.askew(side, position):
             raise Unreachable(f"{side} hand cannot turn {self.holding[side][0]} back upright")
         self.release(side, leave, width, falls=drop)
 
-    def bring(self, side: str, position, yaw: float, *, over: float, above: float = 0.0) -> None:
+    def bring(self, side: str, position, yaw: float, *, over: float, above: float = 0.0, among: Iterable = ()) -> None:
         point, facing = self.hand_for(side, position, yaw)
         high = above > 0.05  # let go from here: nothing to approach
         self.swing(side, point + (0, 0, above if high else above + 0.05), facing, over=over)
         self.wait(0.12)
-        point, facing = self._as_it_sits(side, position, yaw, above) or (point, facing)
+        point, facing = self._as_it_sits(side, position, yaw, above, among) or (point, facing)
         if not high:
             self.line(side, point + (0, 0, 0.03 + above), facing)
         self.line(side, point + (0, 0, above), facing, SLOW)
         self.wait(0.12)
-        self.put_right(side, position, yaw, above)
+        self.put_right(side, position, yaw, above, among)
 
-    def put_right(self, side: str, position, yaw: float, above: float) -> None:
+    def put_right(self, side: str, position, yaw: float, above: float, among: Iterable = ()) -> None:
         """Move the held object on to where it should be by now, if it has slipped or was held up on the way.
 
         An object that the arm cannot turn back as well stays where it is: shifted all the same, a bowl that already
@@ -381,24 +391,60 @@ class Hands:
             at, _ = self.pose(self.holding[side][0])
             if np.linalg.norm((at - position)[:2]) < 0.002:
                 return
-            seat = self._as_it_sits(side, position, yaw, above)
+            seat = self._as_it_sits(side, position, yaw, above, among)
             if seat is None or not self._can_go(side, seat[0] + (0, 0, above), seat[1]):
                 return
             self.line(side, seat[0] + (0, 0, above), seat[1], SLOW)
             self.wait(0.12)
 
-    def _as_it_sits(self, side: str, position, yaw: float, above: float) -> tuple[np.ndarray, np.ndarray] | None:
-        """``hand_for`` with the object as it has come to sit in the hand, or None if the arm cannot make up for it."""
+    def _as_it_sits(
+        self, side: str, position, yaw: float, above: float, among: Iterable = ()
+    ) -> tuple[np.ndarray, np.ndarray] | None:
+        """``hand_for`` with the object as it has come to sit in the hand, or None if the arm cannot make up for it.
+
+        Where the hand would run into something in ``among``, it makes up for a part only. What still hangs askew then
+        comes level on the floor: turned flat all the same, a hand rested on the edge of the box and tipped it.
+        """
         name, grip = self.holding[side]
         (tip, facing), (at, quaternion) = self.tip(side), self.pose(name)
         turned = rotation_of(quaternion)
         self.holding[side] = name, Grip(turned.T @ (tip - at), turned.T @ facing, grip.width)
         point, hand = self.hand_for(side, position, yaw)
+        axis, angle = _between(hand, facing)
         heights = (above, above + 0.03) if above <= 0.05 else (above,)
-        if all(_onward(side, point + (0, 0, z), hand, self.joints[side]) is not None for z in heights):
-            return point, hand
+
+        def ways(share: float) -> tuple[np.ndarray, list]:
+            """The hand turned back by ``share`` of what would be needed, 1 for not at all, and the joints for it."""
+            turning = _about(axis, share * angle) @ hand
+            return turning, [_onward(side, point + (0, 0, z), turning, self.joints[side]) for z in heights]
+
+        shares, limit = (0.0,), math.inf
+        if among and angle > math.radians(2):
+            shares = (0.0, 0.25, 0.5, 0.75, 1.0)
+            limit = (
+                self._deep(side, ways(1.0)[1], grip.width - SPARE, among) + 0.002
+            )  # no deeper than it would be anyway
+        for share in shares:
+            turning, joints = ways(share)
+            if all(way is not None for way in joints):
+                if limit == math.inf or self._deep(side, joints, grip.width - SPARE, among) <= limit:
+                    return point, turning
         self.holding[side] = name, grip
         return None
+
+    def _deep(self, side: str, ways, width: float, among: Iterable) -> float:
+        """How deep the hand, closed on something ``width`` wide, is in anything in ``among``; 4 mm around it count as well."""
+        rows = [way for way in ways if way is not None]
+        if not rows:
+            return 0.0
+        count = len(rows)
+        still = [
+            (name, item, np.tile(position, (count, 1)), np.tile(rotation, (count, 1, 1)), np.ones(count, bool))
+            for name, item, position, rotation in among
+        ]
+        wary = {name: 0.004 for name, *_ in still}
+        found = touch.hits(side, arm.links(side, np.array(rows)), [arm.command_for(width)] * count, still, wary=wary)
+        return max((float(deep.max()) for deep in found.values()), default=0.0)
 
     def hand_for(self, side: str, position, yaw: float) -> tuple[np.ndarray, np.ndarray]:
         """Where the hand has to be for the object it holds to stand at ``position`` with heading ``yaw``."""
