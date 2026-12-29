@@ -3,7 +3,7 @@
 Five upgraded RoboDojo tasks whose final scene alone does not tell a good execution from a bad one. What each one
 asks, why everything stands where it stands, how it is scored and what the reviewers found is in
 `docs/pilots/<pilot>/design.md`; what happened in the simulator is in `docs/pilots/<pilot>/rollouts.md`. They are built to
-the user's notes of 28 December 2026 (`docs/pilots/notes_2026-12-28.md`); the designs before that are the files
+the user's notes of 28 December 2026; the designs before that are the files
 `*_until_2026-12-27.md` beside them.
 
 ## Without a simulator
@@ -60,13 +60,10 @@ $P -m task.RoboDojo.next_gen.pilots.film align_blocks_tri_plane heavy_first 0
 $P -m task.RoboDojo.next_gen.pilots.report align_blocks_tri_plane && $P -m task.RoboDojo.next_gen.pilots.gallery
 ```
 
-## From the presentations
+## From the first draft
 
 `scenes.py`, `common.py`, `run.py`, `proofs.py`, `results.json`, `scenes.json`, `render_scenes.py`, `drawing.py`, `draw.py`
-and `brief.py` made the deck in `docs/next_gen/pilots`. Its scenes and numbers are those of the first draft and no longer
-match the pilots. **Do not run `draw.py`**: the slides were edited by hand afterwards and it would overwrite them.
+and `brief.py` made `docs/next_gen/pilots` and a deck of slides, which is not part of the repository. The scenes and numbers
+there are those of the first draft and no longer match the pilots. **Do not run `draw.py`**: the slides were edited by hand
+afterwards and it would overwrite them.
 `run.py` and `common.py` are still used, for the list of executions of each pilot.
-
-`note.py` made the note of 29 December (`docs/pilots/note_2026-12-29`). It reads today's sizes from `layouts.py`, which
-differ from those in the delivered note, so running it again would change the note: give it another folder with `--out`, as
-was done for `docs/pilots/note_2026-12-29_updated`.

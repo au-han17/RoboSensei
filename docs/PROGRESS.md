@@ -7,7 +7,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 
 | Stage | State |
 | :-- | :-- |
-| 0 Repository | done; you have set it to public, and the commits since your notes are not pushed until you have decided what may be public |
+| 0 Repository | done; public since 30 December. Working papers are kept on this machine only (stage 0 lists them) |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (decision 24) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
@@ -15,21 +15,21 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 292 films after your notes, every execution in three scenes or more, all with the verdict of the design |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
-**Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
-waits. After that come the numbers in the deck, which are out of date since the pilots changed.
+**Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
+described there, so nothing waits. After that come the numbers in the deck, which are out of date since the pilots changed.
 
 ## For your review
 
 | To look at | Where |
 | :-- | :-- |
-| What needs a decision from you | `docs/pilots/open_decisions.md` |
+| What needs a decision from you | `docs/pilots/open_decisions.md`, on this machine only |
 | Every execution as a video, with its score and its design | open `docs/pilots/review.html` in a browser |
 | Instruction, layout, lures, equal solutions, scoring and what each review led to | `docs/pilots/<pilot>/design.md` |
 | What the simulator confirmed and what came out differently | `docs/pilots/<pilot>/rollouts.md` |
 | KATA on one page, with all 25 measurements side by side | `docs/kata.md` |
 | The scoring as KATA reads it | `task/RoboDojo/next_gen/pilots/specs/<pilot>.yml` |
 | All reviews, unedited | `docs/pilots/<pilot>/reviews/` |
-| The presentation note as it was delivered, and one that fits the tasks as they are now | `docs/pilots/note_2026-12-29/`, `docs/pilots/note_2026-12-29_updated/` |
+| The presentation note as it was delivered, and one that fits the tasks as they are now | `docs/pilots/note_2026-12-29/`, `docs/pilots/note_2026-12-29_updated/`, on this machine only |
 | Letting Claude Code, Codex or Antigravity play a pilot | `docs/agents.md` |
 
 To score something of your own, move the robot yourself: `python -m src.agent_eval.run <pilot> --agent none --port 8765`
@@ -37,8 +37,8 @@ opens a scene to any MCP client, records it and scores it.
 
 ## What your notes changed
 
-Your notes are kept word for word in `pilots/notes_2026-12-28.md`. The five instructions are yours, with "finished" for "finish" and,
-since you decided so on 30 December, with "all the liquid" in pour.
+Your notes are kept word for word on this machine, in `docs/pilots/notes_2026-12-28.md`. The five instructions are yours, with
+"finished" for "finish" and, since you decided so on 30 December, with "all the liquid" in pour.
 
 | Pilot | What is new |
 | :-- | :-- |
@@ -52,8 +52,13 @@ since you decided so on 30 December, with "all the liquid" in pour.
 ## Stage 0: repository — done
 
 - `au-han17/RoboSensei` was private at the first push: it answered over SSH and returned 404 to an
-  anonymous request. Local and remote hashes matched after the push. On 30 December you set it to public, and it answers
-  anybody now. Nothing has been pushed since; `CLAUDE.md` asks to stop and tell you first.
+  anonymous request. Local and remote hashes matched after the push. On 30 December you set it to public and decided that
+  it stays so, which replaces the sentence in `CLAUDE.md` that asks for a private one.
+- **Working papers are not in the repository any more, only on this machine,** at the same paths as before: your notes, the list of
+  open decisions, the presentation notes with `note.py`, which makes them, and the deck. `.gitignore` names them.
+- The commits that were not pushed by then were written again without these papers and with GitHub's no-reply address, which every
+  later commit has to use, too. Twelve commits that changed nothing else are gone. The history as it was is the local
+  branch `internal/full-history-2026-12-30`, which must not be pushed. What had been pushed before is unchanged.
 - `origin` is RoboSensei. The RoboDojo remote is `upstream`, with its push URL set to `DISABLED`. The 5.1
   checkout shares this git configuration; its `main` tracks `upstream/main`, and its files were not touched.
 - The drafts are in four commits: KATA, pilots, the 56 task drafts, the docs. The build guide is a fifth.

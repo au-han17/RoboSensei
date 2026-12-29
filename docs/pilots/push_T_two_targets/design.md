@@ -1,6 +1,6 @@
 # push_T_two_targets: design
 
-Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`). The design before that, with its reviews,
+Status: built to the user's notes of 28 December 2026. The design before that, with its reviews,
 is `design_until_2026-12-27.md`.
 
 ## Instruction

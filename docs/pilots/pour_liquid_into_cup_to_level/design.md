@@ -1,6 +1,6 @@
 # pour_liquid_into_cup_to_level: design
 
-Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`) and changed after review rounds 7 to 10. What
+Status: built to the user's notes of 28 December 2026 and changed after review rounds 7 to 10. What
 was changed after round 10 has not been reviewed again. On 30 December the user added "all the" to the instruction. The design
 before the notes, with its reviews, is `design_until_2026-12-27.md`.
 
@@ -133,7 +133,7 @@ By the amounts there is no question. To the eye both are about equally far off: 
 2.3 mm, and the wrong ones in two (20 and 33), by 0.6 and 1.1 mm. P goes by the amounts. So this robot fails with 40 points, though its
 first attempt alone would have passed with 100. How much is missing, 22 mm, and how much a block does can be worked out before the
 blocks go in. The films of three scenes: [the mugs after both attempts](eye_and_amounts.jpg). **For the user:**
-`../open_decisions.md`, 27.
+whether these scenes stay.
 
 It does not matter in other places. A third block that goes into the second mug as well sticks out of the water, hardly raises it, and
 the run passes. Where the blocks go in first, after a reset, both readings agree to about 2 mm. And in the other five kinds of scene
@@ -295,7 +295,7 @@ The new amounts, the thicker blocks, the thinner line and the way P and E are re
 | "until the lines are reached" is right in 53% of the scenes, not in 41% | B, minor | corrected |
 | pouring into the far mug has not been checked | B, minor | the scripts do it in every scene, past the near mug (at least one hand can in 50 of 50) |
 | an arm folded outwards at the end fails the run | B, part of a major one | fixed for all pilots |
-| the blocks are never mentioned; one or both mugs together; how to ask for the reset | both, minor | **for the user:** `../open_decisions.md` |
+| the blocks are never mentioned; one or both mugs together; how to ask for the reset | both, minor | **for the user** |
 | a right guess gets 85, a wrong one with a reset 100 | A, minor | kept: after the reset the robot knows, before it nobody can |
 
 Round 8: two new reviewers with the design as it was after round 7 (`reviews/round8_*`). Both wanted to share the liquid evenly and

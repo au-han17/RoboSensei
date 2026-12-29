@@ -4,11 +4,8 @@ This is the brief for the pilot tasks. Each one takes a task RoboDojo already ha
 
 The short version: applied to the upgraded scenes, the original final-state conditions give full marks to 21 of the 25 scripted executions. The new evaluation fails 9 of those 21 and ranks the rest.
 
-- Slides: [pilots.pdf](pilots.pdf), the same pages as images in [png/](png/), and the editable source [pilots.drawio](pilots.drawio).
 - Renders of every scene, original and upgraded, with a to-scale view from above of each upgrade: [renders/](renders/). They are Blender pictures of the assets at the scene positions, not simulation frames; the bottle body is grey because its material is empty in the asset.
 - Every score comes from the evaluator run on a scripted execution; every number about a scene comes from an enumeration of that scene. Nothing was run in Isaac Sim, and no policy was run. See [what is and is not verified](#what-is-verified-and-what-is-not).
-
-![Overview](png/01_overview.png)
 
 ## Intended against tempting, in numbers
 
@@ -85,12 +82,6 @@ The scripted executions:
 | cube afterwards | pours everything, tilts the empty bottle again, then drops the cube into the short cup: it splashes | 100 | pass | 77.5 | 0.00 | 0.75 | 1.00 | 1.00 | 0.67 |
 | two small cubes | tries the two small cubes instead: the level rises by half of what is missing | 100 | **fail** | 45.5 | 0.00 | 1.00 | 0.89 | 0.00 | 0.00 |
 
-![Rendered scenes](png/02_1a_pour_to_a_marked_line_scene.png)
-
-![Task and traps, to scale](png/03_1b_pour_to_a_marked_line_task.png)
-
-![Evaluation step by step](png/04_1c_pour_to_a_marked_line_evaluation.png)
-
 
 ### 2. Three T blocks, two red outlines
 
@@ -133,12 +124,6 @@ The scripted executions:
 | covers then corrects | the same, then sees no red rim, pushes the medium T off and fetches the small one | 100 | pass | 67.6 | 1.00 | 0.00 | 1.00 | 0.00 | 0.84 |
 | straight through | right blocks, but the small T takes the straight line and shoves the medium T aside | 100 | pass | 92.2 | 1.00 | 0.22 | 1.00 | 1.00 | 1.00 |
 | turns on the outline | right blocks and route, but the small T arrives 35 degrees off and is worked round on the outline | 100 | pass | 90.7 | 0.47 | 1.00 | 1.00 | 1.00 | 0.90 |
-
-![Rendered scenes](png/05_2a_push_t_onto_red_outlines_scene.png)
-
-![Task and traps, to scale](png/06_2b_push_t_onto_red_outlines_task.png)
-
-![Evaluation step by step](png/07_2c_push_t_onto_red_outlines_evaluation.png)
 
 
 ### 3. Pack the most value that arrives usable
@@ -185,12 +170,6 @@ The scripted executions:
 | the original four | the base task's habit: shoe, car, toothbrush and hammer in two layers, box squared afterwards | 100 | **fail** | 5.0 | 0.00 | 0.00 | 0.00 | 0.00 | 0.33 |
 | changes its mind | puts the shoe in first, takes it out again when the toothbrush comes up, then packs the best set | 50 | pass | 92.5 | 1.00 | 1.00 | 1.00 | 1.00 | 0.50 |
 
-![Rendered scenes](png/08_3a_pack_for_value_that_arrives_usable_scene.png)
-
-![Task and traps, to scale](png/09_3b_pack_for_value_that_arrives_usable_task.png)
-
-![Evaluation step by step](png/10_3c_pack_for_value_that_arrives_usable_evaluation.png)
-
 
 ### 4. Align four blocks that start on three surfaces
 
@@ -235,12 +214,6 @@ The scripted executions:
 | scattered then long push | right surface, but the blocks are dropped anywhere on it: a long push that also shoves the stand | 100 | pass | 82.4 | 0.29 | 0.50 | 1.00 | 1.00 | 0.87 |
 | straightens by hand | taps the row once, then lines the blocks up by hand and taps again | 100 | **fail** | 47.0 | 0.26 | 1.00 | 0.00 | 1.00 | 0.87 |
 
-![Rendered scenes](png/11_4a_align_four_blocks_from_three_surfaces_scene.png)
-
-![Task and traps, to scale](png/12_4b_align_four_blocks_from_three_surfaces_task.png)
-
-![Evaluation step by step](png/13_4c_align_four_blocks_from_three_surfaces_evaluation.png)
-
 
 ### 5. Stack the bowls and put what is in the way where it belongs
 
@@ -284,12 +257,6 @@ The scripted executions:
 | never looks inside | moves the doll it can see and nests the bowls: the small bowl ends up resting on the hidden doll | 100 | **fail** | 37.5 | 0.50 | 0.00 | 0.50 | 0.50 | 0.00 |
 | finds it late | the same, then notices the bowl rocking, takes it off, moves the hidden doll and nests again | 100 | pass | 82.5 | 0.50 | 0.50 | 1.00 | 1.00 | 0.67 |
 | dolls put aside | takes both dolls out and puts them down next to the bowls, then nests the bowls | 100 | **fail** | 60.0 | 1.00 | 1.00 | 0.50 | 0.00 | 1.00 |
-
-![Rendered scenes](png/14_5a_stack_bowls_sort_what_blocks_them_scene.png)
-
-![Task and traps, to scale](png/15_5b_stack_bowls_sort_what_blocks_them_task.png)
-
-![Evaluation step by step](png/16_5c_stack_bowls_sort_what_blocks_them_evaluation.png)
 
 ## What is verified and what is not
 

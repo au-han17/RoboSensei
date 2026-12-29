@@ -78,7 +78,7 @@ simulator, see `docs/agents.md`, `--agent none`.
 - **Pour's level has two readings.** The simulator's water can be squeezed, which real water cannot: where a small and the big
   block were put into standing water, the surface looks 2 to 7 mm lower than the amounts say. In either mug the reading that is
   closer to the line counts. Which blocks are the right ones is judged by the amounts. In 8 of the 50 scenes the eye can hardly
-  tell them from one small block more: decision 27 in `docs/pilots/open_decisions.md`.
+  tell them from one small block more; whether these scenes stay is still open.
 - **The reward for every step has not been used for training.** It adds up to the score; whether a policy learns from it
   has not been tried.
 

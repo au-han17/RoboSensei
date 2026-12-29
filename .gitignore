@@ -39,3 +39,12 @@ Untitled
 # Local secrets
 .env
 .env.local
+
+# Working papers: they stay on this machine, because the repository is public
+/docs/next_gen/pilots/RoboSensei.pdf
+/docs/next_gen/pilots/pilots.drawio
+/docs/next_gen/pilots/png/
+/docs/pilots/note_*/
+/docs/pilots/notes_*.md
+/docs/pilots/open_decisions.md
+/task/RoboDojo/next_gen/pilots/note.py

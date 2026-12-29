@@ -1,6 +1,6 @@
 # pack_objects_into_box_knapsack: design
 
-Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`), with the user's story and values, and changed
+Status: built to the user's notes of 28 December 2026, with the user's story and values, and changed
 after review rounds 6, 8, 9 and 10. The design before that, with its reviews, is `design_until_2026-12-27.md`.
 
 ## Instruction

@@ -1,6 +1,6 @@
 # stack_bowls_with_blockers: design
 
-Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`) and changed after review rounds 6, 8 and 9. The
+Status: built to the user's notes of 28 December 2026 and changed after review rounds 6, 8 and 9. The
 last one found nothing major that the user has not to decide. The design before that, with its reviews, is
 `design_until_2026-12-27.md`.
 

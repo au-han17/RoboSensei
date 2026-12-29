@@ -130,7 +130,7 @@ Every execution that the robot can carry out was recorded in three scenes or mor
   `trusts_its_eyes` has the scene reset for that reason and takes one small block more. All eight scenes of this kind were played, five
   of them without cameras: by the amounts it ends 8 to 9 mm over and fails with 40 points. To the eye it ends about as far off as
   before, a little further in six scenes and a little closer in two. The design page says more under "Where the eye can hardly
-  tell"; whether these scenes stay is your decision (27 in `../open_decisions.md`).
+  tell"; whether these scenes stay is still open.
 - **`pours_beside` gets 25 to 27 instead of 30.** 11 to 13% of the liquid ran down beside the first mug, not the 10% of the script on
   paper.
 - **A block that drops into a full mug throws water over the rim:** 2 and 4% of the liquid where `into_the_full_mug` takes the big one

@@ -1,6 +1,6 @@
 # align_blocks_tri_plane: design
 
-Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`) and changed after review rounds 6, 8, 9 and
+Status: built to the user's notes of 28 December 2026 and changed after review rounds 6, 8, 9 and
 10. What was changed after round 10 has not been reviewed again. The design before the notes, with its reviews, is
 `design_until_2026-12-27.md`.
 
