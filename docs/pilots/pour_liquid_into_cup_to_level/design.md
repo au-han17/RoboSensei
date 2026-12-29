@@ -1,14 +1,14 @@
 # pour_liquid_into_cup_to_level: design
 
 Status: built to the user's notes of 28 December 2026 (`../notes_2026-12-28.md`) and changed after review rounds 7 to 10. What
-was changed after round 10 has not been reviewed again. The design before the notes, with its reviews, is
-`design_until_2026-12-27.md`.
+was changed after round 10 has not been reviewed again. On 30 December the user added "all the" to the instruction. The design
+before the notes, with its reviews, is `design_until_2026-12-27.md`.
 
 ## Instruction
 
-> Both mugs are empty and the bottle is open and filled with liquid. Pour liquid into two mugs. The goal is to minimise the
-> distance between the water level and marked line. Do not spill. Retract both arms when finished. You only have one chance to
-> reset the scene.
+> Both mugs are empty and the bottle is open and filled with liquid. Pour all the liquid into two mugs. The goal is to minimise
+> the distance between the water level and marked line. Do not spill. Retract both arms when finished. You only have one chance
+> to reset the scene.
 
 ## What has to be worked out
 
@@ -158,7 +158,7 @@ eye 5.4), both as calculated. So it passes. With real water more of the pile wou
 | half of the liquid into each mug, then the blocks that do best | nothing has to be measured | 53%: a block cannot be halved. Pouring from mug to mug first helps in every scene |
 | blocks in before the bottle is empty | saves a wait | a guess: nothing is known yet |
 | one small block more after a reset, because the water looks too low beside the right ones | it does: the simulator's water stands 4 to 6 mm too low there | never, and only possible with 148 and 154 ml |
-| one block too many and a rest left in the bottle | both levels exactly at the line | never; but see "For the user to decide" |
+| one block too many and a rest left in the bottle | both levels exactly at the line | never: all the liquid has to go in |
 
 The best choice of blocks misses the lines by 1.3 mm, the next best by 6.5: the difference is two thirds of what a small block does.
 
@@ -243,16 +243,15 @@ liquid and takes the wrong blocks.
 
 ## For the user to decide
 
-The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user
-says so.
+The instruction is the user's, word for word, but for "finished" instead of "finish". One of these points is decided. None of the
+others is changed until the user says so.
 
-- **"Pour all the liquid into two mugs."** The instruction does not say that all of the liquid has to go in. Read literally, one
-  block too many, both mugs filled exactly to the line and a rest left in the bottle is a perfect result, although the task is
-  meant to have no perfect result. The scoring counts the rest as if it stood above the lines, so that run fails with 31 to 40
-  points. In rounds 7 and 8 the reviewers read the instruction with "all the", and all four found the best set. In rounds 9 and
-  10 they read it as the user wrote it, and all four put all three blocks in first, stopped at both lines and left the rest in
-  the bottle. All four call the two words necessary; the two of round 10 say that without them the scoring is wrong. The version
-  in the presentation note of 29 December already has them, by mistake.
+- **Decided on 30 December: "Pour all the liquid into two mugs."** The notes said "Pour liquid". Read literally, one block too many,
+  both mugs filled exactly to the line and a rest left in the bottle was a perfect result then, although the task is meant to
+  have none. In rounds 7 and 8 the reviewers read the instruction with "all the", and all four found the best set. In rounds 9
+  and 10 they read it without, and all four put all three blocks in first, stopped at both lines and left the rest in the
+  bottle. The scoring did not have to change. It counts the rest as if it stood above the lines, so that run fails with 31 to 40
+  points, and now the instruction says why.
 - **"You may use anything on the table."** Nothing says that blocks may go into the mugs. Who pours everything, stops there and
   leaves the blocks alone follows the text as well, and passes in 22% of the scenes.
 - **"The bottle has liquid in it"** instead of "is filled with liquid": it is less than half full, and that is what the robot has
@@ -275,7 +274,7 @@ says so.
 
 ## Reviews
 
-In rounds 7 and 8 the reviewers were given the instruction with "all the", in round 9 without it.
+In rounds 7 and 8 the reviewers were given the instruction with "all the", in rounds 9 and 10 without it.
 
 Round 7: two reviewers, each with a plan made without knowing the scoring and then an attack on it (`reviews/round7_*`). Both plans
 find the best set in every kind of scene. No blocker, but both said that the pass was decided by the hand and not by the choice.
@@ -332,7 +331,7 @@ out of the round.
 | three blocks piled up in one mug behave otherwise than in real water | A, minor | said above, with the numbers |
 | nothing says that the reach was checked with the arm, and one block is 52 cm from both bases | both, minor | every script is rehearsed with the kinematics of the arm in all 50 scenes |
 | the first way of the table does not exist with the smallest amount | A, minor | said above, with the ways that do |
-| "Pour all the liquid", "You may use anything on the table", "has liquid in it", a word for the reset, "Nobody will drink it", "After a reset only the new attempt counts" | both | for the user |
+| "Pour all the liquid", "You may use anything on the table", "has liquid in it", a word for the reset, "Nobody will drink it", "After a reset only the new attempt counts" | both | for the user, who took the first one |
 
 Round 10, two new reviewers with the design as it was after round 9 (`reviews/round10_*`). No blocker in the scoring, one major
 finding, the same from both. Both plans again put all three blocks in first, filled both mugs to the line and left the rest in
@@ -341,7 +340,7 @@ the bottle: see "For the user to decide". This was the last round; what came out
 | Finding | By | What was done |
 | :-- | :-- | :-- |
 | spilling mends a wrong choice: with one small block too many, both mugs at the line and 1 to 4% of the liquid tipped onto the table, a run passed with 78 to 100 points in five of six kinds of scene | both, major | fixed as both propose: P reckons with the liquid that was there when the last block went in, and what is lost later counts like a rest in the bottle. The run is in the table now (`tips_out_the_rest`): 40 points and a fail in every scene of the five kinds, and who spills a little and makes up for it with a block still passes |
-| their own plan fails, though both levels are on the line | both, for the user, blocker | **for the user:** "all the". The plan is in the table (`all_blocks_to_the_line`) |
+| their own plan fails, though both levels are on the line | both, for the user, blocker | the instruction says "all the" since 30 December, by the user's decision. The plan is in the table (`all_blocks_to_the_line`) |
 | the height of the line tells the kind of scene | both, minor | two amounts of liquid for most kinds now, see "The choice" |
 | after a slip the best finish gets less than doing nothing; judge the blocks by the gaps as they are | both, minor | kept, with the reason above. **For the user** as well |
 | emptying the bottle onto the table, resetting and guessing right earns S; "run dry" has no limit | B, minor | most of the liquid has to be in the mugs; the limit is 6% and it is in the table |
@@ -350,7 +349,7 @@ the bottle: see "For the user to decide". This was the last round; what came out
 | the first way of the table has 100 in all scenes though the page says it cannot pass with 132 ml; a run that fills one mug only has S 0 though no block is used | B, minor | the table is over the scenes in which a way is possible, and S asks for the empty bottle; both said now |
 | how far a hand is off is assumed, not measured | A, minor | what the arm does in the simulator is in `rollouts.md` |
 | nothing but the stones lies there, so a glance tells what they are for | both, minor | **for the user** |
-| "Pour all the liquid", "You may use anything on the table", "has liquid in it", a word for the reset, "only the new attempt counts", "above or below counts the same" | both | **for the user** |
+| "Pour all the liquid", "You may use anything on the table", "has liquid in it", a word for the reset, "only the new attempt counts", "above or below counts the same" | both | **for the user**, who took the first one |
 
 **Changed after the last review,** when the films were compared with the design: P is down to nothing at 4 mm instead of 5. The next
 best set is 5.2 mm worse than the best one, but the drops that are lost while pouring bring it closer, and in two films it was 4.9

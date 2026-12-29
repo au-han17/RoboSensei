@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-29. How things stood before your notes of 28 December, with the films and
+One section per stage of `CLAUDE.md`. Last updated 2026-12-30. How things stood before your notes of 28 December, with the films and
 the reviews of the designs of that time, is kept in `progress_until_2026-12-27.md`.
 
 ## Where things stand
@@ -37,7 +37,8 @@ opens a scene to any MCP client, records it and scores it.
 
 ## What your notes changed
 
-Your notes are kept word for word in `pilots/notes_2026-12-28.md`. The five instructions are yours, with "finished" for "finish".
+Your notes are kept word for word in `pilots/notes_2026-12-28.md`. The five instructions are yours, with "finished" for "finish" and,
+since you decided so on 30 December, with "all the liquid" in pour.
 
 | Pilot | What is new |
 | :-- | :-- |
@@ -134,7 +135,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | push T | 6, 8, 9, 10 | three major points: a length that gave the pair away, the lift that sets a block right, the words of the instruction | answered, the words are for you; not reviewed again |
 | pack | 6, 8, 9, 10 | major: one load is right in every scene (decision 4); a car broken by a fall that nobody sees | the second is answered; not reviewed again |
 | align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S and the cost that is not named (decisions 2 and 3) | the first is answered; not reviewed again |
-| pour | 7, 8, 9, 10 | one major point in the scoring, found by both: spilling mended a wrong choice; and the words of decision 1 | the first is answered; not reviewed again |
+| pour | 7, 8, 9, 10 | one major point in the scoring, found by both: spilling mended a wrong choice; and the words "all the" | both are answered, the second by you; not reviewed again |
 
 - Two new reviewers per round, one hasty and one careful. Each first made a plan with nothing but the instruction, the pictures and a
   list of the objects, then got the scoring and attacked it. `CLAUDE.md` asks to stop after four rounds and to put the rest to you.
@@ -142,8 +143,9 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   push T the third block can cover red that the best pair leaves showing. A search over all ways to lay down three blocks then
   showed that in a quarter of the scenes they also do as well without the best pair. Such a run failed; now the area decides.
 - The plans of all 22 reviewers of push T, pack and bowls were the intended one. In align both plans of the last round were as
-  good as the intended one. In pour all four plans of the last two rounds leave a rest in the bottle and fail, because the
-  instruction no longer says "all the liquid": decision 1.
+  good as the intended one. In pour all four plans of the last two rounds left a rest in the bottle and failed, because the
+  instruction did not say "all the liquid" then. The four plans before, which had read these words, emptied the bottle and
+  found the best blocks. Since 30 December the words are in the instruction again.
 - Every claim about a scene (what is best, by how much, what is reached and seen) is checked by a program, on the 50 saved scenes and
   on up to 480 others: `claims.py`. Every script was rehearsed with the kinematics of the arms in all scenes that it
   fits: `dry.py`.
