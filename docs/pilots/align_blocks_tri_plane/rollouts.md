@@ -75,9 +75,12 @@ Every run passes or fails as designed. In five of the 34 films the score is more
 paper, for one reason: on paper both small blocks lie at one end of the row, while the robot sets one down at each end.
 
 - `along_the_edge`, all three scenes: 29 to 32 points instead of 20. In the robot's order the gap is 14 to 17 mm instead of 27 to 33.
-- `by_eye`, scene 0: 24 points instead of 29, with a gap of 21 mm instead of 17.
+- `by_eye`, scene 0: 24 points instead of 29, with a gap of 21 mm instead of 17. In scene 1 it is the same, just inside the 5 points.
 - `roughly_in_line`, scene 1: 96 points instead of 88. The small blocks lie 1 and 17 mm behind the line of the big ones when the
   ruler comes, instead of 19 and 28.
+
+A smaller difference has another reason: in `small_ones_behind` the hand sets the small blocks down 1 to 2 mm off, 13 to 14 mm behind
+the line instead of 15. That is worth one point, 94 to 95 instead of 93.
 
 ## Only on paper
 
