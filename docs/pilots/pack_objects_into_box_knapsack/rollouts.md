@@ -15,26 +15,44 @@ scene. "Original check" is RoboDojo's weaker look at the final scene. A command 
 | `best_load` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 608 |  |
 | `best_load` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 641 |  |
 | `best_load` | 6 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 593 |  |
-| `tape_on_top` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 696 |  |
-| `tape_on_top` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 679 |  |
+| `tape_on_top` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 706 |  |
+| `tape_on_top` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 684 |  |
+| `tape_on_top` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 782 |  |
+| `other_order` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 603 |  |
+| `other_order` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 579 |  |
 | `other_order` | 3 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 569 |  |
 | `lets_go_at_the_rim` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 530 |  |
 | `lets_go_at_the_rim` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 594 |  |
+| `lets_go_at_the_rim` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 584 |  |
+| `hammer_out_before_the_car` | 28 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 939 |  |
+| `hammer_out_before_the_car` | 38 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 911 |  |
 | `hammer_out_before_the_car` | 43 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1035 |  |
 | `drops_the_car` | 0 | pass 92 | pass 91 | S100 C13 O100 P100 E100 | 100 | 525 |  |
+| `drops_the_car` | 1 | pass 92 | pass 91 | S100 C12 O100 P100 E100 | 100 | 588 |  |
+| `drops_the_car` | 2 | pass 92 | pass 91 | S100 C14 O100 P100 E100 | 100 | 531 |  |
 | `hammer_for_the_car` | 0 | fail 39 | fail 39 | S100 C100 O98 P0 E100 | 100 | 600 |  |
-| `leaves_the_dirty_shoe` | 0 | fail 32 | fail 32 | S100 C100 O79 P0 E100 | 100 | 508 |  |
-| `leaves_shoe_and_car` | 1 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 100 | 529 |  |
+| `hammer_for_the_car` | 1 | fail 39 | fail 39 | S100 C100 O98 P0 E100 | 100 | 614 |  |
+| `hammer_for_the_car` | 2 | fail 39 | fail 39 | S100 C100 O98 P0 E100 | 100 | 584 |  |
+| `leaves_the_dirty_shoe` | 0 | fail 32 | fail 32 | S100 C100 O79 P0 E100 | 100 | 511 |  |
+| `leaves_the_dirty_shoe` | 1 | fail 32 | fail 32 | S100 C100 O79 P0 E100 | 100 | 486 |  |
+| `leaves_the_dirty_shoe` | 2 | fail 32 | fail 32 | S100 C100 O79 P0 E100 | 100 | 451 |  |
+| `leaves_shoe_and_car` | 0 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 100 | 618 |  |
+| `leaves_shoe_and_car` | 1 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 100 | 496 |  |
+| `leaves_shoe_and_car` | 2 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 100 | 479 |  |
 | `shoe_and_power_bank` | 0 | fail 28 | fail 28 | S100 C100 O70 P0 E100 | 0 | 425 |  |
-| `adds_the_toothbrush` | 0 | fail 30 | fail 30 | S100 C100 O74 P0 E100 | 100 | 762 |  |
+| `shoe_and_power_bank` | 1 | fail 28 | fail 28 | S100 C100 O70 P0 E100 | 0 | 436 |  |
+| `shoe_and_power_bank` | 2 | fail 28 | fail 28 | S100 C100 O70 P0 E100 | 0 | 432 |  |
+| `adds_the_toothbrush` | 0 | fail 30 | fail 30 | S100 C100 O74 P0 E100 | 100 | 757 |  |
+| `adds_the_toothbrush` | 1 | fail 30 | fail 30 | S100 C100 O74 P0 E100 | 100 | 718 |  |
+| `adds_the_toothbrush` | 2 | fail 30 | fail 30 | S100 C100 O74 P0 E100 | 100 | 650 |  |
+| `misses_the_box` | 0 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 0 | 640 |  |
 | `misses_the_box` | 1 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 0 | 595 |  |
-| `four_dearest` | 0 | fail 7 | fail 7 | S100 C100 O19 P0 E100 | 100 | 1011 |  |
-| `four_dearest` | 1 | fail 7 | fail 7 | S0 C100 O19 P0 E100 | 100 | 788 |  |
+| `misses_the_box` | 2 | fail 31 | fail 31 | S100 C100 O77 P0 E100 | 0 | 627 |  |
+| `four_dearest` | 0 | fail 7 | fail 7 | S100 C100 O19 P0 E100 | 100 | 995 |  |
+| `four_dearest` | 1 | fail 7 | fail 7 | S0 C100 O19 P0 E100 | 100 | 794 |  |
+| `four_dearest` | 2 | fail 7 | fail 7 | S100 C100 O19 P0 E100 | 100 | 726 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `tape_on_top` (2), `other_order` (1),
-`lets_go_at_the_rim` (2), `hammer_out_before_the_car` (1), `drops_the_car` (1), `hammer_for_the_car` (1),
-`leaves_the_dirty_shoe` (1), `leaves_shoe_and_car` (1), `shoe_and_power_bank` (1), `adds_the_toothbrush` (1), `misses_the_box`
-(1), `four_dearest` (2).
+Of the executions that the robot can carry out, fewer than three rollouts: none.
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -52,15 +70,25 @@ Of the executions that the robot can carry out, fewer than three rollouts: `tape
 
 ## Different from what was designed
 
-The scores are those of the design to within one point. Two things were not expected:
+The scores are those of the design to within one point. One thing was not expected:
 
-- **The box gets shoved in three runs by 16 to 26 mm,** and in a fourth by 7 mm. Twice it is the toothbrush: it hangs at a slant
-  in the fingers, and its end catches on a wall of the box. In `adds_the_toothbrush`, scene 0, it lifts one side of the box for
-  half a second. In `hammer_out_before_the_car`, scene 43, a finger pushes against the wall while the shoe is set down in the
-  last narrow place. Nothing falls over or out, and the scoring does not ask where the box stands.
-- **In one of the ten extra scenes, 21, the shoe slips out of the fingers** 4 to 5 cm above the floor of the box. It falls into its
-  place, and the closed hand that comes after it tips the box by up to 4.5° for half a second. All three things lie where they
-  belong at the end, and the run gets 100.
+- **The box gets shoved by 15 to 26 mm in five of the 40 runs,** and by 6 mm at most in the others. In all three scenes of
+  `hammer_out_before_the_car` a finger presses against the wall while the shoe is set down in the last narrow place. In
+  `adds_the_toothbrush`, scene 1, the shoe grazes the rim on its way in, and in `misses_the_box`, scene 0, the empty arm brushes
+  the box as it swings back. The box tips by 2° at most, nothing falls over or out, and the scoring does not ask where the box
+  stands.
+
+## Corrected in the scripts
+
+Two faults of the scripts showed up in the first films. Every run that they touched was recorded again on 29 December; the table
+shows the new ones.
+
+- **The shoe was held too close to its toe,** where it gets narrow. In `hammer_out_before_the_car`, scene 38, it slipped out of
+  the fingers as the hand rose and stayed on the table, and the run failed with 21 points. The hand takes it nearer to the
+  middle now, and the run passes with 100.
+- **The hand rested on the wall of the box and tipped it,** in five runs by 1.5 to 27°. An item can turn between the fingers on
+  the way. The script turned the hand until the item was level again, even where the wall was in the way. Now it turns only as
+  far as there is room, and in the same five runs the box moves by 2 mm at most.
 
 ## Only on paper
 

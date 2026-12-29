@@ -168,7 +168,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 ## Stage 5: pilots and reference rollouts — done, more films follow today
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 14:00 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded. As of 15:30 on 29 December:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
@@ -176,7 +176,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
 | push T | 83 | 26 | 83 | 83 | 100 in 7 of 7 |
 | bowls | 22 | 13 | 22 | 22 | 100 in 6 of 6 |
-| pack | 19 | 13 | 19 | 19 | 100 in 4 of 4 |
+| pack | 40 | 13 | 40 | 40 | 100 in 4 of 4 |
 
 - **The scenes stand as they were designed.** All 250 saved scenes come to rest in the simulator. Nothing moves by more than 3 mm or
   turns by more than 3°, except a doll in its bowl in five scenes of bowls, by 3.1 mm and 4.1° at most (`settle.py`).
@@ -192,10 +192,10 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
     take it. It gives up in seconds now.
   - **bowls:** on its way to its place the big bowl grazed the bowl in the middle and dragged it 3 to 4 cm along, in 5 of 16
     scenes. It passes over it now, and everything it changed was filmed again. No score changed.
-  - **pack:** to lay down level what had turned in its fingers, the hand turned so flat that it rested on the edge of the box and
-    tipped it, by up to 27°, in 5 of 44 runs. And one shoe was held at its toe and slipped away. Both are corrected; no score
-    changed but that of the slipped shoe.
-- **Still running today:** a second and third film of the other executions of pack, bowls and pour. It should end at about 20:30. No
+  - **pack:** to lay down level what had turned in its fingers, the hand turned so flat that it rested on the edge of the box
+    and tipped it, by up to 27°, in 5 of 44 runs. And one shoe was held at its toe and slipped away. Both are corrected, and the
+    runs were filmed again. The run with the shoe went from 21 to 100 points, no other score changed by as much as one point.
+- **Still running today:** a second and third film of the other executions of bowls and pour. It should end at about 20:30. No
   decision waits for it. If you need the graphics card before that, tell me to stop: what is recorded by then stays.
 - The films from before your notes are still there: `docs/pilots/<pilot>/rollouts_until_2026-12-27.md`.
 

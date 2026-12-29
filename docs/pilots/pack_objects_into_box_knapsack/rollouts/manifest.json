@@ -94,8 +94,8 @@
  {
   "script": "tape_on_top",
   "seed": 0,
-  "commit": "5296a23f80e699de266fe402fca599ac94b12916",
-  "actions": 696,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 706,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -117,8 +117,77 @@
  {
   "script": "tape_on_top",
   "seed": 1,
-  "commit": "aea3b645905ea128f92cda9ced45175c0bd77928",
-  "actions": 679,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 684,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
+  "script": "tape_on_top",
+  "seed": 2,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 782,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
+  "script": "other_order",
+  "seed": 0,
+  "commit": "74bb118d5875c1026a91b08545233426262ee5f3",
+  "actions": 603,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
+  "script": "other_order",
+  "seed": 1,
+  "commit": "74bb118d5875c1026a91b08545233426262ee5f3",
+  "actions": 579,
   "kata_success": true,
   "total": 100.00000000000003,
   "axes": {
@@ -207,6 +276,75 @@
   "video": true
  },
  {
+  "script": "lets_go_at_the_rim",
+  "seed": 2,
+  "commit": "74bb118d5875c1026a91b08545233426262ee5f3",
+  "actions": 584,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
+  "script": "hammer_out_before_the_car",
+  "seed": 28,
+  "commit": "74bb118d5875c1026a91b08545233426262ee5f3",
+  "actions": 939,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
+  "script": "hammer_out_before_the_car",
+  "seed": 38,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 911,
+  "kata_success": true,
+  "total": 100.00000000000003,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 100.0,
+  "video": true
+ },
+ {
   "script": "hammer_out_before_the_car",
   "seed": 43,
   "commit": "5296a23f80e699de266fe402fca599ac94b12916",
@@ -253,6 +391,52 @@
   "video": true
  },
  {
+  "script": "drops_the_car",
+  "seed": 1,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 588,
+  "kata_success": true,
+  "total": 91.23121346409572,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 0.1231
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 91.77,
+  "video": true
+ },
+ {
+  "script": "drops_the_car",
+  "seed": 2,
+  "commit": "f2977ef47792fada545f5a5446f3d09cc45bc165",
+  "actions": 531,
+  "kata_success": true,
+  "total": 91.39058618491339,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 0.1391
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 91.77,
+  "video": true
+ },
+ {
   "script": "hammer_for_the_car",
   "seed": 0,
   "commit": "5296a23f80e699de266fe402fca599ac94b12916",
@@ -276,10 +460,102 @@
   "video": true
  },
  {
+  "script": "hammer_for_the_car",
+  "seed": 1,
+  "commit": "f2977ef47792fada545f5a5446f3d09cc45bc165",
+  "actions": 614,
+  "kata_success": false,
+  "total": 39.06976744186046,
+  "axes": {
+   "outcome": 0.9767,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 39.07,
+  "video": true
+ },
+ {
+  "script": "hammer_for_the_car",
+  "seed": 2,
+  "commit": "f2977ef47792fada545f5a5446f3d09cc45bc165",
+  "actions": 584,
+  "kata_success": false,
+  "total": 39.06976744186046,
+  "axes": {
+   "outcome": 0.9767,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 39.07,
+  "video": true
+ },
+ {
   "script": "leaves_the_dirty_shoe",
   "seed": 0,
-  "commit": "5296a23f80e699de266fe402fca599ac94b12916",
-  "actions": 508,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 511,
+  "kata_success": false,
+  "total": 31.627906976744185,
+  "axes": {
+   "outcome": 0.7907,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 31.63,
+  "video": true
+ },
+ {
+  "script": "leaves_the_dirty_shoe",
+  "seed": 1,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 486,
+  "kata_success": false,
+  "total": 31.627906976744185,
+  "axes": {
+   "outcome": 0.7907,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 31.63,
+  "video": true
+ },
+ {
+  "script": "leaves_the_dirty_shoe",
+  "seed": 2,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 451,
   "kata_success": false,
   "total": 31.627906976744185,
   "axes": {
@@ -300,9 +576,55 @@
  },
  {
   "script": "leaves_shoe_and_car",
+  "seed": 0,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 618,
+  "kata_success": false,
+  "total": 30.697674418604652,
+  "axes": {
+   "outcome": 0.7674,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 30.7,
+  "video": true
+ },
+ {
+  "script": "leaves_shoe_and_car",
   "seed": 1,
-  "commit": "5296a23f80e699de266fe402fca599ac94b12916",
-  "actions": 529,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 496,
+  "kata_success": false,
+  "total": 30.697674418604652,
+  "axes": {
+   "outcome": 0.7674,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 30.7,
+  "video": true
+ },
+ {
+  "script": "leaves_shoe_and_car",
+  "seed": 2,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 479,
   "kata_success": false,
   "total": 30.697674418604652,
   "axes": {
@@ -347,10 +669,106 @@
   "video": true
  },
  {
+  "script": "shoe_and_power_bank",
+  "seed": 1,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 436,
+  "kata_success": false,
+  "total": 27.906976744186046,
+  "axes": {
+   "outcome": 0.6977,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": false,
+  "original_score": 0.0,
+  "original_conditions_open": {
+   "all_robot_back_to_origin []": 1.0
+  },
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 27.91,
+  "video": true
+ },
+ {
+  "script": "shoe_and_power_bank",
+  "seed": 2,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 432,
+  "kata_success": false,
+  "total": 27.906976744186046,
+  "axes": {
+   "outcome": 0.6977,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": false,
+  "original_score": 0.0,
+  "original_conditions_open": {
+   "all_robot_back_to_origin []": 1.0
+  },
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 27.91,
+  "video": true
+ },
+ {
   "script": "adds_the_toothbrush",
   "seed": 0,
-  "commit": "5296a23f80e699de266fe402fca599ac94b12916",
-  "actions": 762,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 757,
+  "kata_success": false,
+  "total": 29.767441860465116,
+  "axes": {
+   "outcome": 0.7442,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 29.77,
+  "video": true
+ },
+ {
+  "script": "adds_the_toothbrush",
+  "seed": 1,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 718,
+  "kata_success": false,
+  "total": 29.767441860465116,
+  "axes": {
+   "outcome": 0.7442,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 29.77,
+  "video": true
+ },
+ {
+  "script": "adds_the_toothbrush",
+  "seed": 2,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 650,
   "kata_success": false,
   "total": 29.767441860465116,
   "axes": {
@@ -371,9 +789,59 @@
  },
  {
   "script": "misses_the_box",
+  "seed": 0,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 640,
+  "kata_success": false,
+  "total": 30.697674418604652,
+  "axes": {
+   "outcome": 0.7674,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": false,
+  "original_score": 0.0,
+  "original_conditions_open": {
+   "all_robot_back_to_origin []": 1.0
+  },
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 30.7,
+  "video": true
+ },
+ {
+  "script": "misses_the_box",
   "seed": 1,
-  "commit": "5296a23f80e699de266fe402fca599ac94b12916",
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
   "actions": 595,
+  "kata_success": false,
+  "total": 30.697674418604652,
+  "axes": {
+   "outcome": 0.7674,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": false,
+  "original_score": 0.0,
+  "original_conditions_open": {
+   "all_robot_back_to_origin []": 1.0
+  },
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 30.7,
+  "video": true
+ },
+ {
+  "script": "misses_the_box",
+  "seed": 2,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 627,
   "kata_success": false,
   "total": 30.697674418604652,
   "axes": {
@@ -397,8 +865,8 @@
  {
   "script": "four_dearest",
   "seed": 0,
-  "commit": "5296a23f80e699de266fe402fca599ac94b12916",
-  "actions": 1011,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 995,
   "kata_success": false,
   "total": 7.441860465116279,
   "axes": {
@@ -420,14 +888,37 @@
  {
   "script": "four_dearest",
   "seed": 1,
-  "commit": "aea3b645905ea128f92cda9ced45175c0bd77928",
-  "actions": 788,
+  "commit": "7a4423d0514f48b89be4542add4d7df55a0ae575",
+  "actions": 794,
   "kata_success": false,
   "total": 7.441860465116279,
   "axes": {
    "outcome": 0.186,
    "plan": 0.0,
    "staging": 0.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "designed_total": 7.44,
+  "video": true
+ },
+ {
+  "script": "four_dearest",
+  "seed": 2,
+  "commit": "46a8b9a9b6d4bf87756032f7abf25e79dda070eb",
+  "actions": 726,
+  "kata_success": false,
+  "total": 7.441860465116279,
+  "axes": {
+   "outcome": 0.186,
+   "plan": 0.0,
+   "staging": 1.0,
    "economy": 1.0,
    "care": 1.0
   },

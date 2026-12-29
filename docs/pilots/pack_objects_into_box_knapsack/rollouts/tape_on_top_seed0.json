@@ -79,7 +79,7 @@
     "car",
     "power_bank"
    ],
-   "committed_at": 580,
+   "committed_at": 588,
    "detail": {
     "used": 0.2647,
     "capacity": 0.279,
@@ -92,14 +92,14 @@
   {
    "id": "pack",
    "started_at": 0,
-   "done_at": 540
+   "done_at": 548
   },
   {
    "id": "retreat",
-   "started_at": 540,
-   "done_at": 556
+   "started_at": 548,
+   "done_at": 564
   }
  ],
- "steps": 581,
- "seconds": 27.888
+ "steps": 589,
+ "seconds": 28.272
 }

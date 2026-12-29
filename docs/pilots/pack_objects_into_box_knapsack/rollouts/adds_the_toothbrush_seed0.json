@@ -79,7 +79,7 @@
     "car",
     "power_bank"
    ],
-   "committed_at": 635,
+   "committed_at": 630,
    "detail": {
     "used": 0.222,
     "capacity": 0.279,
@@ -102,6 +102,6 @@
    "done_at": null
   }
  ],
- "steps": 636,
- "seconds": 30.528
+ "steps": 631,
+ "seconds": 30.288
 }
