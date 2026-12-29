@@ -7,7 +7,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 
 | Stage | State |
 | :-- | :-- |
-| 0 Repository | done; the commits since your notes are not pushed yet |
+| 0 Repository | done; you have set it to public, and the commits since your notes are not pushed until you have decided what may be public |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (decision 24) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
@@ -51,8 +51,9 @@ since you decided so on 30 December, with "all the liquid" in pour.
 
 ## Stage 0: repository — done
 
-- `au-han17/RoboSensei` is private: before the first push it answered over SSH and returned 404 to an
-  anonymous request. Local and remote hashes matched after the push.
+- `au-han17/RoboSensei` was private at the first push: it answered over SSH and returned 404 to an
+  anonymous request. Local and remote hashes matched after the push. On 30 December you set it to public, and it answers
+  anybody now. Nothing has been pushed since; `CLAUDE.md` asks to stop and tell you first.
 - `origin` is RoboSensei. The RoboDojo remote is `upstream`, with its push URL set to `DISABLED`. The 5.1
   checkout shares this git configuration; its `main` tracks `upstream/main`, and its files were not touched.
 - The drafts are in four commits: KATA, pilots, the 56 task drafts, the docs. The build guide is a fifth.
@@ -134,7 +135,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | bowls | 6, 8, 9 | nothing major but the sentence of decision 5 | a bowl that is carried inside another one counts as held now (stage 4); not reviewed again |
 | push T | 6, 8, 9, 10 | three major points: a length that gave the pair away, the lift that sets a block right, the words of the instruction | answered, the words are for you; not reviewed again |
 | pack | 6, 8, 9, 10 | major: one load is right in every scene (decision 4); a car broken by a fall that nobody sees | the second is answered; not reviewed again |
-| align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S and the cost that is not named (decisions 2 and 3) | the first is answered; not reviewed again |
+| align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S (decision 3); the cost that is not named | the first is answered; the cost stays a hint, as you designed it (2); not reviewed again |
 | pour | 7, 8, 9, 10 | one major point in the scoring, found by both: spilling mended a wrong choice; and the words "all the" | both are answered, the second by you; not reviewed again |
 
 - Two new reviewers per round, one hasty and one careful. Each first made a plan with nothing but the instruction, the pictures and a

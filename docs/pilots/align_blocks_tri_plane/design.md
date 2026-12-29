@@ -162,10 +162,14 @@ two apart, because two small blocks never weigh less than one big one.
 The instruction is the user's, word for word, but for "finished" instead of "finish". None of this is changed until the user
 says so.
 
-- **Add "Carry as little weight as possible from one surface to another."** The instruction names the weights without saying
-  that weight is the cost. The scenes are made so that the best stand wins by every other cost as well, the distance of the
-  ruler included. For now a straight row on another surface passes, with 77 points at most. One reviewer of round 10 finds even
-  that too harsh, since P and E both charge the one choice.
+- **Withdrawn: "Carry as little weight as possible from one surface to another."** The reviewers asked for this sentence, because the
+  instruction names the weights without saying that weight is the cost, and it was proposed here until 30 December. The user means
+  "efficiency" as the hint, and the sentence would give the thought away. Of the eight reviewers since the notes two linked weight
+  and effort by themselves (both in round 6). Six took the weight for a remark. Three of them chose the best stand all the same,
+  because it also needs the fewest carries; three made the row on the table, in scenes in which the table needed as few grasps as
+  the best stand or fewer. Nobody is marked down for another idea of efficiency any more: the best stand wins or ties by every other
+  cost as well, the distance of the ruler included. A straight row on another surface passes, with 77 points at most. One reviewer
+  of round 10 finds even that too harsh, since P and E both charge the one choice.
 - **Add "Use the ruler to straighten the row."** The instruction does not name the ruler, and a row set down by hand passes if
   it is as straight. Seven of the eight reviewers since the notes would have left the ruler where it lies.
 - **The small blocks a little closer to the ruler than the big ones (S).** The notes ask for it, the instruction does not, and
