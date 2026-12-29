@@ -57,9 +57,11 @@ class Table:
         return layouts.level_with(self.water[mug] + more, sizes, gaps)
 
     def seen(self, mug, more=0.0) -> float:
-        """As the surface looks in the simulator: lower, where blocks were put into standing water."""
-        wet = sum(size[2] for size, gap in self.blocks[mug].values() if gap)
-        return self.level(mug, more) - float(np.interp(wet, *layouts.LOOKS_LOWER))
+        """As the surface looks in the simulator: lower beside blocks, and most of all if they went into standing water."""
+        wet, dry = (
+            sum(size[2] for size, gap in self.blocks[mug].values() if bool(gap) is late) for late in (True, False)
+        )
+        return self.level(mug, more) - layouts.looks_lower(wet) - layouts.looks_lower(dry, "blocks_first")
 
     def _sync(self):
         for mug in self.water:
@@ -543,7 +545,7 @@ CASES = [
         "fills_by_eye",
         needs(1)(fills_by_eye),
         "pours the bottle out, resets, puts the right blocks in first and stops where the water looks as high as the line; "
-        "beside two blocks that takes about 4 mm more of it than real water would",
+        "beside a small block and the big one that takes 1 to 2 mm more of it than real water would",
         success=True,
         low=99,
         equal=True,

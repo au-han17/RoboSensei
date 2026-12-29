@@ -119,9 +119,14 @@ Every execution that the robot can carry out was recorded in three scenes or mor
 
 ## Different from what was designed
 
-- **By eye the water stands lower than the amounts say where two blocks lie in one mug**, by 3 to 5 mm if they went into standing
-  water and by 2 mm if it was poured onto them. The simulator squeezes the water under them. The reading that is better for the
-  robot counts, so no run lost points for it.
+- **By eye the water stands lower than the amounts say where the big block and a small one lie in the same mug**, by 3 to 7 mm if they
+  went into standing water and by up to 2 mm if it was poured onto them. With all three blocks it is up to 6 mm, with the two small
+  ones about 1 mm. The simulator squeezes the water beside them. In either mug the reading that is better for the robot counts, so
+  no run in the table lost points for it.
+- **With 148 and 154 ml the right blocks do not look like the best ones.** All eight scenes of this kind were played, some without
+  cameras: the right blocks look 3.6 to 5.1 mm short, one small block too many only 0.7 to 4.7 mm over. A robot that goes by its
+  eyes could take the wrong set for the better one there and would fail. No film shows such a run. The design page says more
+  under "Where the eye chooses otherwise", and what to do about it is your decision (27 in `../open_decisions.md`).
 - **`pours_beside` gets 25 to 27 instead of 30.** 11 to 13% of the liquid ran down beside the first mug, not the 10% of the script on
   paper.
 - **A block that drops into a full mug throws water over the rim:** 2 and 4% of the liquid where `into_the_full_mug` takes the big one

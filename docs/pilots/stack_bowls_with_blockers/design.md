@@ -99,8 +99,8 @@ show what it would have got. The last column is the range of the total:
 | the same; the medium bowl is held by its rim, and the way leads across the row of dolls (`carries_two_across_the_row`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | turns the bowls over and nests them on their rims, the biggest outside (`upside_down`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 14.3 | 97 to 100 |
-| sorts the row in the other direction, for which more dolls have to move (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 14.8 | 97 to 100 |
+| fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 14.6 | 97 to 100 |
+| sorts the row in the other direction, for which more dolls have to move (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 14.9 | 98 to 100 |
 | sets the small bowl on the doll in the medium one, takes it off again and does it properly (`sees_the_doll_too_late`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
 | the right plan, but a doll of the row falls over and is stood up again (`knocks_a_doll_over`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | the right plan, but a doll of the row is knocked over and stays where it fell, across its mat (`leaves_a_doll_lying`) | no | 15 | 0 | 30 | 12.6 | 15 | 40 to 43.3 |

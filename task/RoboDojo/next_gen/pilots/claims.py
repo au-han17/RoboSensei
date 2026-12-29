@@ -299,19 +299,23 @@ def seen_inside(mug: layouts.Item, height: float) -> float:
 
 def lead(scene: dict, shift: float = 0.0, looks: bool = False) -> float:
     """How much further off (m) than the best amount of stone every other one ends for someone who puts both lines together
-    that much lower, or who goes by how high the water looks beside stones that were put into it."""
+    that much lower, or who goes by how high the water looks beside stones that were put into it. How they are shared
+    between the mugs matters then: the best ones as it looks worst, the others as it looks best."""
     gap, best = layouts.short_by(scene), layouts.best_blocks(scene)
 
-    def ends(name: str) -> float:
+    def off(name: str) -> list[float]:
         sizes = [scene[block].size for block in layouts.BLOCK_SETS[name]]
-        # All three are under water only if they are shared between the mugs: the big one here, the small ones there.
-        piles = [sizes[:2], sizes[2:]] if len(sizes) == 3 else [sizes]
-        lower = sum(float(np.interp(sum(size[2] for size in pile), *layouts.LOOKS_LOWER)) for pile in piles)
-        return sum(map(layouts.raises_by, sizes)) - gap + shift - (lower if looks else 0.0)
+        above = sum(map(layouts.raises_by, sizes)) - gap + shift
+        heights = [size[2] for size in sizes] if looks else []
+        here = [sum(some) for count in range(len(heights) + 1) for some in combinations(heights, count)]
+        piles = [(pile, sum(heights) - pile) for pile in here]  # in one mug and in the other; a higher one sticks out
+        return [
+            abs(above - sum(map(layouts.looks_lower, both))) for both in piles if max(both) < layouts.line_of(scene)
+        ]
 
-    same = abs(ends("one_big") - ends("two_small")) < 1e-6 and best in ("one_big", "two_small")
-    others = [name for name in layouts.BLOCK_SETS if name != best and not (same and name in ("one_big", "two_small"))]
-    return min(abs(ends(name)) for name in others) - abs(ends(best))
+    alike = ("one_big", "two_small")  # the same amount
+    others = [name for name in layouts.BLOCK_SETS if name != best and not (best in alike and name in alike)]
+    return min(min(off(name)) for name in others) - max(off(best))
 
 
 def line_with(short: float, layers: int) -> float:
@@ -343,6 +347,7 @@ def pour_facts(scene: dict) -> dict:
         "first_mug_may_be_off_mm": 500 * layouts.CLOSE_ENOUGH,
         "wins_from_an_edge_by_mm": 1000 * min(lead(scene, both) for both in (-layouts.LINE_WIDTH, layouts.LINE_WIDTH)),
         "looks_best_by_mm": 1000 * lead(scene, looks=True),
+        "looks_clearly_best": lead(scene, looks=True) >= 0.004,
         "next_does_not_pass_by_mm": 1000 * (min(other) - passes),
         "water_ml": 1e6 * water * layouts.MUG_AREA,
         "water_short_ml": 1e6 * layouts.short_by(scene) * layouts.MUG_AREA,
@@ -516,8 +521,8 @@ CLAIMS = {
         (
             "looks_best_by_mm",
             ">=",
-            2.5,
-            "and it looks best, too, though the simulated water stands lower beside stones",
+            2.0,
+            "nor does any other look better, going by the mean of how much lower the simulated water stands beside stones",
         ),
         ("big_is_two_small", "<=", 1e-5, "two small blocks are as much as the big one"),
         ("line_mm", ">=", 55.0, "the line is at nearly the same height in every scene"),
@@ -614,6 +619,12 @@ SHARES = {
         ("up_to_the_line_does", 0.35, 0.65, "blocks until the water has reached the line"),
         ("never_over_does", 0.35, 0.65, "blocks as long as it stays below"),
         ("halves_do", 0.45, 0.7, "half of the liquid into each mug and the blocks that do best then"),
+        (
+            "looks_clearly_best",
+            0.75,
+            0.95,
+            "the best amount looks best by more than that varies, but not with 148 and 154 ml, where the eye can be wrong",
+        ),
     ],
     "stack_bowls_with_blockers": [
         ("a_doll_has_to_shift", 0.7, 0.9, "mostly a doll of the row has to make way, but not always"),

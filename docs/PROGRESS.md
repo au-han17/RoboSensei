@@ -183,7 +183,8 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
   turns by more than 3°, except a doll in its bowl in five scenes of bowls, by 3.1 mm and 4.1° at most (`settle.py`).
 - Where the score is further off, the verdict is still the one that was designed: five runs of align, in which the robot lays the
   blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
-- **More scenes without cameras:** the intended executions of all five pilots pass with 100 in ten more scenes each.
+- **More scenes without cameras:** the intended executions of all five pilots pass with 100 in ten more scenes each, and those of
+  pour also in the scenes with 148 and 154 ml.
 - **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 339 recordings. They
   differ by more than 0.05 in 20 of them, and the pages say why.
 - What the simulator corrected:
@@ -193,6 +194,10 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
     right in front of its own arm. Both were faults of the script's plan, not of the scoring.
   - **pour:** a wrong choice of blocks may get 40 points at most. With the few drops that every pour loses it got 40.4 to 40.8
     in three films. The limit leaves room for them now. No verdict changed.
+  - **pour, to the eye:** these pages said that the right blocks also look best in every scene. With 148 and 154 ml, 8 of the 50
+    scenes, they do not: the simulator's water looks 4 mm too low there, and one small block too many can look as good or better.
+    All eight scenes were played to be sure. The scoring goes by the amounts and stays as it is. The check in `claims.py` that
+    had missed this is corrected. Whether these scenes stay is decision 27.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
   - **bowls:** on its way to its place the big bowl grazed the bowl in the middle and dragged it 3 to 4 cm along, in 5 of 16
