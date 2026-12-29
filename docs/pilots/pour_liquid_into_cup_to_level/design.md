@@ -149,12 +149,14 @@ the miss shared between the mugs in any way as long as both are short or both ar
 | S (staging) | when the first block goes into a mug: whether the robot could know what is missing | the bottle had run dry before that, in this attempt or before the reset: less than 6% (8 to 11 ml) left in it, and most of the rest in the mugs. Or the bottle is empty in the end and no block was used | a guess |
 | C (care) | share of the liquid that landed outside the mugs | 2% | 5% |
 | O (outcome) | the distance between water and line in the first mug plus that in the second, each read by eye or by the amounts, whichever is smaller. Liquid left in the bottle counts as if it had been poured in: what does not fit below the lines is added to the miss | up to 6.3 mm: the best set of blocks misses 1.3 mm, every other at least 6.5 by the amounts. And no more than 5% of the liquid spilled | nothing is poured, or a quarter is spilled |
-| P (plan) | how well the blocks under water make up for the missing liquid: what they would miss if all the liquid were shared well between the mugs, compared with the smallest miss that any set of blocks allows. Both are worked out by the amounts, with the liquid that was there when the last block went in; what is lost later counts as if it were still in the bottle | within 2.8 mm of the smallest miss, which only the best choice of blocks reaches | the miss of the next best choice |
+| P (plan) | how well the blocks under water make up for the missing liquid: what they would miss if all the liquid were shared well between the mugs, compared with the smallest miss that any set of blocks allows. Both are worked out by the amounts, with the liquid that was there when the last block went in; what is lost later counts as if it were still in the bottle | within 2.8 mm of the smallest miss, which only the best choice of blocks reaches | 4 mm more than the smallest miss. The next best choice misses by 5.2 mm more, or by 4.1 after a loss of half a percent |
 | E (economy) | one pick-up for each block that is needed and one to spare, divided by the pick-ups of blocks made. How often the bottle is tipped, set down and taken up again does not matter, nor does moving a mug | no more than that | falls in proportion |
 
 Liquid that is spilled is missing in the mugs as well. So who loses a little and makes up for it with one block more passes, if the
-levels are right, and C counts what was spilled. The other way round it does not work: liquid that is lost after the last block went
-in does not make a wrong block right. "Do not spill" is part of the instruction, though: from 5% on the run fails.
+levels are right, and C counts what was spilled. Where the best set ends below the lines, a block more is the better choice after a
+loss of about 2.5%, and counts as right from 1.1 or 1.2% on, where the two sets are hard to tell apart by eye. Between half a
+percent and that it gets a part of P. The other way round it does not work: liquid that is lost after the last block went in does not
+make a wrong block right. "Do not spill" is part of the instruction, though: from 5% on the run fails.
 
 A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is 15 cm or more further
 forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for
@@ -321,3 +323,7 @@ the bottle: see "For the user to decide". This was the last round; what came out
 | how far a hand is off is assumed, not measured | A, minor | what the arm does in the simulator is in `rollouts.md` |
 | nothing but the stones lies there, so a glance tells what they are for | both, minor | **for the user** |
 | "Pour all the liquid", "You may use anything on the table", "has liquid in it", a word for the reset, "only the new attempt counts", "above or below counts the same" | both | **for the user** |
+
+**Changed after the last review,** when the films were compared with the design: P is down to nothing at 4 mm instead of 5. The next
+best set is 5.2 mm worse than the best one, but the drops that are lost while pouring bring it closer, and in two films it was 4.9
+mm. So the wrong blocks got 40.5 and 40.8 points there instead of 40. No verdict depends on it.

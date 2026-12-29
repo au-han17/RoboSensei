@@ -189,6 +189,8 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
     asks for the block's best place on the shape now.
   - **push T with all three blocks:** the block that came last pushed its neighbour away, and in one scene a hand got stuck
     right in front of its own arm. Both were faults of the script's plan, not of the scoring.
+  - **pour:** a wrong choice of blocks may get 40 points at most. With the few drops that every pour loses it got 40.5 and 40.8
+    in two films. The limit leaves room for them now. No verdict changed.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
   - **bowls:** on its way to its place the big bowl grazed the bowl in the middle and dragged it 3 to 4 cm along, in 5 of 16

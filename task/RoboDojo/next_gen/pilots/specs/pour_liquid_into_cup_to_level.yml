@@ -118,7 +118,9 @@ signals:
       - {abs: {sub: [short_by, {mul: [2, $small_raises]}]}}
       - {abs: {sub: [short_by, {mul: [3, $small_raises]}]}}
       - {abs: {sub: [short_by, {mul: [4, $small_raises]}]}}
-  best_blocks_in: {mul: [emptied, {closeness: {value: {sub: [left_over, least_left]}, scale: 0.0050, tol: 0.0028}}]}
+  # The next best set is 5.2 mm worse. Where the best one ends below the lines, every drop that was lost before brings the next
+  # one closer by twice as much. Nothing from 4 mm on leaves room for the half percent that a good pour in the simulator loses.
+  best_blocks_in: {mul: [emptied, {closeness: {value: {sub: [left_over, least_left]}, scale: 0.0040, tol: 0.0028}}]}
   # Lifted: held at least 2 cm up. Only blocks are counted: the bottle may be tipped, set down and taken up again as often as
   # one likes, and so may the mugs.
   pickups: {each: {of: blocks, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
@@ -169,7 +171,8 @@ metrics:
         the blocks in the mugs make up for the missing liquid as closely as anything on the table can, to within 2.8 mm: what
         both levels would miss the lines by with the liquid shared well. What was spilled before the last block went in is
         missing as well, so a block more can be the best choice then; what is lost later counts like a rest in the bottle.
-        Nothing for what the next best set leaves. Two small blocks are as good as the big one.
+        Nothing from 4 mm on: the next best set is 5.2 mm worse, or 4.1 after half a percent was lost. Two small blocks are as
+        good as the big one.
         Read off what lies in the mugs at the end, so a robot that corrects itself gets full marks here
   staging:
     - id: shortage_known
