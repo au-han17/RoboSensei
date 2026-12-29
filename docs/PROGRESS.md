@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 289 films after your notes, every execution in three scenes or more, all with the verdict of the design |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 292 films after your notes, every execution in three scenes or more, all with the verdict of the design |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
@@ -162,7 +162,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   neither as held, and in one of three such films KATA took the way across the row for a bowl let go on top of a doll (85 points
   instead of 100). Things that both fingers press against each other count as held now, and so does a bowl that rides along in
   the one that is held.
-- 59 of 59 self-checks pass, 320 scripted episodes of the 56 drafts, and 144 scripted executions of the five pilots.
+- 59 of 59 self-checks pass, 320 scripted episodes of the 56 drafts, and 145 scripted executions of the five pilots.
 - What was tested before your notes still holds: KATA and RoboDojo's own check agree in all six episodes of `push_T`, three
   recordings of one scene score the same, and the scorecard says what the film shows (`progress_until_2026-12-27.md`).
 
@@ -174,7 +174,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
 | align | 34 | 11 | 34 | 29 | 100 in 4 of 4 scenes |
-| pour | 78 | 26 | 78 | 77 | 100 in 3 of 3 |
+| pour | 81 | 27 | 81 | 80 | 100 in 3 of 3 |
 | push T | 83 | 26 | 83 | 83 | 100 in 7 of 7 |
 | bowls | 54 | 17 | 54 | 54 | 100 in 6 of 6 |
 | pack | 40 | 13 | 40 | 40 | 100 in 4 of 4 |
@@ -185,7 +185,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
   blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
 - **More scenes without cameras:** the intended executions of all five pilots pass with 100 in ten more scenes each, and those of
   pour also in the scenes with 148 and 154 ml.
-- **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 339 recordings. They
+- **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 358 recordings. They
   differ by more than 0.05 in 20 of them, and the pages say why.
 - What the simulator corrected:
   - **push T:** RoboDojo's own check of the final scene compared the middles of block and red shape and gave perfect runs 0. It
@@ -194,10 +194,11 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
     right in front of its own arm. Both were faults of the script's plan, not of the scoring.
   - **pour:** a wrong choice of blocks may get 40 points at most. With the few drops that every pour loses it got 40.4 to 40.8
     in three films. The limit leaves room for them now. No verdict changed.
-  - **pour, to the eye:** these pages said that the right blocks also look best in every scene. With 148 and 154 ml, 8 of the 50
-    scenes, they do not: the simulator's water looks 4 mm too low there, and one small block too many can look as good or better.
-    All eight scenes were played to be sure. The scoring goes by the amounts and stays as it is. The check in `claims.py` that
-    had missed this is corrected. Whether these scenes stay is decision 27.
+  - **pour, to the eye:** with 148 and 154 ml, 8 of the 50 scenes, the simulator's water looks 4 to 6 mm too low beside the right
+    blocks. A robot that takes one small block more for that reason was played in all eight: it ends 8 to 9 mm over by the
+    amounts and fails, and to the eye it is about as far off as before. These pages had said that the right blocks always look
+    best, too, and a check in `claims.py` had missed that it is close here; both are corrected. The scoring stays as it is, and
+    whether these scenes stay is decision 27.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
   - **bowls:** on its way to its place the big bowl grazed the bowl in the middle and dragged it 3 to 4 cm along, in 5 of 16

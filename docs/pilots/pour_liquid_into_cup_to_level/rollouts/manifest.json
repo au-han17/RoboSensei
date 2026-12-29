@@ -1131,7 +1131,7 @@
   "note": "",
   "unlike_the_design": [],
   "resets": 0,
-  "designed_total": 35.92,
+  "designed_total": 35.57,
   "video": true
  },
  {
@@ -1177,7 +1177,7 @@
   "note": "",
   "unlike_the_design": [],
   "resets": 0,
-  "designed_total": 38.72,
+  "designed_total": 38.38,
   "video": true
  },
  {
@@ -1532,7 +1532,7 @@
   "note": "",
   "unlike_the_design": [],
   "resets": 0,
-  "designed_total": 51.2,
+  "designed_total": 51.24,
   "video": true
  },
  {
@@ -1560,7 +1560,7 @@
   "note": "",
   "unlike_the_design": [],
   "resets": 0,
-  "designed_total": 46.7,
+  "designed_total": 46.77,
   "video": true
  },
  {
@@ -1583,7 +1583,7 @@
   "note": "",
   "unlike_the_design": [],
   "resets": 0,
-  "designed_total": 39.92,
+  "designed_total": 39.99,
   "video": true
  },
  {
@@ -1699,6 +1699,75 @@
   "unlike_the_design": [],
   "resets": 1,
   "designed_total": 38.96,
+  "video": true
+ },
+ {
+  "script": "trusts_its_eyes",
+  "seed": 4,
+  "commit": "718efd6cdbbe240eb40990c8eb1ccca4f06048ab with uncommitted changes",
+  "actions": 3391,
+  "kata_success": false,
+  "total": 40.0,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 1,
+  "designed_total": 40.0,
+  "video": true
+ },
+ {
+  "script": "trusts_its_eyes",
+  "seed": 20,
+  "commit": "718efd6cdbbe240eb40990c8eb1ccca4f06048ab with uncommitted changes",
+  "actions": 3201,
+  "kata_success": false,
+  "total": 40.0,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 1,
+  "designed_total": 40.0,
+  "video": true
+ },
+ {
+  "script": "trusts_its_eyes",
+  "seed": 33,
+  "commit": "718efd6cdbbe240eb40990c8eb1ccca4f06048ab with uncommitted changes",
+  "actions": 3304,
+  "kata_success": false,
+  "total": 40.0,
+  "axes": {
+   "outcome": 1.0,
+   "plan": 0.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": true,
+  "original_score": 100.0,
+  "original_conditions_open": {},
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 1,
+  "designed_total": 40.0,
   "video": true
  },
  {

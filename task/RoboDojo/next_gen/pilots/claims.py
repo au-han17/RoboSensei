@@ -623,7 +623,7 @@ SHARES = {
             "looks_clearly_best",
             0.75,
             0.95,
-            "the best amount looks best by more than that varies, but not with 148 and 154 ml, where the eye can be wrong",
+            "the best amount looks best by more than that varies, but not with 148 and 154 ml, where the eye can hardly tell",
         ),
     ],
     "stack_bowls_with_blockers": [

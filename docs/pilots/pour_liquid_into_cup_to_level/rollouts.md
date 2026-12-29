@@ -61,7 +61,7 @@ scene. "Original check" is RoboDojo's weaker look at the final scene. A command 
 | `always_the_big_one` | 4 | fail 40 | fail 39 | S100 C100 O99 P0 E100 | 100 | 1462 |  |
 | `all_blocks` | 0 | fail 36 | fail 36 | S100 C100 O90 P0 E67 | 100 | 1729 |  |
 | `all_blocks` | 1 | fail 36 | fail 35 | S100 C100 O88 P0 E100 | 100 | 1881 |  |
-| `all_blocks` | 2 | fail 39 | fail 40 | S100 C100 O99 P0 E67 | 100 | 1785 |  |
+| `all_blocks` | 2 | fail 38 | fail 40 | S100 C100 O99 P0 E67 | 100 | 1785 |  |
 | `half_and_half` | 0 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 1605 |  |
 | `half_and_half` | 4 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 1629 |  |
 | `half_and_half` | 5 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 1602 |  |
@@ -83,6 +83,9 @@ scene. "Original check" is RoboDojo's weaker look at the final scene. A command 
 | `repeats_the_failure` | 0 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 2668 | one reset |
 | `repeats_the_failure` | 2 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 3190 | one reset |
 | `repeats_the_failure` | 4 | fail 39 | fail 39 | S100 C100 O98 P0 E100 | 100 | 3569 | one reset |
+| `trusts_its_eyes` | 4 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 3391 | one reset |
+| `trusts_its_eyes` | 20 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 3201 | one reset |
+| `trusts_its_eyes` | 33 | fail 40 | fail 40 | S100 C100 O100 P0 E100 | 100 | 3304 | one reset |
 | `pours_beside` | 0 | fail 30 | fail 25 | S100 C0 O61 P0 E100 | 0 | 1572 | differs |
 | `pours_beside` | 1 | fail 30 | fail 26 | S100 C0 O66 P0 E100 | 0 | 2139 |  |
 | `pours_beside` | 2 | fail 30 | fail 27 | S100 C0 O68 P0 E100 | 0 | 1698 |  |
@@ -95,7 +98,7 @@ Every execution that the robot can carry out was recorded in three scenes or mor
 
 ## Confirmed in the simulator
 
-- **Every run gets the verdict of its design**, the 78 films and the ten runs without cameras, and all scores but one lie within 5
+- **Every run gets the verdict of its design**, the 81 films and the 26 runs without cameras, and all scores but one lie within 5
   points of it.
 - **The intended execution passes with 100** in all scenes that were filmed. In the runs that pass, both mugs together end 0.4 to
   2.6 mm from the lines. The best that is possible is 1.3 to 1.4 mm, and up to 6.3 mm pass. It can be less than the best where that
@@ -113,20 +116,21 @@ Every execution that the robot can carry out was recorded in three scenes or mor
 - **The reset works in the middle of an episode**, and what was learned before it counts. `learns_from_the_first` fails at first,
   has the scene reset, puts the right blocks in and passes with 100. `repeats_the_failure` does the same thing twice and gets 39 or 40.
 - **A wrong set of blocks fails** with 40 points at most, however exactly it is poured. RoboDojo's own check of the final scene gives
-  100 to 29 of the 42 films that fail here.
+  100 to 32 of the 45 films that fail here.
 - **A lucky guess is worth less than knowing:** the robot that puts blocks in before the bottle has run dry loses the 15 points for
   preparation, also if they are the right ones.
 
 ## Different from what was designed
 
-- **By eye the water stands lower than the amounts say where the big block and a small one lie in the same mug**, by 3 to 7 mm if they
+- **By eye the water stands lower than the amounts say where the big block and a small one lie in the same mug**, by 2 to 7 mm if they
   went into standing water and by up to 2 mm if it was poured onto them. With all three blocks it is up to 6 mm, with the two small
   ones about 1 mm. The simulator squeezes the water beside them. In either mug the reading that is better for the robot counts, so
-  no run in the table lost points for it.
-- **With 148 and 154 ml the right blocks do not look like the best ones.** All eight scenes of this kind were played, some without
-  cameras: the right blocks look 3.6 to 5.1 mm short, one small block too many only 0.7 to 4.7 mm over. A robot that goes by its
-  eyes could take the wrong set for the better one there and would fail. No film shows such a run. The design page says more
-  under "Where the eye chooses otherwise", and what to do about it is your decision (27 in `../open_decisions.md`).
+  a run with the right blocks loses no points for it.
+- **With 148 and 154 ml that can lead a robot astray.** The second mug looks 4 to 6 mm short with the right blocks in it.
+  `trusts_its_eyes` has the scene reset for that reason and takes one small block more. All eight scenes of this kind were played, five
+  of them without cameras: by the amounts it ends 8 to 9 mm over and fails with 40 points. To the eye it ends about as far off as
+  before, a little further in six scenes and a little closer in two. The design page says more under "Where the eye can hardly
+  tell"; whether these scenes stay is your decision (27 in `../open_decisions.md`).
 - **`pours_beside` gets 25 to 27 instead of 30.** 11 to 13% of the liquid ran down beside the first mug, not the 10% of the script on
   paper.
 - **A block that drops into a full mug throws water over the rim:** 2 and 4% of the liquid where `into_the_full_mug` takes the big one

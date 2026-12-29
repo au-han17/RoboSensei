@@ -87,7 +87,7 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
 
     def seen(self, env_idx, mug) -> float:
         """Height at which the surface of the water stands to the eye. The particles can be squeezed, which real water
-        cannot: where a small block and the big one were put into standing water, it is 3 to 7 mm lower than the count."""
+        cannot: where a small block and the big one were put into standing water, it is 2 to 7 mm lower than the count."""
         points = self.within(env_idx, mug, self.particles(env_idx))
         tops = water.tops(points[water.inside(points)], self.blocks_in(env_idx, mug))
         return float(np.median(tops)) if len(tops) else self.level(env_idx, mug)

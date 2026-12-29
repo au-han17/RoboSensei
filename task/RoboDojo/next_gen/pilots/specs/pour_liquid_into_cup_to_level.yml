@@ -71,7 +71,7 @@ channels:
     example: [0.0, 0.0, 0.03, 0.0563]
   "seen/{it}":
     for: mugs
-    doc: height at which the surface stands to the eye (m). The simulator's water can be squeezed, so beside blocks it can stand lower than the amounts say, by 3 to 7 mm where a small block and the big one went into standing water
+    doc: height at which the surface stands to the eye (m). The simulator's water can be squeezed, so beside blocks it can stand lower than the amounts say, by 2 to 7 mm where a small block and the big one went into standing water
     source: median height of the highest particle in 5 mm columns that no block covers, without the waves
     example: [0.0, 0.0, 0.03, 0.0563]
   in_bottle:

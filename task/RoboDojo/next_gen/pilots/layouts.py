@@ -1573,8 +1573,8 @@ BLOCK_SETS = {
 # the water, layers of water). No set of blocks makes up for that exactly: the best one misses by a sixth of a small
 # block, too low or too high, and the next best by five sixths. Beside a small block and the big one on top of each other
 # the simulated surface stands about 4 mm lower than real water would, so shortages of 2.17 and 3.17 are left out: there the
-# wrong set would look as close as the right one, or closer. With 2.83 it can happen, too, but only on a detour (see "Where
-# the eye chooses otherwise" on the design page). The best set ends too low in 56% of the scenes, too high in 44%. In
+# wrong set would look as close as the right one, or closer. With 2.83 the two look about equally far off (see "Where the
+# eye can hardly tell" on the design page). The best set ends too low in 56% of the scenes, too high in 44%. In
 # the last kind everything is needed, and the blocks have to be shared out between the mugs before the first one is full.
 # The line goes up and down with the liquid. Most kinds come with two amounts, so that its height, 55.0 to 57.1 mm, does
 # not tell the kind: lines at 55.0 to 55.5 mm and at 56.6 to 57.1 mm belong to the same four kinds, those at 56.0 mm to two.
@@ -1593,7 +1593,7 @@ SHORT_BY = (
 UNDER_BLOCK = 0.0025  # of water stays under a block that is put into standing water (measured with ``liquid.py``)
 # How much lower than the count the surface looks in the simulator (m), by the height of the blocks in the mug: the mean of
 # all recordings, for blocks that were put into standing water and for blocks that the water was poured onto. It varies: for
-# a small block and the big one in standing water between 2.7 and 6.7 mm.
+# a small block and the big one in standing water between 2.1 and 6.7 mm.
 PILES = (0.0, 0.0170, 0.0340, 0.0510, 0.0680)
 LOOKS_LOWER = {"water_first": (0.0, 0.0001, 0.0007, 0.0042, 0.0045), "blocks_first": (0.0, 0.0, 0.0002, 0.0014, 0.0014)}
 

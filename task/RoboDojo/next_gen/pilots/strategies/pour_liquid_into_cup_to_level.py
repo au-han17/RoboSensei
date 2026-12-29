@@ -209,6 +209,19 @@ def repeats(compiled, seed=0):
     return [overdoes_it(compiled, seed), overdoes_it(compiled, seed)]
 
 
+def trusts_its_eyes(compiled, seed=0):
+    """Puts the right blocks in, but the simulator's water looks too low beside them. So it has the scene reset, takes one
+    small block more, and shares the liquid so that both mugs look equally high."""
+    t = Table(compiled, seed)
+    second, first = into_which(layouts.BLOCKS)
+    t.pour("mug_a", alike_to_the_eye(t.scene, first, second))
+    t.pour("mug_b", t.left())
+    t.bottle_back()
+    t.put_in(second, "mug_b")
+    t.put_in(first, "mug_a")
+    return [water_then_blocks(compiled, seed), t.done()]
+
+
 def reads_the_tilt(compiled, seed=0):
     """Tips the bottle over a mug until a little runs, takes a guess from how far that was, and puts blocks in before the
     rest."""
@@ -387,6 +400,17 @@ def into_which(names) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return names[-2:], names[:-2]
 
 
+def alike_to_the_eye(scene, first, second) -> float:
+    """Where the water has to stand in the first mug before ``first`` goes in there and ``second`` into the other one, so
+    that both look equally high in the end, by how much lower than it is the water looks beside blocks (m)."""
+    line, lower, raised = layouts.line_of(scene), [], []
+    for names in (first, second):
+        lower.append(layouts.looks_lower(sum(scene[name].size[2] for name in names)))
+        raised.append(sum(layouts.raises_by(scene[name].size) for name in names))
+    over = layouts.water_of(scene) + sum(raised) - sum(lower) - 2 * line  # both mugs together
+    return line + over / 2 + lower[0] - raised[0]
+
+
 def other_way(scene) -> str:
     """The better of the sets that are not the best: on the other side of the line."""
     off = layouts.misses(scene)
@@ -448,6 +472,7 @@ BY_HALVES_WRONG = partial(common.only_where, lambda scene: best_for_halves(scene
 PILE_WRONG = partial(common.only_where, lambda scene: piled_up(scene) > passes(scene), PILOT)
 PILE_RIGHT = partial(common.only_where, lambda scene: piled_up(scene) <= passes(scene), PILOT)
 TWO_SMALL = partial(common.only_where, lambda scene: layouts.best_blocks(scene) == "one_big", PILOT)
+SMALL_AND_BIG = partial(common.only_where, lambda scene: layouts.best_blocks(scene) == "small_and_big", PILOT)
 
 CASES = [
     Case(
@@ -685,6 +710,16 @@ CASES = [
         "puts a small block's worth too much in, which the hand cannot take out again, resets and does the same again",
         success=False,
         high=40,
+    ),
+    Case(
+        "trusts_its_eyes",
+        SMALL_AND_BIG(trusts_its_eyes),
+        "puts the right blocks in, but the simulated water looks too low beside them; so it resets, takes one small block more "
+        "and shares the liquid so that both mugs look alike",
+        success=False,
+        low=39,
+        high=40,
+        axes={"outcome": (0.99, 1.0), "plan": (0.0, 0.0)},
     ),
     Case(
         "pours_beside",

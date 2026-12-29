@@ -20,6 +20,7 @@ import numpy as np
 from task.RoboDojo.next_gen.pilots import arm, layouts, touch
 from task.RoboDojo.next_gen.pilots.moves import SPARE, Grip, Hands, Unreachable, about_z, choose, rotation_of, yaw_of
 from task.RoboDojo.next_gen.pilots.strategies.pour_liquid_into_cup_to_level import (
+    alike_to_the_eye,
     best_for_halves,
     into_which,
     never_over,
@@ -552,6 +553,15 @@ def overdoes_it(hands: Hands, scene) -> None:
     finish(hands)
 
 
+def one_more_by_eye(hands: Hands, scene) -> None:
+    """All three blocks, and the water shared so that both mugs look equally high once they are in."""
+    second, first = into_which(layouts.BLOCKS)
+    pours(hands, scene, (("mug_a", alike_to_the_eye(scene, first, second)), ("mug_b", all_of_it(scene))))
+    put_in(hands, scene, second, "mug_b")
+    put_in(hands, scene, first, "mug_a")
+    finish(hands)
+
+
 def exact_with_a_rest(hands: Hands, scene) -> None:
     """One block more than is best, and stops at both lines: the rest stays in the bottle."""
     line = layouts.line_of(scene)
@@ -605,6 +615,7 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "evens_out": evens_out,
     "wrong_guess": partial(blocks_first, blocks="one_big"),
     "repeats_the_failure": partial(again, before=overdoes_it, after=overdoes_it),
+    "trusts_its_eyes": partial(again, before=water_then_blocks, after=one_more_by_eye),
     "pours_beside": pours_beside,
     "one_mug_only": one_mug_only,
 }
