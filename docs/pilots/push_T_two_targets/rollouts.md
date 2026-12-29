@@ -17,13 +17,26 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `best_pair` | 5 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 273 |  |
 | `best_pair` | 8 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 497 |  |
 | `best_pair` | 10 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 273 |  |
+| `leaning_hand` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 286 |  |
+| `leaning_hand` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 323 |  |
 | `leaning_hand` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 522 |  |
 | `turns_before_the_way` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 358 |  |
+| `turns_before_the_way` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 356 |  |
+| `turns_before_the_way` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 566 |  |
+| `turns_on_the_red` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 358 |  |
 | `turns_on_the_red` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 356 |  |
+| `turns_on_the_red` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 553 |  |
 | `aside_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 412 |  |
+| `aside_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 643 |  |
+| `looks_then_nudges` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 451 |  |
+| `looks_then_nudges` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 453 |  |
 | `looks_then_nudges` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 633 |  |
 | `corrects_itself` | 1 | pass 95 | pass 95 | S100 C100 O100 P100 E65 | 100 | 771 |  |
+| `corrects_itself` | 3 | pass 99 | pass 99 | S100 C100 O100 P100 E94 | 100 | 734 |  |
+| `corrects_itself` | 6 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 822 |  |
+| `shoves_it_off` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 298 |  |
 | `shoves_it_off` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 319 |  |
+| `shoves_it_off` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 499 |  |
 | `covers_the_rest` | 8 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 622 |  |
 | `covers_the_rest` | 24 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 483 |  |
 | `other_three_as_good` | 4 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 810 |  |
@@ -32,22 +45,54 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `other_three_too_much` | 0 | fail 38 | fail 37 | S100 C100 O94 P0 E100 | 0 | 859 |  |
 | `other_three_too_much` | 1 | fail 13 | fail 13 | S100 C100 O32 P0 E100 | 100 | 739 |  |
 | `other_three_too_much` | 9 | fail 40 | fail 40 | S100 C100 O99 P0 E100 | 100 | 782 |  |
+| `three_mm_off` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 298 |  |
+| `three_mm_off` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 312 |  |
 | `three_mm_off` | 3 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 318 |  |
 | `a_little_off` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 298 |  |
+| `a_little_off` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 312 |  |
+| `a_little_off` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 501 |  |
 | `askew` | 0 | fail 49 | fail 49 | S100 C100 O73 P100 E100 | 0 | 297 |  |
+| `askew` | 1 | fail 40 | fail 40 | S100 C100 O50 P100 E100 | 0 | 319 |  |
+| `askew` | 2 | fail 47 | fail 47 | S100 C100 O69 P100 E100 | 0 | 497 |  |
 | `askew` | 3 | fail 49 | fail 49 | S100 C100 O72 P100 E100 | 0 | 319 |  |
 | `leaves_the_one_that_lies_there` | 1 | fail 27 | fail 27 | S100 C100 O67 P0 E100 | 100 | 304 |  |
+| `leaves_the_one_that_lies_there` | 2 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 298 |  |
+| `leaves_the_one_that_lies_there` | 3 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 266 |  |
 | `like_to_like` | 3 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 266 |  |
+| `like_to_like` | 6 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 275 |  |
+| `like_to_like` | 8 | fail 39 | fail 39 | S100 C100 O99 P0 E100 | 100 | 356 |  |
 | `swapped_if_alike` | 5 | fail 38 | fail 38 | S100 C100 O96 P0 E98 | 100 | 427 |  |
+| `swapped_if_alike` | 10 | fail 38 | fail 38 | S100 C100 O95 P0 E100 | 100 | 297 |  |
+| `swapped_if_alike` | 23 | fail 39 | fail 39 | S100 C100 O97 P0 E100 | 100 | 309 |  |
+| `without_the_least_alike` | 3 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 266 |  |
+| `without_the_least_alike` | 6 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 275 |  |
+| `without_the_least_alike` | 8 | fail 39 | fail 39 | S100 C100 O99 P0 E100 | 100 | 356 |  |
 | `bigger_on_the_longer` | 3 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 266 |  |
+| `bigger_on_the_longer` | 8 | fail 39 | fail 39 | S100 C100 O99 P0 E100 | 100 | 356 |  |
+| `bigger_on_the_longer` | 10 | fail 38 | fail 38 | S100 C100 O95 P0 E100 | 100 | 297 |  |
 | `bigger_on_the_wider` | 5 | fail 38 | fail 38 | S100 C100 O96 P0 E98 | 100 | 427 |  |
+| `bigger_on_the_wider` | 6 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 275 |  |
+| `bigger_on_the_wider` | 26 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 326 |  |
 | `bigger_on_the_likest` | 2 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 298 |  |
+| `bigger_on_the_likest` | 4 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 317 |  |
+| `bigger_on_the_likest` | 12 | fail 37 | fail 37 | S100 C100 O94 P0 E100 | 100 | 403 |  |
+| `smaller_shape_first` | 2 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 298 |  |
+| `smaller_shape_first` | 4 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 317 |  |
+| `smaller_shape_first` | 5 | fail 38 | fail 38 | S100 C100 O96 P0 E98 | 100 | 427 |  |
 | `best_single_fit_first` | 2 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 298 |  |
+| `best_single_fit_first` | 4 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 317 |  |
+| `best_single_fit_first` | 12 | fail 37 | fail 37 | S100 C100 O94 P0 E100 | 100 | 403 |  |
+| `biggest_on_biggest` | 1 | fail 25 | fail 25 | S100 C100 O63 P0 E100 | 100 | 437 |  |
 | `biggest_on_biggest` | 3 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 266 |  |
+| `biggest_on_biggest` | 6 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 275 |  |
 | `by_order_of_size` | 1 | fail 13 | fail 13 | S100 C100 O32 P0 E100 | 100 | 307 |  |
+| `by_order_of_size` | 3 | fail 38 | fail 38 | S100 C100 O96 P0 E100 | 100 | 266 |  |
+| `by_order_of_size` | 6 | fail 37 | fail 37 | S100 C100 O92 P0 E100 | 100 | 275 |  |
 | `one_shape_only` | 0 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 164 |  |
+| `one_shape_only` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 183 |  |
+| `one_shape_only` | 2 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 168 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `leaning_hand` (1), `turns_before_the_way` (1), `turns_on_the_red` (1), `aside_first` (1), `looks_then_nudges` (1), `corrects_itself` (1), `shoves_it_off` (1), `covers_the_rest` (2), `three_mm_off` (1), `a_little_off` (1), `askew` (2), `leaves_the_one_that_lies_there` (1), `like_to_like` (1), `swapped_if_alike` (1), `without_the_least_alike` (0), `bigger_on_the_longer` (1), `bigger_on_the_wider` (1), `bigger_on_the_likest` (1), `smaller_shape_first` (0), `best_single_fit_first` (1), `biggest_on_biggest` (1), `by_order_of_size` (1), `one_shape_only` (1).
+Of the executions that the robot can carry out, fewer than three rollouts: `aside_first` (2), `covers_the_rest` (2).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -57,13 +102,14 @@ Of the executions that the robot can carry out, fewer than three rollouts: `lean
 - **Ten more scenes, 16 to 25, played without cameras,** pass with 100 as well, each within 0.3 cm² of the least that is possible.
 - **All 50 saved scenes stand still** from the first moment.
 - **No block leaves the table.** All scripts hold a block by its stem or its bar and slide it along. None rises by more than 0.2 mm on
-  the way, also when the hand leans by 25° or a block shoves another one off. A block counts as carried from 5 mm on.
+  the way, also when the hand leans by 25° or a block shoves another one off, with one exception in 91 recordings: in scene 17 the
+  big block rises by 1.6 mm, right in front of the robot. A block counts as carried from 5 mm on.
 - **Equal ways get equal scores:** turning a block before, during or after its way, clearing the smaller shape only half way first,
   nudging a block after a look, or shoving off the one that lies there.
 - **A mistake can be put right.** The robot that brings the biggest block to the bigger shape first, sees that it does not belong
-  there and starts over passes with 95. It loses 5 points for the detour.
+  there and starts over passes with 95 to 100. How much it loses depends on the length of the detour.
 - **How exact is exact enough:** blocks 2 mm and 2°, or 3 mm and 3°, beside the best place still get 100. Left 9 mm and 10° beside it,
-  the right pair fails with 49.
+  the right pair fails with 40 to 49.
 - **Every habit that picks a wrong pair fails** with 40 points at most, however exactly the blocks are laid. RoboDojo's own check of
   the final scene gives all of them 100.
 - **The third block may help.** Laid on red that the best pair leaves showing, it covers another 10 cm² in both scenes that were
@@ -74,7 +120,12 @@ Of the executions that the robot can carry out, fewer than three rollouts: `lean
 
 ## Different from what was designed
 
-Nothing: the largest difference between design and simulator is a fraction of a point.
+No score: the largest difference between design and simulator is a fraction of a point. In one run the scene ended differently,
+and only RoboDojo's own check noticed:
+
+- `shoves_it_off`, scene 0: on its way out the big block brushed the medium one, which lay in its place already, and turned it
+  by 9°. So 37 cm² stay unmatched instead of 32, well within what counts as exact, and the run gets 100. RoboDojo's check allows
+  7° and gives 0.
 
 ## Corrected in the scripts
 

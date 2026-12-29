@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 136 films after your notes, all with the verdict of the design; second and third films are being added today |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 181 films after your notes, all with the verdict of the design; second and third films are being added today |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
@@ -165,13 +165,13 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 ## Stage 5: pilots and reference rollouts — done, more films follow today
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 10:25 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded. As of 10:50 on 29 December:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
 | align | 34 | 11 | 34 | 29 | 100 in 4 of 4 scenes |
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
-| push T | 36 | 24 | 36 | 36 | 100 in 7 of 7 |
+| push T | 81 | 24 | 81 | 81 | 100 in 7 of 7 |
 | bowls | 20 | 12 | 20 | 20 | 100 in 6 of 6 |
 | pack | 19 | 13 | 19 | 19 | 100 in 4 of 4 |
 
