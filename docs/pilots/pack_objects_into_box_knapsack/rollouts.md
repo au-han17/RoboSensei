@@ -70,13 +70,15 @@ Of the executions that the robot can carry out, fewer than three rollouts: none.
 
 ## Different from what was designed
 
-The scores are those of the design to within one point. One thing was not expected:
+The scores are those of the design to within one point. Two things were not expected:
 
 - **The box gets shoved by 15 to 26 mm in five of the 40 runs,** and by 6 mm at most in the others. In all three scenes of
   `hammer_out_before_the_car` a finger presses against the wall while the shoe is set down in the last narrow place. In
   `adds_the_toothbrush`, scene 1, the shoe grazes the rim on its way in, and in `misses_the_box`, scene 0, the empty arm brushes
   the box as it swings back. The box tips by 2° at most, nothing falls over or out, and the scoring does not ask where the box
   stands.
+- **In `four_dearest`, scene 1, the shoe grazes the toothbrush for an instant** while it is laid down beside it. That takes the
+  points for the preparation, which do not count in a failed run anyway.
 
 ## Corrected in the scripts
 
