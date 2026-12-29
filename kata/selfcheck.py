@@ -1075,6 +1075,32 @@ def test_recorder_takes_finger_contacts_from_the_placement_monitor():
     assert pair in found and ("cube0", "right_gripper") not in found
 
 
+def test_two_things_that_a_hand_presses_together_are_both_held():
+    """One finger in the upper of two nested bowls, the other outside the lower one; fingers that push apart hold nothing."""
+    from env.scene_manager.placement_monitor import squeezed_together
+
+    def pushes(**on):
+        return {
+            item: {finger: (np.array([x, 0.0, 0.2 * x]), np.array([at, 0.0, 0.0]))}
+            for item, (finger, x, at) in on.items()
+        }
+
+    def pairs(*names):
+        return {frozenset(name.split()) for name in names}
+
+    nested = pushes(small=("link7", 1.0, 0.0), medium=("link8", -1.0, 0.008))
+    assert squeezed_together(nested, pairs("small medium")) == {"small", "medium"}
+    assert squeezed_together(nested, pairs("small doll")) == set()  # they do not touch each other
+    three = pushes(small=("link7", 1.0, 0.0), big=("link8", -1.0, 0.012))
+    assert squeezed_together(three, pairs("small medium", "medium big")) == {"small", "medium", "big"}
+    apart = pushes(shoe=("link7", -1.0, 0.0), bank=("link8", 1.0, 0.07))
+    assert squeezed_together(apart, pairs("shoe car", "car bank", "shoe bank")) == set()
+    ahead = pushes(big=("link7", 1.0, 0.0), small=("link8", 1.0, 0.03))
+    assert squeezed_together(ahead, pairs("big small")) == set()
+    one_finger = pushes(small=("link7", 1.0, 0.0), medium=("link7", -1.0, 0.008))
+    assert squeezed_together(one_finger, pairs("small medium")) == set()
+
+
 def test_recorder_reads_a_joint_in_the_direction_a_spec_expects():
     """Share of the range, its inverse, raw, below the upper limit, or a reader of the task's own."""
     compiled = _spec("store_laptop_and_headphones_blocked")

@@ -139,11 +139,12 @@ signals:
         - {each: {of: dolls, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}
         - {each: {of: bowls, as: it, do: {mul: [{tilt: {of: it, unsigned: true}}, {not: {held: it}}]}, reduce: max}}
   # An arm takes hold of a thing: it holds it more than 1.5 cm above the height at which it last stood. What goes from
-  # hand to hand counts for either arm, in the air as well as by way of the table; dragging and sliding are free.
+  # hand to hand counts for either arm, in the air as well as by way of the table; dragging and sliding are free. Bowls
+  # that lie in each other are lifted with one grasp.
   grasps:
     sum:
       - each:
-          of: things
+          of: dolls
           as: it
           do:
             rises:
@@ -151,13 +152,29 @@ signals:
               gap: 0.5
           reduce: sum
       - each:
-          of: things
+          of: dolls
           as: it
           do:
             rises:
               value: {and: [{held_by: [it, right]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
               gap: 0.5
           reduce: sum
+      - rises:
+          value:
+            each:
+              of: bowls
+              as: it
+              do: {and: [{held_by: [it, left]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
+              reduce: any
+          gap: 0.5
+      - rises:
+          value:
+            each:
+              of: bowls
+              as: it
+              do: {and: [{held_by: [it, right]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
+              reduce: any
+          gap: 0.5
   # What stack_bowls would check.
   base_score: {mul: [{ge: [n_piled, 2]}, arms_home]}
 

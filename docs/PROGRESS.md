@@ -158,7 +158,10 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   could learn in it counts as known.
 - **Water levels are read in two ways,** by eye and from the amounts, and the one closer to the line counts, because the simulator's
   water can be squeezed.
-- 58 of 58 self-checks pass, 320 scripted episodes of the 56 drafts, and 143 scripted executions of the five pilots.
+- **A hand can hold two things at once.** Lifted by the rim, two nested bowls are touched by one finger each. The recorder saw
+  neither as held, and in one of three such films KATA took the way across the row for a bowl let go on top of a doll (85 points
+  instead of 100). Things that both fingers press against each other count as held now.
+- 59 of 59 self-checks pass, 320 scripted episodes of the 56 drafts, and 143 scripted executions of the five pilots.
 - What was tested before your notes still holds: KATA and RoboDojo's own check agree in all six episodes of `push_T`, three
   recordings of one scene score the same, and the scorecard says what the film shows (`progress_until_2026-12-27.md`).
 

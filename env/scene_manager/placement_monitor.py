@@ -5,7 +5,9 @@
 * whether a monitored item is pinched between both gripper fingers of any
   target robot on any physics substep (so held objects are not mistaken for
   released placements), and which arms pinch it with fingers that press
-  against each other (``holders``: pushing with a closed gripper is no hold);
+  against each other (``holders``: pushing with a closed gripper is no hold,
+  and two items squeezed together, like nested bowls lifted by the rim, are
+  both held although each finger touches only one of them);
 * the env-local contact points between each item and its expected support
   surface (including the scene table when ``support == "table"``).
 
@@ -19,7 +21,8 @@ PhysX bindings load when the active monitor reads contacts for a physics substep
 """
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from itertools import combinations, product
 
 import numpy as np
 
@@ -33,6 +36,29 @@ from env.scene_manager.contact_monitor import (
 )
 
 DEFAULT_MIN_CONTACT_IMPULSE = 1e-5  # N·s per contact point
+SLACK = 0.01  # by which two fingers that press against each other may seem to have passed: walls are thin and slope
+
+
+def squeezed_together(pushes: Mapping[str, Mapping], touching: Collection[frozenset]) -> set[str]:
+    """Items that the two fingers of one hand press against each other, one finger on the one, one on the other.
+
+    ``pushes`` is {item: {finger: (impulse on the item, where)}}, ``touching`` the pairs of items in contact. What lies
+    between the two, in contact with both, is held as well. The impulses have to point at each other: fingers that push
+    two items apart hold neither.
+    """
+    held: set[str] = set()
+    for one, two in combinations(pushes, 2):
+        ends = {one, two}
+        between = {item for pair in touching for item in pair} - ends
+        between = {item for item in between if {frozenset((one, item)), frozenset((item, two))} <= set(touching)}
+        if not between and frozenset(ends) not in touching:
+            continue
+        for (first, (push, here)), (second, (back, there)) in product(pushes[one].items(), pushes[two].items()):
+            across = np.asarray(there) - np.asarray(here)
+            facing = push @ across > -SLACK * np.linalg.norm(push) and back @ across < SLACK * np.linalg.norm(back)
+            if first != second and float(push @ back) < 0 and facing:
+                held |= ends | between
+    return held
 
 
 class PlacementContactMonitor:
@@ -236,10 +262,17 @@ class PlacementContactMonitor:
 
     @staticmethod
     def _push_on(data, header, sign: float) -> np.ndarray:
-        """Summed normal impulse of a contact pair; PhysX gives the one that acts on ``actor0``."""
-        start = header.contact_data_offset
-        contacts = data[start : start + header.num_contact_data]
-        return sign * np.sum([np.asarray(contact.impulse, dtype=float) for contact in contacts], axis=0)
+        """Summed normal impulse of a contact pair, the places it acts on weighted by their impulse, and those weights.
+
+        PhysX gives the impulse that acts on ``actor0``.
+        """
+        start, total = header.contact_data_offset, np.zeros(7)
+        for contact in data[start : start + header.num_contact_data]:
+            impulse, place = np.asarray(contact.impulse, dtype=float), np.asarray(contact.position, dtype=float)
+            weight = float(np.linalg.norm(impulse))
+            if np.isfinite(weight) and np.isfinite(place).all():
+                total += (*(sign * impulse), *(weight * place), weight)
+        return total
 
     def _contact_points(self, data, header):
         start = header.contact_data_offset
@@ -259,6 +292,7 @@ class PlacementContactMonitor:
         headers, data = get_physx_simulation_interface().get_contact_report()
         # Keep fingertip pairs local to this substep.
         pad_contacts = defaultdict(dict)
+        touching: dict[int, set[frozenset]] = defaultdict(set)  # pairs of items in contact
         for header in headers:
             if not header.num_contact_data:
                 continue
@@ -274,6 +308,9 @@ class PlacementContactMonitor:
             if label not in self.item_supports:
                 label, other, sign = other, label, -1.0
             is_finger = isinstance(other, tuple)
+            if label in self.item_supports and other in self.item_supports:
+                if next(self._contact_points(data, header), None) is not None:
+                    touching[env_idx].add(frozenset((label, other)))
             if label not in self.item_supports or (not is_finger and other != self.item_supports[label]):
                 continue
 
@@ -292,8 +329,16 @@ class PlacementContactMonitor:
             if len(pushes) >= 2:
                 self._held[env_idx].add(label)
                 first, second = list(pushes.values())[:2]
-                if float(first @ second) < 0:
+                if float(first[:3] @ second[:3]) < 0:
                     self._holders[env_idx].setdefault(label, set()).add(self._arm_names.get(robot, robot))
+        for env_idx, robot in {(env_idx, robot) for env_idx, _, robot in pad_contacts if touching[env_idx]}:
+            on = {
+                label: {finger: (push[:3], push[3:6] / push[6]) for finger, push in pushes.items()}
+                for (env, label, hand), pushes in pad_contacts.items()
+                if (env, hand) == (env_idx, robot)
+            }
+            for label in squeezed_together(on, touching[env_idx]):
+                self._holders[env_idx].setdefault(label, set()).add(self._arm_names.get(robot, robot))
 
     def _on_post_physics_step(self):
         previous = self._previous_post_physics_step_callback
