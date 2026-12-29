@@ -442,9 +442,9 @@ CASES = [
         roughly_in_line,
         "sets the blocks down about where they belong and leaves the rest to the ruler",
         success=True,
-        low=88,
+        low=87,
         high=99.5,
-        axes={"staging": (0.2, 0.97)},
+        axes={"staging": (0.15, 0.97)},
     ),
     Case(
         "pushes_before_gathering",

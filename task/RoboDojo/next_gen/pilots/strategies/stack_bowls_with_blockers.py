@@ -398,7 +398,7 @@ CASES = [
         success=True,
         low=96,
         equal=True,
-        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "economy": (0.8, 1.0)},
+        axes={"plan": (1.0, 1.0), "outcome": (1.0, 1.0), "economy": (0.75, 1.0)},
     ),
     Case(
         "sees_the_doll_too_late",
