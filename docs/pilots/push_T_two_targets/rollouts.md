@@ -94,7 +94,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `one_shape_only` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 183 |  |
 | `one_shape_only` | 2 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 168 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: none.
+Every execution that the robot can carry out was recorded in three scenes or more.
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator

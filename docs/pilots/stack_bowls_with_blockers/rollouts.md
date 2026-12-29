@@ -65,7 +65,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `stacks_on_the_dolls` | 2 | fail 0 | fail 0 | S0 C0 O0 P0 E100 | 0 | 726 |  |
 | `stacks_on_the_dolls` | 5 | fail 0 | fail 0 | S0 C0 O0 P0 E100 | 0 | 719 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: none.
+Every execution that the robot can carry out was recorded in three scenes or more.
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator

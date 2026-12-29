@@ -1,0 +1,166 @@
+{
+ "task": "pour_liquid_into_cup_to_level",
+ "success": true,
+ "total": 100.0,
+ "success_weighted": 100.0,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 1.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "critical": [
+  "outcome",
+  "plan"
+ ],
+ "metrics": [
+  {
+   "id": "distance_to_the_lines",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "least_imperfect_choice",
+   "axis": "plan",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "shortage_known",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "few_pickups",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "nothing_spilled",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 1.0
+  }
+ ],
+ "decisions": [],
+ "rules": [],
+ "stages": [
+  {
+   "id": "bottle_emptied",
+   "started_at": 0,
+   "done_at": 1235
+  },
+  {
+   "id": "least_miss_reached",
+   "started_at": 1235,
+   "done_at": 1235
+  },
+  {
+   "id": "retreat",
+   "started_at": 1235,
+   "done_at": 1444
+  }
+ ],
+ "steps": 1576,
+ "seconds": 75.648,
+ "earlier_attempts": [
+  {
+   "task": "pour_liquid_into_cup_to_level",
+   "success": false,
+   "total": 29.961,
+   "success_weighted": 0.0,
+   "axes": {
+    "outcome": 0.749,
+    "plan": 0.0,
+    "staging": 1.0,
+    "economy": 1.0,
+    "care": 1.0
+   },
+   "weights": {
+    "outcome": 0.4,
+    "plan": 0.2,
+    "staging": 0.15,
+    "economy": 0.15,
+    "care": 0.1
+   },
+   "critical": [
+    "outcome",
+    "plan"
+   ],
+   "metrics": [
+    {
+     "id": "distance_to_the_lines",
+     "axis": "outcome",
+     "use": "level",
+     "weight": 1.0,
+     "value": 0.749
+    },
+    {
+     "id": "least_imperfect_choice",
+     "axis": "plan",
+     "use": "level",
+     "weight": 1.0,
+     "value": 0.0
+    },
+    {
+     "id": "shortage_known",
+     "axis": "staging",
+     "use": "level",
+     "weight": 1.0,
+     "value": 1.0
+    },
+    {
+     "id": "few_pickups",
+     "axis": "economy",
+     "use": "count_ratio",
+     "weight": 1.0,
+     "value": 1.0
+    },
+    {
+     "id": "nothing_spilled",
+     "axis": "care",
+     "use": "peak",
+     "weight": 1.0,
+     "value": 1.0
+    }
+   ],
+   "decisions": [],
+   "rules": [],
+   "stages": [
+    {
+     "id": "bottle_emptied",
+     "started_at": 0,
+     "done_at": 746
+    },
+    {
+     "id": "least_miss_reached",
+     "started_at": 746,
+     "done_at": null
+    },
+    {
+     "id": "retreat",
+     "started_at": null,
+     "done_at": null
+    }
+   ],
+   "steps": 1067,
+   "seconds": 51.216
+  }
+ ]
+}

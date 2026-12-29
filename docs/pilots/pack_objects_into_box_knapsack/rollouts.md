@@ -52,7 +52,7 @@ scene. "Original check" is RoboDojo's weaker look at the final scene. A command 
 | `four_dearest` | 1 | fail 7 | fail 7 | S0 C100 O19 P0 E100 | 100 | 794 |  |
 | `four_dearest` | 2 | fail 7 | fail 7 | S100 C100 O19 P0 E100 | 100 | 726 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: none.
+Every execution that the robot can carry out was recorded in three scenes or more.
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -64,7 +64,8 @@ Of the executions that the robot can carry out, fewer than three rollouts: none.
   bank, with the toothbrush in the gap.
 - **Equal ways get equal scores:** another order, every item the other way round, the worthless tape on top of the power bank, the
   sturdy power bank dropped in from above the rim, and a hammer that is taken out again before the toy car goes in.
-- **The toy car dropped in from above the rim** costs 9 points. The run still passes, with 91.
+- **The toy car dropped in from above the rim** costs 9 points. The run still passes, with 91. That is half a point less than on
+  paper, because the car falls 3 to 4 mm deeper.
 - **Every wrong load fails, with 7 to 39 points.** The closest one takes the hammer instead of the toy car. RoboDojo's own check
   counts the items only and gives every load of three or four things 100.
 

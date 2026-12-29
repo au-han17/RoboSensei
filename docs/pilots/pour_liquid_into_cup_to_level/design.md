@@ -15,9 +15,12 @@ was changed after round 10 has not been reviewed again. The design before the no
 1. **That there is too little liquid, and how much is missing.** The bottle is opaque. From the side the head camera sees the
    light inner wall of its neck, a beige disc in the open mouth, the same in every scene; a camera held over the mouth sees
    nothing but black. The robot finds out by pouring: when the bottle has run dry, the gap to the lines is in plain sight.
-   Only one thing hints at it earlier, and only to a robot that has poured from this bottle many times: how far it has to be
-   tipped until something runs. In 26 recorded pours over a mug that was 96.4 to 97.5 degrees with 154 to 187 ml, whatever the
-   amount, but 98.7 and 99.3 degrees with 137 ml. A robot that relies on it and is right passes (`reads_the_tilt` below, 85 points).
+   One thing hints at it earlier, to a robot that has poured from this bottle many times: the less is in it, the further it has
+   to be tipped until something runs. In 84 recorded pours over a mug, in 20 scenes, that was 95.7 to 97.2 degrees with 176 to
+   187 ml, 96.5 to 98.2 with 148 to 170 ml, and 98.1 to 99.3 with 132 and 137 ml. The same amount differs by up to 1.2 degrees
+   between two scenes. Whoever knew the angles in 19 of the scenes would find the right blocks in the twentieth in half of the
+   cases, and in 17 of 20 with the amounts and the heights of the lines known by heart as well. A robot that relies on the angle
+   and is right passes (`reads_the_tilt` below, 85 points).
 2. **That something other than liquid can raise the level**, by how much, and that it never works out. Two small blocks and
    a big one lie on the table. No set of them makes up for what is missing. The best one ends a little short or a little over.
 3. **Which imperfection is the smaller one.** There are six kinds of scene, by how much liquid is missing. In three of them the
@@ -88,7 +91,7 @@ come with two amounts of liquid therefore. Lines at 55.0 to 55.5 mm and at 56.6 
 - *By the amounts:* the number of particles in the mug times the height that one of them is worth (measured with plain water in
   the same mug, 10.26 mm for a thousand), plus the volume of the blocks as far as they are under the surface.
 
-In plain water and beside one block or two small ones up to the line the two agree to within 1 mm. With a small block and the big one
+In plain water, beside one block and beside two small ones the two agree to within 1.5 mm. With a small block and the big one
 in the same mug they do not. Real water cannot be squeezed, the simulator's can, and it takes long to rise again: where the two blocks
 went into standing water the surface stands 3 to 5 mm lower than the amounts say, and 2 mm where the water was poured onto them.
 Thirteen seconds later it is still 2.5 mm lower. Sixteen times as many solver steps, no cohesion or no friction do
@@ -298,7 +301,7 @@ out of the round.
 | the first mug stopped 2 mm off on the wrong side fails; with the right blocks and an ordinary hand (1.5 mm scatter) 16 of 100 runs fail, with 2 mm 27 | both, major | a narrower mug and thicker blocks: a small block does 7.9 mm instead of 6.8, so the best and the next best lie 5.2 mm apart instead of 4.1, and the limit is 6.3 mm instead of 4.7. Now 5 and 13 of 100 fail. P has its own limit, so the wrong blocks still never pass |
 | 3% spilled and made good with one small block more fails with 40 points, while spilling the same and leaving it short passes with 97 | A, major | P asks for the best amount of stone for the liquid that was not spilled, and spilled liquid is not counted twice any more. Both runs pass now, and C charges what was spilled |
 | measured from one edge of the 2 mm line, two sets of blocks tie in 42 to 44% of the scenes | B, major | the line is 1.5 mm wide and the choices lie further apart: whichever edge somebody goes by, the best amount wins by 2.2 mm at least |
-| tipping the bottle until nothing runs yet is knowledge as well, half a percent that ran out is none | A, minor | neither tells anything in this simulator (see "What has to be worked out", 1). S asks that the bottle has run dry |
+| tipping the bottle until nothing runs yet is knowledge as well, half a percent that ran out is none | A, minor | the angle is a hint, but a guess by it is right in half of the scenes only (see "What has to be worked out", 1). S asks that the bottle has run dry |
 | a dribble and then a guess gets S | B, minor | not any more |
 | a failed run further from the lines can get more points than one that is closer | B, minor | kept, and said under "Pass" |
 | three blocks piled up in one mug behave otherwise than in real water | A, minor | said above, with the numbers |

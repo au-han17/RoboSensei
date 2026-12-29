@@ -95,7 +95,10 @@ def report(pilot: str, base: Path) -> int:
     acts = import_module(f"task.RoboDojo.next_gen.pilots.acts.{pilot}").ACTS
     recorded = {script: sum(result["script"] == script for result in found) for script in order if script in acts}
     few = ", ".join(f"`{script}` ({count})" for script, count in recorded.items() if count < 3)
-    lines += ["", f"Of the executions that the robot can carry out, fewer than three rollouts: {few or 'none'}."]
+    if few:
+        lines += ["", f"Of the executions that the robot can carry out, fewer than three rollouts: {few}."]
+    else:
+        lines += ["", "Every execution that the robot can carry out was recorded in three scenes or more."]
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     page = docs / "rollouts.md"
     text = page.read_text() if page.exists() else f"# {pilot}: rollouts\n\n{BEGIN}\n{END}\n"

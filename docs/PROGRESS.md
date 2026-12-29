@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 238 films after your notes, all with the verdict of the design; the last ones, of pour, are being added until about 20:30 today |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 289 films after your notes, every execution in three scenes or more, all with the verdict of the design |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `pilots/open_decisions.md`. Everything is built with the choice that is described there, so nothing
@@ -166,15 +166,15 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - What was tested before your notes still holds: KATA and RoboDojo's own check agree in all six episodes of `push_T`, three
   recordings of one scene score the same, and the scorecard says what the film shows (`progress_until_2026-12-27.md`).
 
-## Stage 5: pilots and reference rollouts — done, more films follow today
+## Stage 5: pilots and reference rollouts — done
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 16:30 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
 | align | 34 | 11 | 34 | 29 | 100 in 4 of 4 scenes |
-| pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
+| pour | 78 | 26 | 78 | 77 | 100 in 3 of 3 |
 | push T | 83 | 26 | 83 | 83 | 100 in 7 of 7 |
 | bowls | 54 | 17 | 54 | 54 | 100 in 6 of 6 |
 | pack | 40 | 13 | 40 | 40 | 100 in 4 of 4 |
@@ -184,13 +184,15 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
 - Where the score is further off, the verdict is still the one that was designed: five runs of align, in which the robot lays the
   blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
 - **More scenes without cameras:** the intended executions of all five pilots pass with 100 in ten more scenes each.
+- **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 339 recordings. They
+  differ by more than 0.05 in 20 of them, and the pages say why.
 - What the simulator corrected:
   - **push T:** RoboDojo's own check of the final scene compared the middles of block and red shape and gave perfect runs 0. It
     asks for the block's best place on the shape now.
   - **push T with all three blocks:** the block that came last pushed its neighbour away, and in one scene a hand got stuck
     right in front of its own arm. Both were faults of the script's plan, not of the scoring.
-  - **pour:** a wrong choice of blocks may get 40 points at most. With the few drops that every pour loses it got 40.5 and 40.8
-    in two films. The limit leaves room for them now. No verdict changed.
+  - **pour:** a wrong choice of blocks may get 40 points at most. With the few drops that every pour loses it got 40.4 to 40.8
+    in three films. The limit leaves room for them now. No verdict changed.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
   - **bowls:** on its way to its place the big bowl grazed the bowl in the middle and dragged it 3 to 4 cm along, in 5 of 16
@@ -198,8 +200,6 @@ and the tempting ones in the simulator, and KATA scores what was recorded. As of
   - **pack:** to lay down level what had turned in its fingers, the hand turned so flat that it rested on the edge of the box
     and tipped it, by up to 27°, in 5 of 44 runs. And one shoe was held at its toe and slipped away. Both are corrected, and the
     runs were filmed again. The run with the shoe went from 21 to 100 points, no other score changed by as much as one point.
-- **Still running today:** a second and third film of the other executions of pour. It should end at about 20:30. No
-  decision waits for it. If you need the graphics card before that, tell me to stop: what is recorded by then stays.
 - The films from before your notes are still there: `docs/pilots/<pilot>/rollouts_until_2026-12-27.md`.
 
 ## Coding agents on the pilots — working, Claude Code not signed in

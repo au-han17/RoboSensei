@@ -45,7 +45,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `pushes_blocks_off` | 1 | pass 64 | pass 64 | S100 C0 O100 P0 E60 | 100 | 1735 |  |
 | `pushes_blocks_off` | 2 | pass 60 | pass 60 | S100 C0 O100 P0 E33 | 100 | 1658 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: none.
+Every execution that the robot can carry out was recorded in three scenes or more.
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
