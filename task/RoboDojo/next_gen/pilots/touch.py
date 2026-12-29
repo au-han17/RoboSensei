@@ -12,6 +12,7 @@ long ones like a hammer the measured width and height of each slice along their 
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from functools import lru_cache
 from itertools import pairwise
 import json
@@ -39,6 +40,7 @@ BOX_BOTTOM = 0.0034
 # The mug of the pour pilot: its body is a cup beside the middle of the outline, the handle a bar towards +x.
 MUG = {"axis": -0.0136, "outer": 0.0322, "inner": 0.0290, "floor": 0.0059, "handle": (0.018, 0.0454, 0.011)}
 SLIDING = {"link7": 1.0, "link8": -1.0}  # the fingers and the direction in which each one opens
+NESTED = 0.03  # a bowl whose middle is this near to that of another one goes into it; further away, it goes across
 
 
 @lru_cache(maxsize=1)
@@ -104,10 +106,12 @@ def _in_box(points, low, high) -> np.ndarray:
     return np.minimum(points - low, np.asarray(high) - points).min(axis=1)
 
 
-def _solid(item: layouts.Item, points: np.ndarray) -> np.ndarray:
+def _solid(item: layouts.Item, points: np.ndarray, full: bool = False) -> np.ndarray:
+    """How deep each point is in the object, in its own frame. ``full``: a bowl or bottle counts as solid."""
     length, width, height = item.size
     if item.asset in shapes()["round"]:  # rows of height, inner and outer radius
         heights, inner, outer = shapes()["round"][item.asset].T
+        inner = np.zeros_like(inner) if full else inner
         across, up = max(length, width) / 2 / outer.max(), height / heights[-1]  # the item may be scaled
         heights, inner, outer = up * heights, across * inner, across * outer
         radius, z = np.hypot(points[:, 0], points[:, 1]), points[:, 2]
@@ -181,14 +185,15 @@ def _sides(along: tuple[float, float], width: float, height: float) -> np.ndarra
     return grid[np.isin(grid[:, 0], along) | np.isclose(np.abs(grid[:, 1]), width / 2)]
 
 
-def frame_of(item: layouts.Item) -> np.ndarray:
-    """Points on the surface of an object, in its own frame: enough to notice that it is carried into another."""
+def frame_of(item: layouts.Item, turns: int = 12) -> np.ndarray:
+    """Points on the surface of an object, in its own frame: enough to notice that it is carried into another. Round
+    ones have ``turns`` of them at every height."""
     length, width, height = item.size
     if item.asset in shapes()["round"]:
         levels, _, outer = shapes()["round"][item.asset].T
         up, across = height / levels[-1], max(length, width) / 2 / outer.max()
-        angles = np.radians(np.arange(0, 360, 30))
-        circle = np.stack([np.cos(angles), np.sin(angles), np.zeros(12)], axis=1)
+        angles = np.linspace(0, 2 * math.pi, turns, endpoint=False)
+        circle = np.stack([np.cos(angles), np.sin(angles), np.zeros(turns)], axis=1)
         return np.concatenate([across * r * circle + (0, 0, up * z) for z, r in zip(levels, outer, strict=True)])
     if item.asset in shapes()["long"]:
         rows = shapes()["long"][item.asset]
@@ -221,7 +226,7 @@ class Cloud:
     def __init__(self, points: np.ndarray):
         self.points, self.low, self.high = points, points.min(axis=2), points.max(axis=2)
 
-    def inside(self, item: layouts.Item, positions, rotations, margin: float = 0.0) -> np.ndarray:
+    def inside(self, item: layouts.Item, positions, rotations, margin: float = 0.0, full: bool = False) -> np.ndarray:
         """For each pose how deep the deepest point is in the object at its own pose of that row; minus infinity where
         none is nearer to it than ``margin``."""
         found, reach = np.full(len(self.points), -np.inf), math.hypot(*item.size) + margin
@@ -232,19 +237,34 @@ class Cloud:
             within = (np.abs(local[:, 0]) < length / 2 + margin) & (np.abs(local[:, 1]) < width / 2 + margin)
             row, point = np.nonzero(within & (local[:, 2] > -margin) & (local[:, 2] < height + margin))
             if len(row):
-                np.maximum.at(found, near[row], _solid(item, local[row, :, point]))
+                np.maximum.at(found, near[row], _solid(item, local[row, :, point], full))
         return found
 
 
-def bumps(item: layouts.Item, positions, rotations, objects, tolerance: float = 0.003) -> dict[str, np.ndarray]:
+def _across(item: layouts.Item, positions, rotations, other: layouts.Item, places, facings) -> np.ndarray:
+    """How deep one bowl is in another that it goes across and not into. A wall is 5 mm thick, so no point is ever more than
+    2.5 mm deep in it: from outside, the other bowl has to count as full."""
+    found = np.full(len(positions), -np.inf)
+    rows = np.nonzero(np.linalg.norm((positions - places)[:, :2], axis=1) > NESTED)[0]
+    if len(rows):
+        cloud = Cloud(rotations[rows] @ frame_of(item, turns=36).T + positions[rows, :, None])
+        found[rows] = cloud.inside(other, places[rows], facings[rows], full=True)
+    return found
+
+
+def bumps(
+    item: layouts.Item, positions, rotations, objects, tolerance: float = 0.003, into: Iterable[str] = ()
+) -> dict[str, np.ndarray]:
     """What a carried object runs into and how deep, one row for each of its poses. ``objects`` are (name, item,
-    positions, rotations) with as many rows."""
+    positions, rotations) with as many rows; ``into`` names the bowls that a carried one is to be set into or onto."""
     cloud, found = Cloud(rotations @ frame_of(item).T + positions[:, :, None]), {}
     for name, other, places, facings in objects:
         if other.size[2] >= 0.006:
             deep = cloud.inside(other, places, facings)
             if name == "box":
                 deep = np.maximum(deep, _through_walls(other, places, facings, cloud.points))
+            if "bowl" in item.asset and "bowl" in other.asset and name not in into:
+                deep = np.maximum(deep, _across(item, positions, rotations, other, places, facings))
             if (deep > tolerance).any():
                 found[name] = np.where(deep > tolerance, deep, 0.0)
     return found

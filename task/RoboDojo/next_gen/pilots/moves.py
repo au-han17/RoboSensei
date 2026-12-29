@@ -115,12 +115,13 @@ class Hands:
         self.high_first = False  # a stretched arm draws back until it can lift, rather than rise on its way across
         self.steps = 0
 
-    def careful(self, pace: float = 1.0, sway: float = 0.0, hang: float = 0.0) -> None:
+    def careful(self, pace: float = 1.0, sway: float = 0.0, hang: float = 0.0, into=()) -> None:
         """Carry at ``pace``, and keep ``sway`` more height over things. What is held by its edge hangs askew: by ``hang``
-        degrees in rehearsal, and in the simulator as it will."""
+        degrees in rehearsal, and in the simulator as it will. ``into`` names the bowls that a bowl is to be set into."""
         self.pace = pace
         self.sway = self.world.sway = sway
         self.world.hang = hang
+        self.world.into = into
 
     # One command per call ---------------------------------------------------------------------------------
 
@@ -626,6 +627,7 @@ class Paper:
         self.found: dict[tuple[str, str], tuple[float, int]] = {}
         self.sway = 0.0
         self.hang = 0.0
+        self.into: tuple[str, ...] = ()
         self.wary: dict[str, float] = {}  # objects the hands should not even come near, and how near is too near
         self.limit = math.inf  # deeper than this, a rehearsal is of no use any more
 
@@ -720,7 +722,8 @@ class Paper:
             lower = np.array([[0.0, 0.0, moments[i].loads[carried]] for i in when])
             positions, rotations = (values[when] for values in poses[carried])
             others = [(n, i, poses[n][0][when], poses[n][1][when]) for n, i in self.scene.items() if n != carried]
-            for name, deep in touch.bumps(self.scene[carried], positions - lower, rotations, others).items():
+            found = touch.bumps(self.scene[carried], positions - lower, rotations, others, into=self.into)
+            for name, deep in found.items():
                 all_rows = np.zeros(rows)
                 all_rows[when] = deep
                 self._note(carried, name, all_rows, first)

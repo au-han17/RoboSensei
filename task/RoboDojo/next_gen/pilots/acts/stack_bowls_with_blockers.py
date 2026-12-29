@@ -23,10 +23,13 @@ HANG = {
     "bowl_medium": 15,
     "bowl_small": 9,
 }  # degrees a bowl turns in the hand, measured in the simulator
-SWAY = 0.015  # height to keep over things besides, while a bowl travels: the angle varies by 5 degrees
+# Height to keep over things on the way. A bowl may hang that much lower than planned, because the arm lags behind and the
+# heavy bowl leans further out in a turn.
+SWAY = {"bowl_big": 0.035, "bowl_medium": 0.015, "bowl_small": 0.015}
 TRAIL = 0.012  # and while a doll does: a stretched arm lags 2 cm behind on its way up
 SETTLE = 0.16  # seconds for the hand to get to the top before it goes across
 OVER = 0.20  # height at which things travel: a doll held near its top clears the bowls and the row
+ACROSS_A_BOWL = 0.27  # and a bowl that has to go across another one
 OFF = 0.003  # added to the height at which a bowl comes to rest on another one: it sits lower where it leans
 LET_GO = 0.016  # in the nest the fingers open no wider: the outer one stands between two rims and pushes them apart
 MAT = 0.005
@@ -87,24 +90,33 @@ def bring(hands: Hands, scene, name: str, goal, options, *, drop: float, fine: f
     found = ways()
     if high:
         found = sorted(islice(found, high), key=lambda way: -round(arrives(hands, goal=goal, **way), 2))
-    by = [None]
+    by = [()]
     if name.startswith("bowl") and abs(position[0]) > FRONT[0]:
-        by = [(math.copysign(FRONT[0], position[0]), FRONT[1]), None]
+        front = (math.copysign(FRONT[0], position[0]), FRONT[1], OVER)
+        between = [other for other in BY_SIZE if other != name and _between(hands.pose(other)[0], position, goal)]
+        top = [(*hands.pose(other)[0][:2], ACROSS_A_BOWL) for other in between]
+        by = [(front, *top), (front,), ()] if top else [(front,), ()]
     attempts = (partial(pick_and_place, name=name, goal=goal, drop=drop, by=b, **way) for way in found for b in by)
-    if not hands.first_clean(scene, attempts, fine):
+    if not hands.first_clean(scene, attempts, fine, tries=96 if name.startswith("bowl") else 24):
         raise Unreachable(f"{name} cannot be taken to {np.round(goal, 2).tolist()} in one go")
 
 
-def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop, by=None) -> None:
+def _between(place, start, goal) -> bool:
+    """Whether a bowl stands on the way along the table: neither at its start nor where it ends."""
+    return min(start[0], goal[0]) + 0.05 < place[0] < max(start[0], goal[0]) - 0.05
+
+
+def pick_and_place(hands: Hands, name, side, grip, goal, yaw, drop, by=()) -> None:
     hands.high_first = True  # out of a bowl and over the row: up before across, for that a stretched arm draws back
     hands.make_way(side, hands.pose(name)[0], goal)
-    hands.careful(*((CAREFUL, SWAY, HANG[name]) if name in HANG else (1.0, TRAIL)))  # a fast hand swings a bowl
+    into = tuple(other for other in BY_SIZE if np.hypot(*(hands.pose(other)[0] - goal)[:2]) < 0.03)
+    hands.careful(*((CAREFUL, SWAY[name], HANG[name], into) if name in HANG else (1.0, TRAIL)))  # a fast hand swings it
     hands.take(side, name, grip, over=OVER)
     hands.up(side, OVER)
     hands.wait(SETTLE)
-    if by:
-        point, facing = hands.hand_for(side, (*by, 0.0), yaw)
-        hands.swing(side, (*point[:2], OVER), facing, over=OVER)
+    for x, y, height in by:
+        point, facing = hands.hand_for(side, (x, y, 0.0), yaw)
+        hands.swing(side, (*point[:2], height), facing, over=height)
     hands.put(side, goal, yaw, over=OVER, drop=drop, width=LET_GO if goal[2] > 0.006 and name in BY_SIZE else None)
     hands.up(side, OVER)
 
@@ -217,7 +229,7 @@ def give(hands: Hands, name: str, far: str, near: str, first: Grip, turn: float,
     """The ``far`` hand holds a bowl between the arms by the one side of its rim, the ``near`` one takes the other."""
     hands.high_first = True
     hands.make_way(far, hands.pose(name)[0])
-    hands.careful(CAREFUL, SWAY, HANG[name])
+    hands.careful(CAREFUL, SWAY[name], HANG[name])
     hands.take(far, name, first, over=OVER)
     hands.up(far, OVER)
     hands.wait(SETTLE)
