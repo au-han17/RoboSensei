@@ -40,6 +40,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `tape
 ## Confirmed in the simulator
 
 - **The intended execution passes with 100** in all four scenes that were filmed. The box does not move in any of them.
+- **Ten more scenes, 16 to 25, played without cameras,** pass with 100 as well.
 - **All 50 saved scenes stand still** from the first moment.
 - **The box holds four things.** Where four were packed they lie side by side, flat on its floor: shoe, toy car and hammer or power
   bank, with the toothbrush in the gap.
@@ -51,12 +52,15 @@ Of the executions that the robot can carry out, fewer than three rollouts: `tape
 
 ## Different from what was designed
 
-The scores are those of the design to within one point. One thing was not expected:
+The scores are those of the design to within one point. Two things were not expected:
 
 - **The box gets shoved in three runs by 16 to 26 mm,** and in a fourth by 7 mm. Twice it is the toothbrush: it hangs at a slant
   in the fingers, and its end catches on a wall of the box. In `adds_the_toothbrush`, scene 0, it lifts one side of the box for
   half a second. In `hammer_out_before_the_car`, scene 43, a finger pushes against the wall while the shoe is set down in the
   last narrow place. Nothing falls over or out, and the scoring does not ask where the box stands.
+- **In one of the ten extra scenes, 21, the shoe slips out of the fingers** 4 to 5 cm above the floor of the box. It falls into its
+  place, and the closed hand that comes after it tips the box by up to 4.5° for half a second. All three things lie where they
+  belong at the end, and the run gets 100.
 
 ## Only on paper
 

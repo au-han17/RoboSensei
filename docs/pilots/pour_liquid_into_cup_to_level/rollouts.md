@@ -39,14 +39,22 @@ scene. "Original check" is RoboDojo's weaker look at the final scene. A command 
 | `pours_beside` | 0 | fail 30 | fail 25 | S100 C0 O61 P0 E100 | 0 | 1572 | differs |
 | `one_mug_only` | 3 | fail 21 | fail 21 | S0 C100 O53 P0 E100 | 0 | 687 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `looks_then_resets` (1), `other_mug_first` (1), `even_share` (1), `stops_to_look` (0), `two_small_for_the_big_one` (1), `all_piled_up` (1), `learns_from_the_first` (1), `blocks_in_both` (1), `evens_out` (1), `reads_the_tilt` (1), `lucky_guess` (1), `only_water` (1), `never_over_the_line` (1), `until_it_is_enough` (1), `always_the_big_one` (1), `all_blocks` (1), `half_and_half` (1), `exact_with_a_rest` (1), `all_blocks_to_the_line` (1), `stops_too_late` (1), `into_the_full_mug` (1), `wrong_guess` (1), `repeats_the_failure` (1), `pours_beside` (1), `one_mug_only` (1).
+Of the executions that the robot can carry out, fewer than three rollouts: `looks_then_resets` (1), `other_mug_first` (1),
+`even_share` (1), `stops_to_look` (0), `two_small_for_the_big_one` (1), `all_piled_up` (1), `learns_from_the_first` (1),
+`blocks_in_both` (1), `evens_out` (1), `reads_the_tilt` (1), `lucky_guess` (1), `only_water` (1), `never_over_the_line` (1),
+`until_it_is_enough` (1), `always_the_big_one` (1), `all_blocks` (1), `half_and_half` (1), `exact_with_a_rest` (1),
+`all_blocks_to_the_line` (1), `stops_too_late` (1), `into_the_full_mug` (1), `wrong_guess` (1), `repeats_the_failure` (1),
+`pours_beside` (1), `one_mug_only` (1).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
 
-- **The intended execution passes with 100** in all scenes that were filmed. In every run that passes both mugs together end 0.8 to
-  2.2 mm from the lines; the best that is possible is 1.3 to 1.4 mm. It can be less where the best end is over the line, because a few
+- **The intended execution passes with 100** in all scenes that were filmed. In every run that passes both mugs together end 0.6 to
+  2.6 mm from the lines; the best that is possible is 1.3 to 1.4 mm. It can be less where the best end is over the line, because a few
   drops stay in the bottle.
+- **Ten more scenes, 16 to 25, played without cameras,** pass with 100 as well. Scene 22 needs all three blocks, shared between
+  the mugs. There the robot pours first to see how much is missing, uses the reset, and puts the big block into one mug and the
+  two small ones into the other before it pours again.
 - **All 50 saved scenes stand still** from the first moment, the open bottle and the blocks too.
 - **The robot can stop at the line.** It fills the first mug to within half a millimetre, and a normal pour loses less than 0.5%
   of the liquid.

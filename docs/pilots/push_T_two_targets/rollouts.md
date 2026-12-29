@@ -28,6 +28,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `turns_on_the_red` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 553 |  |
 | `aside_first` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 412 |  |
 | `aside_first` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 643 |  |
+| `aside_first` | 6 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 481 |  |
 | `looks_then_nudges` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 451 |  |
 | `looks_then_nudges` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 453 |  |
 | `looks_then_nudges` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 633 |  |
@@ -38,6 +39,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `shoves_it_off` | 1 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 319 |  |
 | `shoves_it_off` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 499 |  |
 | `covers_the_rest` | 8 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 622 |  |
+| `covers_the_rest` | 10 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 423 |  |
 | `covers_the_rest` | 24 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 483 |  |
 | `other_three_as_good` | 4 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 810 |  |
 | `other_three_as_good` | 12 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 860 |  |
@@ -92,7 +94,7 @@ designs before the notes of 28 December is in `rollouts_until_2026-12-27.md`.
 | `one_shape_only` | 1 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 183 |  |
 | `one_shape_only` | 2 | fail 20 | fail 20 | S100 C100 O50 P0 E100 | 0 | 168 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `aside_first` (2), `covers_the_rest` (2).
+Of the executions that the robot can carry out, fewer than three rollouts: none.
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -102,7 +104,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `asid
 - **Ten more scenes, 16 to 25, played without cameras,** pass with 100 as well, each within 0.3 cm² of the least that is possible.
 - **All 50 saved scenes stand still** from the first moment.
 - **No block leaves the table.** All scripts hold a block by its stem or its bar and slide it along. None rises by more than 0.2 mm on
-  the way, also when the hand leans by 25° or a block shoves another one off, with one exception in 91 recordings: in scene 17 the
+  the way, also when the hand leans by 25° or a block shoves another one off, with one exception in 93 recordings: in scene 17 the
   big block rises by 1.6 mm, right in front of the robot. A block counts as carried from 5 mm on.
 - **Equal ways get equal scores:** turning a block before, during or after its way, clearing the smaller shape only half way first,
   nudging a block after a look, or shoving off the one that lies there.
@@ -112,8 +114,9 @@ Of the executions that the robot can carry out, fewer than three rollouts: `asid
   the right pair fails with 40 to 49.
 - **Every habit that picks a wrong pair fails** with 40 points at most, however exactly the blocks are laid. RoboDojo's own check of
   the final scene gives all of them 100.
-- **The third block may help.** Laid on red that the best pair leaves showing, it covers another 10 cm² in both scenes that were
-  filmed (36.9 cm² stay unmatched instead of 46.4, and 38.5 instead of 48.2), and the run gets the same 100 points.
+- **The third block may help.** Laid on red that the best pair leaves showing, it covers up to another 10 cm² in the three scenes
+  that were filmed (36.9 cm² stay unmatched instead of 46.4, 38.5 instead of 48.2 and 36.2 instead of 37.3), and the run gets the
+  same 100 points.
 - **All three blocks without the best pair** pass where they leave no more than the pair may: 59.6, 51.3 and 47.2 cm² in three
   scenes, as planned to half a square centimetre. Where they leave more, they fail, also in three scenes. RoboDojo's own check
   cannot tell the two apart: it fails all three runs that pass here, and passes two of the three that fail.
