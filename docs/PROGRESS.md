@@ -165,13 +165,13 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 ## Stage 5: pilots and reference rollouts — done, more films follow today
 
 All five were built again after your notes, with 50 saved scenes each. The scripts play the intended execution, the equal ways
-and the tempting ones in the simulator, and KATA scores what was recorded. As of 10:50 on 29 December:
+and the tempting ones in the simulator, and KATA scores what was recorded. As of 10:45 on 29 December:
 
 | Pilot | Films | Different executions | Verdict as designed | Score within 5 points of the design | The intended execution |
 | :-- | --: | --: | --: | --: | :-- |
 | align | 34 | 11 | 34 | 29 | 100 in 4 of 4 scenes |
 | pour | 27 | 25 | 27 | 26 | 100 in 3 of 3 |
-| push T | 81 | 24 | 81 | 81 | 100 in 7 of 7 |
+| push T | 81 | 26 | 81 | 81 | 100 in 7 of 7 |
 | bowls | 20 | 12 | 20 | 20 | 100 in 6 of 6 |
 | pack | 19 | 13 | 19 | 19 | 100 in 4 of 4 |
 
