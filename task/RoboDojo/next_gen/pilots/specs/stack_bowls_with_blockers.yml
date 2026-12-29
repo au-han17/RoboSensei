@@ -92,17 +92,16 @@ signals:
     sum:
       - {or: [big_and_medium, big_and_small, medium_and_small]}
       - {and: [big_and_medium, big_and_small, medium_and_small]}
-  # A bowl that was let go above a doll rests on it, whether that stands or has fallen over.
+  # A bowl that was let go above a doll rests on it, whether that stands or has fallen over. It is not let go as long as
+  # a hand holds it, or another bowl in which it lies.
   n_on_dolls:
     each:
       of: bowls
       as: b
       do:
-        each:
-          of: dolls
-          as: d
-          do: {and: [{lt: [{dist_xy: [b, d]}, 0.05]}, {gt: [{dz: [b, d]}, 0.02]}, {not: {held: b}}]}
-          reduce: any
+        and:
+          - {each: {of: dolls, as: d, do: {and: [{lt: [{dist_xy: [b, d]}, 0.05]}, {gt: [{dz: [b, d]}, 0.02]}]}, reduce: any}}
+          - not: &in_a_hand {each: {of: bowls, as: o, do: {and: [{held: o}, {lt: [{dist: [b, o]}, 0.07]}]}, reduce: any}}
       reduce: sum
   upright: {each: {of: bowls, as: b, do: {lt: [{tilt: {of: b, unsigned: true}}, 0.35]}, reduce: all}}  # or upside down
   # 0, 1 or 2 bowls rest steadily on another one.
@@ -137,7 +136,7 @@ signals:
     cummax:
       max:
         - {each: {of: dolls, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}
-        - {each: {of: bowls, as: it, do: {mul: [{tilt: {of: it, unsigned: true}}, {not: {held: it}}]}, reduce: max}}
+        - {each: {of: bowls, as: b, do: {mul: [{tilt: {of: b, unsigned: true}}, {not: *in_a_hand}]}, reduce: max}}
   # An arm takes hold of a thing: it holds it more than 1.5 cm above the height at which it last stood. What goes from
   # hand to hand counts for either arm, in the air as well as by way of the table; dragging and sliding are free. Bowls
   # that lie in each other are lifted with one grasp.

@@ -85,8 +85,10 @@ Of the executions that the robot can carry out, fewer than three rollouts: `sort
   one finger only, and KATA asked for both fingers on the same bowl. In `small_bowl_first`, scene 0, the way across the row
   therefore looked like a bowl let go on top of a doll, and the run got 85 points instead of 100. The script was misled, too: it
   believed that it had missed, and gripped a second time. Bowls that the fingers press against each other count as held now, and
-  lifting them together is one grasp. All three scenes were filmed again and get 100.
+  lifting them together is one grasp. All three scenes were filmed again and get 100. On paper the same gap showed for a small
+  bowl that rides along in the medium one without being touched at all: it is held with it now.
 
 ## Only on paper
 
-`upside_down`, `sees_the_doll_too_late`, `knocks_a_doll_over` and `one_hand_stays_out` have no script for the robot.
+`carries_two_across_the_row`, `upside_down`, `sees_the_doll_too_late`, `knocks_a_doll_over` and `one_hand_stays_out` have no
+script for the robot.

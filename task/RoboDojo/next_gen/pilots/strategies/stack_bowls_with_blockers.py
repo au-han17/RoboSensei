@@ -146,12 +146,21 @@ def passes_it_over(compiled, seed=0, *, in_the_air=True):
     return common.finish(t.s)
 
 
-def small_bowl_first(compiled, seed=0):
-    """Small into medium first, then both into the big bowl."""
+def small_bowl_first(compiled, seed=0, *, across_the_row=False):
+    """Small into medium first, then both into the big bowl. The hand has hold of the medium one only."""
     t = Table(compiled, seed)
     t.dolls(BLOCKERS[::-1])
     t.onto("bowl_small", "bowl_medium")
-    t.onto("bowl_medium", "bowl_big", riders=("bowl_small",))
+    nest, inside = ("bowl_medium", "bowl_small"), {"riders": ("bowl_small",)}
+    if across_the_row:  # a bowl held by its rim hangs at a slant, and the way leads over a doll of the row
+        t.s.grasp(common.arm_for(float(t.s.pos["bowl_medium"][0])), "bowl_medium")
+        for name in nest:
+            t.s.quat[name] = np.array([np.cos(0.35), np.sin(0.35), 0.0, 0.0])
+        t.bowl("bowl_medium", t.s.pos["doll_row0"] + (0.0, 0.0, 0.15), release=False, **inside)
+        t.s.step(8)
+        for name in nest:
+            t.s.quat[name] = np.array([1.0, 0.0, 0.0, 0.0])
+    t.onto("bowl_medium", "bowl_big", **inside)
     return common.finish(t.s)
 
 
@@ -343,6 +352,16 @@ CASES = [
         "small_bowl_first",
         partial(common.only_where, lambda scene: layouts.middle_bowl(scene) == "bowl_medium", PILOT)(small_bowl_first),
         "small bowl into the medium one, then both into the big one",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
+        "carries_two_across_the_row",
+        partial(common.only_where, lambda scene: layouts.middle_bowl(scene) == "bowl_medium", PILOT)(
+            partial(small_bowl_first, across_the_row=True)
+        ),
+        "the same; the medium bowl is held by its rim, and the way leads across the row of dolls",
         success=True,
         low=99.9,
         equal=True,

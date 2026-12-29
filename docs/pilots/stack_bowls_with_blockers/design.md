@@ -71,7 +71,7 @@ All six orders of the bowls stand in the simulator, and all 24 stacks that were 
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
 | S (staging) | whether a bowl was ever let go on top of a doll | never | ever |
-| C (care) | largest angle at which a doll or a bowl leaned while no hand held it | 29° | 52° |
+| C (care) | largest angle at which a doll or a bowl leaned while no hand held it. A bowl that lies in another one is held with it | 29° | 52° |
 | O (outcome) | half for the bowls: how many rest steadily on another one, middles within 4 cm, upright or upside down, and not on a doll. Half for the dolls: how many more of the five stand upright on the mats than at the start. A doll that lies down or was shoved off its mat counts as missing | two bowls, all five dolls | none |
 | P (plan) | which doll stands on which mat: of the dolls that were not in their place at the start, the share that ends on the right mat, the one it has in a complete row by height, whichever way the row runs | all | none |
 | E (economy) | allowed grasps divided by those made. Needed are one for each doll that has to move and two for the bowls, or three if the small bowl is in the middle, so that stacking by size costs nothing. Three more are allowed: two for setting both dolls down on the table first, one for a better grasp. Sliding or steadying a thing is not a grasp, passing a bowl over counts the same as putting it down in between, and two bowls lifted one in the other are one grasp | up to 7, 8 or 9 | falls in proportion |
@@ -96,6 +96,7 @@ show what it would have got. The last column is the range of the total:
 | leaves the big bowl where it stands; one arm puts the far bowl down where the other can take it (`puts_it_down_between`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | each arm sets its bowl on the one in the middle, whatever the sizes (`onto_the_middle_one`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | small bowl into the medium one, then both into the big one (`small_bowl_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same; the medium bowl is held by its rim, and the way leads across the row of dolls (`carries_two_across_the_row`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | turns the bowls over and nests them on their rims, the biggest outside (`upside_down`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | sets both dolls on the table, stacks the bowls, then sorts the row: two grasps more (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | fills the free mats, sees that the row is not in order, and sorts it then (`sorts_again`) | yes | 15 | 10 | 40 | 20 | 14.3 | 97 to 100 |
