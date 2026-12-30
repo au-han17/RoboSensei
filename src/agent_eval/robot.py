@@ -167,8 +167,9 @@ class Robot:
     """Carries out the calls of an agent with :class:`Hands`.
 
     ``senses`` is the robot's own perception: ``pictures(names)``, ``camera(name)`` (intrinsics and pose in metres on
-    the table), ``tip(side)``, ``opening(side)`` and ``clock()`` (seconds gone and seconds in all). ``resets`` is how
-    often the scene may be reset.
+    the table), ``tip(side)``, ``opening(side)`` and ``clock()`` (seconds that the robot has moved or waited, and how
+    many it may; None if thinking counts too, which ``episode.Clock`` keeps). ``resets`` is how often the scene may be
+    reset.
     """
 
     def __init__(self, hands: Hands, senses, resets: int = 0):
@@ -341,7 +342,8 @@ class Robot:
                 f"{side} hand: x {x:.1f}, y {y:.1f}, z {z:.1f} cm; tilt {tilt:.0f}, yaw {yaw:.0f}, roll {roll:.0f};"
                 f" fingers {width:.1f} cm apart"
             )
-        lines.append(f"robot time: {gone:.1f} of {limit:.0f} s used")
+        if limit is not None:
+            lines.append(f"robot time: {gone:.1f} of {limit:.0f} s used")
         return "\n".join(lines)
 
     def _check(self, cameras) -> None:

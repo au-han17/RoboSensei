@@ -96,6 +96,7 @@ class ProcessTask:
     process_params: dict = {}
     process_origin: tuple[float, float] | None = None  # where the spec counts x and y from; None: table centre
     resets = 0  # how often the scene may be reset during an episode, as the instruction says
+    time_limit = None  # seconds for thinking and moving together, if the instruction sets any
 
     def __init__(self, config, app, **kwargs):
         self.attempts = []  # traces of this episode from before a reset of the scene

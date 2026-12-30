@@ -16,13 +16,14 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import numpy as np
 
 from src.agent_eval import agents
-from src.agent_eval.episode import GAUGE, attend
+from src.agent_eval.episode import GAUGE, LATE, Clock, attend
 from src.agent_eval.robot import CAMERAS, OVER, SPEEDS, TOOLS, Robot, angles, rotation, tools
 from src.agent_eval.scripted import SCRIPTS, Client, Remote, play
 from src.agent_eval.server import Server
@@ -32,8 +33,8 @@ from task.RoboDojo.next_gen.pilots.world import Over
 
 
 class PaperSenses:
-    def __init__(self, hands: Hands, limit: float = 1e9):
-        self.hands, self.limit = hands, limit
+    def __init__(self, hands: Hands, limit: float = 1e9, timed: bool = False):
+        self.hands, self.limit, self.timed = hands, limit, timed
 
     def pictures(self, names):
         return dict.fromkeys(names, b"picture")
@@ -55,7 +56,10 @@ class PaperSenses:
     def clock(self):
         if self.hands.steps * STEP > self.limit:
             raise Over
-        return self.hands.steps * STEP, self.limit
+        return self.hands.steps * STEP, None if self.timed else self.limit
+
+    def allow(self, seconds):
+        self.limit = self.hands.steps * STEP + seconds
 
 
 class Bar(Paper):
@@ -79,9 +83,13 @@ class Bar(Paper):
 class Table:
     """A served episode on paper."""
 
-    def __init__(self, most_calls: int = 100000, limit: float = 1e9, world=None, gauge=None, resets: int = 0):
+    def __init__(
+        self, most_calls: int = 100000, limit: float = 1e9, world=None, gauge=None, resets: int = 0, clock: float = 0
+    ):
         self.hands, self.end, self.gauge = Hands(world or Paper({})), {}, gauge
-        self.robot, self.most_calls = Robot(self.hands, PaperSenses(self.hands, limit), resets), most_calls
+        self.robot = Robot(self.hands, PaperSenses(self.hands, limit, bool(clock)), resets)
+        self.most_calls = most_calls
+        self.clock = Clock(clock, lambda: self.hands.steps * STEP) if clock else None
         self.server = Server(tools(resets), OVER)
         self.url = f"http://127.0.0.1:{self.server.port}"
         self.temporary = tempfile.TemporaryDirectory()
@@ -92,7 +100,7 @@ class Table:
         self.client = Client(self.url + "/mcp")
 
     def serve(self) -> None:
-        self.end = attend(self.server, self.robot, self.folder, self.most_calls, self.gauge)
+        self.end = attend(self.server, self.robot, self.folder, self.most_calls, self.gauge, self.clock)
 
     def log(self) -> list[dict]:
         return [json.loads(line) for line in (self.folder / "calls.jsonl").read_text().splitlines()]
@@ -217,6 +225,43 @@ def episodes_end() -> None:
     assert table.over()["ended"] == "the agent stopped without calling done"
 
 
+class Slow(Paper):
+    """A world that takes long to compute what the robot does in a moment."""
+
+    def command(self, action) -> None:
+        super().command(action)
+        time.sleep(0.05)
+
+
+def thinking_and_moving_use_up_the_time() -> None:
+    def left(text: str) -> tuple[float, float, float]:
+        words = text.splitlines()[-1].split()
+        assert text.splitlines()[-1].startswith("time left: ") and "robot time" not in text, text
+        return float(words[2]), float(words[9]), float(words[-2])
+
+    table = Table(clock=30, world=Slow({}))
+    time.sleep(1.2)  # nobody has asked for the tools yet, so nobody thinks
+    table.client.ask("tools/list")
+    time.sleep(1.0)
+    begin = time.time()
+    assert left(table.client.call("wait", seconds=2)[0]) == (27, 1, 2) and time.time() - begin > 2.4
+    time.sleep(1.0)
+    assert left(refused(table.client, "move")) == (26, 2, 2)
+    assert left(table.client.call("pixel_to_point", camera="head", u=320, v=400)[0]) == (26, 2, 2)
+    table.client.call("done", report="")
+    end = table.over()
+    assert end["ended"] == "done" and end["time_limit"] == 30 and 1.9 < end["thinking_seconds"] < 2.6, end
+
+    table = Table(clock=5)  # it runs out during a movement, which stops there
+    table.client.call("wait", seconds=4)
+    assert OVER in table.client.call("wait", seconds=9)[0] and table.over()["ended"] == LATE
+
+    table = Table(clock=1.5)  # and while the agent thinks, before it has made its next call
+    assert "time left: 1 of 2 s" in table.client.call("wait", seconds=0.2)[0]
+    time.sleep(2.0)
+    assert table.over()["ended"] == LATE and OVER in table.client.call("look")[0]
+
+
 def a_scene_is_reset_once() -> None:
     assert "no tool" in refused(Table().client, "reset_scene")
     table = Table(resets=1)
@@ -330,7 +375,7 @@ def water_through_the_tools(script: str) -> None:
 
 
 CHECKS = [angles_come_back, moves_go_where_they_say, hands_keep_to_the_speed, the_script_keeps_its_pace]
-CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end]
+CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_and_moving_use_up_the_time]
 CHECKS += [a_scene_is_reset_once, the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
 

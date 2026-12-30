@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 import time
@@ -12,9 +13,37 @@ from task.RoboDojo.next_gen.pilots.world import Over
 
 GAUGE = "Water for the script: "
 FREE = ("pixel_to_point",)  # arithmetic that a policy would do in its head
+LATE = "out of time"
 
 
-def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=None) -> dict:
+class Clock:
+    """The time limit that an instruction sets. It counts what the agent thinks and what the robot moves, and leaves out
+    what the simulator takes to compute. ``moved()`` tells how many seconds the robot has moved or waited so far.
+
+    It starts when the agent's program fetches the list of tools, since the model gets its instruction right after that.
+    If a person connects the program and hands over the instruction ``by_hand``, it starts with the first call.
+    """
+
+    def __init__(self, limit: float, moved: Callable[[], float], by_hand: bool = False):
+        self.limit, self.moved, self.by_hand = limit, moved, by_hand
+        self.thought, self.since = 0.0, None  # seconds of thinking up to the last call, and since when it thinks now
+
+    def think(self, since: float) -> None:
+        self.since = since
+
+    def called(self, at: float) -> None:
+        self.thought, self.since = self.thought + max(0.0, at - self.since), None
+
+    def left(self) -> float:
+        now = 0.0 if self.since is None else max(0.0, time.time() - self.since)
+        return self.limit - self.thought - now - self.moved()
+
+    def __str__(self) -> str:
+        parts = f"your thinking took {self.thought:.0f} s, the robot's movements {self.moved():.0f} s"
+        return f"time left: {max(0.0, self.left()):.0f} of {self.limit:.0f} s; {parts}"
+
+
+def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=None, clock: Clock | None = None) -> dict:
     """Serve the open episode until it ends. Returns why it ended, the agent's report and the number of calls.
 
     ``most_calls`` leaves out measuring in pictures, of which an agent may do ten times as much. ``calls.jsonl`` and
@@ -26,26 +55,42 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
     with open(folder / "calls.jsonl", "w") as log:
         while not ended:
             call = server.next(0.5)
+            if clock and clock.since is None:
+                start = (not clock.by_hand and server.listed) or (call and call.asked)
+                if start:
+                    clock.think(start)
             if call is None:
-                ended = "the agent stopped without calling done" if server.finish.is_set() else ""
+                if server.finish.is_set():
+                    ended = "the agent stopped without calling done"
+                elif clock and clock.left() <= 0:
+                    ended = LATE
+                    server.close()
                 continue
+            if clock:
+                clock.called(call.asked)
             count, free = count + 1, free + (call.name in FREE)
             asked, text, pictures, failed = time.time(), "", {}, False
             try:
-                if call.name == "done":
+                if clock and clock.left() <= 0:
+                    ended, text = LATE, OVER
+                elif call.name == "done":
                     ended, report, text = "done", str(call.arguments.get("report", "")), OVER
                 else:
+                    if clock:
+                        robot.senses.allow(clock.left())
                     text, pictures = robot.call(call.name, call.arguments)
                     if gauge:
                         text += "\n" + GAUGE + json.dumps(gauge())
             except Refused as error:
                 text, failed, refused = str(error), True, refused + 1
             except Over:
-                ended, text = "the episode ended", OVER
+                ended, text = LATE if clock and clock.left() < 0.1 else "the episode ended", OVER
             except Exception as error:  # a fault of ours, which must not look like one of the agent
                 ended, text = f"fault: {type(error).__name__}: {error}", OVER
                 raise
             finally:
+                if clock and not ended:
+                    text += f"\n{clock}"
                 names = {}
                 for camera, image in pictures.items():
                     names[camera] = f"pictures/{count:03d}_{camera}.jpg"
@@ -58,5 +103,8 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
                     ended, text = "too many calls", f"{text}\n{OVER}"
                 if ended:
                     server.close()
+                elif clock:
+                    clock.think(time.time())
                 call.answer(text, pictures, failed)
-    return {"ended": ended, "report": report, "calls": count, "measured": free, "refused": refused}
+    end = {"ended": ended, "report": report, "calls": count, "measured": free, "refused": refused}
+    return end | ({"time_limit": clock.limit, "thinking_seconds": round(clock.thought, 1)} if clock else {})

@@ -36,7 +36,7 @@ until no other Isaac Sim uses the GPU. It uses the plan or the key with which th
 | `--repeat` | 1 | episodes per scene; models do not play twice the same |
 | `--minutes` | 60 | that an agent may take for an episode |
 | `--calls` | 200 | tool calls in an episode; measuring with `pixel_to_point` is not counted, and `script` may make 100 times as many |
-| `--time-factor` | 2 | robot time, as a multiple of what a policy gets |
+| `--time-factor` | 2 | robot time, as a multiple of what a policy gets; not for pack, where the instruction sets the time |
 | `--redo` | off | play again what already has a result |
 
 **With an app instead of a command line.** `--agent none --port 8765` starts the scene, prints the address and the
@@ -61,13 +61,20 @@ Open the agent in an empty folder then, not in this repository: the design docum
   robot time starts again. Only the last attempt counts, and the tool says so.
 - **Time.** The simulated world stands still while the agent thinks. Movements use up robot time, of which an agent has
   twice as much as a policy. Each call waits 0.2 s until the hand is still.
+- **Five minutes, in pack only,** because its instruction says so. The clock starts when the agent's program fetches the list
+  of tools, just before the model reads the instruction. It counts the time between an answer and the next call, which is the
+  model's thinking, and the time that the robot moves or waits. It leaves out what the simulator takes to compute, so a
+  faster workstation is no advantage; a faster model is. Every answer ends with the time that is left. When it is up, the
+  episode ends, in the middle of a movement if need be, and what lies in the box counts as it lies.
 - **Hands back.** The episode counts in full only when both hands are home again, as for a policy: the point between the
   fingertips less than 15 cm further forward or closer to the middle than at the start, and less than 5 cm lower. `go_home`
   does that.
 
 This is easier than what a policy does in one respect and harder in another: the agent commands poses of the hand
-instead of joints and has all the time to think, but it works with single pictures and does not see its own movement.
-Compare agents with agents, and be careful with comparing them with policies.
+instead of joints and, except in pack, has all the time to think, but it works with single pictures and does not see its own
+movement.
+Compare agents with agents, and be careful with comparing them with policies. In pack, where thinking costs time, a policy has
+the five minutes for its movements alone.
 
 ## What keeps it honest
 
@@ -81,12 +88,12 @@ from its training once they are published.
 
 ## What has been tested
 
-**The tools without a model,** on 29 December 2026, with the pilots as they are now. The intended execution of every pilot,
-carried out through the tools in the simulator, passes with 100 in scene 0, that of the bowls in scenes 1 and 2 as well. In
-pour the script resets the scene once, and it is told how high the water stands, which no agent is, because it does not look at
-pictures. The first try with the bowls failed with 40 and showed a fault of the tools: a movement in which all joints turn
-together ignored the speed that was asked for and reached 90 cm/s, so that a bowl swung out and swept a doll off its mat. No tool
-moves a hand faster than 40 cm/s now.
+**The tools without a model,** on 29 December 2026, with the pilots as they are now, except pack. Pack was built anew the day after
+and is checked on paper so far. The intended execution of every pilot, carried out through the tools in the simulator, passes with 100
+in scene 0, that of the bowls in scenes 1 and 2 as well. In pour the script resets the scene once, and it is told how high the water
+stands, which no agent is, because it does not look at pictures. The first try with the bowls failed with 40 and showed a fault of
+the tools: a movement in which all joints turn together ignored the speed that was asked for and reached 90 cm/s, so that a bowl
+swung out and swept a doll off its mat. No tool moves a hand faster than 40 cm/s now.
 
 **The eyes,** on 26 December. Points of six known objects, taken from the pictures of the head camera and a wrist camera, come
 back within 0.8 mm. After the hand had moved, the outlines of blocks and pads still lie on their picture to the pixel.

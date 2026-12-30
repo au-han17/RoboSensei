@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import queue
 import threading
+import time
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 HOSTS = {"127.0.0.1", "localhost"}
@@ -18,7 +19,7 @@ HOSTS = {"127.0.0.1", "localhost"}
 
 class Call:
     def __init__(self, name: str, arguments: dict):
-        self.name, self.arguments = name, arguments
+        self.name, self.arguments, self.asked = name, arguments, time.time()
         self.answered = threading.Event()
         self.text, self.pictures, self.failed = "", {}, False
 
@@ -31,6 +32,7 @@ class Server:
     def __init__(self, tools: list[dict], closed: str, port: int = 0):
         self.tools, self.closed = tools, closed  # what is answered while no episode is open
         self.status = {"episode": -1, "open": False}
+        self.listed = None  # when an agent first asked for the tools of the open episode; then it gets its instruction
         self.calls: queue.Queue[Call] = queue.Queue()
         self.finish = threading.Event()
         self.lock = threading.Lock()
@@ -43,7 +45,7 @@ class Server:
     def open(self, episode: int, **about) -> None:
         self.finish.clear()
         with self.lock:
-            self.status = {"episode": episode, "open": True, **about}
+            self.status, self.listed = {"episode": episode, "open": True, **about}, None
 
     def close(self) -> None:
         """No more calls; those that wait are told so."""
@@ -74,6 +76,8 @@ class Server:
         if method == "ping":
             return head | {"result": {}}
         if method == "tools/list":
+            if self.status["open"] and episode in (None, self.status["episode"]):
+                self.listed = self.listed or time.time()
             return head | {"result": {"tools": self.tools}}
         if method == "tools/call":
             return head | {"result": self.run(params.get("name", ""), params.get("arguments") or {}, episode)}

@@ -53,8 +53,7 @@ point between its fingertips and by tilt, yaw and roll, which the tool "move" ex
 
 # How to work
 
-- The world stands still while you think and look; only movements and waiting use robot time. There are {seconds:.0f} s
-  of it, and you may make {calls} calls, not counting "pixel_to_point".
+- {time} You may make {calls} calls, not counting "pixel_to_point".
 - Nobody tells you what is on the table or where. Find out from the pictures; "pixel_to_point" turns a pixel into a
   place if you know how high up it is, and a wrist camera can be brought close to a thing.
 - After a movement, check in a picture that what you wanted has happened.
@@ -62,6 +61,14 @@ point between its fingertips and by tilt, yaw and roll, which the tool "move" ex
 - Nobody can answer questions. Decide for yourself.
 - When the job is done, bring both hands home and call "done". That ends the episode.
 """
+
+FREE_THINKING = """\
+The world stands still while you think and look; only movements and waiting use robot time. There are {seconds:.0f} s
+  of it."""
+LIMIT = """\
+The instruction sets a time limit. The clock {starts}, and it runs while you think and while the robot moves; what the
+  simulation takes to compute is not counted. Every answer tells you how much of the {seconds:.0f} s is left. After that
+  the episode ends, and the scene is judged as it is then."""
 
 
 def status(url: str) -> dict:
@@ -103,8 +110,9 @@ class Driver(threading.Thread):
                 return
             now = status(url)
             folder, begin = self.out / name, time.time()
-            facts = {"instruction": now["instruction"], "seconds": now["seconds"], "calls": self.args.calls}
-            prompt = PROMPT.format(robot=ROBOT, **facts)
+            starts = "starts with your first call" if self.args.agent == "none" else "has started"
+            clock = (LIMIT if now["limit"] else FREE_THINKING).format(seconds=now["seconds"], starts=starts)
+            prompt = PROMPT.format(robot=ROBOT, instruction=now["instruction"], time=clock, calls=self.args.calls)
             (folder / "prompt.md").write_text(prompt)
             print(f"{name}: the scene is ready", flush=True)
             about = self.let_play(url, index, prompt, seed, folder)
@@ -218,6 +226,7 @@ def main() -> int:
         "time_factor": args.time_factor,
         "most_calls": args.calls,
         "script": args.agent == "script",
+        "by_hand": args.agent == "none",
     }
     arguments = ["--task", args.pilot, "--episodes", ",".join(f"{seed}:{name}" for seed, name in episodes)]
     arguments += ["--out", str(out), "--note", json.dumps(settings)]

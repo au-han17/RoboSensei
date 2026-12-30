@@ -16,7 +16,7 @@ from task.RoboDojo.next_gen.pilots import kit  # first: it starts the simulator
 import numpy as np
 from PIL import Image
 
-from src.agent_eval.episode import attend
+from src.agent_eval.episode import Clock, attend
 from src.agent_eval.robot import CAMERAS, OVER, Robot, tools
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots import arm, layouts
@@ -28,7 +28,8 @@ EPISODES = [(int(seed), folder) for seed, folder in (episode.split(":") for epis
 MUGS = ("mug_a", "mug_b")
 FILM = 3  # commands per video frame, as in the recorded rollouts
 FRAMES = 4  # rendered before a picture is taken, so that nothing of the last movement is left in it
-RESETS = getattr(import_module(f"task.RoboDojo.tasks.{PILOT}"), PILOT).resets  # as the instruction of the task says
+TASK = getattr(import_module(f"task.RoboDojo.tasks.{PILOT}"), PILOT)
+RESETS, LIMIT = TASK.resets, TASK.time_limit  # as the instruction of the task says
 SERVER = Server(tools(RESETS), OVER, SETTINGS["port"])
 (OUT / "server.json").write_text(json.dumps({"port": SERVER.port}))
 
@@ -64,8 +65,12 @@ class Senses:
     def opening(self, side) -> float:
         return self.recorder.opening(side)
 
-    def clock(self) -> tuple[float, float]:
-        return self.env.take_action_cnt[0] * STEP, self.env.step_lim * STEP
+    def clock(self) -> tuple[float, float | None]:
+        return self.env.take_action_cnt[0] * STEP, None if LIMIT else self.env.step_lim * STEP
+
+    def allow(self, seconds: float) -> None:
+        """The robot may go on moving for this long, and no longer."""
+        self.env.step_lim = self.env.take_action_cnt[0] + int(seconds / STEP)
 
 
 def play(env, index: int) -> None:
@@ -76,16 +81,19 @@ def play(env, index: int) -> None:
     env.run_reward()
     if hasattr(env, "get_score"):
         env.get_score()
-    env.step_lim = round(env.compiled.spec.step_lim * SETTINGS["time_factor"])
+    env.step_lim = round(LIMIT / STEP) if LIMIT else round(env.compiled.spec.step_lim * SETTINGS["time_factor"])
+    allowed = env.step_lim * STEP
     world = Simulator(env, FILM)
     hands = Hands(world)
     try:
         hands.wait(STEP)  # the recorder starts with the first command
-        SERVER.open(index, folder=name, instruction=env.gen_instruction(0)[0], seconds=env.step_lim * STEP)
+        SERVER.open(index, folder=name, instruction=env.gen_instruction(0)[0], seconds=allowed, limit=bool(LIMIT))
         gauge = (
             (lambda: {mug: env.level(0, mug) for mug in MUGS}) if SETTINGS["script"] and hasattr(env, "level") else None
         )
-        end = attend(SERVER, Robot(hands, Senses(env), RESETS), folder, SETTINGS["most_calls"], gauge)
+        senses = Senses(env)
+        clock = Clock(LIMIT, lambda: senses.clock()[0], SETTINGS["by_hand"]) if LIMIT else None
+        end = attend(SERVER, Robot(hands, senses, RESETS), folder, SETTINGS["most_calls"], gauge, clock)
         try:  # as a script does: an episode that has passed ends once both hands have been at rest
             hands.wait(4.0 if all(map(hands.at_home, arm.BASE)) else STEP)
         except Over:
@@ -93,8 +101,8 @@ def play(env, index: int) -> None:
     finally:
         SERVER.close()
     result = {"pilot": PILOT, "seed": seed, **end, "robot_seconds": round(world.actions * STEP, 1)}
-    result |= {"robot_seconds_allowed": round(env.step_lim * STEP, 1), **judge(env, world, folder)[0]}
-    if env.take_action_cnt[0] >= env.step_lim:
+    result |= {"robot_seconds_allowed": round(allowed, 1), **judge(env, world, folder)[0]}
+    if not LIMIT and env.take_action_cnt[0] >= env.step_lim:
         result["ended"] = "out of robot time"
     for message in env.save_video(0, str(folder / "video.mp4"), "all") or []:
         print(message, flush=True)

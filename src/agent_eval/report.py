@@ -28,7 +28,8 @@ def row(path: Path) -> list[str]:
     return [r["pilot"], name, path.parent.name, verdict, *(f"{100 * r['axes'][axis]:.0f}" for axis in AXES)] + [
         f"{r['original_score']:.0f}",
         str(r["calls"]),
-        f"{r['robot_seconds']:.0f} of {r['robot_seconds_allowed']:.0f} s",
+        f"{r['robot_seconds']:.0f} of {r['robot_seconds_allowed']:.0f} s"
+        + (f", and {r['thinking_seconds']:.0f} s of thinking" if "thinking_seconds" in r else ""),
         str(r["agent_minutes"]),
         ended.replace("|", "/").replace("\n", " "),
     ]
