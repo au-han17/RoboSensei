@@ -79,7 +79,7 @@
     "hammer",
     "power_bank"
    ],
-   "committed_at": 701,
+   "committed_at": 675,
    "detail": {
     "fits": true
    }
@@ -98,6 +98,6 @@
    "done_at": null
   }
  ],
- "steps": 702,
- "seconds": 33.696
+ "steps": 676,
+ "seconds": 32.448
 }

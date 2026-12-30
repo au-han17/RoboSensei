@@ -87,8 +87,8 @@ centre of the table is at (0, -0.05). 50 scenes are saved.
 In every scene the toy car or the tape lies nearer to the box than something that goes in, by 2 cm at the edges and 3 cm between
 the middles. So taking what is near is wrong. The four valuable things nearest to the box are the right four in 7% of the scenes.
 
-**Reach.** A rehearsal with the kinematics of both arms packs the best box in every one of the 50 scenes, in 980 commands (39 seconds)
-at the median and 1192 at most. The farthest place where something is let go of is 55 cm from the arm that holds it. To get to the far
+**Reach.** A rehearsal with the kinematics of both arms packs the best box in every one of the 50 scenes, in 1148 commands (46 seconds)
+at the median and 1325 at most. The farthest place where something is let go of is 55 cm from the arm that holds it. To get to the far
 wall, the hand leans over by up to 38°. How it went in the simulator is in `rollouts.md`.
 
 **Pushing things together.** The simulator may push things that overlap apart by no more than 0.3 m/s in this task. Without a limit

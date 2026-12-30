@@ -80,7 +80,7 @@
     "hammer",
     "power_bank"
    ],
-   "committed_at": 861,
+   "committed_at": 928,
    "detail": {
     "fits": true
    }
@@ -91,14 +91,14 @@
   {
    "id": "pack",
    "started_at": 0,
-   "done_at": 819
+   "done_at": 888
   },
   {
    "id": "retreat",
-   "started_at": 819,
-   "done_at": 842
+   "started_at": 888,
+   "done_at": 910
   }
  ],
- "steps": 862,
- "seconds": 41.376
+ "steps": 929,
+ "seconds": 44.592
 }

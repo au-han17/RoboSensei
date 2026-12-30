@@ -6,7 +6,7 @@
  "axes": {
   "outcome": 0.7407,
   "plan": 0.0,
-  "staging": 0.0,
+  "staging": 1.0,
   "economy": 1.0,
   "care": 1.0
  },
@@ -41,7 +41,7 @@
    "axis": "staging",
    "use": "level",
    "weight": 1.0,
-   "value": 0.0
+   "value": 1.0
   },
   {
    "id": "few_pickups",
@@ -80,7 +80,7 @@
     "hammer",
     "power_bank"
    ],
-   "committed_at": 817,
+   "committed_at": 1010,
    "detail": {
     "fits": true
    }
@@ -99,6 +99,6 @@
    "done_at": null
   }
  ],
- "steps": 818,
- "seconds": 39.264
+ "steps": 1011,
+ "seconds": 48.528
 }

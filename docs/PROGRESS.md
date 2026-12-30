@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-30. How things stood before your notes of 28 December, with the films and
+One section per stage of `CLAUDE.md`. Last updated 2026-12-31. How things stood before your notes of 28 December, with the films and
 the reviews of the designs of that time, is kept in `progress_until_2026-12-27.md`.
 
 ## Where things stand
@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day and reviewed twice since (rounds 11 and 12). One major point is left there, and it is for you: one box is right in every scene (decision 28) |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 284 films of the tasks as they are now, every execution in three scenes or more, all with the verdict of the design. The 32 of pack show the design of 30 December, before the simulator was kept from throwing things up; they are being made again |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 284 films of the tasks as they are now, every execution in three scenes or more, all with the verdict of the design. Those of pack were made again in the night to 31 December, after the simulator had been kept from throwing things up |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
@@ -187,12 +187,13 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
 | pour | 81 | 27 | 81 | 80 | 100 in 3 of 3 |
 | push T | 83 | 26 | 83 | 83 | 100 in 7 of 7 |
 | bowls | 54 | 17 | 54 | 54 | 100 in 6 of 6 |
-| pack | 32 | 10 | 32 | 32 | 100 in 5 of 5 |
+| pack | 32 | 10 | 32 | 31 | 100 in 5 of 5 |
 
 - **The scenes stand as they were designed.** All 250 saved scenes come to rest in the simulator. Nothing moves by more than 3 mm or
   turns by more than 3°, except a doll in its bowl in five scenes of bowls, by 3.1 mm and 4.1° at most (`settle.py`).
 - Where the score is further off, the verdict is still the one that was designed: five runs of align, in which the robot lays the
-  blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
+  blocks in another order than the version on paper, a pour beside the mug, and a run of pack in which the power bank slid off the
+  toy car. Each pilot's `rollouts.md` says why.
 - **More scenes without cameras:** the intended executions of align, pour, push T and bowls pass with 100 in ten more scenes each, and
   those of pour also in the scenes with 148 and 154 ml.
 - **In pack, the intended execution passes with 100 in ten of ten more scenes, too, at the third try.** The script chose the right
@@ -207,7 +208,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
     task limits that now ([design.md](pilots/pack_objects_into_box_knapsack/design.md)). Ten of ten scenes, with all four that had
     failed before. Of the 308 recordings of the other four pilots, none that passes shows anything like it. Only where a script stacks
     bowls on the dolls on purpose, so that they tumble, do things hop up by up to 5 cm.
-- **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 340 recordings. They
+- **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 350 recordings. They
   differ by more than 0.05 in 19 of them, and the pages say why.
 - What the simulator corrected:
   - **push T:** RoboDojo's own check of the final scene compared the middles of block and red shape and gave perfect runs 0. It

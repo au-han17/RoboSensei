@@ -1,10 +1,10 @@
 {
  "task": "pack_objects_into_box_knapsack",
  "success": false,
- "total": 33.778,
+ "total": 18.963,
  "success_weighted": 0.0,
  "axes": {
-  "outcome": 0.8444,
+  "outcome": 0.4741,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 1.0,
@@ -27,7 +27,7 @@
    "axis": "outcome",
    "use": "level",
    "weight": 1.0,
-   "value": 0.8444
+   "value": 0.4741
   },
   {
    "id": "best_box",
@@ -66,7 +66,7 @@
    "regret": 1.0,
    "progress": 1.0,
    "optimal_cost": -243.0,
-   "observed_cost": -228.0,
+   "observed_cost": -128.0,
    "reference_cost": -235.25,
    "choice": [
     "shoe",
@@ -80,7 +80,7 @@
     "hammer",
     "power_bank"
    ],
-   "committed_at": 738,
+   "committed_at": 831,
    "detail": {
     "fits": false
    }
@@ -99,6 +99,6 @@
    "done_at": null
   }
  ],
- "steps": 739,
- "seconds": 35.472
+ "steps": 832,
+ "seconds": 39.936
 }
