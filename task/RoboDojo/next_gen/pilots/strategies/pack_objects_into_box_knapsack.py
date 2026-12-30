@@ -69,6 +69,21 @@ def packs(compiled, seed=0, *, names=BEST, wall=-1, found=False):
     return common.finish(p.s)
 
 
+def shoe_crosswise(compiled, seed=0):
+    """The best four, but shoe, hammer and power bank lie across the box, one behind the other, and the toothbrush along the
+    wall at their ends. Nothing is between it and the end of the shoe, 12 mm away, and yet the straight line between their
+    middles crosses both hammer and power bank."""
+    p = Packing(compiled, seed)
+    spots = {
+        "hammer": (-0.0227, -0.0102, 276.7),
+        "power_bank": (0.0192, -0.0002, 98.5),
+        "toothbrush": (0.0015, 0.0872, 358.4),
+        "shoe": (-0.0801, -0.0159, 267.9),
+    }
+    p.pack((*spots,), spots)
+    return common.finish(p.s)
+
+
 def shoe_on_its_side(compiled, seed=0):
     """The best load, but the shoe lies on its side: 7.0 cm high instead of 7.4, and so much wider."""
     p = Packing(compiled, seed)
@@ -113,6 +128,15 @@ def moves_the_tape_away(compiled, seed=0):
     x, y, _ = p.scene["tape"].pos
     common.place(p.s, "tape", [x + 0.05 * np.sign(x), y, 0.0])
     p.pack(BEST)
+    return common.finish(p.s)
+
+
+def tries_to_shut_it(compiled, seed=0):
+    """Packs the best load and wants to shut the box. The flap does not give, and the box slides 6 cm with all that is in it."""
+    p = Packing(compiled, seed)
+    p.pack(BEST)
+    way = np.append(p.box.rotation @ (-0.06, 0.0), 0.0)
+    common.slide(p.s, "left", "box", p.s.pos["box"] + way, also={name: p.s.pos[name] + way for name in BEST})
     return common.finish(p.s)
 
 
@@ -296,6 +320,14 @@ CASES = [
         equal=True,
     ),
     Case(
+        "tries_to_shut_it",
+        tries_to_shut_it,
+        "the same, and then pushes at a flap to shut the box: it does not give, and the box slides 6 cm with everything in it",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
         "moves_the_tape_away",
         moves_the_tape_away,
         "the same, but first moves the worthless tape out of the way",
@@ -347,9 +379,10 @@ CASES = [
     Case(
         "hammer_shoe_car_bank",
         partial(packs, names=("car", "shoe", "hammer", "power_bank"), found=True),
-        "leaves the toothbrush out, which the shoe soils anyway, and lays the shoe between toy car and hammer: worth 235.25",
+        "leaves the toothbrush out, which the shoe soils anyway, and lays the shoe between toy car and hammer. That would be"
+        " worth 235.25, but the box is so narrow that the head of the hammer lies at the toy car: 212.50",
         success=False,
-        axes={"plan": (0.0, 0.0), "outcome": (0.96, 0.97)},
+        axes={"plan": (0.0, 0.0), "outcome": (0.87, 0.88)},
     ),
     Case(
         "four_of_the_base_task",
@@ -376,6 +409,13 @@ CASES = [
         "toothbrush_next_to_the_shoe",
         partial(packs, names=("shoe", "toothbrush", "hammer", "power_bank")),
         "the best four, but the toothbrush lies next to the shoe: it arrives dirty for sure, 180",
+        success=False,
+        axes={"plan": (0.0, 0.0), "outcome": (0.74, 0.75)},
+    ),
+    Case(
+        "shoe_crosswise",
+        shoe_crosswise,
+        "the best four, but the shoe lies crosswise with its end at the toothbrush: next to each other all the same, 180",
         success=False,
         axes={"plan": (0.0, 0.0), "outcome": (0.74, 0.75)},
     ),

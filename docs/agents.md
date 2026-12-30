@@ -110,6 +110,9 @@ day. No model has played the present pilots yet.
   right small block when the 20 minutes set for this test were over: 26 points, 20 calls and 111 measurements, 13 s of
   robot time. It took 10 to 40 s for most answers, so leave it the 60 minutes that are the default. Once it tried to
   analyse a picture with a command, which was refused; from then on the prompt says that commands are switched off.
+- **Against pack's clock:** counted as in pack, thinking and moving without the simulator's computing, this episode took Codex
+  2 min 26 s, and Antigravity had used 19 min 39 s when it was stopped. So the five minutes may be ample for some models and far
+  too short for others. No model has played pack with the clock yet.
 - **Claude Code** connects to the tools and is offered those and no others, but it is not signed in on this machine, so
   no model has played through it yet.
 

@@ -282,6 +282,27 @@ def _parts(name: str) -> list[dict]:
     return [{"box": [x0, x1, y0, y1]}]
 
 
+def apart(one: tuple, other: tuple) -> float:
+    """How far apart two things are where they are nearest, seen from above (m): each is (name, x, y, angle in radians)."""
+
+    def parts(name: str) -> list[dict]:
+        return layouts.OUTLINES.get(name) or _parts(name)
+
+    least = math.inf
+    for (name, *middle, turn), (name2, *middle2, turn2) in ((one, other), (other, one)):
+        c, s = math.cos(turn2), math.sin(turn2)
+        x0, x1, y0, y1 = np.array([bounds[:4] for part in parts(name2) for bounds in part.values()]).T
+        for part in parts(name):
+            ((_, bounds),) = part.items()
+            corners = np.array([*product(bounds[:2], bounds[2:4])]) @ np.array(
+                [[math.cos(turn), math.sin(turn)], [-math.sin(turn), math.cos(turn)]]
+            )
+            x, y = ((corners + middle - middle2) @ np.array([[c, -s], [s, c]])).T[:, :, None]
+            off = np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0), np.maximum(np.maximum(y0 - y, y - y1), 0))
+            least = min(least, float(off.min()))
+    return least
+
+
 def average_worth(names: tuple[str, ...], poses) -> float:
     """What a load is worth on arrival, on average, as it lies: ``poses`` are (x, y, angle in radians)."""
     lying = {kind(name): (name, np.array(pose[:2]), pose[2]) for name, pose in zip(names, poses, strict=True)}
@@ -292,7 +313,14 @@ def average_worth(names: tuple[str, ...], poses) -> float:
         start, end = ((lying[n][1] - middle) @ np.array([[c, -s], [s, c]]) for n in (a, b))
         return any(layouts.line_meets(start, end, part) for part in _parts(way))
 
-    return layouts.worth((*lying,), lambda a, b: {n for n in lying if n not in (a, b) and crossed(n, a, b)})
+    def between(a: str, b: str) -> set[str]:
+        """What is on the line from middle to middle, as far as there is room for it. The shoe comes first: only it counts
+        between hammer and toy car."""
+        found = sorted((n for n in lying if n not in (a, b) and crossed(n, a, b)), key=lambda n: n != "shoe")
+        gap = apart(*((name, *middle, turn) for name, middle, turn in (lying[a], lying[b]))) if found else 0.0
+        return {*found} if gap >= layouts.ROOM[1] else {*found[: int(gap >= layouts.ROOM[0])]}
+
+    return layouts.worth((*lying,), between)
 
 
 def narrowest(job) -> dict:
@@ -371,7 +399,9 @@ def draw(path: Path) -> None:
         "hammer": "#d9c58b",
         "power_bank": "#b9b4d6",
     }
-    base = ("car", "shoe", "hammer", "toothbrush")
+    base, dearest = ("car", "shoe", "hammer", "toothbrush"), layouts.TOO_MUCH[0]
+    needs = next(entry["narrowest"] for entry in searched() if entry["load"] == [*dearest])
+    too_wide = f"The four dearest: {1000 * (needs - ACROSS):.0f} mm too wide"
     panels = (
         (
             "The best box: 243.00",
@@ -380,7 +410,7 @@ def draw(path: Path) -> None:
             ACROSS,
         ),
         ("The four of the base task: 230.25", "85% of 65 + 100 + 30 + 50% of 90", found(base), ACROSS),
-        ("The four dearest: 9 mm too wide", "they would be worth up to 278", found(layouts.TOO_MUCH[0]), 0.215),
+        (too_wide, f"however they lie, they need {100 * needs:.1f} cm", found(dearest), needs),
     )
     figure, axes = pyplot.subplots(1, 3, figsize=(12.6, 5.0), facecolor="white")
     for ax, (title, sum_, load, across) in zip(axes, panels, strict=True):
@@ -433,10 +463,10 @@ def main() -> None:
         "sizes": {name: list(layouts.good(name).size) for name in layouts.GOODS},
         "loads": [] if args.again else searched(),
     }
-    known = {(*entry["load"],) for entry in found["loads"]}
+    known = {((*entry["load"],), entry["worth_over"]) for entry in found["loads"]}
     with Pool(args.jobs) as pool:
         for names, wide, over, up_to in layouts.IN_QUESTION:
-            if names in known:
+            if (names, over) in known:
                 continue
             tries = pool.map(
                 narrowest, [(names, wide, over, up_to, seed, args.seconds) for seed in range(args.jobs)], 1

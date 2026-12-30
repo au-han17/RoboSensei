@@ -1306,8 +1306,42 @@ OTHER_SIDES = {"shoe/1": (-0.023, -0.966, -0.258), "shoe/2": (-0.042, 0.994, -0.
 TURNED_OVER = tuple(
     (shoe, "toothbrush", car, "power_bank") for shoe, car in product(("shoe", "shoe/1", "shoe/2"), ("car", "car/1"))
 )[1:]
-# And the second best load, 235.25, takes all the room there is, to the millimetre. It counts as one that fits.
+# And the second best load, 235.25. It takes all the room there is, to the millimetre, and then the head of the hammer lies at
+# the toy car, which leaves 212.50. ``loads`` counts it as one that fits and is worth 235.25.
 JUST_SO = ("car", "shoe", "hammer", "power_bank")
+
+
+# The same seen from above only, and closer, for the pairs that harm each other: how near they come to each other counts.
+OUTLINES = {
+    "shoe": [
+        {"box": [-0.0875, -0.0802, -0.0210, 0.0117, 0.0, 0.0301]},
+        {"box": [-0.0802, -0.0729, -0.0265, 0.0176, 0.0, 0.0322]},
+        {"box": [-0.0729, -0.0583, -0.0323, 0.0268, 0.0, 0.0378]},
+        {"box": [-0.0583, -0.0365, -0.0350, 0.0344, 0.0, 0.0480]},
+        {"box": [-0.0365, -0.0146, -0.0350, 0.0350, 0.0, 0.0584]},
+        {"box": [-0.0146, 0.0, -0.0311, 0.0344, 0.0, 0.0645]},
+        {"box": [0.0, 0.0292, -0.0298, 0.0313, 0.0, 0.0740]},
+        {"box": [0.0292, 0.0656, -0.0314, 0.0311, 0.0, 0.0656]},
+        {"box": [0.0656, 0.0729, -0.0282, 0.0278, 0.0, 0.0661]},
+        {"box": [0.0729, 0.0802, -0.0246, 0.0243, 0.0, 0.0587]},
+        {"box": [0.0802, 0.0875, -0.0186, 0.0184, 0.0, 0.0321]},
+    ],
+    "toothbrush": PARTS["toothbrush"],
+    "car": [
+        {"box": [-0.1077, -0.0897, -0.0339, 0.0337, 0.0, 0.0253]},
+        {"box": [-0.0897, 0.0987, -0.0399, 0.0399, 0.0, 0.0486]},
+        {"box": [0.0987, 0.1077, -0.0349, 0.0349, 0.0, 0.0363]},
+    ],
+    "hammer": [
+        {"box": [-0.0841, -0.0561, -0.0123, 0.0104, 0.0, 0.0125]},
+        {"box": [-0.0561, 0.0491, -0.0100, 0.0072, 0.0, 0.0140]},
+        {"box": [0.0491, 0.0631, -0.0346, 0.0078, 0.0, 0.0145]},
+        {"box": [0.0631, 0.0841, -0.0307, 0.0346, 0.0, 0.0223]},
+    ],
+}
+# Room for what keeps two things apart (m). Closer to each other than the first there is none, for that is how thin the handle of the
+# hammer is at its thinnest. Closer than the second there is room for one thing, no more.
+ROOM = (0.013, 0.035)
 
 
 def worth(names, between: Callable[[str, str], set[str]]) -> float:
@@ -1359,20 +1393,22 @@ BEST_WORTH, BEST_LOAD = loads()[
     0
 ]  # 243: shoe, hammer, power bank and toothbrush side by side in this order, or the middle two swapped
 # What ``packing.py`` searches: a load, the width of the box it starts from (m), and what an arrangement has to be worth: more
-# than the first number and no more than the second. The others are orders that take little room, or none too much.
+# than the first number and no more than the second. First the four dearest, which must not fit at all, whatever they would be
+# worth. Then all that could be worth more than the best load. The others are orders that take little room, or none too much.
 IN_QUESTION = (
+    *((names, 0.230, 0.0, math.inf) for names in (TOO_MUCH[0], *TURNED_OVER)),
     *((names, 0.230, BEST_WORTH, math.inf) for names in (*TOO_MUCH, *TURNED_OVER)),
     *(
         (row, 0.215, arrives(row) - 0.01, arrives(row) + 0.01)
         for row in (
             BEST_LOAD,
-            JUST_SO,
             ("car", "shoe", "hammer", "toothbrush"),
             ("shoe", "hammer", "car", "toothbrush"),
             ("shoe", "power_bank", "tape", "toothbrush"),
             ("shoe", "car", "power_bank"),
         )
     ),
+    (JUST_SO, 0.215, 212.0, math.inf),
 )
 
 

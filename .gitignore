@@ -46,5 +46,6 @@ Untitled
 /docs/next_gen/pilots/png/
 /docs/pilots/note_*/
 /docs/pilots/notes_*.md
-/docs/pilots/open_decisions.md
+/docs/pilots/open_decisions*
+/docs/new_tasks/
 /task/RoboDojo/next_gen/pilots/note.py

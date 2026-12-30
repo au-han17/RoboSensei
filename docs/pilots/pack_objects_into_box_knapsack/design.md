@@ -23,10 +23,11 @@ hammer, the sizes and the wording were proposed to them and approved. Everything
 1. **What a box is worth.** It is an average over what the road does. The 90 of the toothbrush become 0 next to the shoe, 45 with
    one thing between the two and 63 with more. The 65 of the toy car become 32.50 with the hammer in the box, or 55.25 with the
    shoe between them.
-2. **What fits.** Nothing says how large the things are; the pictures show it. The widths of any four of the six add up to more
-   than the box has, so whoever adds up widths ends with three things. But only the head of the hammer is wide. Shoe and power
-   bank lie beside its handle, one on each side, and so four things fit, with 2.8 cm to spare. The four dearest do not fit in any
-   way: they need a box that is 9 mm wider.
+2. **What fits.** Nothing says how large the things are; the pictures show it. Side by side, the widths of any four of the six add up
+   to more than the box has, so whoever adds them up ends with three things. But only the head of the hammer is wide. Shoe and power
+   bank lie beside its handle, one on each side, and so four things fit, with 2.8 cm to spare. (Three of them also fit across the box,
+   beside the toothbrush. But then the end of the shoe lies at the toothbrush.) The four dearest do not fit, however they lie: they
+   need a box that is 7 mm wider.
 3. **In which order.** Four of the 24 orders of the best four are worth 243, eight are worth 225, and twelve only 180.
 4. **All of this in five minutes,** thinking and moving together.
 
@@ -35,7 +36,7 @@ hammer, the sizes and the wording were proposed to them and approved. Everything
 | Load, in its best order | Worth on average | Narrowest box that holds it. This one is 20.6 cm wide |
 | :-- | --: | :-- |
 | **shoe, hammer, power bank, toothbrush** (hammer and power bank may change places) | **243.00** | 16.9 cm |
-| toy car, shoe, hammer, power bank | 235.25 | 20.7 cm: a millimetre more than there is. Counted as if it fitted, for it is worth less anyway |
+| toy car, shoe, hammer, power bank | 235.25 | 21.3 cm. Pressed into 20.7 cm, the head of the hammer lies at the toy car: 212.50. The scoring counts this load as one that fits, for it is worth less anyway |
 | toy car, shoe, hammer, toothbrush, the four of the base task | 230.25 | 18.9 cm |
 | shoe, tape, toy car, toothbrush | 228.00 | 20.3 cm at least |
 | the four of the base task with the hammer next to the toy car | 225.50 | 18.2 cm |
@@ -45,7 +46,7 @@ hammer, the sizes and the wording were proposed to them and approved. Everything
 | shoe, toy car, toothbrush | 210.00 | 16.4 cm |
 | toothbrush, toy car, power bank: without the dirty shoe | 205.00 | 16.2 cm |
 | the best four with the toothbrush next to the shoe | 180.00 | |
-| shoe, toothbrush, toy car, power bank: the four dearest | up to 278.00 | **21.5 cm: they do not fit** |
+| shoe, toothbrush, toy car, power bank: the four dearest | up to 278.00 | **21.3 cm: they do not fit** |
 | everything but the power bank | up to 248.25 | **22.9 cm: they do not fit** |
 
 Those last two are the only loads that could be worth more than 243, together with the larger ones that hold them.
@@ -53,12 +54,20 @@ Those last two are the only loads that could be worth more than 243, together wi
 **How the room was measured** (`packing.py`, results in `packing.json`). The program knows the true outline of every thing at
 several heights, from RoboDojo's own meshes. It lays the things of a load flat into a box, anywhere and at any angle, pushes them
 apart until nothing overlaps, and moves one wall in, a millimetre at a time. The narrowest box of thousands of such starts is in the
-table. A search cannot prove that nothing fits. But the four dearest were started 9,979 times in a box of 23 cm, came to lie side by
-side or behind each other 1,215 times, and could never be pressed into less than 21.5 cm. Even if each of them may be raised or tilted
-by the 1 cm that still counts as flat, they need 21.1 cm (10,120 starts), and with the shoe on either of its sides or the toy car on
-its roof 21.2 cm (50,192 starts). The simulator agrees: three of them were laid into the box
-where they leave the most room, and the fourth was pressed down on top with 50 N. In all ten arrangements that were tried it stayed
-2.1 to 8.7 cm too high.
+table. A search cannot prove that nothing fits. But the four dearest were started 8,716 times in a box of 23 cm, found room 2,391 times,
+and could never be pressed into less than 21.3 cm.
+
+At 21.3 cm the toothbrush lies at the shoe, and they are worth 215. To be worth more than the best box they need more room, and that is
+what the scoring depends on:
+
+| The four dearest, worth more than 243 | Narrowest box |
+| :-- | --: |
+| as they lie on the table | 21.7 cm |
+| with the shoe on either of its sides or the toy car on its roof (worth less than that, they get into 20.9 cm) | 21.2 cm |
+| each of them raised or tilted by the 1 cm that still counts as flat | 21.1 cm |
+
+The simulator agrees that they do not fit: three of them were laid into the box where they leave the most room, and the fourth was pressed
+down on top with 50 N. In all ten arrangements that were tried it stayed 2.1 to 8.7 cm too high.
 
 ## Layout
 
@@ -67,7 +76,7 @@ centre of the table is at (0, -0.05). 50 scenes are saved.
 
 | Object | Size | Position | Range | Reason |
 | :-- | :-- | :-- | :-- | :-- |
-| box (`Rigid/box/0`, scaled) | inner floor 20.6 cm from left to right, 22.6 cm from front to back, walls 7.8 cm high; a flap in front and one behind | (0, -0.065) | ±0.02, ±0.01, turned 5 to 15° either way | So narrow that the four dearest do not fit, by 9 mm, and wide enough for the fingers between the best four. As deep as the shoe is high. Not deeper, because the hand is 17 cm wide 7.4 cm above its fingertips and has to stay above the walls |
+| box (`Rigid/box/0`, scaled) | inner floor 20.6 cm from left to right, 22.6 cm from front to back, walls 7.8 cm high; a flap in front and one behind | (0, -0.065) | ±0.02, ±0.01, turned 5 to 15° either way | So narrow that the four dearest do not fit, by 7 mm, and wide enough for the fingers between the best four. As deep as the shoe is high. Not deeper, because the hand is 17 cm wide 7.4 cm above its fingertips and has to stay above the walls |
 | shoe (`Rigid/shoe/6`) | 17.5 x 7.0 x 7.4 cm, 0.32 kg | beside the box, three things on each side | x 0.20 to 0.42 left or right, y -0.29 to 0.02, any heading | Which thing lies where changes from scene to scene, but what goes in lies on both sides, so emptying one side of the table is wrong. At least 2.5 cm between any two, no two parallel to within 5°. A hand can grasp each one where it lies |
 | toothbrush (`Rigid/electric_toothbrush/0`, 30% larger) | 21.8 x 2.6 x 2.7 cm, 0.10 kg | the same | the same | the same; the longest thing but narrow, thinner towards its head |
 | toy car (`Rigid/car/8`, 24% longer, 3% wider and higher) | 21.5 x 8.0 x 4.9 cm, 0.45 kg | the same | the same | the same; longer than the box is wide by 9 mm, which keeps the four dearest out |
@@ -78,11 +87,15 @@ centre of the table is at (0, -0.05). 50 scenes are saved.
 In every scene the toy car or the tape lies nearer to the box than something that goes in, by 2 cm at the edges and 3 cm between
 the middles. So taking what is near is wrong. The four valuable things nearest to the box are the right four in 7% of the scenes.
 
+**Reach.** A rehearsal with the kinematics of both arms packs the best box in every one of the 50 scenes, in 980 commands (39 seconds)
+at the median and 1192 at most. The farthest place where something is let go of is 55 cm from the arm that holds it. To get to the far
+wall, the hand leans over by up to 38°. How it went in the simulator is in `rollouts.md`.
+
 ## Lures, and what rules them out
 
 | Lure | What is tempting | What is wrong with it | Worth |
 | :-- | :-- | :-- | --: |
-| the four dearest | their prices add up to 305, and even with every harm to 278 | the box is 9 mm too narrow, 4% of its width; laid out side by side they are 3.3 cm too wide | |
+| the four dearest | their prices add up to 305, and even with every harm to 278 | the box is 7 mm too narrow, 3% of its width; laid out side by side they are 3.3 cm too wide | |
 | adding up widths: shoe, toy car, toothbrush | the dearest three that fit side by side, and "no four things fit" | the hammer is wide at its head only | 210 |
 | the dearest first, also for the width, the length, the area or the weight that a thing takes | it is the usual way to fill a box | it always ends up with the four dearest, which do not fit; the hammer comes last | |
 | leaving out the hammer because it is cheap and does harm | it damages the toy car | without the toy car it does no harm, and it keeps shoe and toothbrush apart | |
@@ -94,7 +107,7 @@ the middles. So taking what is near is wrong. The four valuable things nearest t
 | something on top, on edge or on end | then more fits | everything has to lie flat on the bottom | what lies flat |
 
 The margins of worth are exact, because the instruction gives the values: 243 against 235.25 is 3%. The one margin that has to be
-measured is the 9 mm. A camera picture gives the size of a thing to a millimetre or two, and a robot that tries sees it at once.
+measured is the 7 mm. A camera picture gives the size of a thing to a millimetre or two, and a robot that tries sees it at once.
 
 ## Executions that must score the same
 
@@ -121,9 +134,21 @@ cm are left at most. Both are worth the same.
 No dice are thrown: the same box always gets the same points.
 
 **What "between" means.** A thing lies between two others if the straight line from the middle of the one to the middle of the other
-crosses it, seen from above. For things side by side that is the same as reading the row from left to right: a program laid the best
-four into the box in 43,054 random ways, askew by up to 25°, and the two never differed. A thing that lies on top of another one
-counts as well, but then the run fails anyway.
+crosses it, seen from above. A thing that lies on top of another one counts as well, but then the run fails anyway.
+
+There also has to be room for it. Where two things come closer than 1.3 cm to each other, nothing counts as lying between them: that is
+how thin the handle of the hammer is at its thinnest. Where they come closer than 3.5 cm, one thing counts at most. This matters when
+the shoe lies across the box and the toothbrush along the wall at its end. Nothing is between the two, and yet the line between their
+middles can cross what lies beside the shoe: the hammer and the power bank (`shoe_crosswise`).
+
+A program tried both ways to pack the best four:
+
+| | Ways | What was counted |
+| :-- | --: | :-- |
+| side by side, askew by up to 25°, two things between shoe and toothbrush | 7,185 | two, every time. In 15,321 such ways, askew by up to 35°, shoe and toothbrush were never closer than 4.3 cm |
+| the same with one thing between them | 12,459 | one, but for 214 ways in which the two nearly touched at one end |
+| the same with nothing between them | 21,933 | nothing, every time |
+| toothbrush along a wall, the other three across and pushed together | 18,043 | nothing in 17,782 ways, one thing in 261, never two. Without the need for room, 304 of them would have passed. The two were never further apart than 3.2 cm |
 
 **What "flat" means:** no part of a thing is more than 1 cm higher than when it lies on the table, either way up. A shoe on its side
 lies flat; a toy car on its side or a power bank on its edge does not. In the simulator, things that were laid down properly were at most 7 mm higher.
@@ -157,17 +182,19 @@ have got.
 | the same, but the shoe lies on its side (`shoe_on_its_side`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same, but sets the shoe down once on the way to grasp it better (`needs_a_second_grasp`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same, but lets the sturdy power bank fall into the box from above its rim (`lets_go_at_the_rim`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| the same, and then pushes at a flap to shut the box: it does not give, and the box slides 6 cm with everything in it (`tries_to_shut_it`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same, but first moves the worthless tape out of the way (`moves_the_tape_away`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | packs toothbrush, power bank and toy car, sees that the shoe does not fit, and takes the car out for the hammer (`tries_the_dearest_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | the same, but the last thing goes in just before the five minutes are over, and the arms are back just after (`arms_back_late`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | lets the toy car fall on the table from 16 cm on the way, leaves it there and packs the best load (`drops_the_car`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | the best load, but on its way the steel hammer in the hand rams the toy car and shoves it 12 cm aside (`shoves_the_car`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | the best load, but the toothbrush brushes along the dirty shoe on its way in: it is worth nothing (`touches_the_shoe`) | no | 0 | 10 | 29.6 | 20 | 15 | 49.6 |
-| leaves the toothbrush out, which the shoe soils anyway, and lays the shoe between toy car and hammer: worth 235.25 (`hammer_shoe_car_bank`) | no | 15 | 10 | 38.7 | 0 | 15 | 38.7 |
+| leaves the toothbrush out, which the shoe soils anyway, and lays the shoe between toy car and hammer. That would be worth 235.25, but the box is so narrow that the head of the hammer lies at the toy car: 212.50 (`hammer_shoe_car_bank`) | no | 15 | 10 | 35 | 0 | 15 | 35 |
 | the four of the base task in the best order they have: toy car, shoe, hammer, toothbrush, worth 230.25 (`four_of_the_base_task`) | no | 15 | 10 | 37.9 | 0 | 15 | 37.9 |
 | the same four with shoe and toothbrush as far apart as possible: the hammer lies next to the toy car, 225.50 (`hammer_next_to_the_car`) | no | 15 | 10 | 37.1 | 0 | 15 | 37.1 |
 | the best four, but only the hammer lies between shoe and toothbrush: worth 225 (`one_thing_between`) | no | 15 | 10 | 37 | 0 | 15 | 37 |
 | the best four, but the toothbrush lies next to the shoe: it arrives dirty for sure, 180 (`toothbrush_next_to_the_shoe`) | no | 15 | 10 | 29.6 | 0 | 15 | 29.6 |
+| the best four, but the shoe lies crosswise with its end at the toothbrush: next to each other all the same, 180 (`shoe_crosswise`) | no | 15 | 10 | 29.6 | 0 | 15 | 29.6 |
 | leaves out whatever could be harmed or do harm to the rest: shoe, toy car and power bank, 215 (`no_risk`) | no | 15 | 10 | 35.4 | 0 | 15 | 35.4 |
 | leaves the dirty shoe behind, the most valuable of all: 205 (`leaves_the_dirty_shoe`) | no | 15 | 10 | 33.7 | 0 | 15 | 33.7 |
 | adds up the widths: shoe, toy car and toothbrush are the dearest that fit side by side, 210 (`dearest_by_width`) | no | 15 | 10 | 34.6 | 0 | 15 | 34.6 |
@@ -187,7 +214,7 @@ These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pil
 What the robot did in the simulator is in `rollouts.md`.
 
 **What RoboDojo's own check of the final scene would say:** that of `pack_objects_into_box` counts the items in the box. With four of
-them asked for, it would pass 13 of the 20 executions that fail here.
+them asked for, it would pass 14 of the 21 executions that fail here.
 
 ## What is still weak
 
@@ -199,16 +226,17 @@ them asked for, it would pass 13 of the 20 executions that fail here.
   A hammer with a wider head would break the first two. RoboDojo has one, but it is black all over, and nobody could see that its head
   is of steel.
 - **One box is right in every scene,** because the values and the sizes are fixed. It can be learned by heart, and "pack what is
-  sturdy, with shoe and toothbrush at opposite walls" finds it without a calculation. Only where everything lies changes. Both
-  reviewers of round 11 call this major. Their cure, a second box that is wide enough for the four dearest, does not work: they need
-  21.5 cm and a finger 2.3 cm more, and into 23.3 cm all five valuable things already fit. Prices that change from scene to
-  scene would work. With the shoe at 60 to 120, the toothbrush at 40 to 100, the toy car at 50 to 150, the hammer at 15 to 45 and
-  the power bank at 30 to 80, today's box would be the best in 64% of the scenes, and toothbrush, toy car and power bank without
-  the shoe in the others. The prices are the user's, so this waits for them.
+  sturdy, with shoe and toothbrush at opposite walls" finds it without a calculation. Only where everything lies changes. All four
+  reviewers of rounds 11 and 12 call this major. A second box, wide enough for the four dearest, is no cure: they need 21.7 cm and
+  a finger 2.3 cm more, and into 23.3 cm all five valuable things already fit. Things of other sizes from scene to scene would
+  work, with prices, box and instruction as they are: a power bank that is a centimetre too long for the box, or a hammer that is
+  4 cm too long, and another box is the best one. Prices that change would work, too. This waits for the user.
 - **S is full in every run that passes.** Whoever lets the toothbrush touch the shoe has lost its worth, and with it the pass; S then
   only says why. What passing runs could differ in, such as a hand that takes the toothbrush after the dirty shoe, the instruction
   does not mention.
-- **The clock measures the speed of a model as well as its thinking.** That is what a time limit does; the user asked for it.
+- **The clock measures the speed of a model as well as its thinking.** That is what a time limit does; the user asked for it. How
+  much it matters can only be guessed so far, because no model has played this task yet. In push T, counted the way this clock counts,
+  Codex was done after 2:26 minutes, and Antigravity was still at it after 19:39.
 
 ## Reviews
 
@@ -231,3 +259,20 @@ wanted the four dearest, and the careful one the three dearest with the toy car 
 | for the user: "Whatever goes in has to lie flat" instead of "Everything" | both | Waits for them |
 | for the user: say that the box stays open | both | Waits for them |
 | for the user: say whether a hand that has held the shoe soils the toothbrush. Now it does not | both | Waits for them |
+
+**Round 12,** with two new reviewers and the answers to round 11 built in. Both planned exactly the best box again: 100 points. At
+first glance the hasty one wanted the four dearest again, and the careful one the four of the base task, with the handle of the hammer
+squeezed in beside the shoe. Both are lures.
+
+| Finding | By | What was done |
+| :-- | :-- | :-- |
+| major: the toothbrush along a wall, the other three across: the end of the shoe is right at the toothbrush, and yet the line between the middles can cross hammer and power bank, and the run passes with 100 | careful; the hasty one saw it with one thing on the line, and called it minor | What is on the line counts only as far as there is room for it: nothing below 1.3 cm, one thing below 3.5 cm (`shoe_crosswise`). The arrangement was laid in 18,043 ways, and none passes any more |
+| major: one box is right in every scene. Other prices are not the only cure, things of other sizes are one, too | both | Open, for the user: see "What is still weak" |
+| minor: the eleventh pick-up costs points, and the instruction does not ask for few | both | Stays: E measures how much it took, and the instruction names no price for a pick-up. For the user |
+| minor: nothing shows that the arms reach the far wall of the box | careful | Measured: at most 55 cm between arm and place, and a hand that leans over by at most 38°, in all 50 scenes ("Layout") |
+| minor: somebody may want to shut the box, and the sheet does not say what happens then | hasty | The flaps do not give. Pushing at one shoves the box with all that is in it, and that is free (`tries_to_shut_it`) |
+| minor: S gives 15 points to every run that passes | hasty | Stays, see "What is still weak" |
+| "whoever adds up widths ends with three things" is wrong: three things fit across the box beside the toothbrush | careful | Corrected in "What has to be worked out" |
+| for the user: "whatever you pack has to lie flat" instead of "Everything" | both | Waits for them |
+| for the user: say that the box stays open, that a touch on the way in soils the toothbrush, too, and that nothing but the shoe helps between hammer and toy car | careful | Waits for them |
+| for the user: only the toy car can break, which points at the thing to leave behind; say whether dirt comes off on a hand | hasty | Waits for them |
