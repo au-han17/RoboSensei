@@ -14,7 +14,17 @@ from itertools import islice, product
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import arm, layouts, packing
-from task.RoboDojo.next_gen.pilots.moves import SLOW, Grip, Hands, Paper, Unreachable, around, reaches, yaw_of
+from task.RoboDojo.next_gen.pilots.moves import (
+    SLOW,
+    Grip,
+    Hands,
+    Paper,
+    Unreachable,
+    around,
+    reaches,
+    rotation_of,
+    yaw_of,
+)
 
 OVER = 0.17  # the walls are 8 cm high and items hang up to 5 cm below the fingertips
 FLOOR = layouts.BOX_BASE
@@ -38,10 +48,17 @@ HANDLE, HANDLE_THICK, BALANCE = np.array([0.016, 0.013, 0.015]) * layouts.GOODS[
 # Of the toothbrush, from its middle towards the end of the handle. Held 1.5 cm nearer to the middle, the handle hung down by
 # 55 degrees and slid out of the fingers.
 BRUSH_BALANCE = 0.019 * layouts.GOODS["toothbrush"][2][0]
+# Degrees out of level at which a thing that hangs from a hand is put down again and taken elsewhere. Held 6 mm beside its
+# middle, the power bank hung at 2 to 11 degrees and got into the box, or at 30 degrees and slipped out on the way.
+ASKEW = {"power_bank": 20}
 
 
-class Slipped(Exception):
-    """A hand on its way to the box holds nothing any more."""
+class Slipped(Unreachable):
+    """A hand on its way to the box holds nothing any more, or holds a thing so that it would slip. Held by ``grip``."""
+
+    def __init__(self, name: str, grip: Grip):
+        super().__init__(f"{name} slips out of the hand")
+        self.grip = grip
 
 
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
@@ -74,8 +91,9 @@ def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), war
         for _ in range(3):
             try:
                 return bring(hands, scene, name, goals, options, drops=drops, wary=wary)
-            except Slipped:  # once more, from where it lies now
+            except Slipped as slipped:  # once more, from where it lies now, and held at another place
                 hands.wait(0.4)
+                options = [grip for grip in options if grip.offset[0] != slipped.grip.offset[0]] or options
         raise Unreachable(f"{name} slips out of every grasp")
     except Unreachable:
         lies = hands.pose(name)[0][:2]
@@ -149,7 +167,15 @@ def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0, 
     (goal, turned), position = to, hands.pose(name)[0]
     hands.make_way(side, position, goal)
     hands.take(side, name, grip, above=0.05, over=OVER)
+    low = hands.tip(side)[0]
     hands.up(side, OVER)
+    if out_of_level(hands, name) > ASKEW.get(name, 180):
+        hands.line(side, low + (0, 0, 0.05))
+        hands.line(side, low, speed=SLOW)  # the table turns it level again
+        hands.release(side, 0.05)
+        hands.world.note("put back because it hung askew", side, name)
+        hands.up(side, OVER)
+        raise Slipped(name, grip)
     over_walls(hands, side, scene, position, f"lifting {name}")
     if nearer:
         (tip, facing), base = hands.tip(side), arm.BASE[side][:2]
@@ -164,11 +190,15 @@ def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0, 
         hands.holding.pop(side)
         hands.world.note("lost on the way", side, name)
         hands.up(side, OVER)
-        raise Slipped(name)
+        raise Slipped(name, grip)
     box = around(scene, {"box": hands.pose("box")})
     hands.put(side, goal, turned, over=OVER, drop=drop, leave=0.05, among=box if in_box(scene, goal) else ())
     hands.up(side, OVER)
     over_walls(hands, side, scene, goal, f"placing {name}")
+
+
+def out_of_level(hands: Hands, name: str) -> float:
+    return float(np.degrees(np.arccos(np.clip(rotation_of(hands.pose(name)[1])[2, 2], -1.0, 1.0))))
 
 
 def lift(scene, position) -> float:
