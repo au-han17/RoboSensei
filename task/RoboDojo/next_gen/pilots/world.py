@@ -72,6 +72,14 @@ class Simulator:
     def released(self, side, name) -> None:
         self.note("released", side, name)
 
+    def pushing(self, side, *names) -> None:
+        for name in names:
+            self.note("starts to push", side, name)
+
+    def pushed(self, side, ends) -> None:
+        for name in ends:
+            self.note("pushed", side, name)
+
     def note(self, what, side, name) -> None:
         holders = self.env.placement_monitor.holders(0, name)
         position, _ = self.pose(name)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from itertools import combinations, pairwise, permutations
 import json
 import math
@@ -19,7 +20,7 @@ import sys
 
 import numpy as np
 
-from task.RoboDojo.next_gen.pilots import layouts, sight
+from task.RoboDojo.next_gen.pilots import layouts, packing, sight
 from task.RoboDojo.next_gen.pilots.layouts import clear, heading, inset, sample, turn
 from task.RoboDojo.next_gen.pilots.strategies import pour_liquid_into_cup_to_level as water_pilot
 
@@ -186,45 +187,60 @@ def readable(block: layouts.Item, shape: layouts.Item) -> float:
 # pack_objects_into_box_knapsack ---------------------------------------------------------------------------
 
 
+@lru_cache(1)
+def load_facts() -> dict:
+    """What holds in every scene, because the things and the box are always the same."""
+    loads, (across, best) = layouts.loads(), (layouts.BOX_FLOOR[1], layouts.BEST_LOAD)
+    searched = {tuple(entry["load"]): entry for entry in packing.searched()}
+    valuables = [layouts.good(name) for name in layouts.GOODS if layouts.VALUES[name]]
+    price = {item.name: layouts.VALUES[item.name] for item in valuables}
+    # What comes to mind when the price counts: the dearest first, or the dearest for the room, the weight or the length it takes.
+    by_price = [
+        lambda item: price[item.name],
+        lambda item: price[item.name] / item.size[1],
+        lambda item: price[item.name] / (item.size[0] * item.size[1]),
+        lambda item: price[item.name] / item.size[0],
+        lambda item: price[item.name] / item.mass,
+    ]
+    ranked = [sorted(valuables, key=measure, reverse=True) for measure in by_price]
+    side_by_side = packing.row(best)
+    outer = [
+        layouts.BOX_FLOOR[1] / 2 + y + packing.slabs(name, turned)[:, 3].max()
+        for name, (_, y, turned) in side_by_side.items()
+    ]
+    return {
+        "best_worth": loads[0][0],
+        "worth_more_than_next": loads[0][0] - max(worth for worth, _ in loads if worth < loads[0][0]),
+        "right_orders": sum(layouts.arrives(row) == loads[0][0] for row in permutations(best)),
+        "best_to_spare_cm": 100 * (across - max(outer)),
+        "more_does_not_fit_mm": min(
+            1000 * ((searched[names]["narrowest"] or searched[names]["searched_from"]) - across)
+            for names in layouts.TOO_MUCH
+        ),
+        "next_lacks_mm": abs(1000 * (searched[layouts.JUST_SO]["narrowest"] - across)),
+        "others_fit_mm": min(
+            1000 * (across - entry["narrowest"])
+            for names, entry in searched.items()
+            if names not in (*layouts.TOO_MUCH, layouts.JUST_SO)
+        ),
+        "sums_of_four_too_wide_cm": 100
+        * (min(sum(layouts.good(name).size[1] for name in names) for names in combinations(layouts.GOODS, 4)) - across),
+        "packed_by_price": any({item.name for item in order[:4]} == {*best} for order in ranked),
+        "deeper_than_the_shoe_mm": 1000 * (layouts.BOX_RIM - layouts.BOX_BASE - layouts.good("shoe").size[2]),
+        "longest_to_spare_cm": 100 * (layouts.BOX_FLOOR[0] - max(item.size[0] for item in valuables)),
+        "longest_over_shortest": max(i.size[0] for i in valuables) / min(i.size[0] for i in valuables),
+    }
+
+
 def pack_facts(scene: dict) -> dict:
     box, goods = scene["box"], [scene[name] for name in layouts.GOODS]
-    loads = layouts.loads()
-    (value, best), (second, _) = loads[0], next(load for load in loads if load[0] < loads[0][0])
-    dearest = sorted(layouts.VALUES, key=layouts.VALUES.get)[-4:]
-    fours, fives = ([layouts.width(names) for names in combinations(layouts.GOODS, n)] for n in (4, 5))
-    # What a rule of thumb packs: the four dearest, nothing that harms, nothing that suffers, the dearer of each pair.
-    glances = (
-        tuple(dearest),
-        ("toothbrush", "car", "power_bank", "tape"),
-        ("shoe", "hammer", "power_bank", "tape"),
-        ("toothbrush", "hammer", "power_bank", "tape"),
-    )
-    return {
-        "best_worth": value,
-        "worth_more_than_next": value - second,
-        "worth_more_than_glances": value - max(layouts.arrives(load) for load in glances),
-        "four_to_spare_cm": 100 * (layouts.BOX_FLOOR[1] - max(fours)),
-        "five_too_wide_cm": 100 * (min(fives) - layouts.BOX_FLOOR[1]),
-        "a_fifth_harms": all(layouts.spoiled(names) for names in combinations(layouts.GOODS, 5)),
-        "best_and_tape_to_spare_cm": 100 * (layouts.BOX_FLOOR[1] - layouts.width({*best, "tape"})),
-        "deeper_than_the_shoe_mm": 1000 * (layouts.BOX_RIM - layouts.BOX_BASE - scene["shoe"].size[2]),
-        "longest_to_spare_cm": 100 * (layouts.BOX_FLOOR[0] - max(item.size[0] for item in goods)),
-        "a_rule_of_thumb_packs_it": any(
-            {*order[:count]} - {"tape"} == set(best) for order in layouts.by_measure().values() for count in (3, 4)
-        ),
-        "hammer_over_power_bank": min(
-            [a / b for a, b in zip(scene["hammer"].size, scene["power_bank"].size, strict=True)]
-            + [scene["hammer"].mass / scene["power_bank"].mass]
-        ),
-        "sorted_by_side": len({scene[name].pos[0] < box.pos[0] for name in best}) == 1,
+    valuables = [item for item in goods if layouts.VALUES[item.name]]
+    return load_facts() | {
+        "sorted_by_side": len({scene[name].pos[0] < box.pos[0] for name in layouts.BEST_LOAD}) == 1,
         "a_wrong_one_is_nearer": any(
-            layouts.nearer(box, scene[left], scene[taken]) for taken, left in layouts.STAYS_FOR.items()
+            layouts.nearer(box, scene[left], scene[taken]) for left in ("car", "tape") for taken in layouts.BEST_LOAD
         ),
-        "nearest_are_right": any(
-            {*sorted(layouts.GOODS, key=lambda name: math.dist(scene[name].pos, box.pos))[:count]} - {"tape"}
-            == set(best)
-            for count in (3, 4)
-        ),
+        "car_is_farthest": max(valuables, key=lambda item: math.dist(item.pos, box.pos)).name == "car",
         "apart_deg": min(turn(a.yaw, b.yaw) for a, b in combinations([box, *goods], 2)),
         "to_table_deg": min(turn(item.yaw) for item in [box, *goods]),
         "clearance_cm": 100 * min(clear(a, b) for a, b in combinations([box, *goods], 2)),
@@ -459,28 +475,39 @@ CLAIMS = {
         ("y_far_cm", "<=", 7.0, "and back (the range of stack_bowls)"),
     ],
     "pack_objects_into_box_knapsack": [
-        ("four_to_spare_cm", ">=", 0.5, "any four of the six things lie side by side in the box"),
-        ("five_too_wide_cm", ">=", 0.4, "no five do"),
-        ("a_fifth_harms", ">=", 1, "and even on top of each other, one of any five would be spoiled"),
-        ("best_and_tape_to_spare_cm", ">=", 1.0, "the best load goes in with the tape as well"),
-        ("longest_to_spare_cm", ">=", 2.0, "each thing fits lengthways"),
-        ("deeper_than_the_shoe_mm", ">=", 3.0, "the box is as deep as the shoe is high"),
-        ("best_worth", ">=", 215, "shoe, toy car and power bank arrive whole and are worth 215"),
-        ("worth_more_than_next", ">=", 5, "nothing else that fits is worth as much, though 210 comes close"),
+        ("best_worth", ">=", 243, "shoe, toothbrush, hammer and power bank are worth 243 on arrival, on average"),
+        ("worth_more_than_next", ">=", 7.75, "no other load that fits is worth more than 235.25"),
+        ("right_orders", "<=", 4, "and those four only in 4 of their 24 orders, 2 and their mirror images"),
+        ("best_to_spare_cm", ">=", 2.0, "side by side they leave room for the fingers"),
         (
-            "worth_more_than_glances",
+            "more_does_not_fit_mm",
             ">=",
-            5,
-            "nor is what a rule of thumb packs: the four dearest, no harm, no victims",
+            5.0,
+            "what would be worth more does not lie flat in the box, anywhere and at any angle",
         ),
-        ("a_rule_of_thumb_packs_it", "<=", 0, "nor what is packed by price, size or weight, the first three or four"),
+        (
+            "next_lacks_mm",
+            "<=",
+            2.0,
+            "the second best load takes as much room as there is, give or take: it counts as one that fits, and is worth less",
+        ),
+        ("others_fit_mm", ">=", 5.0, "the other loads that the design speaks of do fit"),
+        ("sums_of_four_too_wide_cm", ">=", 1.0, "who adds up widths finds no four things that fit: they interlock"),
+        (
+            "packed_by_price",
+            "<=",
+            0,
+            "nor does the price tell, alone or for the room, length or weight that a thing takes",
+        ),
+        ("longest_to_spare_cm", ">=", 0.7, "each thing fits lengthways"),
+        ("longest_over_shortest", ">=", 1.5, "and they differ in length, up to 1.6 times"),
+        ("deeper_than_the_shoe_mm", ">=", 3.0, "the box is as deep as the shoe is high"),
         ("sorted_by_side", "<=", 0, "what has to go in lies on both sides of the box"),
-        ("hammer_over_power_bank", ">=", 1.09, "the hammer is longer, wider, higher and heavier than the power bank"),
         (
             "a_wrong_one_is_nearer",
             ">=",
             1,
-            "toothbrush or hammer lies nearer to the box than what goes in instead, by 2 cm at the edges and 3 cm at the middles",
+            "toy car or tape lies nearer to the box than something that goes in, by 2 cm at the edges and 3 cm at the middles",
         ),
         ("apart_deg", ">=", 4.99, "nothing is parallel to anything else"),
         ("to_table_deg", ">=", 4.99, "nor to the table"),
@@ -606,7 +633,12 @@ SHARES = {
         ),
     ],
     "pack_objects_into_box_knapsack": [
-        ("nearest_are_right", 0.0, 0.1, "the three or four things nearest to the box are hardly ever the right ones"),
+        (
+            "car_is_farthest",
+            0.0,
+            0.15,
+            "whoever takes the four valuable things nearest to the box is hardly ever right",
+        ),
     ],
     "pour_liquid_into_cup_to_level": [
         ("right_nothing", 0.1, 0.25, "every choice is right in some of the scenes: no block at all"),

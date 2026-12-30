@@ -1,4 +1,4 @@
-"""Pilot: six items of different value, a box for four, and pairs that harm each other. Scored by KATA, see docs/pilots."""
+"""Pilot: what goes into a box, in which order, so that it is worth most on arrival. Scored by KATA, see docs/pilots."""
 
 import math
 
@@ -8,6 +8,8 @@ from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 
 
 class pack_objects_into_box_knapsack(PilotTask, TaskEnv):
+    time_limit = 300  # "within 5 minutes"
+
     def packed(self, env_idx) -> int:
         """Items whose centre is inside the box."""
         box, yaw = self.spot(env_idx, "box")
@@ -21,8 +23,7 @@ class pack_objects_into_box_knapsack(PilotTask, TaskEnv):
         return count
 
     def run_reward(self):
-        """As in pack_objects_into_box, what counts is how many items are in the box, not which. Three are enough here:
-        the best load has three, and the check must not go on waiting for a fourth."""
+        """As in pack_objects_into_box, what counts is that four items are in the box, not which, nor how they lie."""
         self.reward_manager.check(
-            [lambda env_idx: self.packed(env_idx) >= 3, self.reward_manager.all_robot_back_to_origin()]
+            [lambda env_idx: self.packed(env_idx) >= 4, self.reward_manager.all_robot_back_to_origin()]
         )

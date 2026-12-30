@@ -60,7 +60,7 @@ Rigid:
     category:
       -
         name: "car"
-        index: [0]
+        index: [8]
 
     select_mode:
       nums: 1

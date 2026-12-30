@@ -1256,37 +1256,91 @@ def _within(points: np.ndarray, polygon: np.ndarray) -> np.ndarray:
 
 # pack_objects_into_box_knapsack ---------------------------------------------------------------------------
 
-# The box of the base task with its flaps in front and behind. Any four of the six items lie side by side in it and no
-# five do, and it is 7.8 cm deep, for a shoe that is 7.4 cm high. Not deeper: the housing of the gripper is 17 cm wide
-# and sits 7.4 cm above the fingertips, so next to a wall it has to stay above it.
-BOX_SCALE = (1.70, 1.07, 0.82)
-BOX_FLOOR = (0.199, 0.279)  # inner floor along the items, from flap to flap, and across them
-BOX_FLOOR_AT = (-0.0053, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
+# The box of the base task with its flaps in front and behind, 7.8 cm deep for a shoe that is 7.4 cm high. Not deeper: the
+# housing of the gripper is 17 cm wide and sits 7.4 cm above the fingertips, so next to a wall it has to stay above it.
+BOX_SCALE = (1.256, 1.215, 0.82)
+BOX_FLOOR = (0.226, 0.206)  # inner floor along the items, from flap to flap, and across them
+BOX_FLOOR_AT = (-0.0061, 0.0)  # its centre in the frame of the box's outline (the flaps are not alike)
 BOX_BASE = 0.0028  # thickness of the bottom
 BOX_RIM = 0.0804  # height of the two walls without a flap, above the table
-# The hammer is longer, wider, higher and heavier than the power bank. Else "the biggest things first" would pack the
-# best load without a thought about what harms what.
 GOODS = {  # name: (asset, mass, scale)
     "shoe": ("Rigid/shoe/6", 0.32, (1.0, 1.0, 1.0)),
-    "toothbrush": ("Rigid/electric_toothbrush/0", 0.08, (1.0, 1.0, 1.0)),
-    "car": ("Rigid/car/0", 0.45, (1.0, 1.0, 1.0)),
+    "toothbrush": ("Rigid/electric_toothbrush/0", 0.10, (1.3, 1.3, 1.3)),
+    # Longer than the box is wide, by 9 mm: across the box, the four dearest would lie beside and behind each other.
+    "car": ("Rigid/car/8", 0.45, (1.24, 1.03, 1.03)),
     "hammer": ("Rigid/hammer/2", 0.35, (1.05, 1.05, 1.05)),
     "power_bank": ("Rigid/power_bank/2", 0.22, (0.92, 0.92, 0.70)),
-    "tape": ("Rigid/correction_tape/0", 0.12, (1.04, 1.04, 1.0)),
+    "tape": ("Rigid/correction_tape/0", 0.12, (1.0, 1.0, 1.0)),
 }
-VALUES = {"shoe": 100, "toothbrush": 55, "car": 65, "hammer": 60, "power_bank": 50, "tape": 0}  # as instructed
-SPOILS = [("shoe", "toothbrush", "toothbrush"), ("hammer", "car", "car")]  # packed together, the third is lost
-STAYS_FOR = {"shoe": "toothbrush", "car": "hammer"}  # what has to stay behind for what
-BEST_LOAD = {*STAYS_FOR, "power_bank"}
+VALUES = {"shoe": 100, "toothbrush": 90, "car": 65, "hammer": 30, "power_bank": 50, "tape": 0}  # as instructed
+# What a thing loses on the road, on average, beside another one that harms it: by how many of the things in ``among`` lie
+# between the two, 0, 1, 2 or more. The shoe soils the toothbrush always, in half of the cases or in 30 percent of them. The
+# hammer halves the value of the toy car, or, behind the shoe, does so in 30 percent of the cases.
+HARMS = (
+    {"loser": "toothbrush", "by": "shoe", "among": tuple(GOODS), "lost": (1.0, 0.5, 0.3)},
+    {"loser": "car", "by": "hammer", "among": ("shoe",), "lost": (0.5, 0.15)},
+)
+# What a thing is made of, roughly: boxes [x0, x1, y0, y1, z0, z1] around the middle of its underside (m), or rods, which are
+# round about their long side.
+PARTS = {
+    "shoe": [{"box": [-0.0875, 0.0875, -0.0350, 0.0350, 0.0, 0.0740]}],
+    "toothbrush": [  # neck and handle
+        {"rod": [-0.1092, -0.0360, -0.0057, 0.0057, 0.0040, 0.0267]},
+        {"rod": [-0.0360, 0.1092, -0.0131, 0.0131, 0.0, 0.0267]},
+    ],
+    "car": [{"box": [-0.1077, 0.1077, -0.0399, 0.0399, 0.0, 0.0486]}],
+    "hammer": [  # handle and head
+        {"box": [-0.0842, 0.0561, -0.0110, 0.0085, 0.0, 0.0140]},
+        {"box": [0.0561, 0.0842, -0.0346, 0.0346, 0.0, 0.0223]},
+    ],
+    "power_bank": [{"box": [-0.0690, 0.0690, -0.0315, 0.0315, 0.0, 0.0200]}],
+    "tape": [{"box": [-0.0720, 0.0720, -0.0302, 0.0302, 0.0, 0.0242]}],
+}
+# Loads that could be worth more than the best one, if only they fitted: everything else is worth less, however it lies.
+# ``packing.py`` searches for a way to lay them flat into the box, from a wider box down, and finds none that is narrow enough.
+TOO_MUCH = (("shoe", "toothbrush", "car", "power_bank"), ("shoe", "toothbrush", "car", "hammer", "tape"))
+# And the second best load, 235.25, takes all the room there is, to the millimetre. It counts as one that fits.
+JUST_SO = ("car", "shoe", "hammer", "power_bank")
 
 
-def spoiled(names) -> set[str]:
-    return {loser for a, b, loser in SPOILS if a in names and b in names}
+def worth(names, between: Callable[[str, str], set[str]]) -> float:
+    """What a load is worth on arrival, on average. ``between(a, b)`` names the things that lie between two others."""
+    total = float(sum(VALUES[name] for name in names))
+    for harm in HARMS:
+        if harm["loser"] in names and harm["by"] in names:
+            count = len(between(harm["loser"], harm["by"]) & {*harm["among"]})
+            total -= VALUES[harm["loser"]] * harm["lost"][min(count, len(harm["lost"]) - 1)]
+    return total
 
 
-def arrives(names) -> int:
-    """What a load is worth after the ride."""
-    return sum(VALUES[name] for name in names if name not in spoiled(names))
+def arrives(row) -> float:
+    """The same for things that lie side by side in this order."""
+    row = tuple(row)
+    return worth(row, lambda a, b: {*row[min(row.index(a), row.index(b)) + 1 : max(row.index(a), row.index(b))]})
+
+
+@lru_cache(1)
+def loads() -> list[tuple[float, tuple[str, ...]]]:
+    """Every load, in its best order, the one that is worth most first; of two that are worth the same, the smaller. Without
+    those of ``TOO_MUCH``. Some others do not fit either, but they are worth less than the best one in any case."""
+    sets = [names for count in range(1, len(GOODS) + 1) for names in combinations(GOODS, count)]
+    fitting = [names for names in sets if not any({*much} <= {*names} for much in TOO_MUCH)]
+    best = [max(permutations(names), key=arrives) for names in fitting]
+    return sorted(((arrives(row), row) for row in best), key=lambda load: (-load[0], len(load[1])))
+
+
+def line_meets(start, end, part) -> bool:
+    """Whether a straight line from one point to another crosses a box or rod of ``PARTS``, seen from above."""
+    ((_, bounds),) = part.items()
+    first, last = 0.0, 1.0
+    for a, b, low, high in ((start[0], end[0], *bounds[:2]), (start[1], end[1], *bounds[2:4])):
+        if abs(b - a) < 1e-9:
+            if not low <= a <= high:
+                return False
+            continue
+        enters, leaves = sorted(((low - a) / (b - a), (high - a) / (b - a)))
+        first, last = max(first, enters), min(last, leaves)
+    return first <= last
 
 
 def good(name: str, pos=(0.0, 0.0), yaw: float = 0.0) -> Item:
@@ -1294,40 +1348,31 @@ def good(name: str, pos=(0.0, 0.0), yaw: float = 0.0) -> Item:
     return lying(name, asset, pos, yaw, scale=scale, mass=mass, value=VALUES[name])
 
 
-def width(names) -> float:
-    """Room that items take side by side."""
-    return sum(good(name).size[1] for name in names)
-
-
-@lru_cache(1)
-def loads() -> list[tuple[int, tuple[str, ...]]]:
-    """Every load that fits side by side and arrives as it was packed, the best one first; of two that are worth the
-    same, the smaller one."""
-    sets = [names for count in range(1, len(GOODS) + 1) for names in combinations(GOODS, count)]
-    whole = [names for names in sets if width(names) <= BOX_FLOOR[1] and not spoiled(names)]
-    return sorted(((arrives(names), names) for names in whole), key=lambda load: (-load[0], len(load[1])))
+BEST_WORTH, BEST_LOAD = loads()[
+    0
+]  # 243: shoe, hammer, power bank and toothbrush side by side in this order, or the middle two swapped
+# What ``packing.py`` searches: a load, the width of the box it starts from (m), and what an arrangement has to be worth: more
+# than the first number and no more than the second. The others are orders that take little room, or none too much.
+IN_QUESTION = (
+    *((names, 0.230, BEST_WORTH, math.inf) for names in TOO_MUCH),
+    *(
+        (row, 0.215, arrives(row) - 0.01, arrives(row) + 0.01)
+        for row in (
+            BEST_LOAD,
+            JUST_SO,
+            ("car", "shoe", "hammer", "toothbrush"),
+            ("shoe", "hammer", "car", "toothbrush"),
+            ("shoe", "power_bank", "tape", "toothbrush"),
+            ("shoe", "car", "power_bank"),
+        )
+    ),
+)
 
 
 def nearer(box: Item, first: Item, second: Item) -> bool:
     """Whether the first item lies clearly nearer to the box than the second, from edge to edge and between the middles."""
     middles = [math.dist(box.pos[:2], item.pos[:2]) for item in (first, second)]
     return clear(box, first) <= clear(box, second) - 0.02 and middles[0] <= middles[1] - 0.03
-
-
-def by_measure() -> dict[str, list[str]]:
-    """The goods in the order in which simple rules of packing take them."""
-    items = {name: good(name) for name in GOODS}
-    keys = {
-        "dearest": lambda i: -i.value,
-        "longest": lambda i: -i.size[0],
-        "widest": lambda i: -i.size[1],
-        "tallest": lambda i: -i.size[2],
-        "bulkiest": lambda i: -math.prod(i.size),
-        "heaviest": lambda i: -i.mass,
-        "lightest": lambda i: i.mass,
-        "smallest": lambda i: math.prod(i.size),
-    }
-    return {rule: sorted(items, key=lambda name, key=key: key(items[name])) for rule, key in keys.items()}
 
 
 def pack(rng: np.random.Generator, share: float) -> list[Item]:
@@ -1342,7 +1387,7 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
     placed = {"box": box}
 
     def beside(name: str, side: float) -> Item:
-        item = good(name, (side * rng.uniform(0.23, 0.42), rng.uniform(-0.29, 0.02)), rng.uniform(0, 360))
+        item = good(name, (side * rng.uniform(0.20, 0.42), rng.uniform(-0.29, 0.02)), rng.uniform(0, 360))
         need(all(clear(item, other) >= 0.025 for other in placed.values()))
         need(turn(item.yaw) >= 5 and all(turn(item.yaw, other.yaw) >= 5 for other in placed.values()))
         need(float(item.corners[:, 1].min()) >= -0.35 and float(np.abs(item.corners[:, 0]).max()) <= 0.48)
@@ -1351,12 +1396,11 @@ def pack(rng: np.random.Generator, share: float) -> list[Item]:
         return item
 
     names = [str(name) for name in rng.permutation(list(GOODS))]
-    need({*names[::2]} not in (BEST_LOAD, {*GOODS} - BEST_LOAD))  # or whoever empties one side of the table is right
     for index, name in enumerate(names):  # three on each side
         side = -1.0 if index % 2 else 1.0
         placed[name] = draw(lambda name=name, side=side: beside(name, side))
-    # Of what has to stay behind, one thing at least lies nearer to the box than what goes in instead.
-    need(any(nearer(box, placed[left], placed[taken]) for taken, left in STAYS_FOR.items()))
+    # Whoever takes what lies nearest is wrong: the toy car or the tape lies clearly nearer to the box than one thing that goes in.
+    need(any(nearer(box, placed[left], placed[taken]) for left in ("car", "tape") for taken in BEST_LOAD))
     from task.RoboDojo.next_gen.pilots.moves import within_grasp
 
     for name in GOODS:
@@ -1807,7 +1851,9 @@ def episode_params(items: dict[str, Item]) -> dict:
         # to change hands on its way to the big one.
         params["fewest_grasps"] = 4 + len(to_shift(items)) + (middle_bowl(items) == "bowl_small")
     if "power_bank" in items:
-        params["widths"] = [round(items[name].size[1], 4) for name in GOODS]
+        params["parts"] = PARTS
+        params["loads"] = [[worth, sorted(row, key=list(GOODS).index)] for worth, row in loads()]
+        params["best"] = BEST_WORTH
     if "t_big" in items:
         least = pairings(items)
         params["shapes"] = {name: rectangles(items[name]) for name in (*TEES, "outline_big", "outline_small")}
@@ -1944,6 +1990,12 @@ def to_layout(items: dict[str, Item]) -> dict:
     return layout | STAGE | {PROCESS: episode_params(items)}
 
 
+def as_text(layout: dict) -> str:
+    """A layout file with a value per line, as the simulator's own ones, but with everything that is there for KATA on one."""
+    scene = json.dumps({key: value for key, value in layout.items() if key != PROCESS}, indent=1)
+    return f'{scene[:-2]},\n "{PROCESS}": {json.dumps(layout[PROCESS])}\n}}\n'
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilots", nargs="*", default=sorted(PILOTS))
@@ -1955,7 +2007,7 @@ def main() -> None:
     for pilot in args.pilots:
         for seed in range(first, last + 1):
             path = folder / f"{pilot}_{seed}.json"
-            path.write_text(json.dumps(to_layout(sample(pilot, seed)), indent=1) + "\n")
+            path.write_text(as_text(to_layout(sample(pilot, seed))), encoding="utf-8")
         print(f"{pilot}: wrote layouts {first} to {last}")
 
 

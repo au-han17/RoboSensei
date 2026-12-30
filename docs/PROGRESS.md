@@ -10,9 +10,9 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 0 Repository | done; public since 30 December. Working papers are kept on this machine only (stage 0 lists them) |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (decision 24) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
-| 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide |
+| 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day; its review is running |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 292 films after your notes, every execution in three scenes or more, all with the verdict of the design |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 292 films after your notes, every execution in three scenes or more, all with the verdict of the design. The 40 of pack show the design before 30 December; new ones are being made |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
@@ -45,7 +45,7 @@ Your notes are kept word for word on this machine, in `docs/pilots/notes_2026-12
 | align | Two elliptical stands, fixed to the table, so no edge can serve as the ruler. The ruler lies along the depth of the table, no longer across. S asks for the two small blocks a little over the line of the big ones when the ruler comes. |
 | pour | No set of blocks meets the lines: the best one ends 1.3 mm off, the next best at least 6.5 mm. 132 to 187 ml of liquid in six kinds of scene, each with another best set. The scene can be reset once, and what the robot saw before still counts. |
 | push T | No block fits either red shape. The best of six pairs leaves 7 to 63 cm² unmatched, every other pair at least 15 cm² more. The third block may be used as well: what counts is the area that is left. |
-| pack | A box that holds four things, your story and your values. Shoe, toy car and power bank arrive with 215, the next best load with 210. |
+| pack | Built anew on 30 December: what arrives is worth an average, because the road only sometimes does harm, so the order in the box counts. The box is narrower, the things differ in size, the hammer is cheap, and there are five minutes for thinking and moving. The best box is worth 243, the next best 235.25; the four dearest things do not fit. |
 | bowls | One bowl only the left arm reaches, one only the right arm, one both. A bowl on a doll does not stand. In four of five scenes a doll of the row has to move before the others find their places. |
 | KATA | Each task names its critical measurements. The others count only after a pass, so a failed run stays below 60 points (align: 40) and a passed one is above. |
 
@@ -170,7 +170,9 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   neither as held, and in one of three such films KATA took the way across the row for a bowl let go on top of a doll (85 points
   instead of 100). Things that both fingers press against each other count as held now, and so does a bowl that rides along in
   the one that is held.
-- 59 of 59 self-checks pass, 320 scripted episodes of the 56 drafts, and 145 scripted executions of the five pilots.
+- **Chance is counted, not thrown.** In pack the road does its harm only sometimes. KATA works out what a box is worth on average, from
+  what lies between what, so the same box always gets the same points.
+- 61 of 61 self-checks pass, 320 scripted episodes of the 56 drafts, and 140 scripted executions of the five pilots.
 - What was tested before your notes still holds: KATA and RoboDojo's own check agree in all six episodes of `push_T`, three
   recordings of one scene score the same, and the scorecard says what the film shows (`progress_until_2026-12-27.md`).
 
@@ -232,4 +234,6 @@ Asked for on 26 December: can a frontier model play the pilots through Claude Co
   as the tool promises, and the bowl it carried swept a doll off its mat. That is mended (`b763600`, `0d283a0`).
 - **What a run costs.** It uses the plan with which the agent is signed in. One Codex episode of push T read 0.8 million
   tokens, 96% of them from the cache, and wrote 2,500.
+- **Five minutes in pack.** The clock counts what the agent thinks and what the robot moves, not what the simulator takes to compute.
+  The time that is left stands in every answer, and when it is up, the box counts as it is.
 

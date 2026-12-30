@@ -30,13 +30,13 @@ NAMES = {
         "t_small": "T block 3",
     },
     "pack_objects_into_box_knapsack": {
-        "box": "open cardboard box (inner floor 27.9 cm from left to right and 19.9 cm from front to back, walls 7.8 cm high; in front and behind a flap that leans outward)",
+        "box": "open cardboard box (inner floor {across:.1f} cm from left to right and {along:.1f} cm from front to back, walls 7.8 cm high; in front and behind a flap that leans outward)",
         "tape": "correction tape",
-        "hammer": "hammer",
+        "hammer": "hammer (handle 14.0 x 2.0 cm and 1.4 cm high, head 2.8 x 6.9 cm)",
         "power_bank": "power bank",
         "car": "toy car",
         "shoe": "shoe",
-        "toothbrush": "electric toothbrush",
+        "toothbrush": "electric toothbrush (handle 14.5 cm long and 2.6 cm thick, neck and head 7.3 cm long and 1.1 cm thick)",
     },
     "pour_liquid_into_cup_to_level": {
         "mug_a": "mug 1 ({width:.1f} cm wide and {depth:.1f} cm deep inside, with a red line around the inner wall {line:.1f} cm above its floor)",
@@ -76,7 +76,10 @@ by 30 degrees, 69 cm by 45 degrees and 77 cm with the hand level. Three cameras:
 the arms that looks down and forward over the table, and one on each wrist. The robot can look before, during and
 after every movement. It can grasp, lift, carry, set down, slide, push, turn and tilt things, use one arm to
 hold while the other moves, and pass a thing from one hand to the other. It has no scale: it learns a weight only by
-lifting. There is a time limit, but a careful execution without mistakes uses about half of it."""
+lifting."""
+TIME = "There is a time limit, but a careful execution without mistakes uses about half of it."
+FIVE_MINUTES = """\
+The clock runs while the robot thinks and while it moves. It takes about ten seconds to fetch one thing and lay it down."""
 RESET = """\
 If the robot asks for its reset, everything, liquid included, goes back to where it was at the start and the time starts
 again. The robot remembers what it did and saw."""
@@ -92,6 +95,9 @@ def brief(pilot: str, seed: int) -> str:
     if "line" in params:
         inside = {"width": 200 * layouts.MUG_RADIUS, "depth": 100 * layouts.MUG_DEPTH}
         names["mug_a"] = names["mug_a"].format(line=100 * params["line"], **inside)
+    if pilot == "pack_objects_into_box_knapsack":
+        along, across = layouts.BOX_FLOOR
+        names["box"] = names["box"].format(along=100 * along, across=100 * across)
     lines = ["# Instruction", "", run.compile_pilot(pilot).spec.instruction, ""]
     lines += ["# Objects at the start", ""]
     lines += [
@@ -118,7 +124,8 @@ def brief(pilot: str, seed: int) -> str:
         lines.append(
             f"| {names[name]} | {size} | {mass} | {round(100 * item.pos[0])}, {round(100 * item.pos[1])} | {on} |"
         )
-    more = ["", RESET] if "bottle" in scene else []
+    more = [FIVE_MINUTES if pilot == "pack_objects_into_box_knapsack" else TIME]
+    more += ["", RESET] if "bottle" in scene else []
     return "\n".join([*lines, "", "# The robot", "", ROBOT, *more, ""])
 
 

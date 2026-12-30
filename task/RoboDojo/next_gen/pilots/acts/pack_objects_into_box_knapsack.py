@@ -9,42 +9,45 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import partial
-from itertools import islice, pairwise, permutations
+from itertools import islice, product
 
 import numpy as np
 
-from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.moves import Grip, Hands, Paper, Unreachable, around, reaches, yaw_of
+from task.RoboDojo.next_gen.pilots import arm, layouts, packing
+from task.RoboDojo.next_gen.pilots.moves import SLOW, Grip, Hands, Paper, Unreachable, around, reaches, yaw_of
 
 OVER = 0.17  # the walls are 8 cm high and items hang up to 5 cm below the fingertips
 FLOOR = layouts.BOX_BASE
 CLEAR = 0.10  # fingertips above this pass over the walls
-BEST = layouts.loads()[0][1]
 SPARE_HEIGHT = 0.010  # by which a travelling item has to pass over everything in rehearsal
-PACE = {
-    "shoe": 0.5,
-    "car": 0.6,
-    "hammer": 0.6,
-}  # what is heavy, or like a shoe has sloping sides, slips out of a fast hand
+# What is heavy, or like a shoe has sloping sides, slips out of a fast hand.
+PACE = {"shoe": 0.5, "car": 0.6, "hammer": 0.6}
 NEARER = (0.07, 0.12)  # how far an item is first drawn towards the arm that cannot lift it high enough where it lies
-WALL = layouts.BOX_RIM - layouts.BOX_BASE  # height of the walls on the left and right, above the floor of the box
-CLOSE = 0.002  # between items that lie side by side
+BESIDE = 0.19  # from the middle of the box to where an item is turned before it goes in over the low wall
 OPENED = 0.003  # by which each finger moves away from an item to let it go
 WARY = {"box": 0.004}  # fingers keep 2 mm off its walls (a rehearsal lets 2 mm pass): pressing on one tips the box
 HELD = 0.007  # of an item's height that the fingers need at least
+CLOSED, PUSH = arm.command_for(0.001), 0.002  # fingers together, and how far they go between two looks
 LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
 # Where an item can be held, in shares of its height. Higher up the sides of shoe and toy car lean inwards, and they slip out.
 HOLDS = {"shoe": (0.5,), "car": (0.5, 0.65)}
 # A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers.
 HANDLE, HANDLE_THICK, BALANCE = np.array([0.016, 0.013, 0.015]) * layouts.GOODS["hammer"][2][0]
-BRUSH_BALANCE = 0.008  # of the toothbrush, from its middle towards the end of the handle
+# Of the toothbrush, from its middle towards the end of the handle. Held 1.5 cm nearer to the middle, the handle hung down by
+# 55 degrees and slid out of the fingers.
+BRUSH_BALANCE = 0.019 * layouts.GOODS["toothbrush"][2][0]
+
+
+class Slipped(Exception):
+    """A hand on its way to the box holds nothing any more."""
 
 
 def across(item, heights, pitches=(90, 80, 70, 60, 50)):
     """Fingers on the long sides of an item, at one of the given fingertip heights above its underside."""
-    width, shifts = item.size[1] + 2 * OPENED, (0.0, 0.02, -0.02, 0.04, -0.04)
-    if item.name == "toothbrush":  # held in the middle, it hung at up to 38 degrees
-        shifts = tuple(BRUSH_BALANCE + shift for shift in (0.0, 0.01, -0.01, 0.02, -0.02))
+    # Held 1.8 cm beside its middle, the power bank swung down by 65 degrees and slid out of the fingers.
+    width, shifts = item.size[1] + 2 * OPENED, (0.0, 0.006, -0.006)
+    if item.name == "toothbrush":
+        shifts = tuple(BRUSH_BALANCE + shift for shift in (0.0, 0.006, -0.006, 0.012))
     if item.name == "tape":
         shifts = (0.01, 0.02, 0.0)  # where it balances; 4 cm beside its middle, it swung down and pulled the box along
     if item.name == "car":
@@ -66,7 +69,12 @@ def carry(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), war
     """Like ``bring``; where no grasp serves both ends, the item is first set down in front to change the grip."""
     options, goals = list(options), list(goals)
     try:
-        bring(hands, scene, name, goals, options, drops=drops, wary=wary)
+        for _ in range(3):
+            try:
+                return bring(hands, scene, name, goals, options, drops=drops, wary=wary)
+            except Slipped:  # once more, from where it lies now
+                hands.wait(0.4)
+        raise Unreachable(f"{name} slips out of every grasp")
     except Unreachable:
         lies = hands.pose(name)[0][:2]
         if not isinstance(hands.world, Paper) and any(np.linalg.norm(lies - goal[:2]) < 0.015 for goal, _ in goals):
@@ -115,6 +123,8 @@ def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), war
             for side, grip in islice(fitting, 3):
                 how = {"scene": scene, "name": name, "side": side, "grip": grip, "to": (goal, turned)}
                 yield partial(pick_and_place, **how, drop=drop)
+                if in_box(scene, goal):
+                    yield partial(pick_and_place, **how, drop=drop, beside=True)
                 for nearer in NEARER:
                     yield partial(pick_and_place, **how, drop=drop, nearer=nearer)
 
@@ -131,7 +141,9 @@ def bring(hands: Hands, scene, name: str, goals, options, *, drops=(0.002,), war
         raise Unreachable(f"{name} from {np.round(position[:2], 2).tolist()}, {len(options)} grasps")
 
 
-def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0) -> None:
+def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0, beside=False) -> None:
+    """``nearer``: draw the item towards the arm first, by so much. ``beside``: turn it on the near side of the box, then
+    take it in over the low wall there: a long thing that turns above the box brushes against the flaps."""
     (goal, turned), position = to, hands.pose(name)[0]
     hands.make_way(side, position, goal)
     hands.take(side, name, grip, above=0.05, over=OVER)
@@ -141,6 +153,16 @@ def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0) 
         (tip, facing), base = hands.tip(side), arm.BASE[side][:2]
         back = (base - tip[:2]) / np.linalg.norm(base - tip[:2])
         hands.swing(side, [*(tip[:2] + nearer * back), OVER], facing, over=OVER)
+    point, facing = hands.hand_for(side, goal, turned)
+    if beside:
+        out = scene["box"].rotation @ (0.0, BESIDE if side == "left" else -BESIDE)
+        hands.swing(side, [*(np.array(scene["box"].pos[:2]) + out), OVER], facing, over=OVER)
+    hands.swing(side, point + (0, 0, drop + 0.05), facing, over=OVER)
+    if hands.world.missed(side, name):
+        hands.holding.pop(side)
+        hands.world.note("lost on the way", side, name)
+        hands.up(side, OVER)
+        raise Slipped(name)
     box = around(scene, {"box": hands.pose("box")})
     hands.put(side, goal, turned, over=OVER, drop=drop, leave=0.05, among=box if in_box(scene, goal) else ())
     hands.up(side, OVER)
@@ -186,89 +208,93 @@ def out(hands: Hands, scene, name: str) -> None:
     carry(hands, scene, name, (*home, *beside), options, drops=LETTING_GO)
 
 
-def finger_room(scene, names) -> list[float]:
-    """How wide the gaps have to be, from wall to wall, for items that lie side by side in this order."""
-
-    def finger(name: str, height: float) -> float:
-        item = scene[name]
-        held = item.size[2] * max(HOLDS[name]) if name in HOLDS else max(item.size[2] * 0.5, item.size[2] - HELD)
-        below = height - held
-        return CLOSE if below <= 0 else OPENED + CLOSE + 0.002 + below / 2
-
-    gaps = [finger(names[0], WALL)]
-    for first, second in pairwise(names):
-        later, earlier = sorted((first, second), key=lambda n: -scene[n].size[2])
-        gaps.append(finger(later, scene[earlier].size[2]))
-    return [*gaps, finger(names[-1], WALL)]
-
-
-def lanes(scene, names) -> dict[str, float]:
-    """Middles of the items, front to back, when they lie side by side and go in from the lowest to the highest.
-
-    A gap is as wide as the finger that goes into it last: the further it reaches down behind its neighbour or
-    the wall, the thicker it is there. What room is left goes to the two walls.
-    """
-
-    gaps, spare = finger_room(scene, names), layouts.BOX_FLOOR[1] - sum(scene[n].size[1] for n in names)
-    extra = max(0.0, spare - sum(gaps)) / 2
-    gaps = [gap * min(1.0, spare / sum(gaps)) for gap in gaps]
-    edge, found = layouts.BOX_FLOOR_AT[1] - layouts.BOX_FLOOR[1] / 2 + extra, {}
-    for name, gap in zip(names, gaps, strict=False):
-        found[name] = edge + gap + scene[name].size[1] / 2
-        edge += gap + scene[name].size[1]
-    return found
-
-
-def apart(scene, names, name: str) -> dict[str, float]:
-    """As :func:`lanes`, with all the room that is left on both sides of ``name``, for it has to come out again: next
-    to a wall the fingers go down behind it, but above a neighbour as low as the toothbrush or the hammer they pass."""
-    width = {n: scene[n].size[1] for n in names}
-    spare = layouts.BOX_FLOOR[1] - sum(width.values()) - CLOSE * (len(names) - 1)
-    at, edge = names.index(name), layouts.BOX_FLOOR_AT[1] - layouts.BOX_FLOOR[1] / 2
-    ahead = {0: spare - CLOSE, len(names) - 1: CLOSE}.get(at, spare / 2)
-    found, edge = {}, edge + ahead
-    for n in names:
-        found[n] = edge + width[n] / 2
-        edge += width[n] + CLOSE
-    return found
-
-
-def upwards(scene, spots: dict[str, float]):
-    """The items from the lowest to the highest: the fingers pass above what lies there already."""
-    return sorted(spots.items(), key=lambda pair: scene[pair[0]].size[2])
-
-
-def lay(hands: Hands, scene, name: str, middle: float, *, floor: float = FLOOR, fall: float = 0.0) -> None:
-    """Lay one item into the box from left to right; it ends anywhere along its lane."""
-    box, item = scene["box"], scene[name]
-    room = (layouts.BOX_FLOOR[0] - item.size[0]) / 2 - 0.004
-    along = layouts.BOX_FLOOR_AT[0]
+def heights_of(item, name: str):
     parts = HOLDS.get(name, (0.5, 0.65, 0.8, 1.0))
-    heights = sorted({min(max(0.006, item.size[2] * part), item.size[2] - HELD) for part in parts})
-    goals = [
-        (np.array([*(box.rotation @ (along + share * room, middle) + np.array(box.pos[:2])), floor]), box.yaw + turned)
-        for share in (0.0, -0.6, 0.6)
-        for turned in (0, 180)
-    ]
-    carry(hands, scene, name, goals, across(item, heights), drops=(fall,) if fall else LETTING_GO)
+    return sorted({min(max(0.006, item.size[2] * part), item.size[2] - HELD) for part in parts})
 
 
-def finish(hands: Hands) -> None:
-    for side in ("left", "right"):
-        hands.home(side)
+def lay_at(
+    hands: Hands, scene, name: str, places, *, above=0.0, drops=LETTING_GO, pitches=(90, 75, 60, 82, 68, 52)
+) -> None:
+    """Lay one item at the first of ``places`` in the box, (x, y, turned), where the hand touches nothing: on the floor, or so
+    far ``above`` it."""
+    box, item = scene["box"], scene[name]
+    goals = [(np.array([*packing.spot(box, x, y), FLOOR + above]), box.yaw + turned) for x, y, turned in places]
+    carry(hands, scene, name, goals, across(item, heights_of(item, name), pitches), drops=drops)
 
 
-def in_a_row(hands: Hands, scene, names, build, *, last=None) -> None:
-    """``build(hands, names)`` with an order from left to right that the arms can reach, ``names`` first. ``last`` is
-    what has to come out again: it lies at one end."""
-    spare = layouts.BOX_FLOOR[1] - sum(scene[n].size[1] for n in names)
-    lacking = {o: max(0.0, sum(finger_room(scene, o)) - spare) for o in permutations(names)}
-    orders = [
-        o for o in sorted(lacking, key=lambda o: (round(lacking[o], 3), o != names)) if last in (None, o[0], o[-1])
-    ]
-    fine = 0.001 if len(names) < 4 else 0.003  # four of them may touch as they go in
-    if not hands.first_clean(scene, (partial(build, names=o) for o in orders), fine=fine, tries=10, wary=WARY):
-        raise Unreachable("no order in which the items can be laid side by side")
+def shove(
+    hands: Hands, scene, name: str, towards: int, ends: dict[str, tuple[float, float, int]], against: str | None
+) -> None:
+    """Push an item in the box sideways with closed fingers, ``towards`` 1 or -1, until it lies where ``ends`` says: the place,
+    (x, y, turned), of all that moves. The fingers push where it will lie side by side with ``against``, or else with the wall,
+    so it comes to lie straight."""
+    box, item = scene["box"], scene[name]
+    _, x, y, turned = as_it_lies(hands, box, name)
+    parts = packing.slabs(name, turned)
+    long = parts[parts[:, 3] - parts[:, 2] < 0.6 * item.size[1]] if name == "hammer" else parts  # its handle
+    meet = (x + long[:, 0].min(), x + long[:, 1].max())
+    if against:
+        other = ends[against][0] + packing.slabs(against, ends[against][2])[:, :2]
+        meet = (max(meet[0], other.min()), min(meet[1], other.max()))
+
+    def ways():
+        for off, tip in product((0.0, 0.012, -0.012, 0.025, -0.025), (0.005, 0.009)):
+            at = sum(meet) / 2 + off
+            beside = parts[(x + parts[:, 0] < at + 0.015) & (x + parts[:, 1] > at - 0.015)]
+            face = -float((-towards * beside[:, 2:4]).max()) * towards  # the side that is pushed, there
+            thick = 0.0105 + 0.55 * max(0.0, item.size[2] - 0.02)
+            start = packing.spot(box, at, y + face - towards * (thick + 0.004))
+            above = np.array([*start, FLOOR + tip + arm.TIP - arm.GRASP])
+            for pitch, side, closing in product((90, 75, 60), ("left", "right"), (0.0, 180.0, 90.0, 270.0)):
+                facing = arm.down(box.yaw + closing) if pitch == 90 else arm.hand(pitch, box.yaw + closing)
+                if (
+                    arm.inverse(side, [*start, CLEAR + 0.005], facing) is not None
+                    and arm.inverse(side, above, facing) is not None
+                ):
+                    yield partial(
+                        push, name=name, side=side, facing=facing, start=above, scene=scene, towards=towards, ends=ends
+                    )
+
+    if not hands.first_clean(scene, ways(), fine=0.0005, tries=40, wary=WARY):
+        raise Unreachable(f"no hand pushes {name}")
+
+
+def push(hands: Hands, scene, name: str, side: str, facing, start, towards: int, ends) -> None:
+    box, goal = scene["box"], ends[name][1]
+    way = np.array([*(box.rotation @ (0.0, towards)), 0.0])
+    hands.make_way(side, start)
+    hands.opening[side] = CLOSED
+    hands.swing(side, [*start[:2], CLEAR + 0.005], facing, over=OVER)
+    hands.line(side, start, facing, SLOW)
+    hands.world.pushing(side, *ends)
+    far, last = 0.0, towards * packing.place_in(box, hands.pose(name)[0])[1]
+    begin, stuck = last, 0
+    # Where nothing gives way, the fingers go as far as the item; else a little further, until it has got there.
+    need = towards * goal - begin + (0.002 if isinstance(hands.world, Paper) else 0.016)
+    while far < need:
+        far = min(need, far + PUSH)
+        hands.line(side, start + far * way, facing, SLOW)
+        now = towards * packing.place_in(box, hands.pose(name)[0])[1]
+        if now >= towards * goal - 0.0005 and not isinstance(hands.world, Paper):
+            break
+        stuck = stuck + 1 if now - begin > 0.002 and now - last < 0.0003 else 0
+        if stuck >= 4:
+            break
+        last = now
+    hands.world.pushed(
+        side, {n: (np.array([*packing.spot(box, x, y), FLOOR]), box.yaw + turned) for n, (x, y, turned) in ends.items()}
+    )
+    hands.line(side, start + (far - 0.002) * way, facing, SLOW)
+    hands.up(side, OVER)
+    over_walls(hands, side, scene, start, f"pushing {name}")
+
+
+def as_it_lies(hands: Hands, box, name: str) -> tuple[str, float, float, int]:
+    """Name, place on the floor of the box and which way round, for ``packing.against``."""
+    position, quaternion = hands.pose(name)
+    turned = abs((yaw_of(quaternion) - box.yaw + 180) % 360 - 180) > 90
+    return name, *packing.place_in(box, position), 180 if turned else 0
 
 
 def as_it_is(hands: Hands, scene, name: str) -> dict:
@@ -277,84 +303,166 @@ def as_it_is(hands: Hands, scene, name: str) -> dict:
     return scene | {name: replace(scene[name], pos=tuple(position), yaw=yaw_of(quaternion))}
 
 
-def fill_box(hands: Hands, names, scene) -> None:
-    for name, middle in upwards(scene, lanes(scene, names)):
-        lay(hands, scene, name, middle)
+def finish(hands: Hands) -> None:
+    for side in ("left", "right"):
+        hands.home(side)
 
 
-def packs(hands: Hands, scene, names=BEST) -> None:
-    in_a_row(hands, scene, names, partial(fill_box, scene=scene))
-    finish(hands)
+class Filling:
+    """Things go into the box side by side, from one ``wall`` on, 1 on the robot's left or -1. ``head`` says at which end of the
+    box the head of the hammer lies, 1 or -1; the shoe goes to the other end, beside its handle."""
+
+    AT_THE_WALL = (0.018, 0.021, 0.024, 0.027, 0.030, 0.034, 0.038)  # room for the finger between a thing and a wall
+    BESIDE = (0.002, 0.004, 0.006, 0.010, 0.013, 0.016, 0.019)  # and between a thing and the one before
+
+    def __init__(self, hands: Hands, scene, wall: int, head: int):
+        self.hands, self.scene, self.box, self.wall, self.head = hands, scene, scene["box"], wall, head
+        self.lying: dict[int, list[str]] = {1: [], -1: []}  # from either wall
+
+    def along(self, name: str) -> float:
+        room = packing.room_along(name) - 0.004
+        return {"hammer": self.head * room, "shoe": -self.head * room, "power_bank": -0.01 * self.head}.get(name, 0.0)
+
+    def as_they_lie(self, names) -> list[tuple[str, float, float, int]]:
+        return [as_it_lies(self.hands, self.box, name) for name in names]
+
+    def lay(self, name: str, *, far: bool = False, thin_end: int = 0) -> None:
+        """Next to what lies there already, as close as the fingers allow; ``far``: at the other wall. ``thin_end``: at which
+        end of the box the thin end of the toothbrush has to lie, 1 or -1, if that matters."""
+        wall = -self.wall if far else self.wall
+        x, there = self.along(name), self.as_they_lie(self.lying[wall])
+        ways = (0 if self.head > 0 else 180,) if name == "hammer" else (0, 180)
+        if thin_end:
+            ways = (180 if thin_end > 0 else 0,)
+        close = {turned: packing.against(name, x, turned, wall, there) for turned in ways}
+        gaps = self.BESIDE if there else self.AT_THE_WALL
+        places = [(x, close[turned] - wall * gap, turned) for gap in gaps for turned in ways]
+        lay_at(self.hands, self.scene, name, places)
+        self.lying[wall].append(name)
+
+    def push(self, *, far: bool = False) -> None:
+        """What was laid down last goes against the wall, together with all that lies between: fingers need room beside a
+        thing to let go of it, and there is not enough for four of them. ``far``: against the other wall."""
+        wall, ends = -self.wall if far else self.wall, []
+        for name, x, _, turned in self.as_they_lie(self.lying[wall]):
+            ends.append((name, x, packing.against(name, x, turned, wall, ends), turned))
+        *between, name = self.lying[wall]
+        shove(self.hands, self.scene, name, wall, {n: place for n, *place in ends}, between[-1] if between else None)
+
+    def on_top(self, name: str, under: str) -> None:
+        _, x, y, _ = as_it_lies(self.hands, self.box, under)
+        height = self.scene[under].size[2]
+        lay_at(
+            self.hands, self.scene, name, [(x, y, turned) for turned in (0, 180)], above=height, drops=(0.002, 0.008)
+        )
+
+    def out(self, name: str) -> None:
+        """Out of the box again, to where it came from."""
+        for there in self.lying.values():
+            if name in there:
+                there.remove(name)
+        out(self.hands, self.scene, name)
 
 
-def tape_on_top(hands: Hands, scene) -> None:
-    """The tape goes in as well, on top of the power bank."""
+def packs(hands: Hands, scene, fill) -> None:
+    """``fill(filling)`` with the wall and the end for the hammer's head with which a rehearsal touches nothing."""
 
-    bank, tape = scene["power_bank"], scene["tape"]
-    both = replace(bank, size=(*bank.size[:2], bank.size[2] + tape.size[2]))
+    def filled(hands: Hands, wall: int, head: int) -> None:
+        fill(Filling(hands, scene, wall, head))
+        finish(hands)
 
-    def fill(hands: Hands, names) -> None:
-        spots = lanes(scene | {"power_bank": both}, names)  # the fingers with the car go down beside the two
-        for name in sorted(names, key=lambda n: scene[n].size[2]):
-            lay(hands, scene, name, spots[name])
-            if name == "power_bank":
-                lay(hands, scene, "tape", spots[name], floor=FLOOR + bank.size[2])
-
-    in_a_row(hands, scene, BEST, fill)
-    finish(hands)
+    ways = [partial(filled, wall=wall, head=head) for wall in (1, -1) for head in (1, -1)]
+    if not hands.first_clean(scene, ways, fine=0.001, tries=4, wary=WARY):
+        raise Unreachable("no way to pack these things side by side")
 
 
-def changes_its_mind(hands: Hands, scene, *, first, taken_out, then=()) -> None:
-    """Packs ``first``, takes one item out of the box again and adds ``then`` in its place."""
+def row(*names: str, pushed: str, on_top: tuple[str, str] | None = None):
+    """The recipe for things that go in one after the other. After the one ``pushed``, all are pushed together. ``on_top`` is
+    (what, on what) and goes in right after that."""
 
-    def fill(hands: Hands, names) -> None:
-        spots = apart(scene, names, taken_out)
-        for name, middle in upwards(scene, spots):
-            lay(hands, scene, name, middle)
-        out(hands, scene, taken_out)
-        for name in then:
-            lay(hands, scene, name, spots[taken_out])
+    def fill(filling: Filling) -> None:
+        for name, following in zip(names, (*names[1:], None), strict=True):
+            # The head of the hammer lies beside the thin end of the toothbrush, or the row gets 7 mm wider.
+            beside_the_head = (name, following) == ("toothbrush", "hammer")
+            filling.lay(name, thin_end=filling.head if beside_the_head else 0)
+            if name == pushed:
+                filling.push()
+                if on_top:
+                    filling.on_top(*on_top)
 
-    in_a_row(hands, scene, first, fill, last=taken_out)
-    finish(hands)
+    return fill
 
 
-def lets_go(hands: Hands, scene, *, last: str) -> None:
-    """One item, the last of all, is let go above the rim of the box."""
+def brush_beside_the_shoe(filling: Filling) -> None:
+    """The toothbrush lies at one wall, power bank and hammer at the other, and the shoe between them."""
+    filling.lay("toothbrush", far=True)
+    row("power_bank", "hammer", "shoe", pushed="hammer")(filling)
 
-    def fill(hands: Hands, names) -> None:
-        spots = lanes(scene, names)
-        for name in sorted(names, key=lambda n: (n == last, scene[n].size[2])):
-            lay(hands, scene, name, spots[name], fall=0.09 if name == last else 0.0)
 
-    in_a_row(hands, scene, BEST, fill)
-    finish(hands)
+def shoe_beside_the_bank(filling: Filling) -> None:
+    """The power bank lies at one wall, toothbrush and hammer at the other, and the shoe between them: only the hammer keeps
+    shoe and toothbrush apart."""
+    filling.lay("power_bank", far=True)
+    filling.push(far=True)
+    row("toothbrush", "hammer", "shoe", pushed="hammer")(filling)
+
+
+def car_out_again(filling: Filling) -> None:
+    """Toothbrush, power bank and toy car go in first. The shoe does not fit any more, so the car comes out, and the hammer
+    takes its place."""
+    row("toothbrush", "power_bank", "car", pushed="power_bank")(filling)
+    filling.out("car")
+    row("hammer", "shoe", pushed="hammer")(filling)
+
+
+def drops_the_car(hands: Hands, scene) -> None:
+    """Lifts the toy car, lets it fall on the table, leaves it there and packs the best load."""
+    car, high = scene["car"], 0.15
+    at, among = np.array(car.pos), around(scene, {n: hands.pose(n) for n in scene}, "car")
+    hands.careful(PACE["car"], SPARE_HEIGHT)
+    for side, grip in product(
+        ("left", "right") if at[0] < 0 else ("right", "left"), across(car, heights_of(car, "car"))
+    ):
+        if reaches(side, grip, at, car.yaw, above=0.05, high=high, among=among) is not None:
+            break
+    else:
+        raise Unreachable("no hand lifts the car")
+    hands.make_way(side, at)
+    hands.take(side, "car", grip, above=0.05, over=OVER)
+    hands.up(side, high)
+    falls = float(hands.pose("car")[0][2])
+    hands.release(side, 0.03, falls=falls)
+    if isinstance(hands.world, Paper):
+        hands.world.settle("car", falls)
+    hands.up(side, OVER)
+    hands.home(side)
+    packs(hands, scene, BEST_ROW)
 
 
 def misses_the_box(hands: Hands, scene) -> None:
-    """The power bank ends up beside the box."""
-    in_a_row(hands, scene, BEST[:-1], partial(fill_box, scene=scene))
-    item, now = scene["power_bank"], scene
+    """The best load was chosen, but the hammer ends up beside the box."""
+    packs(hands, scene, row("toothbrush", "power_bank", "shoe", pushed="power_bank"))
+    item, now = scene["hammer"], scene
     for other in layouts.GOODS:
         now = as_it_is(hands, now, other)
-    carry(hands, scene, item.name, islice(free_spots(now, item, room=0.03), 60), across(item, (item.size[2] - HELD,)))
+    options = across(item, heights_of(item, "hammer"))
+    carry(hands, scene, item.name, islice(free_spots(now, item, room=0.03), 60), options)
     finish(hands)
 
 
-ACTS = {  # the names of the cases in strategies/; the toothbrush cannot be taken out from between three other items
-    "best_load": packs,
-    "other_order": partial(packs, names=BEST[::-1]),
-    "tape_on_top": tape_on_top,
-    "hammer_out_before_the_car": partial(
-        changes_its_mind, first=("shoe", "power_bank", "hammer"), taken_out="hammer", then=("car",)
-    ),
-    "lets_go_at_the_rim": partial(lets_go, last="power_bank"),
-    "drops_the_car": partial(lets_go, last="car"),
-    "hammer_for_the_car": partial(packs, names=("shoe", "hammer", "power_bank")),
-    "leaves_the_dirty_shoe": partial(packs, names=("toothbrush", "car", "power_bank")),
-    "leaves_shoe_and_car": partial(packs, names=("toothbrush", "hammer", "power_bank")),
-    "shoe_and_power_bank": partial(packs, names=("shoe", "power_bank")),
-    "adds_the_toothbrush": partial(packs, names=("shoe", "car", "toothbrush", "power_bank")),
+BEST_ROW = row("toothbrush", "power_bank", "hammer", "shoe", pushed="hammer")
+ACTS = {  # the names of the cases in strategies/; what is missing here takes more room than the fingers leave
+    "best_load": partial(packs, fill=BEST_ROW),
+    "tries_the_dearest_first": partial(packs, fill=car_out_again),
+    "drops_the_car": drops_the_car,
+    "one_thing_between": partial(packs, fill=shoe_beside_the_bank),
+    "toothbrush_next_to_the_shoe": partial(packs, fill=brush_beside_the_shoe),
+    "dearest_by_width": partial(packs, fill=row("toothbrush", "car", "shoe", pushed="car")),
+    "leaves_the_dirty_shoe": partial(packs, fill=row("toothbrush", "power_bank", "car", pushed="power_bank")),
     "misses_the_box": misses_the_box,
-    "four_dearest": partial(packs, names=("shoe", "toothbrush", "car", "hammer")),
+    "tape_on_top": partial(
+        packs,
+        fill=row("toothbrush", "power_bank", "hammer", "shoe", pushed="hammer", on_top=("tape", "power_bank")),
+    ),
+    "bank_on_top": partial(packs, fill=row("toothbrush", "car", "shoe", pushed="car", on_top=("power_bank", "car"))),
 }

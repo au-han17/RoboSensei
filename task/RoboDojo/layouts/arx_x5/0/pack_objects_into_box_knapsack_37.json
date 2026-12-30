@@ -12,19 +12,19 @@
     "need_check_stable": true,
     "label": "box",
     "default_pos": [
-     -0.011823,
-     -0.071506,
+     -0.008482,
+     -0.062654,
      0.765
     ],
     "default_ori": [
-     0.06420258,
+     0.09096688,
      0.0,
      0.0,
-     0.99793688
+     0.99585392
     ],
     "scale": [
-     1.7,
-     1.07,
+     1.256,
+     1.215,
      0.82
     ],
     "physics": {
@@ -46,15 +46,15 @@
     "need_check_stable": true,
     "label": "shoe",
     "default_pos": [
-     -0.361578,
-     0.015703,
+     -0.365373,
+     -0.1788,
      0.80215
     ],
     "default_ori": [
-     0.26025803,
+     -0.90185916,
      0.0,
      0.0,
-     0.9655391
+     0.43203015
     ],
     "scale": [
      1.0,
@@ -80,24 +80,24 @@
     "need_check_stable": true,
     "label": "toothbrush",
     "default_pos": [
-     0.339947,
-     -0.267396,
-     0.77526
+     0.258037,
+     -0.28795,
+     0.778338
     ],
     "default_ori": [
-     -0.69668188,
-     0.69668188,
-     -0.12097253,
-     0.12097253
+     -0.57303981,
+     0.57303981,
+     0.41427693,
+     -0.41427693
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     1.3,
+     1.3,
+     1.3
     ],
     "physics": {
      "type": "rigid",
-     "mass": 0.08
+     "mass": 0.1
     },
     "visual": {}
    }
@@ -105,7 +105,7 @@
   "car": [
    {
     "category": "car",
-    "category_idx": 0,
+    "category_idx": 8,
     "group": null,
     "relative_plane": "Table",
     "place_tag": null,
@@ -114,20 +114,20 @@
     "need_check_stable": true,
     "label": "car",
     "default_pos": [
-     0.383209,
-     -0.024157,
-     0.79243
+     -0.281263,
+     -0.010793,
+     0.789359
     ],
     "default_ori": [
-     0.36429848,
+     -0.95649093,
      0.0,
      0.0,
-     0.93128224
+     0.29176205
     ],
     "scale": [
-     1.0,
-     1.0,
-     1.0
+     1.24,
+     1.03,
+     1.03
     ],
     "physics": {
      "type": "rigid",
@@ -148,15 +148,15 @@
     "need_check_stable": true,
     "label": "hammer",
     "default_pos": [
-     0.289801,
-     -0.142521,
+     -0.205597,
+     -0.251689,
      0.776151
     ],
     "default_ori": [
-     0.21624364,
+     -0.15019992,
      0.0,
      0.0,
-     0.97633943
+     0.98865564
     ],
     "scale": [
      1.05,
@@ -182,15 +182,15 @@
     "need_check_stable": true,
     "label": "power_bank",
     "default_pos": [
-     -0.262923,
-     -0.279647,
+     0.3929,
+     -0.037102,
      0.775101
     ],
     "default_ori": [
-     0.63396576,
+     -0.77622015,
      0.0,
      0.0,
-     0.77336112
+     0.63046195
     ],
     "scale": [
      0.92,
@@ -216,19 +216,19 @@
     "need_check_stable": true,
     "label": "tape",
     "default_pos": [
-     -0.279469,
-     -0.15421,
+     0.25739,
+     -0.162169,
      0.77716
     ],
     "default_ori": [
-     -0.20258341,
+     0.97662092,
      0.0,
      0.0,
-     0.97926501
+     0.21496877
     ],
     "scale": [
-     1.04,
-     1.04,
+     1.0,
+     1.0,
      1.0
     ],
     "physics": {
@@ -341,14 +341,5 @@
   "intensity": 1000,
   "category_name": "brown_photostudio_02_4k.hdr"
  },
- "Process": {
-  "widths": [
-   0.07,
-   0.0201,
-   0.0689,
-   0.0692,
-   0.063,
-   0.0628
-  ]
- }
+ "Process": {"parts": {"shoe": [{"box": [-0.0875, 0.0875, -0.035, 0.035, 0.0, 0.074]}], "toothbrush": [{"rod": [-0.1092, -0.036, -0.0057, 0.0057, 0.004, 0.0267]}, {"rod": [-0.036, 0.1092, -0.0131, 0.0131, 0.0, 0.0267]}], "car": [{"box": [-0.1077, 0.1077, -0.0399, 0.0399, 0.0, 0.0486]}], "hammer": [{"box": [-0.0842, 0.0561, -0.011, 0.0085, 0.0, 0.014]}, {"box": [0.0561, 0.0842, -0.0346, 0.0346, 0.0, 0.0223]}], "power_bank": [{"box": [-0.069, 0.069, -0.0315, 0.0315, 0.0, 0.02]}], "tape": [{"box": [-0.072, 0.072, -0.0302, 0.0302, 0.0, 0.0242]}]}, "loads": [[243.0, ["shoe", "toothbrush", "hammer", "power_bank"]], [243.0, ["shoe", "toothbrush", "hammer", "power_bank", "tape"]], [235.25, ["shoe", "car", "hammer", "power_bank"]], [235.25, ["shoe", "car", "hammer", "power_bank", "tape"]], [230.25, ["shoe", "toothbrush", "car", "hammer"]], [228.0, ["shoe", "toothbrush", "car", "tape"]], [215.0, ["shoe", "car", "power_bank"]], [215.0, ["shoe", "car", "power_bank", "tape"]], [213.0, ["shoe", "toothbrush", "power_bank", "tape"]], [210.0, ["shoe", "toothbrush", "car"]], [205.0, ["toothbrush", "car", "power_bank"]], [205.0, ["toothbrush", "car", "power_bank", "tape"]], [202.5, ["toothbrush", "car", "hammer", "power_bank"]], [202.5, ["toothbrush", "car", "hammer", "power_bank", "tape"]], [195.0, ["shoe", "toothbrush", "power_bank"]], [193.0, ["shoe", "toothbrush", "hammer", "tape"]], [185.25, ["shoe", "car", "hammer"]], [185.25, ["shoe", "car", "hammer", "tape"]], [180.0, ["shoe", "hammer", "power_bank"]], [180.0, ["shoe", "hammer", "power_bank", "tape"]], [175.0, ["shoe", "toothbrush", "hammer"]], [170.0, ["toothbrush", "hammer", "power_bank"]], [170.0, ["toothbrush", "hammer", "power_bank", "tape"]], [165.0, ["shoe", "car"]], [165.0, ["shoe", "car", "tape"]], [155.0, ["toothbrush", "car"]], [155.0, ["toothbrush", "car", "tape"]], [152.5, ["toothbrush", "car", "hammer"]], [152.5, ["toothbrush", "car", "hammer", "tape"]], [150.0, ["shoe", "power_bank"]], [150.0, ["shoe", "power_bank", "tape"]], [145.0, ["shoe", "toothbrush", "tape"]], [140.0, ["toothbrush", "power_bank"]], [140.0, ["toothbrush", "power_bank", "tape"]], [130.0, ["shoe", "hammer"]], [130.0, ["shoe", "hammer", "tape"]], [120.0, ["toothbrush", "hammer"]], [120.0, ["toothbrush", "hammer", "tape"]], [115.0, ["car", "power_bank"]], [115.0, ["car", "power_bank", "tape"]], [112.5, ["car", "hammer", "power_bank"]], [112.5, ["car", "hammer", "power_bank", "tape"]], [100.0, ["shoe"]], [100.0, ["shoe", "toothbrush"]], [100.0, ["shoe", "tape"]], [90.0, ["toothbrush"]], [90.0, ["toothbrush", "tape"]], [80.0, ["hammer", "power_bank"]], [80.0, ["hammer", "power_bank", "tape"]], [65.0, ["car"]], [65.0, ["car", "tape"]], [62.5, ["car", "hammer"]], [62.5, ["car", "hammer", "tape"]], [50.0, ["power_bank"]], [50.0, ["power_bank", "tape"]], [30.0, ["hammer"]], [30.0, ["hammer", "tape"]], [0.0, ["tape"]]], "best": 243.0}
 }

@@ -692,7 +692,9 @@ class Paper:
         self.at = {n: (np.array(i.pos, dtype=float), _upright(i.yaw)) for n, i in self.scene.items()}
         self.carried: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
         self.hung: dict[str, Hanging] = {}  # per hand, how what it holds by the edge turns about the fingertips
-        self.between: dict[str, tuple[str, float]] = {}  # per hand, what it closes on or holds, and its width
+        self.between: dict[
+            str, tuple[tuple[str, ...], float]
+        ] = {}  # per hand, what it closes on, holds or pushes, how wide
         self.water = {"bottle": layouts.water_of(self.scene)} if "bottle" in self.scene else {}
 
     def command(self, action) -> None:
@@ -755,10 +757,11 @@ class Paper:
         for side in SIDES:
             joints, opened = zip(*(m.action[side] for m in moments), strict=True)
             links[side], openings[side] = arm.links(side, np.array(joints)), opened
-            held = [m.held.get(side, ("", 0.0)) for m in moments]
+            held = [m.held.get(side, ((), 0.0)) for m in moments]
             wide = [max(o, arm.command_for(width)) for o, (_, width) in zip(opened, held, strict=True)]
             others = [
-                (name, item, *poses[name], np.array([h != name for h, _ in held])) for name, item in self.scene.items()
+                (name, item, *poses[name], np.array([name not in h for h, _ in held]))
+                for name, item in self.scene.items()
             ]
             for name, deep in touch.hits(side, links[side], wide, others, wary=self.wary).items():
                 self._note(f"the {side} hand", name, deep, first)
@@ -796,7 +799,7 @@ class Paper:
         return self.at[name]
 
     def closing(self, side, name, width) -> None:
-        self.between[side] = (name, width)
+        self.between[side] = ((name,), width)
 
     def missed(self, side, name) -> bool:
         return False
@@ -814,6 +817,16 @@ class Paper:
             axis *= -np.sign(np.cross(axis, position - tip)[2]) / np.linalg.norm(axis)  # the far side goes down
             wide = self.scene[name].size[0]
             self.hung[side] = Hanging(rotation.T @ axis, self.hang, tip[2] - (wide if aloft else 0.0), wide)
+
+    def pushing(self, side, *names) -> None:
+        """From here on the closed fingers of a hand push something, and that something else: they are meant to touch it."""
+        self.between[side] = (names, 0.0)
+
+    def pushed(self, side, ends: dict) -> None:
+        """The push is over, and on paper, where nothing gives way, what was pushed is put to where it ends."""
+        self.between.pop(side, None)
+        for name, (position, yaw) in ends.items():
+            self.at[name] = (np.array(position, dtype=float), _upright(yaw))
 
     def askew(self, side, position) -> bool:
         """Whether what hangs from the hand would come down more than 1 cm off its place or 10 degrees off upright."""

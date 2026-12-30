@@ -33,7 +33,7 @@ REST = {
     "Rigid/box/0": [QUARTER],
     "Rigid/shoe/6": [UPRIGHT],
     "Rigid/electric_toothbrush/0": [(0.70710678, -0.70710678, 0.0, 0.0), QUARTER],
-    "Rigid/car/0": [UPRIGHT],
+    "Rigid/car/8": [UPRIGHT],
     "Rigid/hammer/2": [QUARTER],
     "Rigid/power_bank/2": [QUARTER],
     "Rigid/correction_tape/0": [UPRIGHT],
