@@ -1159,14 +1159,12 @@ def _group_assignment(program: Program, name: str, cfg: dict[str, Any], where: s
 @oracle(
     "knapsack",
     required=("items", "container", "sizes", "values", "capacity"),
-    optional=("conflicts", "spoiled_load", "reference", "fits", "indifferent"),
+    optional=("conflicts", "reference", "fits"),
     summary="Not everything fits: which objects should go into the container? Optimum = most valuable "
     "set within capacity (exhaustive search); an overfull container earns nothing, unless the signal 'fits' "
     "says that everything lies in it as it should (shapes may interlock). 'conflicts' lists "
-    "[a, b, loser] triples: packed together, the loser is worth nothing; with 'spoiled_load: void' such a load as a whole earns nothing. "
-    "'reference' is the value that earns "
-    "nothing (default 0): what a plan that misses the point still gets. A load whose value is short of the best by no more "
-    "than the signal 'indifferent' is as good as the best.",
+    "[a, b, loser] triples: packed together, the loser is worth nothing. "
+    "'reference' is the value that earns nothing (default 0): what a plan that misses the point still gets.",
 )
 def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
     items = _objects(program, cfg["items"], f"{where}.items")
@@ -1177,7 +1175,6 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
     capacity = program.number(cfg["capacity"], f"{where}.capacity")
     reference = program.number(cfg.get("reference", 0.0), f"{where}.reference")
     fits = program.signal(cfg["fits"], f"{where}.fits") if "fits" in cfg else None
-    indifferent = program.signal(cfg["indifferent"], f"{where}.indifferent") if "indifferent" in cfg else None
     conflicts: list[tuple[int, int, int]] = []
     for entry in cfg.get("conflicts") or []:
         if not isinstance(entry, list) or len(entry) != 3 or any(member not in items for member in entry):
@@ -1185,9 +1182,6 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         if entry[2] not in entry[:2]:
             raise SpecError("the loser of a conflict is one of its two items", where=f"{where}.conflicts")
         conflicts.append((items.index(entry[0]), items.index(entry[1]), items.index(entry[2])))
-    if cfg.get("spoiled_load", "counts") not in ("counts", "void"):
-        raise SpecError("spoiled_load is 'counts' or 'void'", where=f"{where}.spoiled_load")
-    void = cfg.get("spoiled_load") == "void"
     commit = _commit(program, cfg, where)
 
     def evaluate(ctx: RunContext, when: int | None) -> DecisionResult:
@@ -1203,14 +1197,12 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         ]
         used = sum(sizes[i] for i in packed)
         roomy = used <= room + 1e-9 or (fits is not None and fits(ctx)[step] > 0.5)
+        gained = solvers.surviving_value(packed, values, conflicts) if roomy else 0.0
         spoiled = [items[loser] for a, b, loser in conflicts if a in packed and b in packed]
-        gained = solvers.surviving_value(packed, values, conflicts) if roomy and not (void and spoiled) else 0.0
         floor = reference(ctx)
         if floor >= optimal:
             raise TraceError(f"decision {name}: the reference {floor:g} is no less than the best value {optimal:g}")
         regret = float(min(1.0, max(0.0, (optimal - gained) / (optimal - floor))))
-        if indifferent is not None and optimal - gained <= indifferent(ctx)[step] + 1e-9:
-            regret = 0.0
         return DecisionResult(
             id=name,
             oracle="knapsack",
@@ -1226,6 +1218,56 @@ def _knapsack(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         )
 
     return DecisionNode(name, "knapsack", "", evaluate, commit, lump=False)
+
+
+@oracle(
+    "arranged_load",
+    required=("load", "loads", "worth", "counts"),
+    summary="Not everything fits, and what a load is worth depends on how it is arranged: which things, and in which order? "
+    "'loads' lists every load that fits as [most it can be worth, [names]], 'load' gives for each thing the signal that it is "
+    "in, and 'worth' is what the load is worth as it is arranged. Full marks for the best load, none for one that is worth no "
+    "more than the second best can be. A load that is not in the list does not fit, so not all of it lies where it should: of "
+    "that, only what the signal 'counts' says is worth something.",
+)
+def _arranged_load(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
+    if not isinstance(cfg["load"], dict) or not cfg["load"]:
+        raise SpecError("load must be a mapping from things to signals", where=f"{where}.load")
+    things = {key: program.signal(value, f"{where}.load.{key}") for key, value in cfg["load"].items()}
+    loads_get = program.values(cfg["loads"], f"{where}.loads")
+    worth, counts = (program.signal(cfg[key], f"{where}.{key}") for key in ("worth", "counts"))
+
+    def evaluate(ctx: RunContext, when: int | None) -> DecisionResult:
+        step = ctx.steps - 1 if when is None else when
+        fitting = {
+            frozenset(names): float(value) for value, names in _labels(loads_get(ctx), None, f"decision {name}: loads")
+        }
+        ranked = sorted({round(value, 6) for value in fitting.values()}, reverse=True)
+        if len(ranked) < 2 or any(set(names) - set(things) for names in fitting):
+            raise TraceError(
+                f"decision {name}: loads needs two or more that differ in worth, made up of {sorted(things)}"
+            )
+        best, second = ranked[:2]
+        packed = [key for key, there in things.items() if there(ctx)[step] > 0.5]
+        fits = not packed or frozenset(packed) in fitting
+        gained = float((worth if fits else counts)(ctx)[step])
+        regret = float(min(1.0, max(0.0, (best - gained) / (best - second))))
+        return DecisionResult(
+            id=name,
+            oracle="arranged_load",
+            quality=1.0 - regret,
+            regret=regret,
+            progress=float(bool(packed)),
+            optimal_cost=-best,
+            observed_cost=-gained,
+            reference_cost=-second,
+            choice=packed,
+            optimal_choice=sorted(
+                min((n for n, v in fitting.items() if v > best - 1e-6), key=len), key=list(things).index
+            ),
+            detail={"fits": fits},
+        )
+
+    return DecisionNode(name, "arranged_load", "", evaluate, None, lump=False)
 
 
 @oracle(

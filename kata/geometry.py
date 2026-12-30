@@ -309,6 +309,24 @@ def best_shift(block: Sequence[Sequence[float]], outline: Sequence[Sequence[floa
     return round(middle, 4), float(shared.max())
 
 
+def body_axes(quat: np.ndarray) -> np.ndarray:
+    """The x, y and z axis of a thing in the world, one row for each: ``[T, 3, 3]``."""
+    return np.stack([quat_rotate(quat, _AXES[axis]) for axis in "xyz"], axis=1)
+
+
+def line_crosses_box(start: np.ndarray, end: np.ndarray, middle: np.ndarray, axes: np.ndarray, half) -> np.ndarray:
+    """Whether the straight line between two points crosses a box, seen from above, for every row. ``axes`` are the
+    axes of the box as from :func:`body_axes`, ``half`` its half lengths along them."""
+    way, between = (end - start)[:, :2], (start + end)[:, :2] / 2 - middle[:, :2]
+    edges = axes[:, :, :2] * np.asarray(half, dtype=float)[None, :, None]  # half edges of the box, seen from above
+    apart = np.zeros(len(way), dtype=bool)
+    for along in (way, *np.moveaxis(edges, 1, 0)):  # they are apart if a gap shows along one of these
+        across = np.stack([-along[:, 1], along[:, 0]], axis=1)
+        reach = np.abs(np.einsum("tkd,td->tk", edges, across)).sum(axis=1) + np.abs((way * across).sum(axis=1)) / 2
+        apart |= np.abs((between * across).sum(axis=1)) > reach + EPS
+    return ~apart
+
+
 def levenshtein(a: Sequence, b: Sequence) -> int:
     """Edit distance between two symbol sequences."""
     if not a:

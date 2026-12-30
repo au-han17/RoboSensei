@@ -334,17 +334,38 @@ def test_the_lesser_miss_is_the_better_choice():
     assert card["choice"] == "far_off" and card["optimal_choice"] == "best" and card["optimal_cost"] == 1.5
 
 
-def test_a_load_that_is_hardly_worse_can_be_as_good():
-    """Four of thirteen points are missing. That is as good as nothing missing once ``indifferent`` says so."""
-    spec_id = "pack_objects_into_box_knapsack"
-    load = _spec(spec_id).spec.raw["decisions"]["load"]
-    case = next(case for case in strategies.load_cases(spec_id) if case.name == "only_the_small_ones")
-    late = {"gt": ["elapsed", 1.0]}
-    for margin, regret in ((None, 0.3077), (3.9, 0.3077), (4.0, 0.0), (late, 0.3077), ({"mul": [4, late]}, 0.0)):
-        compiled = _variant(spec_id, decisions={"load": load if margin is None else {**load, "indifferent": margin}})
-        decision = compiled.run(case.build(compiled)).scorecard.decisions[0]
-        assert _close(decision["regret"], regret), (margin, decision["regret"])
-        assert decision["choice"] != decision["optimal_choice"]
+def test_what_a_load_is_worth_can_depend_on_its_order():
+    """Full marks for the best load in its best order, none for one that is worth no more than the second best can be, and only
+    what counts of a load that does not fit."""
+    raw = _spec("pack_objects_into_box_knapsack").spec.raw
+    loads = [[80, ["car"]], [243, ["shoe", "hammer"]], [200, ["shoe", "car"]]]
+
+    def judged(packed: tuple[str, ...], worth: float, loads: list = loads) -> dict:
+        load = {name: {"gt": ["elapsed", 0.5 if name in packed else 1e6]} for name in ("car", "hammer", "shoe")}
+        made_up = {"loads": {"doc": "made up", "example": loads}}
+        decision = {"oracle": "arranged_load", "load": load, "loads": "$loads", "worth": worth, "counts": worth / 2}
+        compiled = _variant(
+            "pack_objects_into_box_knapsack",
+            params={**raw["params"], **made_up},
+            decisions={"load": decision},
+            success=None,
+            critical=["outcome", "plan"],
+            metrics={**raw["metrics"], "plan": [{"id": "best_set", "use": "regret", "decision": "load"}]},
+        )
+        return compiled.evaluate(idle_trace(compiled, steps=40)).decisions[0]
+
+    best = judged(("shoe", "hammer"), 243)
+    assert _close(best["regret"], 0.0) and best["optimal_choice"] == ["hammer", "shoe"] == best["choice"]
+    assert _close(judged(("shoe", "hammer"), 225)["regret"], 18 / 43, 1e-4)  # the best things, another order
+    assert _close(judged(("shoe", "car"), 200)["regret"], 1.0)
+    assert _close(judged(("car",), 80)["regret"], 1.0)
+    crammed = judged(("shoe", "car", "hammer"), 480)  # not in the list, so half of it does not lie as it should
+    assert _close(crammed["regret"], 3 / 43, 1e-4) and crammed["detail"] == {"fits": False}
+    try:
+        judged(("car",), 80, loads[:1])
+    except TraceError:
+        return
+    raise AssertionError("a choice between loads that are all worth the same was accepted")
 
 
 def test_what_was_seen_before_a_reset_still_counts_after_it():
@@ -772,6 +793,68 @@ def test_best_place_of_one_shape_on_another():
     trace.pos["t"][:, :2] = [(0.2, 0.09), (0.2, 0.1), (0.203, 0.09)]
     query = {"off_best_place": ["t", "outline0", "$shapes"]}
     assert np.allclose(compiled.series(trace, query)[repr(query)], [0.0, 0.01, 0.003], atol=1e-6)
+
+
+def _packed(steps: int) -> tuple[CompiledSpec, Trace]:
+    """A box at the origin, square to the table, whose floor is 1 cm above its underside, and what some things are made of."""
+    raw = copy.deepcopy(_spec("pack_objects_into_box_knapsack").spec.raw)
+    raw["regions"]["box_in"] = {"on": "box", "kind": "container", "size": [0.2, 0.2], "top": 0.01, "band": [-0.01, 0.2]}
+    raw["params"]["parts"] = {"doc": "made up", "example": {
+        "speaker": [{"box": [-0.07, 0.07, -0.03, 0.03, 0.0, 0.02]}],
+        "toothbrush": [{"rod": [-0.10, -0.04, -0.005, 0.005, 0.005, 0.015]}, {"rod": [-0.04, 0.10, -0.01, 0.01, 0.0, 0.02]}],
+        "hammer": [{"box": [-0.08, 0.05, -0.01, 0.01, 0.0, 0.015]}, {"box": [0.05, 0.08, -0.03, 0.03, 0.0, 0.02]}],
+    }}  # fmt: skip
+    compiled = compile_spec(raw)
+    trace = idle_trace(compiled, steps=steps)
+    trace.pos["box"][:], trace.quat["box"][:] = 0.0, (1.0, 0.0, 0.0, 0.0)
+    return compiled, trace
+
+
+def test_what_lies_flat_and_what_sticks_up():
+    compiled, trace = _packed(6)
+    block, brush = trace.pos["speaker"], trace.pos["toothbrush"]
+    turned = {deg: (np.cos(np.radians(deg) / 2), np.sin(np.radians(deg) / 2), 0.0, 0.0) for deg in (0, 30, 90, 180)}
+    # As on the table; upside down; on its long edge; on top of something 2 cm high; leaning; far up in the tipped box.
+    trace.quat["speaker"][:] = [turned[0], turned[180], turned[90], turned[0], turned[30], turned[30]]
+    block[:] = [(0, 0, 0.01), (0, 0, 0.03), (0, 0, 0.04), (0, 0, 0.03), (0, 0, 0.01), (0, 0, 0)]
+    trace.quat["box"][5], floor = turned[30], quat_rotate(np.array([turned[30]]), (0.0, 0.0, 0.01))[0]
+    block[5] = floor
+    # A round thing that has rolled lies as flat as before, although its underside now points to one side.
+    trace.quat["toothbrush"][:] = [turned[0], turned[30], turned[90], turned[180], turned[0], turned[0]]
+    for step, deg in enumerate((0, 30, 90, 180)):
+        brush[step] = np.array([0, 0, 0.02]) - quat_rotate(np.array([turned[deg]]), (0.0, 0.0, 0.01))[0]
+    ask = {name: {"sticks_up": [name, "box_in", "$parts"]} for name in ("speaker", "toothbrush")}
+    found = compiled.series(trace, *ask.values())
+    corner = 0.03 * math.sin(math.radians(30)) + 0.02 * math.cos(math.radians(30)) - 0.02
+    assert np.allclose(found[repr(ask["speaker"])], [0, 0, 0.04, 0.02, corner, 0]), found
+    assert np.allclose(found[repr(ask["toothbrush"])][:4], 0), found
+
+
+def test_what_lies_between_two_things():
+    """The straight line between two points, seen from above, crosses a thing or passes by it."""
+    compiled, trace = _packed(7)
+    trace.pos["shoe"][:], trace.pos["car"][:] = (0.0, -0.1, 0.0), (0.0, 0.1, 0.0)
+    turn = {deg: (np.cos(np.radians(deg) / 2), 0.0, 0.0, np.sin(np.radians(deg) / 2)) for deg in (0, 90, 180)}
+    # Across the line; just past the end of its handle; the same, turned round, so that the head comes there; along the line;
+    # beside it, past the handle, but not past the head; behind the end of the line; on edge, which makes it 1.5 cm wide.
+    trace.pos["hammer"][:] = [
+        (0, 0, 0),
+        (0.081, 0, 0),
+        (0.081, 0, 0),
+        (0, 0, 0),
+        (0.02, 0, 0),
+        (0, 0.14, 0),
+        (0.051, 0.0, 0),
+    ]
+    trace.quat["hammer"][:] = [turn[0], turn[0], turn[180], turn[90], turn[90], turn[0], turn[90]]
+    trace.pos["hammer"][5] = (0.0, 0.115, 0.0)
+    ask = {"between": ["hammer", "shoe", "car", "$parts"]}
+    assert compiled.series(trace, ask)[repr(ask)].tolist() == [1, 0, 0, 1, 1, 0, 0]
+    trace.pos["hammer"][:], trace.quat["hammer"][:] = (0.0, 0.0, 0.0), turn[0]
+    trace.pos["shoe"][:, 0] = trace.pos["car"][:, 0] = [0.04, 0.06, 0.079, 0.081, -0.079, -0.081, 0.0]
+    assert compiled.series(trace, ask)[repr(ask)].tolist() == [1, 1, 1, 0, 1, 0, 1]
+    trace.pos["shoe"][:, 1], trace.pos["car"][:, 1] = 0.02, 0.1  # beside the handle, but the head reaches further
+    assert compiled.series(trace, ask)[repr(ask)].tolist() == [0, 1, 1, 0, 0, 0, 0]
 
 
 def _quarter_turns(axis: str) -> list[np.ndarray]:

@@ -36,6 +36,8 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
   poses, sizes and weights. The robot has to find it from the pictures and the instruction.
 - **There need not be a perfect result.** In pour and push T no option reaches the goal. The options are ranked by how far
   they miss it, and the best result is the smallest miss that is possible.
+- **Chance is counted, not thrown.** In pack the instruction says how often a thing arrives spoiled. What counts is the average,
+  so the same box always gets the same points.
 - **A reset starts a new attempt.** The last attempt counts, and the score of the one before is shown beside it. What the
   robot could learn before the reset, for example how much liquid the bottle holds, still counts as known after it.
 - **The reward of a step** is the change of the score in it. It follows the critical measurements all the way, adds the
@@ -51,8 +53,8 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block, once all four are on one surface | the bottle had run dry before the first block went in, now or before the reset, so the shortage could be known | the block that lay across the smaller shape has left that place | the toothbrush never touched the dirty shoe | no bowl was let go on top of a doll |
 | **C** | height a block fell | liquid spilled | how far a block that already lay on a red shape was shoved by another one | height the toy car fell | how far a doll or bowl leaned |
-| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs, by eye or by the amounts | unmatched area, over both red shapes | value that arrives, less the value of what arrives spoiled | bowls that rest steadily on each other, dolls on the mats, any mats |
-| **P** | the surface that needs the least weight moved | blocks in the water that make up for what is missing as closely as anything can | the pair of blocks that leaves the least unmatched, or whatever leaves no more than that pair may | the load that is worth most on arrival | dolls on the right mats: those they have in a complete row |
+| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs, by eye or by the amounts | unmatched area, over both red shapes | what the things that lie flat on the bottom are worth on arrival, on average over what can happen on the road | bowls that rest steadily on each other, dolls on the mats, any mats |
+| **P** | the surface that needs the least weight moved | blocks in the water that make up for what is missing as closely as anything can | the pair of blocks that leaves the least unmatched, or whatever leaves no more than that pair may | the things and the order that are worth most on arrival, on average | dolls on the right mats: those they have in a complete row |
 | **E** | weight moved between surfaces | pick-ups of blocks | distance pushed | pick-ups | grasps |
 
 Limits, reasons and the score of every execution we could think of are in `docs/pilots/<pilot>/design.md`, section

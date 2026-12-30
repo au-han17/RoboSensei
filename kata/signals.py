@@ -1267,6 +1267,48 @@ def _unmatched(ctx, blocks, outlines, shapes):
     return sum(_flat_area(shapes, outline) for outline in outlines) - best
 
 
+def _boxes(parts, name) -> list[tuple[np.ndarray, np.ndarray, bool]]:
+    """Middle, half lengths and whether it is round about its x axis, for each part of a thing in its own frame."""
+    found = []
+    for part in parts[name]:
+        ((kind, bounds),) = part.items()
+        if kind not in ("box", "rod") or len(bounds) != 6:
+            raise TraceError(f"a part of {name!r} is {{box: [x0, x1, y0, y1, z0, z1]}} or {{rod: ...}}, got {part!r}")
+        low, high = np.array(bounds[::2], dtype=float), np.array(bounds[1::2], dtype=float)
+        found.append(((low + high) / 2, (high - low) / 2, kind == "rod"))
+    return found
+
+
+@op("sticks_up", (("of", ENT), ("region", REGION), ("parts", LIST)))
+def _sticks_up(ctx, of, region, parts):
+    """How much higher (m) a thing reaches above a region's surface than when it lies flat on it, either way up: 0 if it
+    does, more if it leans, stands on edge or lies on something else. ``parts`` gives for each name the parts it is made of,
+    ``{box: [x0, x1, y0, y1, z0, z1]}`` in its own frame (m), or ``{rod: ...}`` for one that is round about its x axis."""
+    centre, _ = ctx.region_pose(region)
+    attach = ctx.region(region).attach
+    up = np.array([0.0, 0.0, 1.0]) if attach is None else geo.quat_rotate(ctx.quat(attach), (0.0, 0.0, 1.0))
+    axes, boxes = geo.body_axes(ctx.quat(of)), _boxes(parts, of)
+    lean = np.einsum("tkd,td->tk", axes, np.broadcast_to(up, (ctx.steps, 3)))  # how far each axis points up
+    from_centre = ((ctx.pos(of) - centre) * up).sum(axis=1)
+    tops = []
+    for middle, half, round_ in boxes:
+        reach = np.abs(lean) * half
+        across = np.hypot(reach[:, 1], reach[:, 2]) if round_ else reach[:, 1] + reach[:, 2]
+        tops.append(from_centre + lean @ middle + reach[:, 0] + across)
+    return np.max(tops, axis=0) - max(middle[2] + half[2] for middle, half, _ in boxes)
+
+
+@op("between", (("of", ENT), ("a", ENT), ("b", ENT), ("parts", LIST)))
+def _between(ctx, of, a, b, parts):
+    """The straight line from one point to another crosses a thing, seen from above. ``parts`` as for ``sticks_up``."""
+    axes = geo.body_axes(ctx.quat(of))
+    crossed = np.zeros(ctx.steps, dtype=bool)
+    for middle, half, _ in _boxes(parts, of):
+        at = ctx.pos(of) + geo.quat_rotate(ctx.quat(of), middle)
+        crossed |= geo.line_crosses_box(ctx.pos(a), ctx.pos(b), at, axes, half)
+    return _f(crossed)
+
+
 @op("in", (("a", ENT), ("region", REGION)))
 def _in(ctx, a, region):
     """Entity is inside a region's footprint and height band."""
