@@ -651,7 +651,8 @@ class Program:
             if not static.get("carried"):
                 self.req.held.update(member for member in static["of"] if member in self.spec.objects)
         elif op_name == "pushed":
-            others = [*static["by"], *HANDS]  # not pushed by a body that it merely brushes in a hand's push
+            # Not pushed by a body that it merely brushes in a hand's push, unless hands do not matter.
+            others = [*static["by"], *(() if static["hand_too"] else HANDS)]
             self.req.contacts.update(pair_key(static["of"], body) for body in others if body != static["of"])
             self.req.held.add(static["of"])
         elif op_name in ("held", "held_by", "n_held", "reads_true", "n_allowed", "fallen"):
@@ -1064,11 +1065,14 @@ def _fallen(ctx, of):
     return np.cumsum(np.where(ctx.held_code(of) > 0, 0.0, down))
 
 
-@op("pushed", (("of", ENT), ("by", BODY)))
-def _pushed(ctx, of, by):
-    """Horizontal distance the entity has moved while touching ``by`` and no hand, neither held nor pushed by one (m)."""
+@op("pushed", (("of", ENT), ("by", BODY)), {"hand_too": (FLAG, False)})
+def _pushed(ctx, of, by, hand_too):
+    """Horizontal distance the entity has moved while touching ``by`` and no hand, neither held nor pushed by one (m).
+    ``hand_too``: also while a hand touches it without holding it, as one may that rams it with what it holds."""
     step = np.linalg.norm(np.diff(ctx.pos(of)[:, :2], axis=0, prepend=ctx.pos(of)[:1, :2]), axis=1)
-    alone = (ctx.held_code(of) == 0) & ~ctx.touching([of], list(HANDS))
+    alone = ctx.held_code(of) == 0
+    if not hand_too:
+        alone &= ~ctx.touching([of], list(HANDS))
     return np.cumsum(np.where(ctx.touching([of], by) & alone, step, 0.0))
 
 

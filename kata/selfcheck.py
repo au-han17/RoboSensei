@@ -573,7 +573,8 @@ def test_a_flickering_contact_is_counted_once_when_a_gap_is_asked_for():
 
 
 def test_falling_pushing_and_sticking_out():
-    """What a hand lowers has not fallen; only motion in contact counts as pushed; corners count when turned."""
+    """What a hand lowers has not fallen; only motion in contact counts as pushed, with a hand beside it only if asked for;
+    corners count when turned."""
     compiled = _spec("align_blocks_tri_plane")
     trace = idle_trace(compiled, steps=40)
     region = compiled.spec.regions["stand_top"]
@@ -590,15 +591,17 @@ def test_falling_pushing_and_sticking_out():
     touching = np.zeros(40, dtype=bool)
     touching[30:35] = True
     trace.contacts[("cube0", "ruler")] = touching
-    fallen, pushed, flush, turned = compiled.series(
+    trace.contacts[("cube0", "left_gripper")] = touching & (np.arange(40) < 32)
+    fallen, pushed, by_hand_too, flush, turned = compiled.series(
         trace,
         {"fallen": "cube0"},
         {"pushed": ["cube0", "ruler"]},
+        {"pushed": {"of": "cube0", "by": "ruler", "hand_too": True}},
         {"overhang": ["cube0", "stand_top", 0.04]},
         {"overhang": ["cube0", "stand_top", 0.05]},
     ).values()
     assert abs(fallen[-1] - 0.05) < 1e-9 and fallen[10] == 0.0
-    assert abs(pushed[-1] - 0.005) < 1e-9
+    assert abs(pushed[-1] - 0.003) < 1e-9 and abs(by_hand_too[-1] - 0.005) < 1e-9
     assert flush[0] < 1e-9 and abs(turned[0] - 0.005) < 1e-9
     quarter = np.array([np.cos(np.pi / 8), 0.0, 0.0, np.sin(np.pi / 8)])
     trace.quat["cube0"] = np.broadcast_to(quarter, trace.quat["cube0"].shape).copy()

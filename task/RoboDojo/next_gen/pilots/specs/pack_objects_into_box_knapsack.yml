@@ -207,7 +207,7 @@ metrics:
   care:
     - id: car_unharmed
       use: peak
-      signal: {max: [car_fall, {pushed: [car, hammer]}, {mul: [0.10, struck]}]}
+      signal: {max: [car_fall, {pushed: {of: car, by: hammer, hand_too: true}}, {mul: [0.10, struck]}]}
       soft: 0.03
       hard: 0.10
       doc: >-
