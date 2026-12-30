@@ -489,7 +489,14 @@ ACTS = {  # the names of the cases in strategies/; what is missing here takes mo
     "misses_the_box": misses_the_box,
     "tape_on_top": partial(
         packs,
-        fill=row("toothbrush", "power_bank", "hammer", "shoe", pushed="hammer", on_top=("tape", "power_bank")),
+        fill=row(
+            "toothbrush",
+            "power_bank",
+            "hammer",
+            "shoe",
+            pushed=("power_bank", "hammer"),
+            on_top=("tape", "power_bank"),
+        ),
     ),
     "bank_on_top": partial(packs, fill=row("toothbrush", "car", "shoe", pushed="car", on_top=("power_bank", "car"))),
 }
