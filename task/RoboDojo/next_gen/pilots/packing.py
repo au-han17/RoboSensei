@@ -1,6 +1,7 @@
 """How the goods of the pack pilot lie together in the box, from the measured shape of each one, and which loads fit.
 
-    python -m task.RoboDojo.next_gen.pilots.packing --seconds 45     # search again, needs numba, pxr and Assets/
+    python -m task.RoboDojo.next_gen.pilots.packing --again          # search for all loads, needs numba, pxr and Assets/
+    python -m task.RoboDojo.next_gen.pilots.packing                  # only for those that packing.json does not hold yet
     python -m task.RoboDojo.next_gen.pilots.packing --picture docs/pilots/pack_objects_into_box_knapsack/what_fits.png
 
 Everything here is in the frame of the box's floor: x runs from flap to flap, y across, and the origin is the middle of the
@@ -115,10 +116,25 @@ def place_in(box: layouts.Item, position) -> tuple[float, float]:
 
 # Searching ------------------------------------------------------------------------------------------------
 
-LEVELS = (0.004, 0.010, 0.013, 0.016, 0.019, 0.023, 0.030, 0.038)  # heights above the floor at which things are cut (m)
+LEVELS = (
+    0.004,
+    0.010,
+    0.013,
+    0.016,
+    0.019,
+    0.023,
+    0.030,
+    0.038,
+    0.047,
+)  # heights above the floor at which things are cut (m)
 POINTS = 64  # along each outline
 GRID, REACH = 0.0005, 0.14  # of the picture that tells how deep a point is in an outline, and how far that goes (m)
 ENOUGH = 3e-6  # sum of the squared overlaps (m2) that counts as none: about half a millimetre at a dozen points
+
+
+def kind(name: str) -> str:
+    """Which thing it is, for a name of ``layouts.OTHER_SIDES`` like shoe/1."""
+    return name.partition("/")[0]
 
 
 def outlines(name: str) -> list[tuple[int, np.ndarray]]:
@@ -126,9 +142,15 @@ def outlines(name: str) -> list[tuple[int, np.ndarray]]:
     import cv2
     import trimesh
 
-    asset, _, scale = layouts.GOODS[name]
+    asset, _, scale = layouts.GOODS[kind(name)]
     mesh = touch._mesh(asset)
     mesh.vertices *= layouts.rest_scale(asset, scale)
+    if up := layouts.OTHER_SIDES.get(name):
+        turn = trimesh.geometry.align_vectors(up, (0, 0, 1))
+        long_side = math.atan2(turn[1, 0], turn[0, 0])
+        mesh.apply_transform(trimesh.transformations.rotation_matrix(-long_side, (0, 0, 1)) @ turn)
+        low, high = mesh.bounds
+        mesh.apply_translation((*(-(low + high) / 2)[:2], -low[2]))
     found, fine = [], 4000  # pixels per metre
     size = 2 * math.ceil(REACH * fine)
     for level, height in enumerate(LEVELS):
@@ -250,17 +272,27 @@ def _compiled():
     return push_apart
 
 
+@cache
+def _parts(name: str) -> list[dict]:
+    """What a line has to cross to pass through the thing. On another side that is a box around it, which is a little more."""
+    if name in layouts.PARTS:
+        return layouts.PARTS[name]
+    around = np.concatenate([points for _, points in outlines(name)])
+    (x0, y0), (x1, y1) = around.min(axis=0).tolist(), around.max(axis=0).tolist()
+    return [{"box": [x0, x1, y0, y1]}]
+
+
 def average_worth(names: tuple[str, ...], poses) -> float:
     """What a load is worth on arrival, on average, as it lies: ``poses`` are (x, y, angle in radians)."""
-    middles = {name: np.array(pose[:2]) for name, pose in zip(names, poses, strict=True)}
+    lying = {kind(name): (name, np.array(pose[:2]), pose[2]) for name, pose in zip(names, poses, strict=True)}
 
     def crossed(name: str, a: str, b: str) -> bool:
-        turn = poses[names.index(name)][2]
+        way, middle, turn = lying[name]
         c, s = math.cos(turn), math.sin(turn)
-        start, end = ((middles[n] - middles[name]) @ np.array([[c, -s], [s, c]]) for n in (a, b))
-        return any(layouts.line_meets(start, end, part) for part in layouts.PARTS[name])
+        start, end = ((lying[n][1] - middle) @ np.array([[c, -s], [s, c]]) for n in (a, b))
+        return any(layouts.line_meets(start, end, part) for part in _parts(way))
 
-    return layouts.worth(names, lambda a, b: {n for n in names if n not in (a, b) and crossed(n, a, b)})
+    return layouts.worth((*lying,), lambda a, b: {n for n in lying if n not in (a, b) and crossed(n, a, b)})
 
 
 def narrowest(job) -> dict:
@@ -390,6 +422,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seconds", type=float, default=45, help="for each load, on every core")
     parser.add_argument("--jobs", type=int, default=12)
+    parser.add_argument("--again", action="store_true", help="also for the loads that packing.json holds already")
     parser.add_argument("--picture", type=Path, help="only draw what is known already")
     args = parser.parse_args()
     if args.picture:
@@ -398,10 +431,13 @@ def main() -> None:
     found = {
         "box": [LONG, ACROSS],
         "sizes": {name: list(layouts.good(name).size) for name in layouts.GOODS},
-        "loads": [],
+        "loads": [] if args.again else searched(),
     }
+    known = {(*entry["load"],) for entry in found["loads"]}
     with Pool(args.jobs) as pool:
         for names, wide, over, up_to in layouts.IN_QUESTION:
+            if names in known:
+                continue
             tries = pool.map(
                 narrowest, [(names, wide, over, up_to, seed, args.seconds) for seed in range(args.jobs)], 1
             )

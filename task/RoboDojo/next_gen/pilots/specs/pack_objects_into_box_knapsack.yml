@@ -4,7 +4,7 @@ kind: upgrade
 base: [pack_objects_into_box]
 dimension: planning
 operators: [choice, budget, staging]
-step_lim: 7500  # five minutes
+step_lim: 7875  # five minutes, and 15 seconds in which only the arms may still come back
 
 instruction: >-
   Pack this box for a move within 5 minutes, so that what arrives is worth as much as possible on average. Values: shoe
@@ -62,30 +62,36 @@ layout:
   note: the ranges are in pilots/layouts.py
 
 signals:
+  # The five minutes. What is in the box when they are over counts, as it lies a second later, when what was let go in time
+  # has come to rest. After that, only the arms may still come back.
+  in_time: {le: [{duration: {ge: [1, 0]}}, 300]}
+  at_rest: {le: [{duration: {ge: [1, 0]}}, 301]}
   # In the box and in no hand.
-  shoe_in: {and: [{in: [shoe_middle, box_in]}, {not: {held: shoe}}]}
-  toothbrush_in: {and: [{in: [toothbrush_middle, box_in]}, {not: {held: toothbrush}}]}
-  car_in: {and: [{in: [car_middle, box_in]}, {not: {held: car}}]}
-  hammer_in: {and: [{in: [hammer_middle, box_in]}, {not: {held: hammer}}]}
-  power_bank_in: {and: [{in: [power_bank_middle, box_in]}, {not: {held: power_bank}}]}
-  tape_in: {and: [{in: [tape_middle, box_in]}, {not: {held: tape}}]}
+  shoe_in: {hold: [{and: [{in: [shoe_middle, box_in]}, {not: {held: shoe}}]}, in_time]}
+  toothbrush_in: {hold: [{and: [{in: [toothbrush_middle, box_in]}, {not: {held: toothbrush}}]}, in_time]}
+  car_in: {hold: [{and: [{in: [car_middle, box_in]}, {not: {held: car}}]}, in_time]}
+  hammer_in: {hold: [{and: [{in: [hammer_middle, box_in]}, {not: {held: hammer}}]}, in_time]}
+  power_bank_in: {hold: [{and: [{in: [power_bank_middle, box_in]}, {not: {held: power_bank}}]}, in_time]}
+  tape_in: {hold: [{and: [{in: [tape_middle, box_in]}, {not: {held: tape}}]}, in_time]}
   # Flat on the bottom, either way up: no part of it is over 1 cm higher than when it lies on the table.
-  shoe_flat: {and: [shoe_in, {lt: [{sticks_up: [shoe, box_in, $parts]}, 0.01]}]}
-  toothbrush_flat: {and: [toothbrush_in, {lt: [{sticks_up: [toothbrush, box_in, $parts]}, 0.01]}]}
-  car_flat: {and: [car_in, {lt: [{sticks_up: [car, box_in, $parts]}, 0.01]}]}
-  hammer_flat: {and: [hammer_in, {lt: [{sticks_up: [hammer, box_in, $parts]}, 0.01]}]}
-  power_bank_flat: {and: [power_bank_in, {lt: [{sticks_up: [power_bank, box_in, $parts]}, 0.01]}]}
-  tape_flat: {and: [tape_in, {lt: [{sticks_up: [tape, box_in, $parts]}, 0.01]}]}
+  shoe_flat: {and: [shoe_in, {hold: [{lt: [{sticks_up: [shoe, box_in, $parts]}, 0.01]}, at_rest]}]}
+  toothbrush_flat: {and: [toothbrush_in, {hold: [{lt: [{sticks_up: [toothbrush, box_in, $parts]}, 0.01]}, at_rest]}]}
+  car_flat: {and: [car_in, {hold: [{lt: [{sticks_up: [car, box_in, $parts]}, 0.01]}, at_rest]}]}
+  hammer_flat: {and: [hammer_in, {hold: [{lt: [{sticks_up: [hammer, box_in, $parts]}, 0.01]}, at_rest]}]}
+  power_bank_flat: {and: [power_bank_in, {hold: [{lt: [{sticks_up: [power_bank, box_in, $parts]}, 0.01]}, at_rest]}]}
+  tape_flat: {and: [tape_in, {hold: [{lt: [{sticks_up: [tape, box_in, $parts]}, 0.01]}, at_rest]}]}
   n_in: {sum: [shoe_in, toothbrush_in, car_in, hammer_in, power_bank_in, tape_in]}
   n_flat: {sum: [shoe_flat, toothbrush_flat, car_flat, hammer_flat, power_bank_flat, tape_flat]}
   # How many things keep shoe and toothbrush apart: those that the straight line between the middles of the two crosses.
   keep_apart:
-    sum:
-      - {and: [car_in, {between: [car, shoe_middle, toothbrush_middle, $parts]}]}
-      - {and: [hammer_in, {between: [hammer, shoe_middle, toothbrush_middle, $parts]}]}
-      - {and: [power_bank_in, {between: [power_bank, shoe_middle, toothbrush_middle, $parts]}]}
-      - {and: [tape_in, {between: [tape, shoe_middle, toothbrush_middle, $parts]}]}
-  shoe_shields_car: {and: [shoe_in, {between: [shoe, hammer_middle, car_middle, $parts]}]}
+    hold:
+      - sum:
+          - {and: [car_in, {between: [car, shoe_middle, toothbrush_middle, $parts]}]}
+          - {and: [hammer_in, {between: [hammer, shoe_middle, toothbrush_middle, $parts]}]}
+          - {and: [power_bank_in, {between: [power_bank, shoe_middle, toothbrush_middle, $parts]}]}
+          - {and: [tape_in, {between: [tape, shoe_middle, toothbrush_middle, $parts]}]}
+      - at_rest
+  shoe_shields_car: {hold: [{and: [shoe_in, {between: [shoe, hammer_middle, car_middle, $parts]}]}, at_rest]}
   # The part of their value that toothbrush and toy car lose on the road, on average: 1, 0.5 or 0.3, and 0.5 or 0.15.
   soiled: {mul: [shoe_in, {sum: [0.3, {mul: [0.2, {lt: [keep_apart, 2]}]}, {mul: [0.5, {lt: [keep_apart, 1]}]}]}]}
   damaged: {mul: [hammer_in, {sum: [0.15, {mul: [0.35, {not: shoe_shields_car}]}]}]}
@@ -175,8 +181,9 @@ metrics:
       use: level
       signal: {mul: [gain, {sum: [0.9, {mul: [0.1, as_told]}]}]}
       doc: >-
-        what the things that lie flat on the bottom are worth on arrival, on average, out of the 243 of the best box. A tenth
-        of it waits until the arms are retracted and nothing lies on top of anything else
+        what the things that lie flat on the bottom are worth on arrival, on average, out of the 243 of the best box. What is
+        in the box after five minutes counts. A tenth of it waits until the arms are retracted, for which there are 15 seconds
+        more, and everything in the box lies flat on the bottom
   plan:
     - id: best_box
       use: regret
@@ -193,19 +200,20 @@ metrics:
       use: count_ratio
       count: pickups
       best: 4
-      free: 3
+      free: 6
       doc: >-
-        one pick-up for each thing of the best box, and three more, for a second grasp or for moving something out of the way,
-        divided by the pick-ups made. Pushing is free, and the tape does not count
+        one pick-up for each thing of the best box, and six more, for trying the four dearest first, a second grasp and moving
+        something out of the way, all in one run, divided by the pick-ups made. Pushing is free, and the tape does not count
   care:
     - id: car_unharmed
       use: peak
-      signal: {max: [car_fall, {mul: [0.10, struck]}]}
+      signal: {max: [car_fall, {pushed: [car, hammer]}, {mul: [0.10, struck]}]}
       soft: 0.03
       hard: 0.10
       doc: >-
-        height that the fragile toy car fell without a hand holding it, wherever that was: 3 cm are free, nothing is left
-        from 10 cm on, or once the falling hammer has hit it. Everything else is sturdy, as the instruction says
+        height that the fragile toy car fell without a hand holding it, or how far the steel hammer shoved it, wherever that
+        was: 3 cm are free, nothing is left from 10 cm on, or once the falling hammer has hit it. Everything else is sturdy,
+        as the instruction says
 
 notes: >-
   One measurement per axis. Worth is an average over what the road does, as the instruction says; no dice are thrown. Which

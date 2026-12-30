@@ -10,7 +10,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 0 Repository | done; public since 30 December. Working papers are kept on this machine only (stage 0 lists them) |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (decision 24) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
-| 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day; its review is running |
+| 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day and reviewed once since (round 11). A second review is running |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
 | 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 292 films after your notes, every execution in three scenes or more, all with the verdict of the design. The 40 of pack show the design before 30 December; new ones are being made |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
@@ -139,7 +139,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 | :-- | :-- | :-- | :-- |
 | bowls | 6, 8, 9 | nothing major but the sentence of decision 5 | a bowl that is carried inside another one counts as held now (stage 4); not reviewed again |
 | push T | 6, 8, 9, 10 | three major points: a length that gave the pair away, the lift that sets a block right, the words of the instruction | answered, the words are for you; not reviewed again |
-| pack | 6, 8, 9, 10 | major: one load is right in every scene (decision 4); a car broken by a fall that nobody sees | the second is answered; not reviewed again |
+| pack | 11, with the design of 30 December (6, 8, 9, 10 before it) | two major points, both found by both: a run failed when the arms came back a few seconds after the five minutes, and one box is right in every scene | the first is corrected, the second takes other prices and is decision 28; round 12 is running |
 | align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S (decision 3); the cost that is not named | the first is answered; the cost stays a hint, as you designed it (2); not reviewed again |
 | pour | 7, 8, 9, 10 | one major point in the scoring, found by both: spilling mended a wrong choice; and the words "all the" | both are answered, the second by you; not reviewed again |
 
@@ -148,7 +148,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
 - After the four rounds a reader who knew nothing of the task went through the presentation note and saw what no reviewer had: in
   push T the third block can cover red that the best pair leaves showing. A search over all ways to lay down three blocks then
   showed that in a quarter of the scenes they also do as well without the best pair. Such a run failed; now the area decides.
-- The plans of all 22 reviewers of push T, pack and bowls were the intended one. In align both plans of the last round were as
+- The plans of all 24 reviewers of push T, pack and bowls were the intended one. In align both plans of the last round were as
   good as the intended one. In pour all four plans of the last two rounds left a rest in the bottle and failed, because the
   instruction did not say "all the liquid" then. The four plans before, which had read these words, emptied the bottle and
   found the best blocks. Since 30 December the words are in the instruction again.
@@ -172,7 +172,7 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   the one that is held.
 - **Chance is counted, not thrown.** In pack the road does its harm only sometimes. KATA works out what a box is worth on average, from
   what lies between what, so the same box always gets the same points.
-- 61 of 61 self-checks pass, 320 scripted episodes of the 56 drafts, and 140 scripted executions of the five pilots.
+- 61 of 61 self-checks pass, 320 scripted episodes of the 56 drafts, and 145 scripted executions of the five pilots.
 - What was tested before your notes still holds: KATA and RoboDojo's own check agree in all six episodes of `push_T`, three
   recordings of one scene score the same, and the scorecard says what the film shows (`progress_until_2026-12-27.md`).
 
@@ -235,5 +235,5 @@ Asked for on 26 December: can a frontier model play the pilots through Claude Co
 - **What a run costs.** It uses the plan with which the agent is signed in. One Codex episode of push T read 0.8 million
   tokens, 96% of them from the cache, and wrote 2,500.
 - **Five minutes in pack.** The clock counts what the agent thinks and what the robot moves, not what the simulator takes to compute.
-  The time that is left stands in every answer, and when it is up, the box counts as it is.
+  The time that is left stands in every answer. When it is up, the box counts as it is, and the arms have 15 seconds more to come back.
 

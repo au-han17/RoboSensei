@@ -1272,6 +1272,7 @@ GOODS = {  # name: (asset, mass, scale)
     "power_bank": ("Rigid/power_bank/2", 0.22, (0.92, 0.92, 0.70)),
     "tape": ("Rigid/correction_tape/0", 0.12, (1.0, 1.0, 1.0)),
 }
+THICK_AS_WIDE = {"toothbrush": 0.0264}  # it does not matter on which of its four long sides it lies (m)
 VALUES = {"shoe": 100, "toothbrush": 90, "car": 65, "hammer": 30, "power_bank": 50, "tape": 0}  # as instructed
 # What a thing loses on the road, on average, beside another one that harms it: by how many of the things in ``among`` lie
 # between the two, 0, 1, 2 or more. The shoe soils the toothbrush always, in half of the cases or in 30 percent of them. The
@@ -1299,6 +1300,12 @@ PARTS = {
 # Loads that could be worth more than the best one, if only they fitted: everything else is worth less, however it lies.
 # ``packing.py`` searches for a way to lay them flat into the box, from a wider box down, and finds none that is narrow enough.
 TOO_MUCH = (("shoe", "toothbrush", "car", "power_bank"), ("shoe", "toothbrush", "car", "hammer", "tape"))
+# Nor on the other sides on which something of the four dearest can lie flat: the shoe on either side, the toy car on its roof.
+# What is up then, in the frame of the thing (from trimesh.poses.compute_stable_poses).
+OTHER_SIDES = {"shoe/1": (-0.023, -0.966, -0.258), "shoe/2": (-0.042, 0.994, -0.103), "car/1": (0.084, 0.0, -0.996)}
+TURNED_OVER = tuple(
+    (shoe, "toothbrush", car, "power_bank") for shoe, car in product(("shoe", "shoe/1", "shoe/2"), ("car", "car/1"))
+)[1:]
 # And the second best load, 235.25, takes all the room there is, to the millimetre. It counts as one that fits.
 JUST_SO = ("car", "shoe", "hammer", "power_bank")
 
@@ -1354,7 +1361,7 @@ BEST_WORTH, BEST_LOAD = loads()[
 # What ``packing.py`` searches: a load, the width of the box it starts from (m), and what an arrangement has to be worth: more
 # than the first number and no more than the second. The others are orders that take little room, or none too much.
 IN_QUESTION = (
-    *((names, 0.230, BEST_WORTH, math.inf) for names in TOO_MUCH),
+    *((names, 0.230, BEST_WORTH, math.inf) for names in (*TOO_MUCH, *TURNED_OVER)),
     *(
         (row, 0.215, arrives(row) - 0.01, arrives(row) + 0.01)
         for row in (

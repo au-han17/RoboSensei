@@ -192,6 +192,11 @@ def load_facts() -> dict:
     """What holds in every scene, because the things and the box are always the same."""
     loads, (across, best) = layouts.loads(), (layouts.BOX_FLOOR[1], layouts.BEST_LOAD)
     searched = {tuple(entry["load"]): entry for entry in packing.searched()}
+
+    def lacks_mm(names) -> float:
+        """How much wider the box would have to be, or how much wider at least if none was wide enough."""
+        return 1000 * ((searched[names]["narrowest"] or searched[names]["searched_from"]) - across)
+
     valuables = [layouts.good(name) for name in layouts.GOODS if layouts.VALUES[name]]
     price = {item.name: layouts.VALUES[item.name] for item in valuables}
     # What comes to mind when the price counts: the dearest first, or the dearest for the room, the weight or the length it takes.
@@ -213,15 +218,13 @@ def load_facts() -> dict:
         "worth_more_than_next": loads[0][0] - max(worth for worth, _ in loads if worth < loads[0][0]),
         "right_orders": sum(layouts.arrives(row) == loads[0][0] for row in permutations(best)),
         "best_to_spare_cm": 100 * (across - max(outer)),
-        "more_does_not_fit_mm": min(
-            1000 * ((searched[names]["narrowest"] or searched[names]["searched_from"]) - across)
-            for names in layouts.TOO_MUCH
-        ),
-        "next_lacks_mm": abs(1000 * (searched[layouts.JUST_SO]["narrowest"] - across)),
+        "more_does_not_fit_mm": min(lacks_mm(names) for names in layouts.TOO_MUCH),
+        "nor_turned_over_mm": min(lacks_mm(names) for names in layouts.TURNED_OVER),
+        "next_lacks_mm": abs(lacks_mm(layouts.JUST_SO)),
         "others_fit_mm": min(
             1000 * (across - entry["narrowest"])
             for names, entry in searched.items()
-            if names not in (*layouts.TOO_MUCH, layouts.JUST_SO)
+            if names not in (*layouts.TOO_MUCH, *layouts.TURNED_OVER, layouts.JUST_SO)
         ),
         "sums_of_four_too_wide_cm": 100
         * (min(sum(layouts.good(name).size[1] for name in names) for names in combinations(layouts.GOODS, 4)) - across),
@@ -485,6 +488,7 @@ CLAIMS = {
             5.0,
             "what would be worth more does not lie flat in the box, anywhere and at any angle",
         ),
+        ("nor_turned_over_mm", ">=", 3.0, "nor with the shoe on either side or the toy car on its roof"),
         (
             "next_lacks_mm",
             "<=",

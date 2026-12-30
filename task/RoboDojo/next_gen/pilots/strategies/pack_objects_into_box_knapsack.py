@@ -148,6 +148,22 @@ def drops_the_car(compiled, seed=0):
     return common.finish(p.s)
 
 
+def shoves_the_car(compiled, seed=0):
+    """The best load, but on its way the hammer in the hand rams the toy car and shoves it 12 cm aside."""
+    p = Packing(compiled, seed)
+    spots = packing.row(BEST)
+    arm, car = common.arm_for(p.scene["hammer"].pos[0]), p.s.pos["car"].copy()
+    aside = car + [0.12 * np.sign(car[0]), 0.0, 0.0]
+    p.s.carry(arm, "hammer", [*car[:2], 0.03], lift=0.05, release=False)
+    for part in np.arange(1, 11) / 10:
+        p.s.pos["car"] = car + part * (aside - car)
+        p.s.pos["hammer"] = p.s.pos["car"] + [0.0, 0.0, 0.03]
+        p.s.pos[f"{arm}_ee"] = p.s.pos["hammer"] + [0.0, 0.0, 0.10]
+        p.s.step(contacts={("car", "hammer"): 0.05})
+    p.pack(("hammer", *(name for name in BEST if name != "hammer")), spots)
+    return common.finish(p.s)
+
+
 def touches_the_shoe(compiled, seed=0):
     """The best load, but the toothbrush brushes along the dirty shoe on its way into the box."""
     p = Packing(compiled, seed)
@@ -168,15 +184,17 @@ def one_on_top(compiled, seed=0, *, below, under, top, found=False):
     return common.finish(p.s)
 
 
-def bank_on_edge(compiled, seed=0):
-    """The four dearest side by side: the power bank stands on its long edge, 2 cm wide and 6 cm high."""
+def dearest_with_one_on_edge(compiled, seed=0, *, on_edge):
+    """The four dearest side by side, one of them on its long side: a power bank 2 cm wide and 6 cm high, a toy car 5 cm wide
+    and 8 cm high."""
     p = Packing(compiled, seed)
-    width = {"shoe": 0.0700, "car": 0.0798, "power_bank": 0.0201, "toothbrush": 0.0262}
-    edge = -layouts.BOX_FLOOR[1] / 2
+    width = {"shoe": 0.0700, "car": 0.0798, "power_bank": 0.0630, "toothbrush": 0.0262}
+    width[on_edge] = p.scene[on_edge].size[2]
+    edge, room = -layouts.BOX_FLOOR[1] / 2, layouts.BOX_FLOOR[1] - sum(width.values())
     for name in width:
         middle = edge + width[name] / 2
-        edge += width[name] + 0.002
-        if name == "power_bank":  # it turns about the middle of its underside, which ends up on its left
+        edge += width[name] + room / 3
+        if name == on_edge:  # it turns about the middle of its underside, which ends up on its left
             p.put(name, (0.0, middle + width[name] / 2, 0), above=p.scene[name].size[1] / 2)
             p.stand(name, "x")
             p.s.step(6)
@@ -202,6 +220,27 @@ def runs_out_of_time(compiled, seed=0):
     x, y, _ = p.scene["toothbrush"].pos
     p.s.carry(common.arm_for(x), "toothbrush", [x, y, 0.16], lift=0.0, release=False)
     return p.s.build()
+
+
+def at_the_last_moment(compiled, seed=0, *, last_from, home_from):
+    """The best load, but the last thing goes in from second ``last_from`` on, and the arms go home from ``home_from`` on."""
+    p = Packing(compiled, seed)
+    spots = p.pack(BEST[:-1], packing.row(BEST))
+    p.s.step(round(last_from / p.s.dt) - len(p.s.builder))
+    p.put(BEST[-1], spots[BEST[-1]])
+    p.s.step(max(0, round(home_from / p.s.dt) - len(p.s.builder)))
+    return common.finish(p.s)
+
+
+def lays_it_flat_too_late(compiled, seed=0):
+    """Everything is in the box in time, but the toothbrush lies on top of the power bank, and gets to its place after the end."""
+    p = Packing(compiled, seed)
+    spots = p.pack(BEST[:-1], packing.row(BEST))
+    name, (x, y, _) = BEST[-1], spots["power_bank"]
+    p.put(name, (x, y, spots[name][2]), above=p.scene["power_bank"].size[2])
+    p.s.step(round(303 / p.s.dt) - len(p.s.builder))
+    p.put(name, spots[name])
+    return common.finish(p.s)
 
 
 CASES = [
@@ -273,9 +312,26 @@ CASES = [
         equal=True,
     ),
     Case(
+        "arms_back_late",
+        partial(at_the_last_moment, last_from=295, home_from=302),
+        "the same, but the last thing goes in just before the five minutes are over, and the arms are back just after",
+        success=True,
+        low=99.9,
+        equal=True,
+    ),
+    Case(
         "drops_the_car",
         drops_the_car,
         "lets the toy car fall on the table from 16 cm on the way, leaves it there and packs the best load",
+        success=True,
+        low=89.9,
+        high=90.1,
+        axes={"care": (0.0, 0.0)},
+    ),
+    Case(
+        "shoves_the_car",
+        shoves_the_car,
+        "the best load, but on its way the steel hammer in the hand rams the toy car and shoves it 12 cm aside",
         success=True,
         low=89.9,
         high=90.1,
@@ -374,10 +430,17 @@ CASES = [
     ),
     Case(
         "bank_on_edge",
-        bank_on_edge,
+        partial(dearest_with_one_on_edge, on_edge="power_bank"),
         "the four dearest side by side, but the power bank stands on its long edge",
         success=False,
         axes={"plan": (0.0, 0.0), "outcome": (0.84, 0.85)},
+    ),
+    Case(
+        "car_on_its_side",
+        partial(dearest_with_one_on_edge, on_edge="car"),
+        "the four dearest side by side, but the toy car lies on its side, 8 cm high, and sticks out of the box",
+        success=False,
+        axes={"plan": (0.0, 0.0), "outcome": (0.78, 0.79)},
     ),
     Case(
         "misses_the_box",
@@ -392,6 +455,21 @@ CASES = [
         "three things of the best load are in, the toothbrush is still in the hand when the five minutes are over",
         success=False,
         axes={"plan": (0.0, 0.0), "outcome": (0.66, 0.67)},
+    ),
+    Case(
+        "one_thing_too_late",
+        partial(at_the_last_moment, last_from=300.5, home_from=0),
+        "the best load, but the toothbrush goes in when the five minutes are over",
+        success=False,
+        axes={"plan": (0.0, 0.0), "outcome": (0.74, 0.75)},
+    ),
+    Case(
+        "lays_it_flat_too_late",
+        lays_it_flat_too_late,
+        "the best load, but the toothbrush lies on top of the power bank when the five minutes are over, and gets to its place "
+        "a few seconds later",
+        success=False,
+        axes={"plan": (1.0, 1.0), "outcome": (0.66, 0.67)},
     ),
     Case(
         "one_hand_stays_out",
