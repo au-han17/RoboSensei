@@ -860,6 +860,46 @@ def test_what_lies_between_two_things():
     assert compiled.series(trace, ask)[repr(ask)].tolist() == [0, 1, 1, 0, 0, 0, 0]
 
 
+def test_how_far_apart_two_things_are():
+    """The shortest way between two outlines seen from above, checked against points along both of them."""
+    compiled, trace = _packed(40)
+    parts, rng = compiled.spec.raw["params"]["parts"]["example"], np.random.default_rng(3)
+    ask = {"apart": ["speaker", "toothbrush", "$parts"]}
+
+    def around(name: str, step: int) -> np.ndarray:
+        """Points along the edges of every part that lies flat, whichever way the thing points."""
+        w, _, _, z = trace.quat[name][step]
+        angle, found = 2 * np.arctan2(z, w), []
+        turn = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+        for part in parts[name]:
+            (bounds,) = part.values()
+            x, y = np.linspace(*bounds[:2], 400), np.linspace(*bounds[2:4], 400)
+            for px, py in ((x, 0 * x + y[0]), (x, 0 * x + y[-1]), (0 * y + x[0], y), (0 * y + x[-1], y)):
+                found.append(np.column_stack([px, py]) @ turn.T + trace.pos[name][step, :2])
+        return np.concatenate(found)
+
+    for name in ("speaker", "toothbrush"):
+        angle = rng.uniform(-np.pi, np.pi, 40)
+        trace.pos[name][:] = np.column_stack([rng.uniform(-0.13, 0.13, (40, 2)), np.zeros(40)])
+        trace.quat[name][:] = np.column_stack([np.cos(angle / 2), np.zeros((40, 2)), np.sin(angle / 2)])
+    found = compiled.series(trace, ask)[repr(ask)]
+    apart = [t for t in range(40) if found[t] > 0]
+    assert 10 < len(apart) < 40
+    for step in apart:
+        gaps = np.linalg.norm(around("speaker", step)[:, None] - around("toothbrush", step)[None], axis=2)
+        assert abs(gaps.min() - found[step]) < 3e-4, (step, gaps.min(), found[step])
+    # Side by side; the round one has rolled, which leaves it as wide as it was; the other one stands on its edge.
+    side, upright = np.pi / 4, np.array([1.0, 0.0, 0.0, 0.0])
+    trace.pos["speaker"][:], trace.pos["toothbrush"][:] = (0.0, 0.0, 0.0), (0.0, 0.1, 0.0)
+    trace.quat["speaker"][:], trace.quat["toothbrush"][:] = upright, upright
+    trace.quat["toothbrush"][1] = (np.cos(side / 2), np.sin(side / 2), 0.0, 0.0)
+    trace.pos["toothbrush"][1] = (0.0, 0.1 + 0.01 * np.sin(side), 0.01 * (1 - np.cos(side)))
+    trace.quat["speaker"][2] = (np.cos(side), np.sin(side), 0.0, 0.0)
+    trace.pos["speaker"][2] = (0.0, 0.01, 0.03)
+    found = compiled.series(trace, ask)[repr(ask)][:3]
+    assert np.allclose(found, [0.1 - 0.03 - 0.01, 0.1 - 0.03 - 0.01, 0.1 - 0.01 - 0.01]), found
+
+
 def _quarter_turns(axis: str) -> list[np.ndarray]:
     index = "xyz".index(axis) + 1
     turns = np.zeros((4, 4))

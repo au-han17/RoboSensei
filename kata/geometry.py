@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
+from itertools import combinations, product
 import math
 
 import numpy as np
@@ -325,6 +326,30 @@ def line_crosses_box(start: np.ndarray, end: np.ndarray, middle: np.ndarray, axe
         reach = np.abs(np.einsum("tkd,td->tk", edges, across)).sum(axis=1) + np.abs((way * across).sum(axis=1)) / 2
         apart |= np.abs((between * across).sum(axis=1)) > reach + EPS
     return ~apart
+
+
+def boxes_apart(first: tuple, second: tuple) -> np.ndarray:
+    """Distance ``[T]`` between two boxes seen from above, 0 where one covers part of the other. Each box is its middle
+    ``[T, 3]``, its axes as from :func:`body_axes`, and its half lengths along them."""
+    signs = np.array(list(product((-1.0, 1.0), repeat=3)))
+    ends = [(i, j) for i, j in combinations(range(8), 2) if (signs[i] != signs[j]).sum() == 1]
+    starts, stops = np.array(ends).T
+    edges = [axes[:, :, :2] * np.asarray(half, dtype=float)[None, :, None] for _, axes, half in (first, second)]
+    middles = [middle[:, None, :2] for middle, *_ in (first, second)]
+    corners = [at + np.einsum("ck,tkd->tcd", signs, edge) for at, edge in zip(middles, edges, strict=True)]
+    least = np.full(len(corners[0]), np.inf)
+    for points, others in (corners, corners[::-1]):
+        way = others[:, stops] - others[:, starts]  # along the edges of the other box
+        to = points[:, :, None] - others[:, None, starts]
+        share = np.clip((to * way[:, None]).sum(axis=3) / np.maximum((way**2).sum(axis=2), 1e-18)[:, None], 0.0, 1.0)
+        away = np.linalg.norm(to - share[..., None] * way[:, None], axis=3)
+        least = np.minimum(least, away.min(axis=(1, 2)))
+    between, apart = (second[0] - first[0])[:, :2], np.zeros(len(least), dtype=bool)
+    for along in (edge[:, k] for edge in edges for k in range(3)):  # they are apart if a gap shows along one of these
+        across = np.stack([-along[:, 1], along[:, 0]], axis=1)
+        reach = sum(np.abs(np.einsum("tkd,td->tk", edge, across)).sum(axis=1) for edge in edges)
+        apart |= np.abs((between * across).sum(axis=1)) > reach + EPS
+    return np.where(apart, least, 0.0)
 
 
 def levenshtein(a: Sequence, b: Sequence) -> int:

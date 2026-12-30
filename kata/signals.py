@@ -1302,13 +1302,31 @@ def _sticks_up(ctx, of, region, parts):
     return np.max(tops, axis=0) - max(middle[2] + half[2] for middle, half, _ in boxes)
 
 
+def _lying(ctx, of, parts) -> list[tuple]:
+    """Middle, axes and half lengths of every part of a thing, where it lies. A rod may have rolled: it is as wide as ever."""
+    axes = geo.body_axes(ctx.quat(of))
+    level = np.cross((0.0, 0.0, 1.0), axes[:, 0])
+    length = np.linalg.norm(level, axis=1, keepdims=True)
+    level = np.where(length > 1e-6, level / np.maximum(length, 1e-6), axes[:, 1])
+    unrolled = np.stack([axes[:, 0], level, np.cross(axes[:, 0], level)], axis=1)
+    return [
+        (ctx.pos(of) + geo.quat_rotate(ctx.quat(of), at), unrolled if round_ else axes, half)
+        for at, half, round_ in _boxes(parts, of)
+    ]
+
+
+@op("apart", (("a", ENT), ("b", ENT), ("parts", LIST)))
+def _apart(ctx, a, b, parts):
+    """How far apart two things are where they are nearest, seen from above (m). ``parts`` as for ``sticks_up``."""
+    pairs = product(_lying(ctx, a, parts), _lying(ctx, b, parts))
+    return np.min([geo.boxes_apart(one, other) for one, other in pairs], axis=0)
+
+
 @op("between", (("of", ENT), ("a", ENT), ("b", ENT), ("parts", LIST)))
 def _between(ctx, of, a, b, parts):
     """The straight line from one point to another crosses a thing, seen from above. ``parts`` as for ``sticks_up``."""
-    axes = geo.body_axes(ctx.quat(of))
     crossed = np.zeros(ctx.steps, dtype=bool)
-    for middle, half, _ in _boxes(parts, of):
-        at = ctx.pos(of) + geo.quat_rotate(ctx.quat(of), middle)
+    for at, axes, half in _lying(ctx, of, parts):
         crossed |= geo.line_crosses_box(ctx.pos(a), ctx.pos(b), at, axes, half)
     return _f(crossed)
 
