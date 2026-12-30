@@ -1,6 +1,7 @@
 """How the goods of the pack pilot lie together in the box, from the measured shape of each one, and which loads fit.
 
     python -m task.RoboDojo.next_gen.pilots.packing --seconds 45     # search again, needs numba, pxr and Assets/
+    python -m task.RoboDojo.next_gen.pilots.packing --picture docs/pilots/pack_objects_into_box_knapsack/what_fits.png
 
 Everything here is in the frame of the box's floor: x runs from flap to flap, y across, and the origin is the middle of the
 floor. In a row, a thing lies at (x, y) with its long side along x, turned by 0 or 180 degrees.
@@ -310,11 +311,90 @@ def narrowest(job) -> dict:
     return result
 
 
+def seen_from_above(name: str) -> np.ndarray:
+    """The outline of a thing as it lies on the table, over all heights."""
+    import cv2
+
+    asset, _, scale = layouts.GOODS[name]
+    mesh = touch._mesh(asset)
+    corners = (mesh.vertices * layouts.rest_scale(asset, scale))[mesh.faces][:, :, :2]
+    picture = np.zeros((1200, 1200), np.uint8)
+    for corner in np.round((corners + 0.15) * 4000 * 16).astype(np.int32):
+        cv2.fillConvexPoly(picture, corner, 1, shift=4)
+    parts = cv2.findContours(picture, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    return max(parts, key=cv2.contourArea)[:, 0] / 4000 - 0.15
+
+
+def draw(path: Path) -> None:
+    """Three loads in the box as the robot sees it from above, with what each is worth."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot
+
+    colors = {
+        "shoe": "#e8a08f",
+        "toothbrush": "#8fbfe0",
+        "car": "#a5d6b0",
+        "hammer": "#d9c58b",
+        "power_bank": "#b9b4d6",
+    }
+    base = ("car", "shoe", "hammer", "toothbrush")
+    panels = (
+        (
+            "The best box: 243.00",
+            "100 + 30 + 50 + 70% of 90",
+            row(("toothbrush", "power_bank", "hammer", "shoe"), 1),
+            ACROSS,
+        ),
+        ("The four of the base task: 230.25", "85% of 65 + 100 + 30 + 50% of 90", found(base), ACROSS),
+        ("The four dearest: 9 mm too wide", "they would be worth up to 278", found(layouts.TOO_MUCH[0]), 0.215),
+    )
+    figure, axes = pyplot.subplots(1, 3, figsize=(12.6, 5.0), facecolor="white")
+    for ax, (title, sum_, load, across) in zip(axes, panels, strict=True):
+        ax.add_patch(
+            pyplot.Rectangle((-ACROSS / 2, -LONG / 2), ACROSS, LONG, fc="#f3e6cf", ec="#7a5a2b", lw=2.5, zorder=0)
+        )
+        for name, (x, y, degrees) in load.items():
+            angle = math.radians(degrees)
+            turn = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
+            points = seen_from_above(name) @ turn.T + (x, y)
+            aside = (across - ACROSS) / 2  # what is too much sticks out at the right wall
+            ax.add_patch(
+                pyplot.Polygon(
+                    np.column_stack([aside - points[:, 1], points[:, 0]]), fc=colors[name], ec="#444", lw=0.8
+                )
+            )
+            upright = 90 if abs(math.cos(angle)) > 0.5 else 0
+            ax.text(
+                aside - y,
+                x,
+                name.replace("_", " "),
+                ha="center",
+                va="center",
+                rotation=upright,
+                fontsize=10.5,
+                zorder=5,
+            )
+        if across > ACROSS:
+            ax.axvspan(ACROSS / 2, across - ACROSS / 2, color="#c62828", alpha=0.35, zorder=4, lw=0)
+        ax.set(xlim=(-0.122, 0.122), ylim=(-0.122, 0.122), xticks=[], yticks=[], aspect="equal")
+        ax.set_title(title, fontsize=13, fontweight="bold")
+        ax.set_xlabel(sum_, fontsize=11.5)
+        ax.spines[:].set_visible(False)
+    figure.tight_layout()
+    figure.savefig(path, dpi=110)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seconds", type=float, default=45, help="for each load, on every core")
     parser.add_argument("--jobs", type=int, default=12)
+    parser.add_argument("--picture", type=Path, help="only draw what is known already")
     args = parser.parse_args()
+    if args.picture:
+        draw(args.picture)
+        return
     found = {
         "box": [LONG, ACROSS],
         "sizes": {name: list(layouts.good(name).size) for name in layouts.GOODS},
