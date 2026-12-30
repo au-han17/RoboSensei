@@ -1,11 +1,15 @@
 """Which stacks of the three bowls stand by themselves in Isaac Sim 6.1, and which survive a knock?
 
     OMNI_KIT_ACCEPT_EULA=YES ~/anaconda3/envs/dojo6/bin/python -m task.RoboDojo.next_gen.pilots.steady [--only dolls]
+        [--limit 0.3]
 
 "Steady" is a word of the instruction of the bowls pilot, so it is measured: every order of the bowls, every order with the
 dolls left inside, and the big bowl across the rims of the two others, which stand side by side, is set up a few
 millimetres off centre, let go, and then knocked harder and harder, by giving the lowest bowl a speed. No cameras, no robot
 motion. Writes ``rollouts/steady/results.json``.
+
+With ``--limit`` the simulator may push bowls and dolls that overlap apart by no more than that speed, in m/s, as in the
+pack task: what falls then does not fall because the simulator shot it up. Writes ``results_<limit>.json``.
 """
 
 import argparse
@@ -29,6 +33,21 @@ def inside() -> None:
 
     files, out = kit.EPISODES, Path(kit.args.out)
     from env.scene_manager.layout_manager import LayoutManager  # only once ``kit`` has started the simulator
+
+    if kit.args.note:
+        from task.RoboDojo.next_gen.pilots import layouts
+
+        own = {"max_depenetration_velocity": float(kit.args.note)}
+        things = [n for n in layouts.sample("stack_bowls_with_blockers", 0) if n.startswith(("bowl", "doll"))]
+        make_env = kit.client.create_eval_env
+
+        def limited(*given, **named):
+            env = make_env(*given, **named)
+            known = env.scene_manager.physics_overrides
+            env.scene_manager.set_physics_overrides(known | {n: known.get(n, {}) | own for n in things})
+            return env
+
+        kit.client.create_eval_env = limited
 
     check = LayoutManager.check_layout_stability
 
@@ -165,13 +184,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--variants", type=int, default=4)
     parser.add_argument("--only", choices=("order", "dolls", "bridge"), help="try only these and keep what is known")
+    parser.add_argument("--limit", default="", help="speed at which overlapping things are pushed apart at most, m/s")
     parser.add_argument("--show", action="store_true", help="try nothing, only say again what is known")
     args = parser.parse_args()
     if not args.show and os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
         sys.exit("Isaac Sim needs OMNI_KIT_ACCEPT_EULA=YES, which accepts NVIDIA's licence.")
     folder = ROOT / "rollouts/steady"
     (folder / "scenes").mkdir(parents=True, exist_ok=True)
-    out = folder / "results.json"
+    out = folder / (f"results_{args.limit}.json" if args.limit else "results.json")
     if not (args.only or args.show):
         out.unlink(missing_ok=True)
     files = [
@@ -179,6 +199,7 @@ def main() -> int:
     ]
     if not args.show:
         arguments = ["--task", "stack_bowls_with_blockers", "--episodes", ",".join(files), "--out", str(out)]
+        arguments += ["--note", args.limit] if args.limit else []
         launch("6.1", Path(__file__), arguments, folder / "log.txt", 1500, run_id="steady")
     found = {entry["file"]: entry for entry in (json.loads(out.read_text()) if out.exists() else [])}
     kinds: dict[str, list[str]] = {}

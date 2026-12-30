@@ -207,7 +207,8 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
     now and then found toothbrush and power bank overlapping and threw both up from one step to the next, in 2 of 52 recordings. The
     task limits that now ([design.md](pilots/pack_objects_into_box_knapsack/design.md)). Ten of ten scenes, with all four that had
     failed before. Of the 308 recordings of the other four pilots, none that passes shows anything like it. Only where a script stacks
-    bowls on the dolls on purpose, so that they tumble, do things hop up by up to 5 cm.
+    bowls on the dolls on purpose, so that they tumble, do things hop up by up to 5 cm. That does not decide anything there: with pack's
+    limit too, none of 24 stacks on dolls stands, and all 24 without dolls do (`steady.py --limit 0.3`).
 - **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 350 recordings. They
   differ by more than 0.05 in 19 of them, and the pages say why.
 - What the simulator corrected:
