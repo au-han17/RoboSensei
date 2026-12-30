@@ -291,7 +291,13 @@ def push(hands: Hands, scene, name: str, side: str, facing, start, towards: int,
     hands.world.pushed(
         side, {n: (np.array([*packing.spot(box, x, y), FLOOR]), box.yaw + turned) for n, (x, y, turned) in ends.items()}
     )
-    hands.line(side, start + (far - 0.002) * way, facing, SLOW)
+    far -= 0.002
+    hands.line(side, start + far * way, facing, SLOW)
+    # Where the box slid along, the arm is stretched further than in the rehearsal, and may not get up from there. It came
+    # down where the push began, so on the way back there is a place from which it does.
+    while far > 0 and hands.highest(side, OVER) < CLEAR:
+        far = max(0.0, far - 0.01)
+        hands.line(side, start + far * way, facing, SLOW)
     hands.up(side, OVER)
     over_walls(hands, side, scene, start, f"pushing {name}")
 

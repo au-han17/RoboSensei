@@ -483,9 +483,14 @@ class Hands:
     def up(self, side: str, height: float) -> None:
         """Straight up to ``height``, or as far as the arm gets with the hand turned as it is."""
         position, _ = self.tip(side)
-        gone = self._free_way(side, np.array([0.0, 0.0, 1.0]), height - position[2])
+        gone = self.highest(side, height) - position[2]
         if gone > 0:
             self.line(side, position + (0, 0, gone))
+
+    def highest(self, side: str, height: float) -> float:
+        """How high the fingertips get straight up from here with the hand turned as it is, up to ``height``."""
+        now = self.tip(side)[0][2]
+        return now + self._free_way(side, np.array([0.0, 0.0, 1.0]), height - now)
 
     def together(self, name: str, position, yaw: float, speed: float = FAST) -> None:
         """Move an object that several hands hold in a straight line to a pose; every hand keeps its grasp."""
