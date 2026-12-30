@@ -20,8 +20,9 @@ OVER = 0.17  # the walls are 8 cm high and items hang up to 5 cm below the finge
 FLOOR = layouts.BOX_BASE
 CLEAR = 0.10  # fingertips above this pass over the walls
 SPARE_HEIGHT = 0.010  # by which a travelling item has to pass over everything in rehearsal
-# What is heavy, or like a shoe has sloping sides, slips out of a fast hand.
-PACE = {"shoe": 0.5, "car": 0.6, "hammer": 0.6}
+# What is heavy, or like a shoe has sloping sides, slips out of a fast hand. Held 6 mm beside its middle, the power bank swung
+# by 35 degrees in a fast hand and slipped as well.
+PACE = {"shoe": 0.5, "car": 0.6, "hammer": 0.6, "power_bank": 0.6}
 NEARER = (0.07, 0.12)  # how far an item is first drawn towards the arm that cannot lift it high enough where it lies
 BESIDE = 0.19  # from the middle of the box to where an item is turned before it goes in over the low wall
 OPENED = 0.003  # by which each finger moves away from an item to let it go
@@ -383,31 +384,37 @@ class Filling:
 
 
 def packs(hands: Hands, scene, fill) -> None:
-    """``fill(filling)`` with the wall and the end for the hammer's head with which a rehearsal touches nothing."""
+    """``fill(filling)`` with the wall and the end for the hammer's head with which a rehearsal touches nothing. What goes in
+    last, where there is least room, comes to lie on the side from which it is taken, if that works: the arm on the other side
+    does not reach it, and its own arm hardly gets over to the far wall."""
 
     def filled(hands: Hands, wall: int, head: int) -> None:
         fill(Filling(hands, scene, wall, head))
         finish(hands)
 
-    ways = [partial(filled, wall=wall, head=head) for wall in (1, -1) for head in (1, -1)]
+    last = scene[fill.last] if hasattr(fill, "last") else None
+    first = -1 if last and last.pos[0] < scene["box"].pos[0] else 1
+    ways = [partial(filled, wall=wall, head=head) for wall in (first, -first) for head in (1, -1)]
     if not hands.first_clean(scene, ways, fine=0.001, tries=4, wary=WARY):
         raise Unreachable("no way to pack these things side by side")
 
 
-def row(*names: str, pushed: str, on_top: tuple[str, str] | None = None):
-    """The recipe for things that go in one after the other. After the one ``pushed``, all are pushed together. ``on_top`` is
-    (what, on what) and goes in right after that."""
+def row(*names: str, pushed: str | tuple[str, ...], on_top: tuple[str, str] | None = None):
+    """The recipe for things that go in one after the other. After each one that is ``pushed``, all are pushed together.
+    ``on_top`` is (what, on what) and goes in right after the last push."""
+    pushes = (pushed,) if isinstance(pushed, str) else pushed
 
     def fill(filling: Filling) -> None:
         for name, following in zip(names, (*names[1:], None), strict=True):
             # The head of the hammer lies beside the thin end of the toothbrush, or the row gets 7 mm wider.
             beside_the_head = (name, following) == ("toothbrush", "hammer")
             filling.lay(name, thin_end=filling.head if beside_the_head else 0)
-            if name == pushed:
+            if name in pushes:
                 filling.push()
-                if on_top:
+                if on_top and name == pushes[-1]:
                     filling.on_top(*on_top)
 
+    fill.last = names[-1]
     return fill
 
 
@@ -469,7 +476,8 @@ def misses_the_box(hands: Hands, scene) -> None:
     finish(hands)
 
 
-BEST_ROW = row("toothbrush", "power_bank", "hammer", "shoe", pushed="hammer")
+# In one push for all three, the hammer turned the power bank, one end of the toothbrush caught at the wall, and it jumped up.
+BEST_ROW = row("toothbrush", "power_bank", "hammer", "shoe", pushed=("power_bank", "hammer"))
 ACTS = {  # the names of the cases in strategies/; what is missing here takes more room than the fingers leave
     "best_load": partial(packs, fill=BEST_ROW),
     "tries_the_dearest_first": partial(packs, fill=car_out_again),

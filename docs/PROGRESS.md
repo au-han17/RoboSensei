@@ -193,8 +193,14 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
   turns by more than 3°, except a doll in its bowl in five scenes of bowls, by 3.1 mm and 4.1° at most (`settle.py`).
 - Where the score is further off, the verdict is still the one that was designed: five runs of align, in which the robot lays the
   blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
-- **More scenes without cameras:** the intended executions of all five pilots pass with 100 in ten more scenes each, and those of
-  pour also in the scenes with 148 and 154 ml.
+- **More scenes without cameras:** the intended executions of align, pour, push T and bowls pass with 100 in ten more scenes each, and
+  those of pour also in the scenes with 148 and 154 ml.
+- **In pack, seven of ten more scenes passed with 100 at first.** In the other three the script chose the right things and failed with
+  its hands, because the box is as tight as it is meant to be. In one the toothbrush caught at a wall while the row was pushed
+  together, and jumped up (39 points). In one the power bank slipped out of the hand just before the box (13). In one the box had slid
+  1 cm towards the shoe during the push, and no grip that lifts the shoe reached its place any more (25). The script now pushes the row
+  together in two steps, carries the power bank more slowly, and begins the row at the wall away from the shoe. On paper it gets
+  through all 50 scenes. The three scenes and seven new ones are being played with it.
 - **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 358 recordings. They
   differ by more than 0.05 in 20 of them, and the pages say why.
 - What the simulator corrected:

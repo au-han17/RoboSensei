@@ -89,12 +89,12 @@ from its training once they are published.
 
 ## What has been tested
 
-**The tools without a model,** on 29 December 2026, with the pilots as they are now, except pack. Pack was built anew the day after
-and is checked on paper so far. The intended execution of every pilot, carried out through the tools in the simulator, passes with 100
-in scene 0, that of the bowls in scenes 1 and 2 as well. In pour the script resets the scene once, and it is told how high the water
-stands, which no agent is, because it does not look at pictures. The first try with the bowls failed with 40 and showed a fault of
-the tools: a movement in which all joints turn together ignored the speed that was asked for and reached 90 cm/s, so that a bowl
-swung out and swept a doll off its mat. No tool moves a hand faster than 40 cm/s now.
+**The tools without a model,** on 29 December 2026, and for pack, which was built anew the day after, on 30 December. The
+intended execution of every pilot, carried out through the tools in the simulator, passes with 100 in scene 0, that of the bowls in
+scenes 1 and 2 as well. In pack the clock of five minutes ran along. In pour the script resets the scene once, and it is told how high
+the water stands, which no agent is, because it does not look at pictures. The first try with the bowls failed with 40 and showed a
+fault of the tools: a movement in which all joints turn together ignored the speed that was asked for and reached 90 cm/s, so that a
+bowl swung out and swept a doll off its mat. No tool moves a hand faster than 40 cm/s now.
 
 **The eyes,** on 26 December. Points of six known objects, taken from the pictures of the head camera and a wrist camera, come
 back within 0.8 mm. After the hand had moved, the outlines of blocks and pads still lie on their picture to the pixel.
