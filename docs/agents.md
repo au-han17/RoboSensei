@@ -65,7 +65,8 @@ Open the agent in an empty folder then, not in this repository: the design docum
   of tools, just before the model reads the instruction. It counts the time between an answer and the next call, which is the
   model's thinking, and the time that the robot moves or waits. It leaves out what the simulator takes to compute, so a
   faster workstation is no advantage; a faster model is. Every answer ends with the time that is left. When it is up, the
-  episode ends, in the middle of a movement if need be, and what lies in the box counts as it lies.
+  robot stops, in the middle of a movement if need be, and what lies in the box counts as it lies. Only `go_home` still works,
+  once and for 15 s, to bring the arms back.
 - **Hands back.** The episode counts in full only when both hands are home again, as for a policy: the point between the
   fingertips less than 15 cm further forward or closer to the middle than at the start, and less than 5 cm lower. `go_home`
   does that.

@@ -68,7 +68,7 @@ The world stands still while you think and look; only movements and waiting use 
 LIMIT = """\
 The instruction sets a time limit. The clock {starts}, and it runs while you think and while the robot moves; what the
   simulation takes to compute is not counted. Every answer tells you how much of the {seconds:.0f} s is left. After that
-  the episode ends, and the scene is judged as it is then."""
+  the scene counts as it is, and only "go_home" still works, once, to bring your arms back."""
 
 
 def status(url: str) -> dict:

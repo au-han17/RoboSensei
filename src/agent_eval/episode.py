@@ -14,6 +14,12 @@ from task.RoboDojo.next_gen.pilots.world import Over
 GAUGE = "Water for the script: "
 FREE = ("pixel_to_point",)  # arithmetic that a policy would do in its head
 LATE = "out of time"
+BACK = 15.0  # seconds in which the arms, and nothing else, may still move once the time is up
+ASKS = 60.0  # seconds that an agent has to ask for it
+TIME_IS_UP = (
+    f"The time is up, and the scene counts as it is now. Only go_home still works, once and for {BACK:.0f} s, to bring"
+    " your arms back."
+)
 
 
 class Clock:
@@ -49,6 +55,9 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
     ``most_calls`` leaves out measuring in pictures, of which an agent may do ten times as much. ``calls.jsonl`` and
     ``pictures/`` in ``folder`` hold everything the agent asked, was told and was shown. ``gauge()`` returns how high
     the water stands in each mug; it is for the scripted reference only, which does not look at pictures.
+
+    When the time of the ``clock`` is up, nothing in the scene can be changed any more. Arms that are still out may come
+    back: whoever has finished the job in time shall not fail because of the last second.
     """
     (folder / "pictures").mkdir(parents=True, exist_ok=True)
     ended, report, count, free, refused, begin = "", "", 0, 0, 0, time.time()
@@ -62,29 +71,38 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
             if call is None:
                 if server.finish.is_set():
                     ended = "the agent stopped without calling done"
-                elif clock and clock.left() <= 0:
+                elif clock and clock.left() <= (0 if robot.home() else -ASKS):
                     ended = LATE
                     server.close()
                 continue
             if clock:
                 clock.called(call.asked)
+            late = clock is not None and clock.left() <= 0
             count, free = count + 1, free + (call.name in FREE)
             asked, text, pictures, failed = time.time(), "", {}, False
             try:
-                if clock and clock.left() <= 0:
-                    ended, text = LATE, OVER
+                if late and (robot.home() or call.name == "done"):
+                    ended, report, text = LATE, str(call.arguments.get("report", "")), OVER
+                elif late and call.name != "go_home":
+                    raise Refused(TIME_IS_UP)
                 elif call.name == "done":
                     ended, report, text = "done", str(call.arguments.get("report", "")), OVER
                 else:
                     if clock:
-                        robot.senses.allow(clock.left())
-                    text, pictures = robot.call(call.name, call.arguments)
-                    if gauge:
+                        robot.senses.allow(BACK if late else clock.left())
+                    text, pictures = robot.call(call.name, {} if late else call.arguments)
+                    if late:
+                        ended, text = LATE, OVER
+                    elif gauge:
                         text += "\n" + GAUGE + json.dumps(gauge())
             except Refused as error:
                 text, failed, refused = str(error), True, refused + 1
             except Over:
-                ended, text = LATE if clock and clock.left() < 0.1 else "the episode ended", OVER
+                up = clock is not None and clock.left() < 0.1
+                if up and not late and not robot.home():  # it ran out during a movement, which stopped there
+                    text = TIME_IS_UP
+                else:
+                    ended, text = LATE if up else "the episode ended", OVER
             except Exception as error:  # a fault of ours, which must not look like one of the agent
                 ended, text = f"fault: {type(error).__name__}: {error}", OVER
                 raise

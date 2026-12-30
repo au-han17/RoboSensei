@@ -233,6 +233,10 @@ class Robot:
         self.hands.wait(seconds)
         return self.state(), self._see(pictures)
 
+    def home(self) -> bool:
+        """Whether both hands are where they were at the start."""
+        return all(map(self.hands.at_home, SIDES))
+
     def _go_home(self, hand="both", pictures=("head",)):
         self._check(pictures)
         if hand not in (*SIDES, "both"):

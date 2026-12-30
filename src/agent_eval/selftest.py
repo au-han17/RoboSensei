@@ -23,7 +23,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 
 from src.agent_eval import agents
-from src.agent_eval.episode import GAUGE, LATE, Clock, attend
+from src.agent_eval.episode import BACK, GAUGE, LATE, TIME_IS_UP, Clock, attend
 from src.agent_eval.robot import CAMERAS, OVER, SPEEDS, TOOLS, Robot, angles, rotation, tools
 from src.agent_eval.scripted import SCRIPTS, Client, Remote, play
 from src.agent_eval.server import Server
@@ -262,6 +262,35 @@ def thinking_and_moving_use_up_the_time() -> None:
     assert table.over()["ended"] == LATE and OVER in table.client.call("look")[0]
 
 
+def arms_may_come_back_when_the_time_is_up() -> None:
+    out = {"left": {"x": -20, "y": -5, "z": 10, "tilt": 0, "yaw": 30}}
+
+    def comes_back(table: Table) -> None:
+        before = table.hands.steps
+        for tool, arguments in (("move", out), ("grip", {"hand": "left", "width": 2}), ("wait", {"seconds": 1})):
+            assert TIME_IS_UP in refused(table.client, tool, **arguments)
+        assert table.hands.steps == before and not table.robot.home()
+        assert OVER in table.client.call("go_home", hand="right")[0] and table.over()["ended"] == LATE
+        assert table.robot.home() and 0 < (table.hands.steps - before) * STEP <= BACK
+
+    table = Table(clock=9)
+    table.client.call("move", **out)
+    assert TIME_IS_UP in table.client.call("wait", seconds=9)[0]  # it runs out during a movement, with a hand still out
+    comes_back(table)
+
+    table = Table(clock=9)
+    table.client.call("move", **out)
+    table.client.call("wait", seconds=max(0.1, table.clock.left() - 0.5))
+    time.sleep(1.0)  # it runs out while the agent thinks
+    comes_back(table)
+
+    table = Table(clock=9)
+    table.client.call("move", **out)
+    table.client.call("wait", seconds=9)
+    table.client.call("done", report="late")
+    assert table.over()["ended"] == LATE and table.end["report"] == "late" and not table.robot.home()
+
+
 def a_scene_is_reset_once() -> None:
     assert "no tool" in refused(Table().client, "reset_scene")
     table = Table(resets=1)
@@ -376,7 +405,8 @@ def water_through_the_tools(script: str) -> None:
 
 CHECKS = [angles_come_back, moves_go_where_they_say, hands_keep_to_the_speed, the_script_keeps_its_pace]
 CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_and_moving_use_up_the_time]
-CHECKS += [a_scene_is_reset_once, the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
+CHECKS += [arms_may_come_back_when_the_time_is_up, a_scene_is_reset_once]
+CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
 
 
