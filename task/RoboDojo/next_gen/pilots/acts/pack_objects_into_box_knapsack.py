@@ -414,6 +414,7 @@ def row(*names: str, pushed: str, on_top: tuple[str, str] | None = None):
 def brush_beside_the_shoe(filling: Filling) -> None:
     """The toothbrush lies at one wall, power bank and hammer at the other, and the shoe between them."""
     filling.lay("toothbrush", far=True)
+    filling.push(far=True)  # or the shoe, which comes last, has to lean on it
     row("power_bank", "hammer", "shoe", pushed="hammer")(filling)
 
 
