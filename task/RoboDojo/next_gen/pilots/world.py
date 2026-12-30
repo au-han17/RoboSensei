@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from kata.geometry import stand_cube
+from task.RoboDojo.next_gen.pilots import layouts
 
 
 class Over(Exception):
@@ -35,9 +36,10 @@ class Simulator:
         self.actions += 1
 
     def pose(self, name):
-        """Where a thing is. A cube is taken to stand on whichever side is down: the hands need not care which."""
+        """Where a thing is. A cube, or a long thing as thick as it is wide, is taken to lie on whichever side is down: the
+        hands need not care which."""
         position, quaternion = self.recorder.pose(name)
-        edge = self.recorder.compiled.spec.cubes.get(name)
+        edge = self.recorder.compiled.spec.cubes.get(name, layouts.THICK_AS_WIDE.get(name))
         return (position, quaternion) if edge is None else stand_cube(position, quaternion, edge)
 
     def level(self, mug):

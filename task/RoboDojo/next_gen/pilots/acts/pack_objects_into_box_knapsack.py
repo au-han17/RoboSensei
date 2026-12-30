@@ -29,8 +29,9 @@ WARY = {"box": 0.004}  # fingers keep 2 mm off its walls (a rehearsal lets 2 mm 
 HELD = 0.007  # of an item's height that the fingers need at least
 CLOSED, PUSH = arm.command_for(0.001), 0.002  # fingers together, and how far they go between two looks
 LETTING_GO = (0.002, 0.008, 0.014)  # height above the floor, the lowest that keeps the fingers clear
-# Where an item can be held, in shares of its height. Higher up the sides of shoe and toy car lean inwards, and they slip out.
-HOLDS = {"shoe": (0.5,), "car": (0.5, 0.65)}
+# Where an item can be held, in shares of its height. Higher up the sides of shoe and toy car lean inwards, and they slip out,
+# and so does the round handle of the toothbrush.
+HOLDS = {"shoe": (0.5,), "car": (0.5, 0.65), "toothbrush": (0.5, 0.4)}
 # A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers.
 HANDLE, HANDLE_THICK, BALANCE = np.array([0.016, 0.013, 0.015]) * layouts.GOODS["hammer"][2][0]
 # Of the toothbrush, from its middle towards the end of the handle. Held 1.5 cm nearer to the middle, the handle hung down by
@@ -263,19 +264,24 @@ def shove(
 def push(hands: Hands, scene, name: str, side: str, facing, start, towards: int, ends) -> None:
     box, goal = scene["box"], ends[name][1]
     way = np.array([*(box.rotation @ (0.0, towards)), 0.0])
+
+    def across() -> float:
+        """How far the item has got in the box, which slides along once the item is at the wall."""
+        return towards * packing.place_in(as_it_is(hands, scene, "box")["box"], hands.pose(name)[0])[1]
+
     hands.make_way(side, start)
     hands.opening[side] = CLOSED
     hands.swing(side, [*start[:2], CLEAR + 0.005], facing, over=OVER)
     hands.line(side, start, facing, SLOW)
     hands.world.pushing(side, *ends)
-    far, last = 0.0, towards * packing.place_in(box, hands.pose(name)[0])[1]
+    far, last = 0.0, across()
     begin, stuck = last, 0
     # Where nothing gives way, the fingers go as far as the item; else a little further, until it has got there.
     need = towards * goal - begin + (0.002 if isinstance(hands.world, Paper) else 0.016)
     while far < need:
         far = min(need, far + PUSH)
         hands.line(side, start + far * way, facing, SLOW)
-        now = towards * packing.place_in(box, hands.pose(name)[0])[1]
+        now = across()
         if now >= towards * goal - 0.0005 and not isinstance(hands.world, Paper):
             break
         stuck = stuck + 1 if now - begin > 0.002 and now - last < 0.0003 else 0
@@ -316,15 +322,21 @@ class Filling:
     BESIDE = (0.002, 0.004, 0.006, 0.010, 0.013, 0.016, 0.019)  # and between a thing and the one before
 
     def __init__(self, hands: Hands, scene, wall: int, head: int):
-        self.hands, self.scene, self.box, self.wall, self.head = hands, scene, scene["box"], wall, head
+        self.hands, self.start, self.wall, self.head = hands, scene, wall, head
         self.lying: dict[int, list[str]] = {1: [], -1: []}  # from either wall
+
+    @property
+    def scene(self) -> dict:
+        """The box is light, and slides a few millimetres whenever something is pushed against a wall of it."""
+        return as_it_is(self.hands, self.start, "box")
 
     def along(self, name: str) -> float:
         room = packing.room_along(name) - 0.004
         return {"hammer": self.head * room, "shoe": -self.head * room, "power_bank": -0.01 * self.head}.get(name, 0.0)
 
     def as_they_lie(self, names) -> list[tuple[str, float, float, int]]:
-        return [as_it_lies(self.hands, self.box, name) for name in names]
+        box = self.scene["box"]
+        return [as_it_lies(self.hands, box, name) for name in names]
 
     def lay(self, name: str, *, far: bool = False, thin_end: int = 0) -> None:
         """Next to what lies there already, as close as the fingers allow; ``far``: at the other wall. ``thin_end``: at which
@@ -350,8 +362,8 @@ class Filling:
         shove(self.hands, self.scene, name, wall, {n: place for n, *place in ends}, between[-1] if between else None)
 
     def on_top(self, name: str, under: str) -> None:
-        _, x, y, _ = as_it_lies(self.hands, self.box, under)
-        height = self.scene[under].size[2]
+        ((_, x, y, _),) = self.as_they_lie([under])
+        height = self.start[under].size[2]
         lay_at(
             self.hands, self.scene, name, [(x, y, turned) for turned in (0, 180)], above=height, drops=(0.002, 0.008)
         )
@@ -443,7 +455,7 @@ def misses_the_box(hands: Hands, scene) -> None:
     """The best load was chosen, but the hammer ends up beside the box."""
     packs(hands, scene, row("toothbrush", "power_bank", "shoe", pushed="power_bank"))
     item, now = scene["hammer"], scene
-    for other in layouts.GOODS:
+    for other in ("box", *layouts.GOODS):
         now = as_it_is(hands, now, other)
     options = across(item, heights_of(item, "hammer"))
     carry(hands, scene, item.name, islice(free_spots(now, item, room=0.03), 60), options)
