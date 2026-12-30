@@ -16,6 +16,11 @@ Supported ``physics`` keys:
                     that most assets ask for are cut from voxels, so a top made
                     of them is up to two millimetres uneven although it looks
                     flat.
+``max_depenetration_velocity``
+                    How fast, in metres per second, the simulator may push a
+                    rigid body out of another one it overlaps with.  Without
+                    a limit, a thing that is pushed along by another one can
+                    shoot up from one step to the next.
 """
 
 from pxr import PhysxSchema, Usd, UsdGeom, UsdPhysics
@@ -45,6 +50,11 @@ def collide_as_hull(root_prim):
     for prim in iter_collider_prims(root_prim):
         if prim.IsA(UsdGeom.Mesh):
             get_or_apply_api(prim, UsdPhysics.MeshCollisionAPI).CreateApproximationAttr().Set("convexHull")
+
+
+def limit_depenetration(prim, speed):
+    """Let the simulator push the rigid body ``prim`` out of others by no more than ``speed`` metres per second."""
+    get_or_apply_api(prim, PhysxSchema.PhysxRigidBodyAPI).CreateMaxDepenetrationVelocityAttr().Set(float(speed))
 
 
 def disable_nested_rigid_bodies(root_prim):

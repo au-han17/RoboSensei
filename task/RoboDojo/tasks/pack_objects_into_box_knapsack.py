@@ -10,6 +10,16 @@ from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
 class pack_objects_into_box_knapsack(PilotTask, TaskEnv):
     time_limit = 300  # "within 5 minutes"
 
+    def __init__(self, config, app, **kwargs):
+        super().__init__(config, app, **kwargs)
+        # The things get pushed together in the box. In 2 of 52 recordings the simulator then found toothbrush and power
+        # bank overlapping and shot both upwards from one step to the next, the toothbrush at almost 1 m/s and up to 15 cm
+        # high. With this limit they come apart at 0.3 m/s at most, which lifts nothing by more than 5 mm.
+        overrides = self.scene_manager.physics_overrides
+        self.scene_manager.set_physics_overrides(
+            overrides | {n: overrides.get(n, {}) | {"max_depenetration_velocity": 0.3} for n in ("box", *GOODS)}
+        )
+
     def packed(self, env_idx) -> int:
         """Items whose centre is inside the box."""
         box, yaw = self.spot(env_idx, "box")

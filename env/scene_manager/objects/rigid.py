@@ -20,6 +20,7 @@ from env.scene_manager.objects.physics_utils import (
     enable_collision_tree,
     enable_contact_report,
     get_or_apply_api,
+    limit_depenetration,
     set_kinematic_body,
 )
 
@@ -174,6 +175,8 @@ class RigidObject(SingleRigidPrim, SingleGeometryPrim):
         if self.physics_config.get("contact_report", False):
             # Dynamic bodies report contacts on the rigid-body prim.
             enable_contact_report(root_prim, threshold=0.0, include_colliders=False)
+        if self.physics_config.get("max_depenetration_velocity") is not None:
+            limit_depenetration(root_prim, self.physics_config["max_depenetration_velocity"])
         self._mass_inertia_synced = False
         self._default_linear_velocity = [0.0, 0.0, 0.0]
         self._default_angular_velocity = [0.0, 0.0, 0.0]

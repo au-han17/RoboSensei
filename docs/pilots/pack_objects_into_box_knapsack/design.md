@@ -91,6 +91,12 @@ the middles. So taking what is near is wrong. The four valuable things nearest t
 at the median and 1192 at most. The farthest place where something is let go of is 55 cm from the arm that holds it. To get to the far
 wall, the hand leans over by up to 38°. How it went in the simulator is in `rollouts.md`.
 
+**Pushing things together.** The simulator may push things that overlap apart by no more than 0.3 m/s in this task. Without a limit
+it shot toothbrush and power bank up from one step of 4 ms to the next, the toothbrush up to 15 cm high, while a finger pushed the two
+along at 6 cm/s. That happened in 2 of 52 recordings. The push from one of them was repeated eight times from almost the same start:
+without the limit the toothbrush flew up four times, with it never. Pushing with two spread fingertips instead of one does not
+prevent it, it still flew up once. RoboDojo sets such a limit for its robot arms, but for nothing on the table.
+
 ## Lures, and what rules them out
 
 | Lure | What is tempting | What is wrong with it | Worth |
