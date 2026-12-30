@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day and reviewed twice since (rounds 11 and 12). One major point is left there, and it is for you: one box is right in every scene (decision 28) |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 284 films of the tasks as they are now, every execution in three scenes or more, all with the verdict of the design. The 32 of pack show the design of 30 December |
+| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 284 films of the tasks as they are now, every execution in three scenes or more, all with the verdict of the design. The 32 of pack show the design of 30 December, before the simulator was kept from throwing things up; they are being made again |
 | Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
@@ -195,12 +195,18 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
   blocks in another order than the version on paper, and a pour beside the mug. Each pilot's `rollouts.md` says why.
 - **More scenes without cameras:** the intended executions of align, pour, push T and bowls pass with 100 in ten more scenes each, and
   those of pour also in the scenes with 148 and 154 ml.
-- **In pack, seven of ten more scenes passed with 100 at first.** In the other three the script chose the right things and failed with
-  its hands, because the box is as tight as it is meant to be. In one the toothbrush caught at a wall while the row was pushed
-  together, and jumped up (39 points). In one the power bank slipped out of the hand just before the box (13). In one the box had slid
-  1 cm towards the shoe during the push, and no grip that lifts the shoe reached its place any more (25). The script now pushes the row
-  together in two steps, carries the power bank more slowly, and begins the row at the wall away from the shoe. On paper it gets
-  through all 50 scenes. The three scenes and seven new ones are being played with it.
+- **In pack, the intended execution passes with 100 in ten of ten more scenes, too, at the third try.** The script chose the right
+  things every time, but the box is as tight as it is meant to be, and that is hard for the hands:
+  - The first version got through seven of ten scenes. In one the toothbrush jumped up while the row was pushed together (39 points),
+    in one the power bank slipped out of the hand just before the box (13), and in one the box had slid 1 cm towards the shoe during
+    the push, and no grip that lifts the shoe reached its place any more (25).
+  - The second pushed the row together in two steps, carried the power bank more slowly and began the row at the wall away from the
+    shoe. It got through eight of ten, two of the three among them. In one the power bank slipped again, in one the toothbrush jumped up.
+  - The third puts a power bank that hangs askew down again and takes it elsewhere. The jump was not the script's fault: the simulator
+    now and then found toothbrush and power bank overlapping and threw both up from one step to the next, in 2 of 52 recordings. The
+    task limits that now ([design.md](pilots/pack_objects_into_box_knapsack/design.md)). Ten of ten scenes, with all four that had
+    failed before. Of the 308 recordings of the other four pilots, none that passes shows anything like it. Only where a script stacks
+    bowls on the dolls on purpose, so that they tumble, do things hop up by up to 5 cm.
 - **Every single measurement was compared with the design, too,** not only the totals: S, C, O, P and E in all 340 recordings. They
   differ by more than 0.05 in 19 of them, and the pages say why.
 - What the simulator corrected:
