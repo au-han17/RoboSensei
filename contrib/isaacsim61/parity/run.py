@@ -1,4 +1,4 @@
-"""Capture tasks on Isaac Sim 5.1 and 6.1, one simulator at a time.
+"""Capture tasks on Isaac Sim 5.1 and 6.1, one simulator at a time unless ``SIMULATORS_AT_ONCE`` says otherwise.
 
     OMNI_KIT_ACCEPT_EULA=YES python3 contrib/isaacsim61/parity/run.py --tasks stack_bowls,push_T
     OMNI_KIT_ACCEPT_EULA=YES python3 contrib/isaacsim61/parity/run.py --tasks all
@@ -17,6 +17,7 @@ ROBODOJO61_ENV if they are elsewhere.
 """
 
 import argparse
+from contextlib import contextmanager
 import fcntl
 import json
 import os
@@ -29,6 +30,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+ROOM = {"memory": 24, "gpu": 10}  # GB that have to be free before a simulator starts, which needs about 8 and 7
 CONDA = Path.home() / "anaconda3/envs"
 ROOT51 = Path(os.environ.get("ROBODOJO51_ROOT", ROOT.parent / "RoboDojo"))
 ENV51 = Path(os.environ.get("ROBODOJO51_ENV", CONDA / "dojo"))
@@ -57,7 +59,7 @@ VERSIONS = {
 }
 
 
-def other_simulators() -> list[int]:
+def simulators() -> list[int]:
     """Processes on the GPU that have Isaac Sim loaded, whoever started them."""
     query = ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"]
     found = []
@@ -69,6 +71,62 @@ def other_simulators() -> list[int]:
         if "isaacsim" in loaded:
             found.append(int(pid))
     return found
+
+
+def room() -> bool:
+    """Whether the machine has memory for one more simulator and still some to spare for whoever works at it."""
+    available = next(line for line in Path("/proc/meminfo").read_text().splitlines() if "MemAvailable" in line)
+    query = ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"]
+    gpu = subprocess.run(query, capture_output=True, text=True).stdout.split()
+    return int(available.split()[1]) > ROOM["memory"] * 2**20 and (not gpu or int(gpu[0]) > ROOM["gpu"] * 2**10)
+
+
+@contextmanager
+def place(cache: Path):
+    """Wait until one more simulator may run on this machine, and keep that place until the block ends.
+
+    ``SIMULATORS_AT_ONCE`` says how many may run together, those of other projects included; without it, one. The block
+    gets a function to call with the new process: until that shows up on the GPU, nobody else may count and start.
+    """
+    most, turn, door = max(1, int(os.environ.get("SIMULATORS_AT_ONCE", "1"))), None, None
+    names = ["simulator.lock", *(f"simulator{n}.lock" for n in range(2, most + 1))]
+
+    def shown(process) -> None:
+        begin = time.time()
+        while process.poll() is None and time.time() - begin < 180 and process.pid not in simulators():
+            time.sleep(1)
+        door.close()
+
+    try:
+        while turn is None:
+            for name in names:
+                file = open(cache / name, "w")
+                try:
+                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    turn = file
+                    break
+                except BlockingIOError:
+                    file.close()
+            else:
+                time.sleep(2)
+        told = False
+        while door is None:
+            door = open(cache / "simulator_door.lock", "w")
+            fcntl.flock(door, fcntl.LOCK_EX)
+            running = len(simulators())  # another project does not know these locks
+            if running < most and room():
+                break
+            door.close()  # whoever may run more of them than this one need not wait here
+            door = None
+            if not told:
+                why = f"{running} simulators are running" if running >= most else "too little memory is free"
+                print(f"waiting: {why}", file=sys.stderr, flush=True)
+                told = True
+            time.sleep(5)
+        yield shown
+    finally:
+        for file in filter(None, (door, turn)):
+            file.close()
 
 
 def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="parity"):
@@ -104,16 +162,12 @@ def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="p
     cache.mkdir(exist_ok=True)
     # Being stopped must also end the simulator, which runs in its own process group.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    with open(cache / "simulator.lock", "w") as turn, open(log, "w") as out:
-        fcntl.flock(turn, fcntl.LOCK_EX)  # one simulator at a time on this machine; others wait here
-        if others := other_simulators():  # started by another project, which does not know this lock
-            print(f"waiting for the simulator of process {others[0]} to end", file=sys.stderr, flush=True)
-            while other_simulators():
-                time.sleep(5)
+    with place(cache) as started, open(log, "w") as out:
         process = subprocess.Popen(
             command, cwd=setup["root"], env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True
         )
         try:
+            started(process)
             process.wait(timeout=timeout)
         except BaseException as error:
             os.killpg(process.pid, signal.SIGKILL)

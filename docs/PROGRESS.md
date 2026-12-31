@@ -18,6 +18,16 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 **Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
 described there, so nothing waits. After that come the numbers in the deck, which are out of date since the pilots changed.
 
+## The work of 31 December
+
+Your notes of 31 December change all five pilots. While they are being built, the table above describes the pilots as they were on the
+morning of that day.
+
+- **Two simulators at a time at most,** those of other projects counted. `contrib/isaacsim61/parity/run.py` keeps the places: a run waits
+  until fewer than `SIMULATORS_AT_ONCE` of them are running (one, if that is not set) and until 24 GB of memory and 10 GB on the GPU
+  are free. Tested with three runs started together: two ran side by side, the third waited for its place, and the six episodes of push T
+  and align that ran at the same time all passed with 100, as they do alone.
+
 ## For your review
 
 | To look at | Where |
