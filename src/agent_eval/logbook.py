@@ -110,6 +110,13 @@ def still(folder: Path, cameras: tuple[str, ...], name: str, *, before: tuple[st
     subprocess.run([FFMPEG, "-y", "-v", "error", *given, *chosen], check=False)
 
 
+def pictures_in(film: Path) -> int:
+    """A film ends up to a second before the recording: the last looks at the scene are not filmed."""
+    asked = ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(film)]
+    said = subprocess.run([str(Path(FFMPEG).with_name("ffprobe")), *asked], capture_output=True, text=True, check=False)
+    return int(said.stdout) if said.stdout.strip().isdigit() else 0
+
+
 def moments(folder: Path, log: dict, cameras: tuple[str, ...], most: int = 8) -> list[dict]:
     """When something was decided: a measurement jumped, or something was put before the robot. With a picture of each."""
     if "axes" not in log or not (folder / f"video_cam_{cameras[0]}_all.mp4").exists():
@@ -129,7 +136,7 @@ def moments(folder: Path, log: dict, cameras: tuple[str, ...], most: int = 8) ->
         else:
             groups.append({"second": round(second, 2), "weight": weight, "what": [what]})
     groups = sorted(sorted(groups, key=lambda group: -group["weight"])[:most], key=lambda group: group["second"])
-    last = int((log["before"] + log["seconds"]) / FRAME) - 2
+    last = min(pictures_in(folder / f"video_cam_{camera}_all.mp4") for camera in cameras) - 1
     frames = [max(0, min(last, round(group["second"] / FRAME) + 1)) for group in groups]
     for number, (group, frame) in enumerate(zip(groups, frames, strict=True), 1):
         group["picture"] = f"moment{number}.jpg"
