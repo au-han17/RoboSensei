@@ -24,7 +24,9 @@ import numpy as np
 
 from src.agent_eval import agents
 from src.agent_eval.episode import BACK, GAUGE, LATE, TIME_IS_UP, Clock, attend
+from src.agent_eval.floor import Floor
 from src.agent_eval.robot import CAMERAS, OVER, SPEEDS, TOOLS, Robot, angles, rotation, tools
+from src.agent_eval.run import Job, Jobs, side_by_side
 from src.agent_eval.scripted import SCRIPTS, Client, Remote, play
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots import arm, layouts, sight
@@ -94,13 +96,13 @@ class Table:
         self.url = f"http://127.0.0.1:{self.server.port}"
         self.temporary = tempfile.TemporaryDirectory()
         self.folder = Path(self.temporary.name)
-        self.server.open(0)
+        self.desk = self.server.open(0)
         self.thread = threading.Thread(target=self.serve, daemon=True)
         self.thread.start()
         self.client = Client(self.url + "/mcp")
 
     def serve(self) -> None:
-        self.end = attend(self.server, self.robot, self.folder, self.most_calls, self.gauge, self.clock)
+        self.end = attend(self.desk, self.robot, self.folder, self.most_calls, self.gauge, self.clock)
 
     def log(self) -> list[dict]:
         return [json.loads(line) for line in (self.folder / "calls.jsonl").read_text().splitlines()]
@@ -327,6 +329,106 @@ def late_calls_do_not_reach_the_next_episode() -> None:
     assert table.over()["calls"] == 2
 
 
+def several_scenes_move_together() -> None:
+    """Three robots in one simulator: nobody waits for an agent that thinks, and those that move do so in one step."""
+    steps, inside, asked = [], [], []
+    floor = Floor(lambda commands: (steps.append(sorted(commands)), inside.append(threading.current_thread().name)))
+
+    class Shared(Paper):
+        def __init__(self, index):
+            super().__init__({})
+            self.index = index
+
+        def command(self, action):
+            super().command(action)
+            floor.command(self.index, action)
+
+    def episode(index, seconds, thinks):
+        floor.begin(index)
+        hands = Hands(Shared(index))
+        with floor.away(index):
+            time.sleep(thinks)
+        asked.append(floor.ask(lambda: threading.current_thread().name))
+        hands.wait(seconds)
+        floor.end(index)
+
+    threads = [threading.Thread(target=episode, args=given) for given in ((0, 2, 0.0), (1, 2, 0.0), (2, 1, 1.0))]
+    ending = threading.Thread(target=lambda: ([thread.join() for thread in threads], floor.leave()))
+    for thread in (*threads, ending):
+        thread.start()
+    floor.serve()
+    assert set(inside) == set(asked) == {threading.current_thread().name}, "only one thread may touch the simulator"
+    alone = [step for step in steps if step != [0, 1] and step != [2]]
+    assert len(steps) <= 80 and len(alone) < 12, (len(steps), alone[:5])
+
+    failing = Floor(lambda commands: 1 / 0)
+    outcome = []
+
+    def unlucky():
+        failing.begin(0)
+        for act in (lambda: failing.ask(lambda: [][1]), lambda: failing.command(0, {})):
+            try:
+                act()
+            except (IndexError, ZeroDivisionError) as error:
+                outcome.append(type(error).__name__)
+        failing.end(0)
+        failing.leave()
+
+    threading.Thread(target=unlucky).start()
+    failing.serve()
+    assert outcome == ["IndexError", "ZeroDivisionError"], outcome
+
+
+def every_episode_finds_its_scene() -> None:
+    """The runner's list: whose plan is used up plays nothing more, and nobody plays more at a time than allowed."""
+    folder = Path("/nowhere")
+    jobs = [Job(seed, folder, agent) for seed in (0, 1) for agent in ("claude", "codex", "codex")]
+    assert side_by_side(jobs, 10) == [0, 0, 0, 1, 1, 1] and side_by_side(jobs, 2) == [0, 1]
+    queue = Jobs(jobs, together=1, tired={"claude": time.time() + 60})
+    first = queue.next(0)
+    assert first.agent == "codex" and len(queue.open) == 5
+    found = []
+    waiting = threading.Thread(target=lambda: found.append(queue.next(1)))
+    waiting.start()
+    time.sleep(0.3)
+    assert not found, "a second episode of the same agent was given out"
+    queue.played(first)
+    waiting.join(6)
+    assert found[0].agent == "codex" and found[0].seed == 1
+    queue.played(found[0])
+    queue.played(queue.next(0)), queue.played(queue.next(1))
+    assert queue.next(0) is None and [job.agent for job in queue.open] == ["claude", "claude"]
+
+
+def a_used_up_plan_is_noticed() -> None:
+    def told(**about):
+        return json.dumps({"type": "rate_limit_event", "rate_limit_info": about})
+
+    def windows(five, seven):
+        return {
+            "five_hour": {"utilization": five, "resetsAt": 5e9},
+            "seven_day": {"utilization": seven, "resetsAt": 6e9},
+        }
+
+    def limits(name, text):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "agent.jsonl").write_text(text)
+            return agents.limits(name, Path(folder) / "agent.jsonl")
+
+    some = told(unifiedWindows=windows(0.2, 0.3)) + "\n"
+    assert limits("claude", some + '{"type": "rate_limit_event", "rate') == {
+        "usage": {"five_hour": 0.2, "seven_day": 0.3}
+    }
+    assert limits("claude", some + told(unifiedWindows=windows(0.95, 0.3)))["until"] == 5e9 + 60
+    assert limits("claude", some + told(unifiedWindows=windows(1.0, 0.3), isUsingOverage=True))["cut"]
+    assert limits("claude", some + told(unifiedWindows=windows(1.0, 0.3), status="rejected", resetsAt=5e9))["cut"]
+    refused = limits("codex", '{"type": "error", "message": "You have hit your usage limit."}')
+    assert refused["cut"] and refused["until"] > time.time() + 600
+    assert (
+        limits("codex", '{"type": "item.completed", "item": {"text": "The rate limit of the valve is reached."}}') == {}
+    )
+
+
 def the_sandbox_hides_the_repository() -> None:
     """Whatever the programs of the agents may allow, there is nothing to read where they run."""
     for name in agents.AGENTS:
@@ -407,6 +509,7 @@ CHECKS = [angles_come_back, moves_go_where_they_say, hands_keep_to_the_speed, th
 CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_and_moving_use_up_the_time]
 CHECKS += [arms_may_come_back_when_the_time_is_up, a_scene_is_reset_once]
 CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
+CHECKS += [several_scenes_move_together, every_episode_finds_its_scene, a_used_up_plan_is_noticed]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
 
 

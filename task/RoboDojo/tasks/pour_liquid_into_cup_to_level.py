@@ -26,11 +26,12 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         self._forget()
         super().reset(seed=seed, options=options)
 
-    def reset_scene(self) -> bool:
-        done = super().reset_scene()
-        if done:
-            self._forget()
-        return done
+    def _put_back(self, env_idx):
+        super()._put_back(env_idx)
+        self._water = {}
+        self._strays.pop(env_idx, None)
+        for key in [key for key in self._lower if key[0] == env_idx]:
+            del self._lower[key]
 
     def sim_step(self, render=True):
         self._water = {}
@@ -57,9 +58,9 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         fluid = next(iter(self.scene_manager._fluid_objects[env_idx].values()))
         points = np.asarray(fluid.get_particle_positions()[0], dtype=float)
         frame = np.asarray(fluid.point_instancer.ComputeLocalToWorldTransform(0), dtype=float)
-        world = points @ frame[:3, :3] + frame[3, :3] - (0.0, 0.0, layouts.TABLE_TOP)
-        self._water[env_idx] = world
-        return world
+        origin = np.asarray(self.scene_manager.env_origins[env_idx].cpu(), dtype=float) + (0.0, 0.0, layouts.TABLE_TOP)
+        self._water[env_idx] = points @ frame[:3, :3] + frame[3, :3] - origin
+        return self._water[env_idx]
 
     def within(self, env_idx, mug, points):
         """Points in the frame of the mug's cavity: its axis is z, the middle of its floor the origin."""

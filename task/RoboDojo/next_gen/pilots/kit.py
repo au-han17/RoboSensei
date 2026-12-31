@@ -18,14 +18,16 @@ parser.add_argument("--note", default="", help="stored with the results")
 parser.add_argument("--kit-args", default="")
 parser.add_argument("--experience", default="")
 parser.add_argument("--cameras", action="store_true")
+parser.add_argument("--scenes", type=int, default=1, help="how many episodes stand side by side in one simulator")
 args = parser.parse_args()
 EPISODES = args.episodes.split(",")
 
 sys.path.insert(0, os.getcwd())
 os.environ["EVAL_NUM"] = str(len(EPISODES))
-sys.argv = ["src/eval_client/main.py", "--task_name", args.task, "--env_cfg_type", "arx_x5", "--num_envs", "1"]
-sys.argv += ["--headless", "--device_id", "0", "--policy_name", "demo_policy", "--port", "1"]
-sys.argv += ["--additional_info", "rollout", "--seed", "0", "--kit_args", args.kit_args]
+sys.argv = ["src/eval_client/main.py", "--task_name", args.task, "--env_cfg_type", "arx_x5"]
+sys.argv += ["--num_envs", str(args.scenes), "--headless", "--device_id", "0", "--port", "1"]
+sys.argv += ["--policy_name", "demo_policy", "--additional_info", "rollout", "--seed", "0"]
+sys.argv += ["--kit_args", args.kit_args]
 if args.experience:
     sys.argv += ["--experience", args.experience]
 if args.cameras:
@@ -69,8 +71,11 @@ if not args.cameras:
 
 def run(play, layouts: list[int], files: dict[int, str] | None = None) -> None:
     """Call ``play(env, index)`` after the reset of each episode. ``layouts`` names a saved layout per episode;
-    ``files`` replaces the saved layouts by other files."""
+    ``files`` replaces the saved layouts by other files. With ``--scenes`` above 1 each reset builds that many of the
+    layouts side by side, and ``play`` is called once for all of them."""
     make_env, read_config = client.create_eval_env, client.process_config
+    if args.scenes > 1:
+        client._eval_batch_from_deploy = lambda name: True
     # A task's own number of episodes is its limit in an evaluation; here the caller says how many there are.
     client.process_config = lambda *given, **named: (read_config(*given, **named)[0], len(EPISODES))
 

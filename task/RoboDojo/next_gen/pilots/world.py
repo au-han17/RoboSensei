@@ -17,42 +17,54 @@ class Simulator:
     """The world of :class:`Hands` that is not made of paper.
 
     ``film`` = 3 takes a video frame at every third command (a frame is stored whenever the cameras are read).
+
+    Several episodes can go on side by side: ``index`` is the environment of this one. Each then has a thread, and what
+    it wants from the simulator goes through ``floor`` (see ``src/agent_eval/floor.py``), which also takes the films.
     """
 
-    def __init__(self, env, film: int = 0):
-        self.env, self.recorder, self.film = env, env.recorders[0], film
+    def __init__(self, env, film: int = 0, index: int = 0, floor=None):
+        self.env, self.index, self.recorder, self.film, self.floor = env, index, env.recorders[index], film, floor
         self.actions, self.log = 0, []
+        self.most = None  # commands that this episode may take in all; None: as many as the task allows
+
+    def ask(self, what):
+        """``what()``, called by the only thread that may touch the simulator."""
+        return what() if self.floor is None else self.floor.ask(what)
 
     def command(self, action) -> None:
-        if self.env.end_flag[0] or self.env.take_action_cnt[0] >= self.env.step_lim:
+        most = self.env.step_lim if self.most is None else self.most
+        if self.env.end_flag[self.index] or self.env.take_action_cnt[self.index] >= most:
             raise Over
         message = {}
         for side, (joints, opening) in action.items():
             message[f"{side}_arm_joint_state"] = [float(x) for x in joints]
             message[f"{side}_ee_joint_state"] = [float(opening)]
-        if self.film and self.actions % self.film == 0:
-            self.env.get_obs()
-        self.env.take_action(message)
+        if self.floor is not None:
+            self.floor.command(self.index, message)
+        else:
+            if self.film and self.actions % self.film == 0:
+                self.env.get_obs()
+            self.env.take_action(message)
         self.actions += 1
 
     def pose(self, name):
         """Where a thing is. A cube, or a long thing as thick as it is wide, is taken to lie on whichever side is down: the
         hands need not care which."""
-        position, quaternion = self.recorder.pose(name)
+        position, quaternion = self.ask(lambda: self.recorder.pose(name))
         edge = self.recorder.compiled.spec.cubes.get(name, layouts.THICK_AS_WIDE.get(name))
         return (position, quaternion) if edge is None else stand_cube(position, quaternion, edge)
 
     def level(self, mug):
-        return self.env.level(0, mug)
+        return self.ask(lambda: self.env.level(self.index, mug))
 
     def left(self) -> float:
-        return self.env.in_bottle(0)
+        return self.ask(lambda: self.env.in_bottle(self.index))
 
     def spilled(self) -> float:
-        return self.env.spilled(0)
+        return self.ask(lambda: self.env.spilled(self.index))
 
     def reset_scene(self) -> None:
-        if not self.env.reset_scene():
+        if not self.ask(lambda: self.env.reset_scene(self.index)):
             raise RuntimeError("the scene cannot be reset any more")
         self.log.append({"action": self.actions, "what": "reset the scene"})
 
@@ -61,12 +73,12 @@ class Simulator:
 
     def fingers(self, side) -> float:
         """How far the fingers are open now, 1 as at the start of the episode."""
-        return self.recorder.opening(side)
+        return self.ask(lambda: self.recorder.opening(side))
 
     def missed(self, side, name) -> bool:
         """Whether the closed fingers hold nothing, as a robot can tell from how far they closed."""
         monitor = self.env.placement_monitor
-        return name in monitor.item_supports and f"{side}_arm" not in monitor.holders(0, name)
+        return name in monitor.item_supports and f"{side}_arm" not in monitor.holders(self.index, name)
 
     def grasped(self, side, name) -> None:
         self.note("grasped", side, name)
@@ -83,7 +95,7 @@ class Simulator:
             self.note("pushed", side, name)
 
     def note(self, what, side, name) -> None:
-        holders = self.env.placement_monitor.holders(0, name)
+        holders = self.env.placement_monitor.holders(self.index, name)
         position, _ = self.pose(name)
         self.log.append(
             {"action": self.actions, "what": what, "arm": side, "object": name, "in_fingers_of": list(holders)}
@@ -97,21 +109,24 @@ def judge(env, world: Simulator, folder: Path) -> tuple[dict, object]:
     ``trace.npz`` and ``scorecard.json`` in ``folder`` are of the last attempt. Where the scene was reset, the traces of
     the attempts before are beside them, as ``trace_attempt1.npz`` and so on, and their scores in the scorecard.
     """
-    parts = conditions(env)
-    final = env.reward_manager.get_reward(final_check=True, env_idx_list=[0])[0]
-    success = bool(env.success[0]) and bool(env.end_flag[0]) or final > 1 - 1e-3
+    own = world.index
+    env.reward_manager.step([own], always=True)
+    parts = conditions(env, own)
+    final = env.reward_manager.get_reward(final_check=True, env_idx_list=[own])[own]
+    success = bool(env.success[own]) and bool(env.end_flag[own]) or final > 1 - 1e-3
     original = 100.0 if success else 0.0
     if hasattr(env, "get_score"):  # the base tasks without one have no partial score
-        original = env.reward_manager.get_score(reward_lst=[1.0 if success else float(final)])[0]
-    card = env.scorecard(0)
+        reached = [1.0 if success else float(final) if idx == own else 0.0 for idx in range(env.num_envs)]
+        original = env.reward_manager.get_score(reward_lst=reached)[own]
+    card = env.scorecard(own)
     folder.mkdir(parents=True, exist_ok=True)
-    env.recorders[0].finish().save(folder / "trace.npz")
-    for number, trace in enumerate(env.attempts, 1):
+    env.recorders[own].finish().save(folder / "trace.npz")
+    for number, trace in enumerate(env.attempts[own], 1):
         trace.save(folder / f"trace_attempt{number}.npz")
     (folder / "scorecard.json").write_text(json.dumps(card.to_dict(), indent=1))
     return {
         "actions": world.actions,
-        "resets": len(env.attempts),
+        "resets": len(env.attempts[own]),
         "kata_success": bool(card.success),
         "total": round(float(card.total), 2),
         "axes": {name: round(float(value), 4) for name, value in card.axes.items()},
@@ -121,20 +136,20 @@ def judge(env, world: Simulator, folder: Path) -> tuple[dict, object]:
     }, card
 
 
-def conditions(env) -> dict[str, float]:
+def conditions(env, own: int = 0) -> dict[str, float]:
     """Each condition RoboDojo's own check still waits for, evaluated on its own: 1 where it holds now."""
     manager, found = env.reward_manager, {}
-    waiting = [entry for entries in (manager.check_list[0], manager.final_check_list[0]) for entry in entries]
-    with manager._contact_eval_context([0], reuse_if_unchanged=True):
+    waiting = [entry for entries in (manager.check_list[own], manager.final_check_list[own]) for entry in entries]
+    with manager._contact_eval_context([own], reuse_if_unchanged=True):
         for name, args in (condition for entry in waiting for condition in entry if isinstance(condition, tuple)):
             about = [value for key, value in args.items() if key.startswith("label")]
-            found[f"{name} {about}"] = round(float(getattr(manager.func_parser, name)({**args, "env_idx": 0})), 3)
+            found[f"{name} {about}"] = round(float(getattr(manager.func_parser, name)({**args, "env_idx": own})), 3)
             if name == "is_A_contacted_B_and_moved":  # which half is missing
                 monitor, block = env.contact_monitor, args["label_A"]
-                found[f"  {block} ready"] = float(monitor.is_env_ready(0))
-                found[f"  {block} touched"] = float(monitor.has_contacted(0, block, args["label_B"]))
-                instance = env.scene_manager.layout_manager.get_instance_name(env_idx=0, label=block)
+                found[f"  {block} ready"] = float(monitor.is_env_ready(own))
+                found[f"  {block} touched"] = float(monitor.has_contacted(own, block, args["label_B"]))
+                instance = env.scene_manager.layout_manager.get_instance_name(env_idx=own, label=block)
                 found[f"  {block} has a start pose"] = float(
-                    "pose" in manager.func_parser.pre_state[0].get(instance, {})
+                    "pose" in manager.func_parser.pre_state[own].get(instance, {})
                 )
     return found

@@ -26,6 +26,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 HERE = Path(__file__).resolve().parent
@@ -129,8 +130,9 @@ def place(cache: Path):
             file.close()
 
 
-def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="parity"):
-    """Run a script that starts the simulator, with the flags and environment an evaluation has."""
+def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="parity", stop=None):
+    """Run a script that starts the simulator, with the flags and environment an evaluation has. It is ended after
+    ``timeout`` seconds, or as soon as ``stop`` is set, a ``threading.Event`` of whoever watches it."""
     setup = VERSIONS[version]
     python, cache = setup["env"] / "bin/python", ROOT / ".cache"
     env = {k: v for k, v in os.environ.items() if not k.startswith(("QT_", "ROBODOJO", "CONDA"))}
@@ -161,14 +163,18 @@ def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="p
         command.append("--cameras")
     cache.mkdir(exist_ok=True)
     # Being stopped must also end the simulator, which runs in its own process group.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     with place(cache) as started, open(log, "w") as out:
         process = subprocess.Popen(
             command, cwd=setup["root"], env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True
         )
         try:
             started(process)
-            process.wait(timeout=timeout)
+            end = time.time() + timeout
+            while stop is not None and process.poll() is None and time.time() < end and not stop.wait(1):
+                pass
+            process.wait(timeout=0 if stop is not None and stop.is_set() else max(0, end - time.time()))
         except BaseException as error:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()

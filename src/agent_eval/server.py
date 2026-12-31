@@ -1,7 +1,9 @@
-"""A small MCP server (streamable HTTP, answers in JSON) that hands every tool call to the thread of the simulator.
+"""A small MCP server (streamable HTTP, answers in JSON) that hands every tool call to the thread of its episode.
 
 Written with the standard library because it runs inside Isaac Sim's own Python. It listens on this machine only.
-Besides ``/mcp`` it serves the runner: ``GET /status`` says which episode is open, ``POST /finish`` ends it.
+Several episodes can be open at the same time, each under its own address ``/mcp/<number>``. The runner uses the rest:
+``GET /status/<number>`` says whether an episode is open, ``POST /finish/<number>`` ends it, ``POST /play/<scene>`` asks
+for a new one in that scene. Without a number the episode that was opened last is meant.
 """
 
 from __future__ import annotations
@@ -28,37 +30,58 @@ class Call:
         self.answered.set()
 
 
-class Server:
-    def __init__(self, tools: list[dict], closed: str, port: int = 0):
-        self.tools, self.closed = tools, closed  # what is answered while no episode is open
-        self.status = {"episode": -1, "open": False}
-        self.listed = None  # when an agent first asked for the tools of the open episode; then it gets its instruction
+class Desk:
+    """One episode, as its agent and the runner see it: whether it is open, and the calls that wait for the robot."""
+
+    def __init__(self, closed: str, **about):
+        self.closed, self.about, self.open = closed, about, True  # ``closed`` answers whoever comes too late
+        self.listed = None  # when an agent first asked for the tools; right after that it gets its instruction
         self.calls: queue.Queue[Call] = queue.Queue()
         self.finish = threading.Event()
         self.lock = threading.Lock()
-        handler = type("Handler", (_Handler,), {"server_state": self})
-        self.http = ThreadingHTTPServer(("127.0.0.1", port), handler)
-        self.http.daemon_threads = True
-        self.port = self.http.server_address[1]
-        threading.Thread(target=self.http.serve_forever, daemon=True).start()
 
-    def open(self, episode: int, **about) -> None:
-        self.finish.clear()
+    def put(self, call: Call) -> None:
         with self.lock:
-            self.status, self.listed = {"episode": episode, "open": True, **about}, None
-
-    def close(self) -> None:
-        """No more calls; those that wait are told so."""
-        with self.lock:
-            self.status = {**self.status, "open": False}
-        while not self.calls.empty():
-            self.calls.get_nowait().answer(self.closed)
+            if self.open:
+                self.calls.put(call)
+                return
+        call.answer(self.closed)
 
     def next(self, seconds: float) -> Call | None:
         try:
             return self.calls.get(timeout=seconds)
         except queue.Empty:
             return None
+
+    def close(self) -> None:
+        """No more calls; those that wait are told so."""
+        with self.lock:
+            self.open = False
+        while not self.calls.empty():
+            self.calls.get_nowait().answer(self.closed)
+
+
+class Server:
+    def __init__(self, tools: list[dict], closed: str, port: int = 0):
+        self.tools, self.closed = tools, closed
+        self.desks: dict[int, Desk] = {}
+        self.orders: queue.Queue[tuple[int, dict]] = queue.Queue()  # (scene, what to play in it)
+        handler = type("Handler", (_Handler,), {"server_state": self})
+        self.http = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        self.http.daemon_threads = True
+        self.port = self.http.server_address[1]
+        threading.Thread(target=self.http.serve_forever, daemon=True).start()
+
+    def open(self, episode: int, desk: type[Desk] = Desk, **about) -> Desk:
+        self.desks[episode] = desk(self.closed, **about)
+        return self.desks[episode]
+
+    def desk(self, episode: int | None) -> Desk | None:
+        return self.desks.get(episode if episode is not None else next(reversed(self.desks), None))
+
+    def status(self, episode: int | None) -> dict:
+        desk = self.desk(episode)
+        return {} if desk is None else {**desk.about, "open": desk.open}
 
     # Messages -----------------------------------------------------------------------------------------------
 
@@ -76,21 +99,20 @@ class Server:
         if method == "ping":
             return head | {"result": {}}
         if method == "tools/list":
-            if self.status["open"] and episode in (None, self.status["episode"]):
-                self.listed = self.listed or time.time()
+            if (desk := self.desk(episode)) and desk.open:
+                desk.listed = desk.listed or time.time()
             return head | {"result": {"tools": self.tools}}
         if method == "tools/call":
             return head | {"result": self.run(params.get("name", ""), params.get("arguments") or {}, episode)}
         return head | {"error": {"code": -32601, "message": f"no method {method}"}}
 
     def run(self, name: str, arguments: dict, episode: int | None = None) -> dict:
-        """Hand a call to the robot. ``episode`` is the one it is meant for, or None for whichever is open."""
-        call = Call(name, arguments)
-        with self.lock:
-            if self.status["open"] and episode in (None, self.status["episode"]):
-                self.calls.put(call)
-            else:
-                call.answer(self.closed)
+        """Hand a call to the robot. ``episode`` is the one it is meant for, or None for the one opened last."""
+        call, desk = Call(name, arguments), self.desk(episode)
+        if desk is None:
+            call.answer(self.closed)
+        else:
+            desk.put(call)
         call.answered.wait()
         content = [{"type": "text", "text": call.text}]
         for camera, image in call.pictures.items():
@@ -123,9 +145,10 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self._foreign():
             return self._send(403)
-        if self.path == "/status":
-            return self._send(200, self.server_state.status)
-        self._send(405 if self.path.startswith("/mcp") else 404)
+        place, _, number = self.path.strip("/").partition("/")
+        if place == "status" and (not number or number.isdigit()):
+            return self._send(200, self.server_state.status(int(number) if number else None))
+        self._send(405 if place == "mcp" else 404)
 
     def do_DELETE(self) -> None:
         self._send(405)
@@ -135,17 +158,20 @@ class _Handler(BaseHTTPRequestHandler):
         if self._foreign():
             return self._send(403)
         place, _, number = self.path.strip("/").partition("/")
-        if place not in ("mcp", "finish") or number and not number.isdigit():
+        if place not in ("mcp", "finish", "play") or number and not number.isdigit():
             return self._send(404)
         episode = int(number) if number else None
         if place == "finish":  # an agent that ends late must not end the episode after its own
-            if episode in (None, self.server_state.status["episode"]):
-                self.server_state.finish.set()
+            if desk := self.server_state.desk(episode):
+                desk.finish.set()
             return self._send(200, {})
         try:
             message = json.loads(body)
         except ValueError:
             return self._send(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "not JSON"}})
+        if place == "play":
+            self.server_state.orders.put((episode or 0, message))
+            return self._send(200, {})
         several = isinstance(message, list)
         answers = [self.server_state.reply(one, episode) for one in (message if several else [message])]
         answers = [answer for answer in answers if answer is not None]

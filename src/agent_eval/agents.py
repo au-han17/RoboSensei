@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 
 from src.agent_eval.robot import TOOLS
 
@@ -202,6 +203,49 @@ def strangers(record: Path) -> list[str]:
     for step in steps.values():
         found.update(_agy_tool(step))
     return sorted(found - own)
+
+
+FULL = 0.8  # of a window of the Claude plan: the rest is left to whoever works with it, and nothing is paid for
+TAIL = 8_000_000  # bytes at the end of a record in which the latest word on the plan is looked for
+USED_UP = (
+    "usage limit",
+    "hit your limit",
+    "limit reached",
+    "rate limit",
+    "quota",
+    "resource_exhausted",
+    "too many requests",
+)
+
+
+def limits(name: str, record: Path) -> dict:
+    """What an agent's record says about its plan: ``usage`` of each window, ``until`` when no new episode should be
+    started (a time) if the plan is used up or nearly so, and ``cut`` if the plan refused the agent or began to charge
+    for more, so that the episode says nothing about it. A record holds pictures and grows large; its end is enough."""
+    with open(record, "rb") as file:
+        file.seek(max(0, record.stat().st_size - TAIL))
+        lines, found = file.read().decode(errors="replace").splitlines(), {}
+    if name == "claude":
+        for line in lines:
+            if '"rate_limit_event"' not in line:
+                continue
+            try:
+                about = json.loads(line).get("rate_limit_info") or {}
+            except ValueError:  # it is being written, or cut off at the beginning
+                continue
+            windows = {key: value for key, value in (about.get("unifiedWindows") or {}).items() if value}
+            full = [value["resetsAt"] for value in windows.values() if value.get("utilization", 0) >= FULL]
+            refused = about.get("status") == "rejected"
+            if refused and about.get("resetsAt"):
+                full.append(about["resetsAt"])
+            found = {"usage": {key: value.get("utilization", 0) for key, value in windows.items()}}
+            found |= {"until": max(full) + 60} if full else {}
+            found |= {"cut": True} if refused or about.get("isUsingOverage") else {}
+        return found
+    words = "\n".join(line for line in lines[-5:] if "error" in line.lower() or "fail" in line.lower()).lower()
+    if any(word in words for word in USED_UP):  # neither of them says until when; whoever comes next tries again
+        found = {"until": time.time() + 1200, "cut": True}
+    return found
 
 
 def fair(result: dict) -> bool:

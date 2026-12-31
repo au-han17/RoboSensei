@@ -98,7 +98,7 @@ class RobotManager:
         if env_idx_list is None:
             env_idx_list = range(self.num_envs)
 
-        state_dict = [{} for _ in range(len(env_idx_list))]
+        state_dict = {env_idx: {} for env_idx in env_idx_list}
         for idx, robot in enumerate(self.robot_list):
             if robot.robot_type == "arm":
                 joint_list = self.get_joint(robot=robot)
@@ -189,17 +189,13 @@ class RobotManager:
         if env_idx_list is None:
             env_idx_list = list(range(self.num_envs))
 
-        results = {}
         key = self.robot_key[self.robot_list.index(robot)]
         gripper_indices = robot.gripper_joint_indices
-        joint_state = key.data.joint_pos.clone()
-        for env_idx in range(self.num_envs):
-            if env_idx in env_idx_list:
-                joints = deepcopy(joint_state[env_idx][gripper_indices])
-                results[env_idx] = np.array(joints.cpu())
-            else:
-                results[env_idx] = None
-        return results
+        joint_state = key.data.joint_pos
+        return {
+            env_idx: np.array(joint_state[env_idx][gripper_indices].cpu()) if env_idx in env_idx_list else None
+            for env_idx in range(self.num_envs)
+        }
 
     def get_delta_endpose(self, robot, env_idx_list=None):
         if env_idx_list is None:
@@ -425,6 +421,16 @@ class RobotManager:
         self.robot_origin_endpose = [dict() for _ in range(self.num_envs)]
         self.robot_init_joint = [dict() for _ in range(self.num_envs)]
         self.set_robot_init_pose()
+
+    def restart(self, env_idx: int):
+        """Both arms of one environment to where they start, at once; the others keep their commands."""
+        ids = torch.tensor([env_idx], dtype=torch.int32, device=self.sim.sim.device)
+        self.control_manager.restart(env_idx)
+        for robot in self.robot_key:
+            position, velocity = robot.data.default_joint_pos[ids], robot.data.default_joint_vel[ids]
+            robot.write_joint_state_to_sim(position, velocity, env_ids=ids)
+            robot.set_joint_position_target(position, env_ids=ids)
+            robot.set_joint_velocity_target(velocity, env_ids=ids)
 
     def _load_camera_cfg(self, config: DictConfig):
         was_struct = OmegaConf.is_struct(config)

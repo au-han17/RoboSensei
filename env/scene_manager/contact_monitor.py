@@ -451,6 +451,12 @@ class ContactMonitor:
         self._last_contacts = [{} for _ in range(self.num_envs)]
         self._state_before_step = [{} for _ in range(self.num_envs)]
 
+    def clear_env(self, env_idx: int):
+        """Forget what the objects of one environment have touched, when only its scene goes back to the start."""
+        idx = int(env_idx)
+        self._samples[idx], self._contacted_pairs[idx], self._pending_events[idx] = [], set(), []
+        self._step_events[idx], self._last_contacts[idx], self._state_before_step[idx] = {}, {}, {}
+
     def _get_scene_object(self, env_idx, label):
         layout_manager = self.scene_manager.layout_manager
         inst_name = layout_manager.get_instance_name(label=label, env_idx=env_idx)

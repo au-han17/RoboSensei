@@ -364,6 +364,12 @@ class TraceRecorder:
         self._record_frame()
         return True
 
+    def skip(self) -> None:
+        """Leave out what has touched since the last frame: this environment stood still while others moved."""
+        step = getattr(getattr(self.env, "contact_monitor", None), "current_step", None)
+        if step is not None:
+            self._contact_cursor = max(self._contact_cursor, int(step))
+
     def pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         """Where a spec object is now, as a trace would record it: position in the table frame and quaternion."""
         layout = self.env.scene_manager.layout_manager

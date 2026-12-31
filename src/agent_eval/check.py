@@ -35,7 +35,7 @@ def picture(number: int) -> bytes:
 
 def check(name: str, model: str, effort: str, folder: Path, seconds: int = 240) -> bool:
     number, server, report, begin = random.randint(10000, 99999), Server(TOOLS, OVER), None, time.time()
-    server.open(0)
+    desk = server.open(0)
     record = folder / f"check_{name}.jsonl"
     with tempfile.TemporaryDirectory() as work, open(record, "w") as out:
         command = start(name, f"http://127.0.0.1:{server.port}/mcp", PROMPT, model, effort, Path(work))
@@ -43,7 +43,7 @@ def check(name: str, model: str, effort: str, folder: Path, seconds: int = 240) 
             command, env=surroundings(), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT
         )
         while process.poll() is None and time.time() - begin < seconds:
-            if (call := server.next(0.5)) is None:
+            if (call := desk.next(0.5)) is None:
                 continue
             if call.name == "done":
                 report = str(call.arguments.get("report"))

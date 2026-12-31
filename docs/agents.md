@@ -23,12 +23,14 @@ $PY -m src.agent_eval.check codex                                # a minute, no 
 $PY -m src.agent_eval.run push_T_two_targets --agent codex --seeds 0-2
 $PY -m src.agent_eval.run push_T_two_targets --agent claude --model claude-fable-5-2 --effort high --seeds 0-2
 $PY -m src.agent_eval.run push_T_two_targets --agent antigravity --model gemini-4-carbon-high --seeds 0-2
+$PY -m src.agent_eval.run push_T_two_targets --agent claude,codex,antigravity --seeds 0-9 --scenes 10
 $PY -m src.agent_eval.report                                     # the table, also in rollouts/agents/summary.md
 ```
 
 The pilots are `align_blocks_tri_plane`, `pour_liquid_into_cup_to_level`, `push_T_two_targets`,
 `pack_objects_into_box_knapsack` and `stack_bowls_with_blockers`; `--seeds` picks from their 50 saved scenes. A run waits
-until no other Isaac Sim uses the GPU. It uses the plan or the key with which the agent is signed in.
+until fewer Isaac Sims than `SIMULATORS_AT_ONCE` (1 if it is not set) use the GPU, those of other projects counted. It uses the plan or
+the key with which the agent is signed in.
 
 | Option | Default | |
 | :-- | :-- | :-- |
@@ -37,7 +39,16 @@ until no other Isaac Sim uses the GPU. It uses the plan or the key with which th
 | `--minutes` | 60 | that an agent may take for an episode |
 | `--calls` | 200 | tool calls in an episode; measuring with `pixel_to_point` is not counted, and `script` may make 100 times as many |
 | `--time-factor` | 2 | robot time, as a multiple of what a policy gets; not for pack, where the instruction sets the time |
+| `--scenes` | 1 | scenes side by side in one simulator, see below |
+| `--together` | 100 | episodes of one agent at the same time |
 | `--redo` | off | play again what already has a result |
+
+**Many episodes at once.** With `--scenes 10` ten copies of the table stand in one simulator, each with a robot, a scene and an agent of
+its own. An agent spends most of its time thinking, and meanwhile the others move. When an episode is over, its scene goes back to the start
+and the next agent sits down, while the others play on. A hand that holds something during such a pause does not lose it: 0.02 mm in 40 s.
+
+**The plan is not used up.** Claude Code tells how much of its plan is used. From 80% of any window on no new episode of it starts until the
+window is reset, and an episode is broken off, and played again later, if the program is refused or begins to charge for more.
 
 **With an app instead of a command line.** `--agent none --port 8765` starts the scene, prints the address and the
 prompt, and waits. Any MCP client can connect, such as the desktop apps:
@@ -99,8 +110,15 @@ bowl swung out and swept a doll off its mat. No tool moves a hand faster than 40
 **The eyes,** on 26 December. Points of six known objects, taken from the pictures of the head camera and a wrist camera, come
 back within 0.8 mm. After the hand had moved, the outlines of blocks and pads still lie on their picture to the pixel.
 
+**Several scenes in one simulator,** on 31 December. The intended execution in six scenes of push T and in four of bowls, side by side and
+each played twice, while a second simulator ran: 20 of 20 pass with 100, and the second time, after the scene was put back, every
+measurement is the same as the first time. Six scenes of push T in which all robots move take 0.12 s for a command of 0.04 s.
+
+**Signing in,** on 31 December: Claude Code (Fable 5.2), Codex (Astra 6.3) and Antigravity (Gemini 4 Carbon) are signed in on this machine; each
+of them read a number out of a picture of the head camera and used no other tool.
+
 **With models,** on 26 December, with Codex 0.171.0, Antigravity 1.6.4 and Claude Code 2.1.358, and with the pilots and tools of that
-day. No model has played the present pilots yet.
+day.
 
 - **Codex** (`gpt-6.3-astra`, medium effort) passed `push_T_two_targets`, scene 1, with 100 points: 100 calls, 75 of them
   `pixel_to_point`, 24 s of robot time, under 3 minutes. It used no tool but the robot's. In this scene the near small
@@ -113,8 +131,6 @@ day. No model has played the present pilots yet.
 - **Against pack's clock:** counted as in pack, thinking and moving without the simulator's computing, this episode took Codex
   2 min 26 s, and Antigravity had used 19 min 39 s when it was stopped. So the five minutes may be ample for some models and far
   too short for others. No model has played pack with the clock yet.
-- **Claude Code** connects to the tools and is offered those and no others, but it is not signed in on this machine, so
-  no model has played through it yet.
 
 ## What comes out
 
@@ -138,4 +154,5 @@ day. No model has played the present pilots yet.
 | `robot.py`, `episode.py`, `server.py` | the tools, one episode, the MCP server |
 | `check.py` | does an agent see the pictures, and use nothing else? |
 | `scripted.py`, `selftest.py` | the reference execution of each pilot through the same tools, without a model |
+| `floor.py` | lets several scenes of one simulator move together, each at the pace of its agent |
 | `report.py` | the table |

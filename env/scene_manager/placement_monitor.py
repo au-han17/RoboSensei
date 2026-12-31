@@ -73,6 +73,7 @@ class PlacementContactMonitor:
         self.num_envs = int(num_envs)
         self.item_supports = {str(item): str(support) for item, support in item_supports.items()}
         self.remembered = tuple(self.item_supports)  # items whose pose is stored after every action
+        self.supported = tuple(self.item_supports)  # items whose contacts with their support are stored
         self.min_contact_impulse = float(min_contact_impulse)
 
         self.scene_manager = None
@@ -312,6 +313,8 @@ class PlacementContactMonitor:
                 if next(self._contact_points(data, header), None) is not None:
                     touching[env_idx].add(frozenset((label, other)))
             if label not in self.item_supports or (not is_finger and other != self.item_supports[label]):
+                continue
+            if not is_finger and label not in self.supported:
                 continue
 
             points = self._contact_points(data, header)

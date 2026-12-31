@@ -11,7 +11,8 @@ the spec needs, and records a trace from the first action on::
 
     env.scorecards()[0]  # the five SCOPE scores of the episode in environment 0
     env.recorders[0].finish().save(path)  # its trace
-    env.reset_scene()  # where the instruction allows it: everything back to the start, the policy keeps its memory
+    env.reset_scene(0)  # where the instruction allows it: everything back to the start, the policy keeps its memory
+    env.restart(0)  # the same scene again for a new episode, while the other environments go on with theirs
 
 The verdict and score of ``run_reward`` and ``get_score`` are computed as before. Only the end of the episode differs:
 other tasks end when ``run_reward`` is satisfied, these go on until KATA passes the episode as well and both hands
@@ -19,6 +20,8 @@ have rested for ``PatientRewardManager.REST`` seconds, or to the step limit. ``r
 not finished yet, and nobody should be stopped before a last correction.
 """
 
+from contextlib import contextmanager
+from copy import copy
 from pathlib import Path
 
 import numpy as np
@@ -63,6 +66,39 @@ class PatientRewardManager(RewardManager):
         self._looked, self._rested = {}, {}
         return super().reset(*args, **kwargs)
 
+    def restart(self, env_idx):
+        """The checks of one environment as at the start of an episode. The others keep what they have seen so far."""
+        kept = [
+            (part, {name: [copy(one) for one in own] for name, own in vars(part).items() if self._per_env(own)})
+            for part in (self, self.func_parser)
+        ]
+        looked, rested = dict(self._looked), dict(self._rested)
+        self.reset()
+        self.init_state()
+        self.env.run_reward()
+        if hasattr(self.env, "get_score"):
+            self.env.get_score()
+        for part, lists in kept:
+            for name, own in lists.items():
+                now = getattr(part, name)
+                if not self._per_env(now):  # a cache that is filled later
+                    own[env_idx] = 0.0
+                    setattr(part, name, own)
+                    continue
+                now[:] = [now[idx] if idx == env_idx else own[idx] for idx in range(self.num_envs)]
+        self._looked = {idx: value for idx, value in looked.items() if idx != env_idx}
+        self._rested = {idx: value for idx, value in rested.items() if idx != env_idx}
+
+    def _per_env(self, value) -> bool:
+        return isinstance(value, list) and len(value) == self.num_envs
+
+    def step(self, env_idx_list=None, always=False):
+        """The task's own check looks at the scene as often as KATA does: often enough for it, and it takes time."""
+        every = range(self.num_envs) if env_idx_list is None else env_idx_list
+        due = [idx for idx in every if always or self.env.take_action_cnt[idx] % self.EVERY == 0]
+        if due:
+            super().step(due)
+
     def get_reward(self, final_check=True, env_idx_list=None):
         rewards = super().get_reward(final_check, env_idx_list)
         if not final_check:
@@ -99,8 +135,8 @@ class ProcessTask:
     time_limit = None  # seconds for thinking and moving together, if the instruction sets any
 
     def __init__(self, config, app, **kwargs):
-        self.attempts = []  # traces of this episode from before a reset of the scene
         super().__init__(config, app, **kwargs)
+        self.attempts = [[] for _ in range(self.num_envs)]  # traces of an episode from before a reset of its scene
         self.reward_manager = PatientRewardManager(self.num_envs)
         self.compiled = compile_spec(self.process_spec, inventory=load_inventory())
         self.step_lim = self.compiled.spec.step_lim
@@ -117,7 +153,9 @@ class ProcessTask:
             )
             for idx in range(self.num_envs)
         ]
-        self._recording = False
+        self._recording = [False] * self.num_envs  # from the first action of an episode on
+        self._acting: tuple[int, ...] = ()  # environments that carry out an action now; the others stand still
+        self._steps, self._seen = 0, [0] * self.num_envs  # physics steps in all, and up to the last one of an episode
         wiring = self.recorders[0].wiring()
         self.scene_manager.set_physics_overrides(
             {label: {"contact_report": True} for label in wiring["contact_report"]}
@@ -131,8 +169,9 @@ class ProcessTask:
             )
         own = self.placement_monitor.item_supports if self.placement_monitor is not None else {}
         monitor = self.enable_placement_monitor(item_supports=dict.fromkeys(wiring["held_items"], "table") | own)
-        # The monitor stores poses over those that the checks of a task take for the start of the episode.
-        monitor.remembered = tuple(own)
+        # The monitor stores poses over those that the checks of a task take for the start of the episode. Contacts with
+        # the support are read by such checks only, and reading them takes longer than the physics.
+        monitor.remembered = monitor.supported = tuple(own)
 
     def process_channels(self) -> dict:
         """Readers for what the spec takes from the task itself, like a liquid level: name -> f(env, env_idx)."""
@@ -151,49 +190,48 @@ class ProcessTask:
         self.reward_manager.initialize(self)
 
     def reset(self, seed=None, options=None):
-        self._recording, self.attempts = False, []
+        self._recording, self.attempts = [False] * self.num_envs, [[] for _ in range(self.num_envs)]
         for recorder in self.recorders:
             recorder.rests = {}
         super().reset(seed=seed, options=options)
         self.reward_manager.reset()
 
-    def reset_scene(self) -> bool:
+    def reset_scene(self, env_idx=0) -> bool:
         """Put everything back to where it was at the start and go on, as often as ``resets`` allows; True if it did.
 
         For the policy it is not a new episode: nobody resets its model, so it can remember what happened. KATA scores the
         last attempt and keeps the ones before beside it. The steps taken so far are given back.
         """
-        if self.num_envs != 1:
-            raise NotImplementedError("the scene can be reset while a single environment runs, not for one of several")
-        if self.end_flag[0] or not self._recording or len(self.attempts) >= self.resets:
+        if self.end_flag[env_idx] or not self._recording[env_idx] or len(self.attempts[env_idx]) >= self.resets:
             return False
-        self.attempts.append(self.recorders[0].finish())
-        self._recording = False
-        self.robot_manager.reset()
-        for robot in self.robot_manager.robot_key:
-            robot.write_joint_state_to_sim(robot.data.default_joint_pos, robot.data.default_joint_vel)
-        self.scene_manager.apply_saved_poses([0])
-        for _ in range(500):  # as many steps as after the first reset
-            self.sim_step()
-        self.robot_manager.set_origin_endpose()
-        self.robot_manager.set_robot_init_state()
-        for monitor in (self.contact_monitor, self.placement_monitor):
-            if monitor is not None:
-                monitor.reset()
-        self.reward_manager.reset()
-        self.reward_manager.init_state()
-        self.take_action_cnt[0], self.success[0] = 0, True
-        self.run_reward()
-        if hasattr(self, "get_score"):
-            self.get_score()
+        self.attempts[env_idx].append(self.recorders[env_idx].finish())
+        self._put_back(env_idx)
         return True
+
+    def restart(self, env_idx) -> None:
+        """The same scene once more, for a new episode. Other environments stand still until it has settled."""
+        self.attempts[env_idx] = []
+        self._put_back(env_idx)
+
+    def _put_back(self, env_idx) -> None:
+        self._recording[env_idx] = False
+        self.robot_manager.restart(env_idx)
+        self.scene_manager.apply_saved_poses([env_idx])
+        for _ in range(500):  # as many steps as after the first reset
+            self.sim_step(render=False)
+        self.robot_manager.set_robot_init_state([env_idx])
+        if self.contact_monitor is not None:
+            self.contact_monitor.clear_env(env_idx)
+        self.take_action_cnt[env_idx], self.success[env_idx], self.end_flag[env_idx] = 0, True, False
+        self.reward_manager.restart(env_idx)
 
     def sim_step(self, render: bool = True):
         result = super().sim_step(render=render)
-        if self._recording:
-            for idx, recorder in enumerate(self.recorders):
-                if not self.end_flag[idx]:
-                    recorder.capture()
+        self._steps += 1
+        for idx in self._acting:
+            if not self.end_flag[idx]:
+                self.recorders[idx].capture()
+                self._seen[idx] = self._steps
         return result
 
     def locate(self, env_idx):
@@ -204,16 +242,24 @@ class ProcessTask:
         recorder.locate_table()
         return recorder
 
+    @contextmanager
     def reward_action_context(self, env_idx_list):
-        if not self._recording:  # the first action of the episode: the scene has settled
-            for idx in range(self.num_envs):
+        for idx in env_idx_list:
+            if not self._recording[idx]:  # the first action of the episode: the scene has settled
                 self.locate(idx).reset()
-            self._recording = True
-        return super().reward_action_context(env_idx_list)
+                self._recording[idx] = True
+            elif self._seen[idx] != self._steps:
+                self.recorders[idx].skip()
+        self._acting = tuple(env_idx_list)
+        try:
+            with super().reward_action_context(env_idx_list):
+                yield
+        finally:
+            self._acting = ()
 
     def scorecard(self, env_idx):
         """The SCOPE scorecard of the episode so far. After a reset of the scene the last attempt counts."""
-        return self.compiled.evaluate([*self.attempts, self.recorders[env_idx].finish()])
+        return self.compiled.evaluate([*self.attempts[env_idx], self.recorders[env_idx].finish()])
 
     def scorecards(self) -> list:
         return [self.scorecard(env_idx) for env_idx in range(self.num_envs)]

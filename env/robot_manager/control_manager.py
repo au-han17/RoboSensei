@@ -152,3 +152,8 @@ class ControlManager:  # Control sequences for all environments
         self.control_queue = [ControlSeq() for _ in range(self.num_envs)]  # create queue
         self.prev_control = [dict() for _ in range(self.num_envs)]
         self.last_commanded_gripper = [dict() for _ in range(self.num_envs)]
+
+    def restart(self, env_idx):
+        """The same for one environment."""
+        self.control_queue[env_idx] = ControlSeq()
+        self.prev_control[env_idx], self.last_commanded_gripper[env_idx] = {}, {}
