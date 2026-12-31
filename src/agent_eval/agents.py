@@ -14,6 +14,7 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import time
@@ -209,6 +210,7 @@ def strangers(record: Path) -> list[str]:
 FULL = 0.8  # of a window of the Claude plan: the rest is left to whoever works with it, and nothing is paid for
 STOP = 0.9  # here even running episodes are broken off: beyond the plan, every further answer may cost money
 TAIL = 8_000_000  # bytes at the end of a record in which the latest word on the plan is looked for
+PICTURE = re.compile(r"[A-Za-z0-9+/=]{100,}")  # written out as letters, among which any short word turns up by chance
 USED_UP = (
     "usage limit",
     "hit your limit",
@@ -245,7 +247,8 @@ def limits(name: str, record: Path) -> dict:
             over = any(value.get("utilization", 0) >= STOP for value in windows.values())
             found |= {"cut": True} if refused or over or about.get("isUsingOverage") else {}
         return found
-    words = "\n".join(line for line in lines[-5:] if "error" in line.lower() or "fail" in line.lower()).lower()
+    said = [PICTURE.sub("", line).lower() for line in lines[-5:]]
+    words = "\n".join(line for line in said if "error" in line or "fail" in line)
     if any(word in words for word in USED_UP):  # neither of them says until when; whoever comes next tries again
         found = {"until": time.time() + 1200, "cut": True}
     return found

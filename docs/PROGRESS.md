@@ -80,6 +80,10 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   were). The pose of a thing that rests is not computed anew each time, and pictures lose their empty fourth channel on the graphics card. Measured with ten robots in pour as long as no water
   flows: 0.19 to 0.22 s per command instead of 0.30 to 0.32 s. All 6,420 poses and 3,210 pictures compared in the simulator are identical, and so are 12,000 control steps and the
   scores of all scripted executions on paper.
+- **A false alarm in the test program.** It breaks a game off when the plan of a model is used up, and recognised that by words such as "quota" at the end of the model's
+  record. The record also holds the pictures, written out as letters, and in one of them these five turned up by chance. So one game of Astra 6.3 was broken off for no reason; it is played
+  again. Pictures are now cut out before the search, and the self-test has a case with these letters in a picture.
+
 
 ## For your review
 

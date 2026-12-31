@@ -655,6 +655,8 @@ def a_used_up_plan_is_noticed() -> None:
     assert limits("claude", some + told(unifiedWindows=windows(1.0, 0.3), isUsingOverage=True))["cut"]
     assert limits("claude", some + told(unifiedWindows=windows(1.0, 0.3), status="rejected", resetsAt=5e9))["cut"]
     refused = limits("codex", '{"type": "error", "message": "You have hit your usage limit."}')
+    picture = "k3PhOzlBMIlt3HoMr" * 20 + "nqUOTAVuVA7HDfka7o2d8U" * 20
+    assert limits("codex", json.dumps({"type": "item.completed", "item": {"error": None, "data": picture}})) == {}
     assert refused["cut"] and refused["until"] > time.time() + 600
     assert (
         limits("codex", '{"type": "item.completed", "item": {"text": "The rate limit of the valve is reached."}}') == {}
