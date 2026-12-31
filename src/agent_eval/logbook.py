@@ -59,7 +59,7 @@ td.edge,th.edge{border-left:2px solid var(--line)}
 .shot img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block;background:#000}
 .bars{display:flex;gap:4px;margin-top:3px}.bars div{flex:1;font-size:10px;white-space:nowrap;color:var(--soft)}
 .bars i{display:block;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
-.bars b{display:block;height:100%;background:var(--bar)}
+.bars b{display:block;height:100%;background:var(--bar)}.bars .idle{opacity:.38}
 .films{display:grid;grid-template-columns:2fr 1fr;gap:10px;max-width:1000px}.films div{display:grid;gap:10px}
 .films.two{grid-template-columns:1fr 1fr;max-width:1200px}.grid.two td{min-width:260px;width:300px;max-width:340px}
 .two .shot img{aspect-ratio:8/3}.strip.two figure{width:420px}
@@ -219,13 +219,40 @@ class Episode:
         word = "pass" if self.passed else "fail"
         return f"<span class={word}>{word} {self.result['total']:.0f}</span>"
 
+    @property
+    def asked(self) -> str:
+        """The sentence that the agent was given. In some tasks it differs from scene to scene."""
+        prompt = self.folder / "prompt.md"
+        given = (
+            re.search(r"Carry out this instruction:\s*(.+?)\s*\n# ", prompt.read_text(), re.S)
+            if prompt.exists()
+            else None
+        )
+        return " ".join(given[1].split()) if given else run.compile_pilot(self.task).spec.instruction
+
     def bars(self) -> str:
-        axes = self.result["axes"]
+        axes, decisive = self.result["axes"], run.compile_pilot(self.task).spec.critical
+        idle = {axis for axis in AXES if decisive and axis not in decisive and not self.passed}
         return "".join(
-            f"<div title='{title} {percent(axes[axis])}'>{title[0]} {percent(axes[axis])}"
+            f"<div class='{'idle' if axis in idle else ''}' title='{title} {percent(axes[axis])}"
+            f"{', not counted: the run failed' if axis in idle else ''}'>{title[0]} {percent(axes[axis])}"
             f"<i><b style='width:{percent(axes[axis])}%'></b></i></div>"
             for axis, title in AXES.items()
         )
+
+
+def by_scene(episodes: list[Episode]) -> tuple[str, dict[int, str]]:
+    """The sentence of a task, with dots where it differs from scene to scene, and what stands there in each scene."""
+    said = {episode.scene: episode.asked.split() for episode in episodes}
+    first, last = min(said.values(), key=len), None
+    if all(words == first for words in said.values()):
+        return " ".join(first), {}
+    same = lambda n: len({words[n] for words in said.values()}) == 1  # noqa: E731
+    begin = next(n for n in range(len(first) + 1) if n == len(first) or not same(n))
+    left = len(first) - begin
+    last = next(n for n in range(left + 1) if n == left or not same(-n - 1))
+    parts = {scene: " ".join(words[begin : len(words) - last]).rstrip(".") for scene, words in said.items()}
+    return " ".join([*first[:begin], "\u2026", *first[len(first) - last :]]), parts
 
 
 def page(title: str, body: str, up: str = "", links: str = "") -> str:
@@ -430,7 +457,7 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
     body = (
         f"<h1>{layouts.part(episode.task).TITLE}, scene {episode.scene}: {MODELS.get(episode.agent, episode.agent)},"
         f" {titled(episode.variant)}</h1><p>{episode.verdict()} <span class=soft>of 100</span></p>"
-        f"<blockquote>{escape(run.compile_pilot(episode.task).spec.instruction)}</blockquote>{notices(log)}"
+        f"<blockquote>{escape(episode.asked)}</blockquote>{notices(log)}"
         + (f"<ul>{words}</ul>" if words else "")
         + (f"<h2>What happened</h2>{found}" if found else "")
         + f"<h2>Film and measurements</h2><p class='soft small'>A click on the curves or on a time below moves the film.</p>"
@@ -536,6 +563,7 @@ def averages(episodes: list[Episode], columns: list[tuple[str, str]]) -> str:
 
 def task_page(task: str, episodes: list[Episode], findings: dict, links: str) -> str:
     columns, spec = setups(episodes), run.compile_pilot(task).spec
+    sentence, parts = by_scene(episodes)
     head = "".join(
         f"<th>{MODELS.get(agent, agent)}<br><span class=soft>{titled(variant)}</span></th>"
         for variant, agent in columns
@@ -552,16 +580,24 @@ def task_page(task: str, episodes: list[Episode], findings: dict, links: str) ->
                 for e in shots
             )
             cells += "</td>"
-        rows += f"<tr><th>Scene {scene}</th>{cells}</tr>"
+        part = f"<br><span class='soft small'>{escape(parts[scene])}</span>" if parts else ""
+        rows += f"<tr><th>Scene {scene}{part}</th>{cells}</tr>"
     found, cameras = findings.get(task, ""), first_to_look_at(task)
     seen = " and the ".join(CAMERAS[camera] for camera in cameras) + (" cameras" if len(cameras) > 1 else "")
     wide = " two" if len(cameras) > 1 else ""
+    decisive = " and ".join(AXES[axis] for axis in spec.critical)
+    note = (
+        f" In a failed run only {decisive} count{'' if len(spec.critical) > 1 else 's'}; the rest is pale."
+        if decisive
+        else ""
+    )
+    dots = "<p class='soft small'>What stands for the dots is written beside each scene.</p>" if parts else ""
     body = (
-        f"<h1>{layouts.part(task).TITLE}</h1><blockquote>{escape(spec.instruction)}</blockquote>"
+        f"<h1>{layouts.part(task).TITLE}</h1><blockquote>{escape(sentence)}</blockquote>{dots}"
         + (f"<h2>What happened</h2>{found}" if found else "")
         + f"<h2>Results</h2>{matrix({'Passed': episodes}, columns, '')}<h3>The five measurements</h3>"
         f"{averages(episodes, columns)}{followed(episodes)}<h2>Every episode</h2><p class='soft small'>The last picture of the {seen}."
-        " A click opens the episode with its film, the measurements over time and every step.</p>"
+        f" A click opens the episode with its film, the measurements over time and every step.{note}</p>"
         f"<div class=scroll><table class='grid{wide}'><tr><th></th>{head}</tr>{rows}</table></div>"
     )
     return page(spec.title, body, "../index.html", links)
@@ -572,7 +608,7 @@ def overview(tasks: dict[str, list[Episode]], findings: dict) -> str:
     columns = setups(episodes)
     rows = {f"<a href='{task}/index.html'>{layouts.part(task).TITLE}</a>": some for task, some in tasks.items()}
     body = (
-        f"<h1>Evaluation logs</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} tasks. A run passes when Outcome and"
+        f"<h1>Evaluation logs</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} task{'s' if len(tasks) > 1 else ''}. A run passes when Outcome and"
         " Plan are full (in Align: Outcome). Shaded by the mean score. A task's name opens its films and logs.</p>"
         f"{findings.get('overview', '')}<h2>Passed scenes and mean score</h2>"
         f"{matrix(rows | {'<b>All tasks</b>': episodes}, columns, 'Task')}{followed(episodes)}"
