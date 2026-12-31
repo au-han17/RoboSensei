@@ -84,13 +84,38 @@ def room(memory: float = ROOM["memory"], gpu: float = ROOM["gpu"]) -> bool:
 
 
 @contextmanager
+def in_line(cache: Path):
+    """A place in the line of those who wait for a simulator; gives a function that says whether nobody stands before.
+
+    Whoever has waited longest comes first. ``SIMULATOR_PATIENCE`` is 2 unless it is set; those with less go before
+    all who have more.
+    """
+    line, patience = cache / "simulator_line", float(os.environ.get("SIMULATOR_PATIENCE", "2"))
+    line.mkdir(parents=True, exist_ok=True)
+    ticket = line / f"{patience:08.3f}_{time.time():.3f}_{os.getpid()}_{threading.get_ident()}"
+    ticket.touch()
+
+    def first() -> bool:
+        for other in sorted(line.iterdir()):
+            if other == ticket:
+                return True
+            if Path("/proc", other.name.split("_")[2]).exists():
+                return False
+            other.unlink(missing_ok=True)  # that program ended without leaving the line
+        return True
+
+    try:
+        yield first
+    finally:
+        ticket.unlink(missing_ok=True)
+
+
+@contextmanager
 def place(cache: Path):
     """Wait until one more simulator may run on this machine, and keep that place until the block ends.
 
-    ``SIMULATORS_AT_ONCE`` says how many may run together, those of other projects included; without it, one.
-    ``SIMULATOR_PATIENCE`` is how many seconds pass between two looks for a free place: whoever looks more often than
-    others who wait gets it first. The block gets a function to call with the new process: until that shows up on the
-    GPU, nobody else may count and start.
+    ``SIMULATORS_AT_ONCE`` says how many may run together, those of other projects included; without it, one. The block
+    gets a function to call with the new process: until that shows up on the GPU, nobody else may count and start.
     """
     most, turn, door = max(1, int(os.environ.get("SIMULATORS_AT_ONCE", "1"))), None, None
     names = ["simulator.lock", *(f"simulator{n}.lock" for n in range(2, most + 1))]
@@ -102,17 +127,18 @@ def place(cache: Path):
         door.close()
 
     try:
-        while turn is None:
-            for name in names:
-                file = open(cache / name, "w")
-                try:
-                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    turn = file
-                    break
-                except BlockingIOError:
-                    file.close()
-            else:
-                time.sleep(float(os.environ.get("SIMULATOR_PATIENCE", "2")))
+        with in_line(cache) as first:
+            while turn is None:
+                for name in names if first() else ():
+                    file = open(cache / name, "w")
+                    try:
+                        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        turn = file
+                        break
+                    except BlockingIOError:
+                        file.close()
+                else:
+                    time.sleep(1)
         told = False
         while door is None:
             door = open(cache / "simulator_door.lock", "w")
