@@ -23,6 +23,7 @@ PhysX bindings load when the active monitor reads contacts for a physics substep
 from collections import defaultdict
 from collections.abc import Collection, Mapping
 from itertools import combinations, product
+from math import inf, isfinite, sqrt
 
 import numpy as np
 
@@ -37,6 +38,17 @@ from env.scene_manager.contact_monitor import (
 
 DEFAULT_MIN_CONTACT_IMPULSE = 1e-5  # N·s per contact point
 SLACK = 0.01  # by which two fingers that press against each other may seem to have passed: walls are thin and slope
+
+
+def _floats(vector) -> tuple[float, float, float]:
+    """A ``carb.Float3`` as numbers. ``np.asarray`` of one takes twenty times as long, and ten scenes side by side have
+    more than a thousand contacts in every physics step."""
+    return vector.x, vector.y, vector.z
+
+
+def _length(vector: tuple[float, float, float]) -> float:
+    x, y, z = vector
+    return sqrt(x * x + y * y + z * z)
 
 
 def squeezed_together(pushes: Mapping[str, Mapping], touching: Collection[frozenset]) -> set[str]:
@@ -267,21 +279,22 @@ class PlacementContactMonitor:
 
         PhysX gives the impulse that acts on ``actor0``.
         """
-        start, total = header.contact_data_offset, np.zeros(7)
+        start, totals = header.contact_data_offset, [0.0] * 7
         for contact in data[start : start + header.num_contact_data]:
-            impulse, place = np.asarray(contact.impulse, dtype=float), np.asarray(contact.position, dtype=float)
-            weight = float(np.linalg.norm(impulse))
-            if np.isfinite(weight) and np.isfinite(place).all():
-                total += (*(sign * impulse), *(weight * place), weight)
-        return total
+            impulse, place = _floats(contact.impulse), _floats(contact.position)
+            weight = _length(impulse)
+            if isfinite(weight) and all(map(isfinite, place)):
+                parts = (*(sign * part for part in impulse), *(weight * part for part in place), weight)
+                totals = [total + part for total, part in zip(totals, parts, strict=True)]
+        return np.array(totals)
 
     def _contact_points(self, data, header):
         start = header.contact_data_offset
         for contact in data[start : start + header.num_contact_data]:
-            impulse = np.linalg.norm(np.asarray(contact.impulse, dtype=float))
-            point = np.asarray(contact.position, dtype=float)
-            if np.isfinite(impulse) and impulse >= self.min_contact_impulse and np.isfinite(point).all():
-                yield point
+            if self.min_contact_impulse <= _length(_floats(contact.impulse)) < inf:
+                point = np.array(_floats(contact.position))
+                if np.isfinite(point).all():
+                    yield point
 
     def record_substep(self):
         """Poll PhysX contacts for the substep that just completed."""
