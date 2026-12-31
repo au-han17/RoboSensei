@@ -627,6 +627,32 @@ def test_a_cube_is_read_on_whichever_side_it_lies():
         assert np.all(np.abs(geo.wrap_angle(geo.quat_yaw(facing) - geo.quat_yaw(yaw), np.pi / 2)) < 1e-6)
 
 
+def test_the_edge_of_a_cube_can_differ_from_scene_to_scene():
+    """``cube: $name`` takes the length from the episode's parameters, which decide where the middle of the block is."""
+    raw = _spec("align_blocks_tri_plane").spec.raw
+    label = next(key for key, entry in raw["assets"].items() if entry.get("count"))
+    params = {**(raw.get("params") or {}), "its_edge": {"doc": "how long the block is", "example": 0.05}}
+
+    def with_edge(edge) -> CompiledSpec:
+        assets = {**raw["assets"], label: {**raw["assets"][label], "cube": edge}}
+        return _variant("align_blocks_tri_plane", assets=assets, params=params)
+
+    compiled = with_edge("$its_edge")
+    name = compiled.spec.assets[label].members[0]
+    trace = idle_trace(compiled, steps=3)
+    trace.quat[name][:] = np.sqrt([0.5, 0.5, 0.0, 0.0])  # it lies on its side
+    for edge in (0.05, 0.02):
+        trace.params["its_edge"] = edge
+        found = compiled.series(trace, {"z": name})
+        assert np.allclose(*found.values(), geo.stand_cube(trace.pos[name], trace.quat[name], edge)[0][:, 2]), edge
+    for wrong in ("$nobody_declared_this", "its_edge", -0.04, True):
+        try:
+            with_edge(wrong)
+        except SpecError:
+            continue
+        raise AssertionError(f"cube: {wrong} compiled")
+
+
 def test_a_row_is_straight_when_flush_or_centred():
     """The row error is the widest gap under a ruler, and cubes of two sizes may be flush on either side or centred."""
     edges = np.array([0.03, 0.04, 0.04, 0.03])

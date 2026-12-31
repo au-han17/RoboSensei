@@ -25,6 +25,7 @@ class Simulator:
     def __init__(self, env, film: int = 0, index: int = 0, floor=None):
         self.env, self.index, self.recorder, self.film, self.floor = env, index, env.recorders[index], film, floor
         self.actions, self.log = 0, []
+        self.along = None  # what goes along with this episode, see variants
         self.most = None  # commands that this episode may take in all; None: as many as the task allows
 
     def ask(self, what):
@@ -46,12 +47,15 @@ class Simulator:
                 self.env.get_obs()
             self.env.take_action(message)
         self.actions += 1
+        if self.along:
+            self.along.moved_on()
 
     def pose(self, name):
         """Where a thing is. A cube, or a long thing as thick as it is wide, is taken to lie on whichever side is down: the
         hands need not care which."""
         position, quaternion = self.ask(lambda: self.recorder.pose(name))
         edge = self.recorder.compiled.spec.cubes.get(name, layouts.THICK_AS_WIDE.get(name))
+        edge = self.recorder.params[edge[1:]] if isinstance(edge, str) else edge
         return (position, quaternion) if edge is None else stand_cube(position, quaternion, edge)
 
     def level(self, mug):
@@ -66,6 +70,8 @@ class Simulator:
     def reset_scene(self) -> None:
         if not self.ask(lambda: self.env.reset_scene(self.index)):
             raise RuntimeError("the scene cannot be reset any more")
+        if self.along:
+            self.along.again()
         self.log.append({"action": self.actions, "what": "reset the scene"})
 
     def closing(self, side, name, width) -> None:

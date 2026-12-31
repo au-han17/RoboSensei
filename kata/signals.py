@@ -165,6 +165,11 @@ class RunContext:
             raise TraceError(f"trace is missing episode parameter ${name}")
         return self.trace.params[name]
 
+    def edge(self, name: str) -> float:
+        """How long the edges of a cube are; they can differ from scene to scene."""
+        edge = self.spec.cubes[name]
+        return float(self.param(edge[1:]) if isinstance(edge, str) else edge)
+
     def const(self, value: float) -> np.ndarray:
         return np.full(self.steps, float(value))
 
@@ -196,7 +201,7 @@ class RunContext:
     def _stood(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         key = ("stood", name)
         if key not in self._cache:
-            self._cache[key] = geo.stand_cube(self.trace.pos[name], self.trace.quat[name], self.spec.cubes[name])
+            self._cache[key] = geo.stand_cube(self.trace.pos[name], self.trace.quat[name], self.edge(name))
         return self._cache[key]
 
     def quat(self, name: str) -> np.ndarray:
@@ -454,6 +459,7 @@ class Program:
         self.spec = spec
         self.req = Requirements()
         self.req.params.update(region.size_param for region in spec.regions.values() if region.size_param)
+        self.req.params.update(edge[1:] for edge in spec.cubes.values() if isinstance(edge, str))
         self.stage_nodes: list[StageNode] = []
         self._signals: dict[str, SignalFn] = {}
         self._events: dict[str, EventFn] = {}
@@ -1100,7 +1106,7 @@ def _row_error(ctx, of):
     if missing := [name for name in of if name not in ctx.spec.cubes]:
         raise TraceError(f"row_error needs things declared as cubes under assets, {missing} are not")
     yaw = np.stack([geo.quat_yaw(ctx.quat(name)) for name in of], axis=1)
-    return geo.row_error(_points(ctx, of), yaw, [ctx.spec.cubes[name] for name in of])
+    return geo.row_error(_points(ctx, of), yaw, [ctx.edge(name) for name in of])
 
 
 @op("beyond", (("of", ENT), ("line", GROUP)))
