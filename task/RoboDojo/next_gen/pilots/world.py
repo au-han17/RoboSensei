@@ -103,6 +103,22 @@ class Simulator:
         )
 
 
+def together(env, film: int = 0):
+    """The step of a ``Floor``: moves the robots of some scenes by one command each. ``film`` = 3 takes a video frame of
+    those that move at every third step."""
+    moved = 0
+
+    def step(commands: dict[int, dict]) -> None:
+        nonlocal moved
+        scenes = sorted(commands)
+        if film and moved % film == 0:
+            env.get_obs_batch(env_idx_list=scenes)
+        env.take_action_batch([commands[scene] for scene in scenes], env_idx_list=scenes)
+        moved += 1
+
+    return step
+
+
 def judge(env, world: Simulator, folder: Path) -> tuple[dict, object]:
     """The verdict of KATA and of RoboDojo's own check on what has happened, and the scorecard.
 

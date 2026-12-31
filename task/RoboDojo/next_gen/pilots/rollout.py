@@ -6,11 +6,13 @@
 One simulator after another plays up to 20 of them. ``rollouts/<pilot>/<script>/seed<k>/`` gets the three camera
 videos and start images, the KATA trace, the scorecard and ``result.json`` with the original final-state result,
 the seed and the commit. ``--blind`` skips the cameras, which is much faster and enough to work on the motion.
+With ``--scenes 6`` six tables stand side by side in the simulator, and their robots move at the same time.
 A rollout that exists is skipped unless ``--redo`` is given. Kit can exit normally after an exception, so what
 counts as done is the result file.
 """
 
 import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -33,6 +35,28 @@ def numbers(text: str) -> list[int]:
     return found
 
 
+def side_by_side(seeds: list[int], most: int) -> list[int]:
+    """Which saved scene stands in each environment, for so many episodes: all that are needed, those with the most work
+    more than once."""
+    work = Counter(seeds)
+    scenes = [seed for seed, _ in work.most_common(most)]
+    while len(scenes) < min(most, len(seeds)):
+        busy = max(work, key=lambda seed: work[seed] / max(1, scenes.count(seed)))
+        if work[busy] <= scenes.count(busy):
+            break
+        scenes.append(busy)
+    return sorted(scenes)
+
+
+def batches(episodes: list[str], scenes: int) -> list[list[str]]:
+    """The episodes for each start of the simulator."""
+    if scenes == 1:
+        return [episodes[first : first + AT_ONCE] for first in range(0, len(episodes), AT_ONCE)]
+    seeds = sorted({int(episode.split(":")[1]) for episode in episodes})
+    parts = [seeds[first : first + scenes] for first in range(0, len(seeds), scenes)]
+    return [[episode for episode in episodes if int(episode.split(":")[1]) in part] for part in parts]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pilot")
@@ -45,6 +69,7 @@ def main() -> int:
     parser.add_argument("--out", default=str(ROOT / "rollouts"))
     parser.add_argument("--timeout", type=int, default=3600, help="seconds for each start of the simulator")
     parser.add_argument("--blind", action="store_true", help="no cameras; goes to <out>/blind")
+    parser.add_argument("--scenes", type=int, default=1, help="how many episodes go on side by side in one simulator")
     parser.add_argument("--redo", action="store_true")
     args = parser.parse_args()
     if os.environ.get("OMNI_KIT_ACCEPT_EULA") != "YES":
@@ -75,15 +100,21 @@ def main() -> int:
         return 0
     base.mkdir(parents=True, exist_ok=True)
     begin = time.time()
-    for first in range(0, len(episodes), AT_ONCE):
+    for number, part in enumerate(batches(episodes, args.scenes)):
+        given = ["--task", args.pilot, "--out", str(base)]
+        if args.scenes == 1:
+            given += ["--episodes", ",".join(part)]
+        else:
+            tables = side_by_side([int(episode.split(":")[1]) for episode in part], args.scenes)
+            given += ["--episodes", ",".join(map(str, tables)), "--scenes", str(len(tables)), "--jobs", ",".join(part)]
         launch(
             "6.1",
             HERE / "simulate.py",
-            ["--task", args.pilot, "--episodes", ",".join(episodes[first : first + AT_ONCE]), "--out", str(base)],
-            base / f"log{first // AT_ONCE or ''}.txt",
+            given,
+            base / f"log{number or ''}.txt",
             args.timeout,
             cameras=not args.blind,
-            run_id=f"rollout-{args.pilot}",
+            run_id=f"rollout-{args.pilot}-{os.getpid()}",
         )
     missing = 0
     for episode in episodes:

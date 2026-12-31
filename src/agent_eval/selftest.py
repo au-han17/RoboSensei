@@ -383,7 +383,8 @@ def every_episode_finds_its_scene() -> None:
     """The runner's list: whose plan is used up plays nothing more, and nobody plays more at a time than allowed."""
     folder = Path("/nowhere")
     jobs = [Job(seed, folder, agent) for seed in (0, 1) for agent in ("claude", "codex", "codex")]
-    assert side_by_side(jobs, 10) == [0, 0, 0, 1, 1, 1] and side_by_side(jobs, 2) == [0, 1]
+    seeds = [job.seed for job in jobs]
+    assert side_by_side(seeds, 10) == [0, 0, 0, 1, 1, 1] and side_by_side(seeds, 2) == [0, 1]
     queue = Jobs(jobs, together=1, tired={"claude": time.time() + 60})
     first = queue.next(0)
     assert first.agent == "codex" and len(queue.open) == 5

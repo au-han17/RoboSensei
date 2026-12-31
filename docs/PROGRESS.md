@@ -13,7 +13,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day and reviewed twice since (rounds 11 and 12). One major point is left there, and it is for you: one box is right in every scene (decision 28) |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
 | 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 284 films of the tasks as they are now, every execution in three scenes or more, all with the verdict of the design. Those of pack were made again in the night to 31 December, after the simulator had been kept from throwing things up |
-| Coding agents on the pilots | working; Claude Code is not signed in on this machine (decision 25) |
+| Coding agents on the pilots | working; all three are signed in since 31 December |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
 described there, so nothing waits. After that come the numbers in the deck, which are out of date since the pilots changed.
@@ -27,6 +27,16 @@ morning of that day.
   until fewer than `SIMULATORS_AT_ONCE` of them are running (one, if that is not set) and until 24 GB of memory and 10 GB on the GPU
   are free. Tested with three runs started together: two ran side by side, the third waited for its place, and the six episodes of push T
   and align that ran at the same time all passed with 100, as they do alone.
+- **Several scenes in one simulator, each with an agent of its own.** An agent spends most of its time thinking; now the other scenes move
+  meanwhile, and a scene goes back to its start for the next agent without a new simulator. `--scenes` of `src.agent_eval.run` sets how many.
+  Tested with the scripts through the agents' tools: six scenes of push T and four of
+  bowls, each played twice while a second simulator ran, 20 of 20 with 100, the second round equal to the first in every measurement. A doll in
+  a waiting hand moved by 0.02 mm in 40 s. The self-test of the tools: 24 of 24. Pour, whose liquid makes it slow, is still being tried.
+- **Claude Code is signed in** since today. All three agents, Fable 5.2, Astra 6.3 and Gemini 4 Carbon, read a number out of a camera picture and
+  used no other tool.
+- **All scripts of a pilot in several scenes side by side.** `--scenes` of `rollout` sets how many; every scene plays its scripts one after the other
+  and is filmed by its own cameras. Tested with nine scripts of align in four scenes at once: each got the points that it gets alone, to within
+  0.02. `settle` now watches ten scenes come to rest at once (20 scenes of bowls in 82 s), and `look` takes the start pictures of five.
 
 ## For your review
 
@@ -242,7 +252,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
     runs were filmed again. The run with the shoe went from 21 to 100 points, no other score changed by as much as one point.
 - The films from before your notes are still there: `docs/pilots/<pilot>/rollouts_until_2026-12-27.md`.
 
-## Coding agents on the pilots — working, Claude Code not signed in
+## Coding agents on the pilots — working
 
 Asked for on 26 December: can a frontier model play the pilots through Claude Code, Codex or Antigravity?
 

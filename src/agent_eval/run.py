@@ -37,7 +37,7 @@ from src.agent_eval import scripted
 from src.agent_eval.agents import AGENTS, fair, limits, signed_in, start, strangers, surroundings
 from task.RoboDojo.next_gen.pilots import layouts
 from task.RoboDojo.next_gen.pilots.blind_brief import ROBOT
-from task.RoboDojo.next_gen.pilots.rollout import numbers
+from task.RoboDojo.next_gen.pilots.rollout import numbers, side_by_side
 
 HERE = Path(__file__).resolve().parent
 LAST_WORDS = 60  # seconds an agent has for its closing message once its episode is over
@@ -305,25 +305,14 @@ class Session:
         return True
 
 
-def side_by_side(jobs: list[Job], most: int) -> list[int]:
-    """Which saved layout stands in each environment: all that are needed, those with the most work more than once."""
-    work = Counter(job.seed for job in jobs)
-    scenes = [seed for seed, _ in work.most_common(most)]
-    while len(scenes) < min(most, len(jobs)):
-        busy = max(work, key=lambda seed: work[seed] / max(1, scenes.count(seed)))
-        if work[busy] <= scenes.count(busy):
-            break
-        scenes.append(busy)
-    return sorted(scenes)
-
-
 def play_all(args, pilot: str, jobs: list[Job], out: Path, tired: dict[str, float] | None = None) -> list[Job]:
     """Play the episodes in as many simulators, one after the other, as it takes. Returns those without a result."""
     rounds = 0
     while jobs and rounds < 4:
         rounds += 1
         queue = Jobs(jobs, args.together, tired)
-        Session(args, pilot, side_by_side(jobs, args.scenes), queue, out / f"session{rounds}").run()
+        scenes = side_by_side([job.seed for job in jobs], args.scenes)
+        Session(args, pilot, scenes, queue, out / f"session{rounds}").run()
         left = [job for job in jobs if not (job.folder / "result.json").exists()]
         if left and all(queue.tired.get(job.agent, 0) > time.time() for job in left):
             return left

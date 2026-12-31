@@ -13,6 +13,7 @@ import types
 parser = argparse.ArgumentParser()
 parser.add_argument("--task", required=True)
 parser.add_argument("--episodes", required=True, help="comma-separated, the meaning is up to the script")
+parser.add_argument("--jobs", default="", help="what to do in them, if that is something else")
 parser.add_argument("--out", required=True)
 parser.add_argument("--note", default="", help="stored with the results")
 parser.add_argument("--kit-args", default="")
