@@ -14,6 +14,7 @@ beside a block, and the rim widens inwards, so that the block slides in.
 from __future__ import annotations
 
 from functools import partial
+from itertools import product
 import math
 
 import numpy as np
@@ -43,11 +44,12 @@ FALLS = 0.002  # height above the rim from which a block falls into a mug
 OVER_BOTTLE = 0.34  # height of the fingertips at which a block passes over the standing bottle
 GENTLE = 0.5
 IN_THE_AIR = 10  # commands: so much of the present flow still arrives in the mug after the bottle is turned back
+RUNS_ON = 7  # commands: so much of it still leaves the bottle
 TRIES = 48
 SETS = layouts.BLOCK_SETS
 # To pour from one mug into the other: the lip higher above the rim, since the side of the mug leans over it while it is
-# tipped by so little, and past the bottle on the robot's side of it.
-CUP_BODY, CUP_ABOVE, CUP_READY, CUP_LAST, IN_FRONT = 0.052, 0.045, 20.0, 60.0, -0.17
+# tipped by so little, and higher still where the handle points that way; past the bottle on the robot's side of it.
+CUP_BODY, CUP_ABOVE, CUP_READY, CUP_LAST, IN_FRONT = 0.052, (0.045, 0.080), 20.0, 60.0, -0.17
 
 
 def upwards(axis: np.ndarray, degrees: float) -> np.ndarray:
@@ -276,12 +278,16 @@ class Bottle:
         self.away(spot)
 
     def beside(self, mug: str, share: float) -> None:
-        """Start to pour too early, so that some of the water lands on the table before the mug."""
+        """Start to pour too early, so that this share of the water lands on the table before the mug. Slowly: a tenth of
+        it is a degree, and what is on its way out of the neck cannot be called back."""
         hands, self.before = self.hands, self.misses(mug)
         self.over(mug)
-        tilt, before = READY, hands.spilled()
-        while tilt < LAST and hands.spilled() - before < 0.7 * share and self.tip(mug, tilt):
-            tilt += 1.0 if tilt < 90 else 0.3
+        tilt, rate, left = READY, 0.0, hands.left()
+        enough = left - share
+        while tilt < LAST and left - RUNS_ON * rate > enough and self.tip(mug, tilt):
+            tilt += 1.0 if tilt < 90 else 0.3 if tilt < 96 else 0.05
+            now = hands.left()
+            rate, left = 0.8 * rate + 0.2 * (left - now), now
         self.upright(mug, tilt)
         hands.wait(0.4)
         self.away(mug)
@@ -314,10 +320,10 @@ class Cup(Bottle):
     tips forwards, away from the palm: a finger on the side where the water leaves would run into the other mug."""
 
     body, mouth, wide, lip = CUP_BODY, RIM, 2 * layouts.MUG_OUTER, layouts.MUG_OUTER
-    above_the_rim, ready = CUP_ABOVE, CUP_READY
+    ready = CUP_READY
 
-    def __init__(self, hands: Hands, scene, name: str, *way):
-        self.name = name
+    def __init__(self, hands: Hands, scene, name: str, above: float, *way):
+        self.name, self.above_the_rim = name, above
         super().__init__(hands, scene, *way)
         self.towards = np.array([-self.towards[1], self.towards[0], 0.0])  # where the hand points
         self.about = np.cross([0.0, 0.0, 1.0], self.towards)
@@ -354,14 +360,14 @@ class Cup(Bottle):
 
 
 def ways(hands: Hands, name: str = "bottle"):
-    """Every way of holding the bottle, or a mug, that may let the arm get everywhere it has to."""
+    """Every way of holding the bottle, or a mug, that may let the arm get everywhere it has to. A hand that points level
+    comes first: in one that points down by 25 degrees the bottle swings when it is tipped, by 1 to 3 cm at its mouth."""
     x = hands.pose(name)[0][0]
-    for side in ("right", "left") if x > 0 else ("left", "right"):
+    for pitch, side in product((0, 12, 25), ("right", "left") if x > 0 else ("left", "right")):
         for heading in (80, -80, 70, -70, 60, -60, 90, -90, 50, -50, 40, -40, 30, -30, 20, -20, 0):
-            for pitch in (0, 12, 25):
-                for sign in (1, -1):
-                    for roll in (0, 180):
-                        yield side, pitch, heading, roll, sign
+            for sign in (1, -1):
+                for roll in (0, 180):
+                    yield side, pitch, heading, roll, sign
 
 
 def table_spots(hands: Hands, scene) -> list[tuple[float, float]]:
@@ -415,11 +421,11 @@ def pours_over(hands: Hands, scene, source: str, target: str, line: float) -> No
     """Take a mug, pour into the other one what stands above ``line`` in it, and put it back."""
 
     def attempts():
-        for way in ways(hands, source):
-            if way[-1] == 1 and Cup(hands, scene, source, *way).can([target], last=50):
-                yield lambda twin, way=way: Cup(twin, scene, source, *way).pour_over(target, line)
+        for above, way in product(CUP_ABOVE, ways(hands, source)):
+            if way[-1] == 1 and Cup(hands, scene, source, above, *way).can([target], last=50):
+                yield lambda twin, above=above, way=way: Cup(twin, scene, source, above, *way).pour_over(target, line)
 
-    if not hands.first_clean(scene, attempts(), tries=TRIES, wary=WARY):
+    if not hands.first_clean(scene, attempts(), tries=2 * TRIES, wary=WARY):
         raise Unreachable(f"no hand can pour from {source} into {target}")
 
 
@@ -642,7 +648,7 @@ ACTS = {  # the names of the cases in strategies/; blocks lifted to learn what t
     "tips_the_rest_out": partial(rest_in_the_bottle, out=0.04),
     "wrong_guess": partial(shares_blocks, blocks="one_big"),
     "same_mistake_twice": partial(again, before=tries, after=tries),
-    "first_mug_6_mm_over": partial(fills, late=0.006),
+    "first_mug_6_mm_over": partial(fills, late=0.006, blocks=plays.best),
     "into_the_full_mug": partial(fills, into="mug_a", blocks=plays.best),
     "pours_10_percent_beside": partial(fills, beside=0.10, blocks=plays.best),
     "one_mug_only": one_mug_only,

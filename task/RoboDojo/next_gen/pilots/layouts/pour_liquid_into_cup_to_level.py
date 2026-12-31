@@ -367,8 +367,10 @@ def in_words(compiled, trace) -> list[str]:
     last = {name: float(series[-1]) for name, series in compiled.series(trace, *wanted).items()}
     seen = lambda signal: last[repr(signal)]  # noqa: E731
     line, least, mm = last["$line"], last["$least_miss"], 1000.0
+    left, lost = seen({"ext": "in_bottle"}), seen({"ext": "spilled"})
     said = [
-        f"Both mugs together end {mm * last['miss']:.1f} mm off the lines: {mm * least:.1f} mm was possible, "
+        f"Both mugs together end {mm * last['miss']:.1f} mm off the lines: "
+        f"{'with all of the liquid ' if lost > 0.005 else ''}{mm * least:.1f} mm was possible, "
         f"{mm * (least + CLOSE_ENOUGH):.1f} mm is allowed."
     ]
 
@@ -392,9 +394,9 @@ def in_words(compiled, trace) -> list[str]:
     gap = 2 * line - last["$water"] * (1 - last["lost_by_then"])
     best = BLOCK_SETS[min(SUMS, key=lambda name: (round(abs(SUMS[name] - gap), 6), len(BLOCK_SETS[name])))]
     right = [sum(kind in name for name in best) for kind in ("small", "big")]
-    said.append(f"In the mugs: {named(*inside)}. The best choice here: {named(*right)}.")
-    left, lost = 100 * seen({"ext": "in_bottle"}), 100 * seen({"ext": "spilled"})
-    said.append(f"Beside the mugs: {lost:.1f}% of the liquid. Left in the bottle: {left:.1f}%.")
+    here = "for the liquid that was left" if last["lost_by_then"] > 0.005 else "here"
+    said.append(f"In the mugs: {named(*inside)}. The best choice {here}: {named(*right)}.")
+    said.append(f"Beside the mugs: {100 * lost:.1f}% of the liquid. Left in the bottle: {100 * left:.1f}%.")
     return said
 
 

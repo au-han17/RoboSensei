@@ -21,7 +21,7 @@ the arms that looks down and forward over the table, and one on each wrist. The 
 after every movement. It can grasp, lift, carry, set down, slide, push, turn and tilt things, use one arm to
 hold while the other moves, and pass a thing from one hand to the other. It has no scale: it learns a weight only by
 lifting."""
-TIME = "There is a time limit, but a careful execution without mistakes uses about half of it."
+TIME = "There is a time limit, but a careful execution without mistakes uses at most a quarter of it."
 FIVE_MINUTES = """\
 The clock runs while the robot thinks and while it moves. It takes about ten seconds to fetch one thing and lay it down."""
 RESET = """\
