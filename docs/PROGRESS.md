@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2026-12-31. How things stood before your notes of 28 December, with the films and
+One section per stage of `CLAUDE.md`. Last updated 2027-01-01. How things stood before your notes of 28 December, with the films and
 the reviews of the designs of that time, is kept in `progress_until_2026-12-27.md`.
 
 ## Where things stand
@@ -37,6 +37,22 @@ morning of that day.
 - **All scripts of a pilot in several scenes side by side.** `--scenes` of `rollout` sets how many; every scene plays its scripts one after the other
   and is filmed by its own cameras. Tested with nine scripts of align in four scenes at once: each got the points that it gets alone, to within
   0.02. `settle` now watches ten scenes come to rest at once (20 scenes of bowls in 82 s), and `look` takes the start pictures of five.
+- **A file for every pilot.** What was one long file for all five is now `pilots/layouts/<pilot>.py`, `pilots/claims/<pilot>.py` and
+  `pilots/acts/<pilot>.py`, so that several pilots can be rebuilt at the same time. All executions on paper and all strategies of the library give
+  the same tables as before, letter for letter.
+- **Objects of our own.** `shapes_of_our_own.py` writes simple shapes in the form of RoboDojo's assets to `task/RoboDojo/objects/`; the loader and KATA
+  look there when the downloaded assets have nothing of that name. Tried with see-through mugs that hold liquid and a block without losing a
+  particle.
+- **Contacts are read faster.** With ten scenes in one simulator more than two thirds of the time went into the placement monitor, which built a numpy
+  array for every single contact point. It now reads the three numbers as they are: twelve times as fast. In a run with both ways side by
+  side, 11,659 pushes and 33,841 lists of contact points were the same to the last bit.
+- **Many episodes in one go.** `src.agent_eval.campaign` plays pilots, scenes and agents in as many simulators as are allowed, goes on where it was
+  stopped, plays again what broke off, and gives way when another project starts a simulator or memory runs short. A pilot can set its own limits
+  for calls and minutes in its layout file. The agents can now watch: `wait` with `every` returns what the head camera saw meanwhile.
+- **The evaluation logs are pages to look at.** `src.agent_eval.logbook` makes an overview, a page for every pilot and one for every episode: the films
+  beside the five measurements over time, pictures of the decisive moments, and every step with what the agent said and saw. Every episode is scored from
+  its recording with the rules as they are now, so a change of the scoring needs no new episodes.
+- **KATA: blocks whose size differs from scene to scene.** `cube:` in a spec may name a parameter of the scene.
 
 ## For your review
 

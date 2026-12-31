@@ -5,6 +5,7 @@ robots through the tools of ``robot.py``. Each scene is played as often as the r
 and goes back to its start in between. While an agent thinks, its scene stands still and the others go on.
 """
 
+from contextlib import contextmanager
 from importlib import import_module
 import io
 import json
@@ -25,7 +26,7 @@ from src.agent_eval.episode import Clock, attend
 from src.agent_eval.floor import Floor
 from src.agent_eval.robot import CAMERAS, OVER, Robot, tools
 from src.agent_eval.server import Desk, Server
-from task.RoboDojo.next_gen.pilots import arm, layouts
+from task.RoboDojo.next_gen.pilots import arm, layouts, variants
 from task.RoboDojo.next_gen.pilots.moves import STEP, Hands
 from task.RoboDojo.next_gen.pilots.world import Over, Simulator, judge
 
@@ -34,8 +35,11 @@ SCENES = [int(scene) for scene in kit.EPISODES]  # which saved layout stands in 
 MUGS = ("mug_a", "mug_b")
 FILM = 4  # commands per video frame
 FRAMES = 4  # rendered before a picture is taken, so that nothing of the last movement is left in it
-TASK = getattr(import_module(f"task.RoboDojo.tasks.{PILOT}"), PILOT)
+MODULE = import_module(f"task.RoboDojo.tasks.{PILOT}")
+TASK = variants.dress(getattr(MODULE, PILOT), PILOT)
+setattr(MODULE, PILOT, TASK)  # an evaluation looks the class of a task up by its name
 RESETS, LIMIT = TASK.resets, TASK.time_limit  # as the instruction of the task says
+WATCHED: dict[int, list] = {}  # scenes whose frames somebody waits for, and those taken so far
 PARENT = os.getppid()
 
 
@@ -84,6 +88,19 @@ class Senses:
             return float(manager.get_camera_intrinsics(number)[0, 0]), pose
 
         return self.ask(read)
+
+    def view(self, name) -> list:
+        """The same in numbers for the log: from it follows what was in the picture."""
+        focal, pose = self.camera(name)
+        return [round(focal, 2), np.round(pose, 5).tolist()]
+
+    @contextmanager
+    def watching(self):
+        WATCHED[self.index] = seen = []
+        try:
+            yield seen
+        finally:
+            del WATCHED[self.index]
 
     def tip(self, side) -> np.ndarray:
         """Between the fingertips, from the measured pose of the hand and not from the command."""
@@ -135,15 +152,21 @@ class Scene(threading.Thread):
         world = Simulator(env, FILM, own, self.floor)
         world.most = round((LIMIT or env.compiled.spec.step_lim * STEP * SETTINGS["time_factor"]) / STEP)
         allowed, hands, desk = world.most * STEP, Hands(world), None
+        variant = order.get("variant") or ""
+        along = ask(lambda: env.companion(own, variant, ask))
         try:
             hands.wait(STEP)  # the recorder starts with the first command
+            if along:
+                along.start(world.recorder, lambda: world.actions * STEP)
+                world.along = along
             about = {"instruction": env.gen_instruction(own)[0], "seconds": allowed, "limit": bool(LIMIT)}
+            about["tools"] = [tool["name"] for tool in self.server.tools]
             desk = self.server.open(order["episode"], Waiting, floor=self.floor, index=own, **about)
             script = order["agent"] == "script" and hasattr(env, "level")
             gauge = (lambda: {mug: world.level(mug) for mug in MUGS}) if script else None
             senses = Senses(world)
             clock = Clock(LIMIT, lambda: senses.clock()[0], order["agent"] == "none") if LIMIT else None
-            end = attend(desk, Robot(hands, senses, RESETS), folder, order["calls"], gauge, clock)
+            end = attend(desk, Robot(hands, senses, RESETS), folder, order["calls"], gauge, clock, along)
             try:  # as a script does: an episode that has passed ends once both hands have been at rest
                 hands.wait(4.0 if all(map(hands.at_home, arm.BASE)) else STEP)
             except Over:
@@ -153,6 +176,9 @@ class Scene(threading.Thread):
                 desk.close()
         result = {"pilot": PILOT, "seed": SCENES[own], **end, "robot_seconds": round(world.actions * STEP, 1)}
         result |= {"robot_seconds_allowed": round(allowed, 1), **ask(lambda: judge(env, world, folder))[0]}
+        result |= {"variant": variant, "instruction": about["instruction"]}
+        if along:
+            result |= along.report([*env.attempts[own], env.recorders[own].finish()])
         if not LIMIT and env.take_action_cnt[own] >= world.most:
             result["ended"] = "out of robot time"
 
@@ -172,7 +198,10 @@ def step_of(env):
         nonlocal moved
         scenes = sorted(commands)
         if moved % FILM == 0:
-            env.get_obs_batch(env_idx_list=scenes)
+            views = env.get_obs_batch(env_idx_list=scenes)
+            for scene in WATCHED.keys() & commands.keys():
+                picture = np.array(views[scenes.index(scene)]["vision"]["cam_head"]["color"])
+                WATCHED[scene].append((env.take_action_cnt[scene] * STEP, picture))
         env.take_action_batch([commands[scene] for scene in scenes], env_idx_list=scenes)
         moved += 1
 

@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 import json
 from pathlib import Path
+import re
 import time
 
-from src.agent_eval.robot import OVER, Refused, Robot
+from src.agent_eval.robot import CAMERAS, OVER, Refused, Robot
 from src.agent_eval.server import Server
 from task.RoboDojo.next_gen.pilots.world import Over
 
@@ -49,7 +50,17 @@ class Clock:
         return f"time left: {max(0.0, self.left()):.0f} of {self.limit:.0f} s; {parts}"
 
 
-def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=None, clock: Clock | None = None) -> dict:
+def robot_seconds(robot: Robot) -> float | None:
+    """How long the robot has moved or waited so far, over all attempts; None if its time is over."""
+    try:
+        return round(robot.senses.clock()[0], 1)
+    except Over:
+        return None
+
+
+def attend(
+    server: Server, robot: Robot, folder: Path, most_calls: int, gauge=None, clock: Clock | None = None, along=None
+) -> dict:
     """Serve the open episode until it ends. Returns why it ended, the agent's report and the number of calls.
 
     ``most_calls`` leaves out measuring in pictures, of which an agent may do ten times as much. ``calls.jsonl`` and
@@ -58,16 +69,19 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
 
     When the time of the ``clock`` is up, nothing in the scene can be changed any more. Arms that are still out may come
     back: whoever has finished the job in time shall not fail because of the last second.
+
+    ``along`` is what a variant of the task does meanwhile (see ``pilots/variants``). It is told how long the agent has
+    thought before a call is carried out, and adds what it did to the entry of the call.
     """
     (folder / "pictures").mkdir(parents=True, exist_ok=True)
     ended, report, count, free, refused, begin = "", "", 0, 0, 0, time.time()
     with open(folder / "calls.jsonl", "w") as log:
         while not ended:
             call = server.next(0.5)
-            if clock and clock.since is None:
-                start = (not clock.by_hand and server.listed) or (call and call.asked)
-                if start:
-                    clock.think(start)
+            start = (not (clock and clock.by_hand) and server.listed) or (call and call.asked)
+            server.since = server.since or start
+            if clock and clock.since is None and start:
+                clock.think(start)
             if call is None:
                 if server.finish.is_set():
                     ended = "the agent stopped without calling done"
@@ -77,6 +91,10 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
                 continue
             if clock:
                 clock.called(call.asked)
+            thought, server.since = max(0.0, call.asked - server.since), None
+            server.thought += thought
+            if along:
+                along.thought(thought)
             late = clock is not None and clock.left() <= 0
             count, free = count + 1, free + (call.name in FREE)
             asked, text, pictures, failed = time.time(), "", {}, False
@@ -111,18 +129,23 @@ def attend(server: Server, robot: Robot, folder: Path, most_calls: int, gauge=No
                     text += f"\n{clock}"
                 names = {}
                 for camera, image in pictures.items():
-                    names[camera] = f"pictures/{count:03d}_{camera}.jpg"
+                    names[camera] = f"pictures/{count:03d}_{re.sub('[^a-z0-9]+', '_', camera)}.jpg"
                     (folder / names[camera]).write_bytes(image)
                 entry = {"call": count, "at": round(asked - begin, 1), "took": round(time.time() - asked, 1)}
                 entry |= {"tool": call.name, "arguments": call.arguments, "answer": text, "refused": failed}
-                log.write(json.dumps(entry | {"pictures": names}) + "\n")
+                entry |= {"pictures": names, "robot": robot_seconds(robot)}
+                entry["views"] = {name: robot.senses.view(name if name in CAMERAS else "head") for name in names}
+                log.write(json.dumps(entry | (along.noted() if along else {})) + "\n")
                 log.flush()
                 if not ended and (count - free >= most_calls or free >= 10 * most_calls):
                     ended, text = "too many calls", f"{text}\n{OVER}"
                 if ended:
                     server.close()
-                elif clock:
-                    clock.think(time.time())
+                else:
+                    server.since = time.time()
+                    if clock:
+                        clock.think(server.since)
                 call.answer(text, pictures, failed)
     end = {"ended": ended, "report": report, "calls": count, "measured": free, "refused": refused}
-    return end | ({"time_limit": clock.limit, "thinking_seconds": round(clock.thought, 1)} if clock else {})
+    end["thinking_seconds"] = round(clock.thought if clock else server.thought, 1)
+    return end | ({"time_limit": clock.limit} if clock else {})

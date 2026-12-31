@@ -139,6 +139,7 @@ class ProcessTask:
         self.attempts = [[] for _ in range(self.num_envs)]  # traces of an episode from before a reset of its scene
         self.reward_manager = PatientRewardManager(self.num_envs)
         self.compiled = compile_spec(self.process_spec, inventory=load_inventory())
+        self.prepare(self.compiled)
         self.step_lim = self.compiled.spec.step_lim
         self.recorders = [
             TraceRecorder(
@@ -172,6 +173,14 @@ class ProcessTask:
         # The monitor stores poses over those that the checks of a task take for the start of the episode. Contacts with
         # the support are read by such checks only, and reading them takes longer than the physics.
         monitor.remembered = monitor.supported = tuple(own)
+
+    def prepare(self, compiled) -> None:
+        """For conditions beyond those of the spec: whatever is compiled here is recorded as well."""
+
+    def companion(self, env_idx: int, variant: str, ask=lambda what: what()):
+        """What goes along with an episode in this scene, see ``pilots/variants``; None if there is nothing."""
+        if variant:
+            raise ValueError(f"{type(self).__name__} has no variant {variant!r}")
 
     def process_channels(self) -> dict:
         """Readers for what the spec takes from the task itself, like a liquid level: name -> f(env, env_idx)."""

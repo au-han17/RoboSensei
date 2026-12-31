@@ -36,6 +36,7 @@ class Desk:
     def __init__(self, closed: str, **about):
         self.closed, self.about, self.open = closed, about, True  # ``closed`` answers whoever comes too late
         self.listed = None  # when an agent first asked for the tools; right after that it gets its instruction
+        self.thought, self.since = 0.0, None  # seconds that the agent has thought, and since when it does so again
         self.calls: queue.Queue[Call] = queue.Queue()
         self.finish = threading.Event()
         self.lock = threading.Lock()
@@ -46,6 +47,11 @@ class Desk:
                 self.calls.put(call)
                 return
         call.answer(self.closed)
+
+    def thinking(self) -> float:
+        """Seconds that the agent has taken for itself so far, without what the robot and the simulation take."""
+        since = self.since
+        return self.thought + (time.time() - since if since else 0.0)
 
     def next(self, seconds: float) -> Call | None:
         try:
@@ -81,7 +87,7 @@ class Server:
 
     def status(self, episode: int | None) -> dict:
         desk = self.desk(episode)
-        return {} if desk is None else {**desk.about, "open": desk.open}
+        return {} if desk is None else {**desk.about, "open": desk.open, "thought": round(desk.thinking(), 1)}
 
     # Messages -----------------------------------------------------------------------------------------------
 
@@ -116,7 +122,7 @@ class Server:
         call.answered.wait()
         content = [{"type": "text", "text": call.text}]
         for camera, image in call.pictures.items():
-            content.append({"type": "text", "text": f"{camera} camera:"})
+            content.append({"type": "text", "text": f"{camera}:" if " " in camera else f"{camera} camera:"})
             content.append({"type": "image", "data": base64.b64encode(image).decode(), "mimeType": "image/jpeg"})
         return {"content": content, "isError": call.failed}
 

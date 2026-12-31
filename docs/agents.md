@@ -25,6 +25,8 @@ $PY -m src.agent_eval.run push_T_two_targets --agent claude --model claude-fable
 $PY -m src.agent_eval.run push_T_two_targets --agent antigravity --model gemini-4-carbon-high --seeds 0-2
 $PY -m src.agent_eval.run push_T_two_targets --agent claude,codex,antigravity --seeds 0-9 --scenes 10
 $PY -m src.agent_eval.report                                     # the table, also in rollouts/agents/summary.md
+$PY -m src.agent_eval.logbook rollouts/agents                    # pages with films and every step: rollouts/agents/index.html
+SIMULATORS_AT_ONCE=2 $PY -m src.agent_eval.campaign all          # every pilot, every agent, ten scenes: rollouts/tests
 ```
 
 The pilots are `align_blocks_tri_plane`, `pour_liquid_into_cup_to_level`, `push_T_two_targets`,
@@ -36,19 +38,25 @@ the key with which the agent is signed in.
 | :-- | :-- | :-- |
 | `--model`, `--effort` | see above; the agent's own | in the words of the agent's program |
 | `--repeat` | 1 | episodes per scene; models do not play twice the same |
-| `--minutes` | 60 | that an agent may take for an episode |
-| `--calls` | 200 | tool calls in an episode; measuring with `pixel_to_point` is not counted, and `script` may make 100 times as many |
+| `--minutes` | 120, or `MINUTES` in the task's layout file | that an agent may think in an episode; what the simulator takes is not counted |
+| `--calls` | 200, or `CALLS` in the task's layout file | tool calls in an episode; measuring with `pixel_to_point` is not counted, and `script` may make 100 times as many |
 | `--time-factor` | 2 | robot time, as a multiple of what a policy gets; not for pack, where the instruction sets the time |
 | `--scenes` | 1 | scenes side by side in one simulator, see below |
 | `--together` | 100 | episodes of one agent at the same time |
+| `--variant` | none | a variant of the task: a module in `pilots/variants/` that may add things to look at; none comes with the repository |
 | `--redo` | off | play again what already has a result |
 
 **Many episodes at once.** With `--scenes 10` ten copies of the table stand in one simulator, each with a robot, a scene and an agent of
 its own. An agent spends most of its time thinking, and meanwhile the others move. When an episode is over, its scene goes back to the start
 and the next agent sits down, while the others play on. A hand that holds something during such a pause does not lose it: 0.02 mm in 40 s.
 
+**A whole campaign.** `campaign.py` plays a list of tasks, variants and agents that way, in rounds of scenes, in as many simulators as
+the machine may run. Every result is a file, so it goes on where it was stopped. If a simulator dies, its episodes are played again; if a
+provider cannot be reached, its agent pauses and what broke off does not count. When another project starts a simulator, or memory runs
+short, the youngest simulator of the campaign ends within 20 seconds and its episodes come later. Only one campaign can write to a folder.
+
 **The plan is not used up.** Claude Code tells how much of its plan is used. From 80% of any window on no new episode of it starts until the
-window is reset, and an episode is broken off, and played again later, if the program is refused or begins to charge for more.
+window is reset. At 90%, or if the program is refused or begins to charge for more, running episodes are broken off and played again later.
 
 **With an app instead of a command line.** `--agent none --port 8765` starts the scene, prints the address and the
 prompt, and waits. Any MCP client can connect, such as the desktop apps:
@@ -72,6 +80,8 @@ Open the agent in an empty folder then, not in this repository: the design docum
   robot time starts again. Only the last attempt counts, and the tool says so.
 - **Time.** The simulated world stands still while the agent thinks. Movements use up robot time, of which an agent has
   twice as much as a policy. Each call waits 0.2 s until the hand is still.
+- **Watching.** `wait` with `every` (0.5 to 5 s) also returns what the head camera saw meanwhile, up to twelve frames, numbered and with
+  their times, six to a picture. It is offered in every task.
 - **Five minutes, in pack only,** because its instruction says so. The clock starts when the agent's program fetches the list
   of tools, just before the model reads the instruction. It counts the time between an answer and the next call, which is the
   model's thinking, and the time that the robot moves or waits. It leaves out what the simulator takes to compute, so a
@@ -117,6 +127,9 @@ measurement is the same as the first time. Six scenes of push T in which all rob
 **Signing in,** on 31 December: Claude Code (Fable 5.2), Codex (Astra 6.3) and Antigravity (Gemini 4 Carbon) are signed in on this machine; each
 of them read a number out of a picture of the head camera and used no other tool.
 
+**Reading several frames at once,** on 31 December: each of the three read six digits, one in each of six small frames of
+one picture, in the right order.
+
 **With models,** on 26 December, with Codex 0.171.0, Antigravity 1.6.4 and Claude Code 2.1.358, and with the pilots and tools of that
 day.
 
@@ -126,7 +139,7 @@ day.
   the model is.
 - **Antigravity** (`gemini-4-carbon-medium`) brought the big T of the same scene onto its pad and was on its way to the
   right small block when the 20 minutes set for this test were over: 26 points, 20 calls and 111 measurements, 13 s of
-  robot time. It took 10 to 40 s for most answers, so leave it the 60 minutes that are the default. Once it tried to
+  robot time. It took 10 to 40 s for most answers, so leave it an hour or more. Once it tried to
   analyse a picture with a command, which was refused; from then on the prompt says that commands are switched off.
 - **Against pack's clock:** counted as in pack, thinking and moving without the simulator's computing, this episode took Codex
   2 min 26 s, and Antigravity had used 19 min 39 s when it was stopped. So the five minutes may be ample for some models and far
@@ -138,9 +151,9 @@ day.
 
 | File | |
 | :-- | :-- |
-| `result.json` | verdict and scores of KATA, the original final-state check, calls, times, how it ended, `valid` |
+| `result.json` | verdict and scores of KATA, the original final-state check, calls, times, how long the agent thought, how it ended, `valid` |
 | `scorecard.json`, `trace.npz` | every measurement of KATA, and the trace it was read from |
-| `calls.jsonl`, `pictures/` | each call with its answer, and what the agent saw |
+| `calls.jsonl`, `pictures/` | each call with its answer, the robot time so far, and what the agent saw from where |
 | `prompt.md`, `agent.jsonl` | what the agent was told, and its own record |
 | `video_cam_*.mp4` | the three cameras |
 
@@ -149,10 +162,12 @@ day.
 | `src/agent_eval/` | |
 | :-- | :-- |
 | `run.py` | starts the simulator and the agent, and puts the result together |
+| `campaign.py` | many tasks, agents and scenes, one simulator after the other |
 | `agents.py` | how each agent is started; **a new agent is one more entry here** |
 | `stage.py` | the part inside the simulator |
-| `robot.py`, `episode.py`, `server.py` | the tools, one episode, the MCP server |
+| `robot.py`, `episode.py`, `server.py`, `watch.py` | the tools, one episode, the MCP server, frames of a `wait` in one picture |
 | `check.py` | does an agent see the pictures, and use nothing else? |
 | `scripted.py`, `selftest.py` | the reference execution of each pilot through the same tools, without a model |
 | `floor.py` | lets several scenes of one simulator move together, each at the pace of its agent |
 | `report.py` | the table |
+| `logbook.py`, `story.py` | the evaluation logs as pages: overview, task, episode |

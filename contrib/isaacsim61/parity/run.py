@@ -74,12 +74,13 @@ def simulators() -> list[int]:
     return found
 
 
-def room() -> bool:
-    """Whether the machine has memory for one more simulator and still some to spare for whoever works at it."""
+def room(memory: float = ROOM["memory"], gpu: float = ROOM["gpu"]) -> bool:
+    """Whether so many GB are free. Without numbers: enough for one more simulator, and still some to spare for whoever
+    works at the machine."""
     available = next(line for line in Path("/proc/meminfo").read_text().splitlines() if "MemAvailable" in line)
     query = ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"]
-    gpu = subprocess.run(query, capture_output=True, text=True).stdout.split()
-    return int(available.split()[1]) > ROOM["memory"] * 2**20 and (not gpu or int(gpu[0]) > ROOM["gpu"] * 2**10)
+    free = subprocess.run(query, capture_output=True, text=True).stdout.split()
+    return int(available.split()[1]) > memory * 2**20 and (not free or int(free[0]) > gpu * 2**10)
 
 
 @contextmanager
@@ -165,6 +166,8 @@ def launch(version, script, arguments, log, timeout, *, cameras=False, run_id="p
     # Being stopped must also end the simulator, which runs in its own process group.
     if threading.current_thread() is threading.main_thread():
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    if os.environ.get("SIMULATOR_CPUS"):  # threads of its own, such as "14-31", where the caller keeps to others
+        command = ["taskset", "-c", os.environ["SIMULATOR_CPUS"], *command]
     with place(cache) as started, open(log, "w") as out:
         process = subprocess.Popen(
             command, cwd=setup["root"], env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True

@@ -9,26 +9,31 @@ compare where the hands went with where the script wanted them.
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from itertools import count
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import numpy as np
+from PIL import Image
 
-from src.agent_eval import agents
+from src.agent_eval import agents, campaign, run as runner, watch
 from src.agent_eval.episode import BACK, GAUGE, LATE, TIME_IS_UP, Clock, attend
 from src.agent_eval.floor import Floor
 from src.agent_eval.robot import CAMERAS, OVER, SPEEDS, TOOLS, Robot, angles, rotation, tools
-from src.agent_eval.run import Job, Jobs, side_by_side
-from src.agent_eval.scripted import SCRIPTS, Client, Remote, play
+from src.agent_eval.run import Job, Jobs, side_by_side, with_limits
+from src.agent_eval.scripted import Client, Remote, play
 from src.agent_eval.server import Server
+from src.agent_eval.story import opened, story
 from task.RoboDojo.next_gen.pilots import arm, layouts, sight
 from task.RoboDojo.next_gen.pilots.moves import STEP, Hands, Paper
 from task.RoboDojo.next_gen.pilots.world import Over
@@ -48,6 +53,16 @@ class PaperSenses:
         pose[:3, :3] = [[1, 0, 0], [0, np.cos(lean), -np.sin(lean)], [0, np.sin(lean), np.cos(lean)]]
         pose[:3, 3] = position
         return focal, pose
+
+    def view(self, name):
+        focal, pose = self.camera(name)
+        return [focal, pose.tolist()]
+
+    @contextmanager
+    def watching(self):
+        self.hands.world.seen = seen = []
+        yield seen
+        self.hands.world.seen = None
 
     def tip(self, side):
         return self.hands.tip(side)[0]
@@ -82,12 +97,33 @@ class Bar(Paper):
                 self.released(side, "bottle")
 
 
+class Filmed(Paper):
+    """A table with a camera above it. A frame is as bright as it is late: 10 for every second."""
+
+    seen, commands = None, 0
+
+    def command(self, action) -> None:
+        if self.seen is not None and self.commands % 4 == 0:
+            second = self.commands * STEP
+            self.seen.append((second, np.full((480, 640, 3), round(10 * second), np.uint8)))
+        self.commands += 1
+        super().command(action)
+
+
 class Table:
     """A served episode on paper."""
 
     def __init__(
-        self, most_calls: int = 100000, limit: float = 1e9, world=None, gauge=None, resets: int = 0, clock: float = 0
+        self,
+        most_calls: int = 100000,
+        limit: float = 1e9,
+        world=None,
+        gauge=None,
+        resets: int = 0,
+        clock: float = 0,
+        along=None,
     ):
+        self.along = along
         self.hands, self.end, self.gauge = Hands(world or Paper({})), {}, gauge
         self.robot = Robot(self.hands, PaperSenses(self.hands, limit, bool(clock)), resets)
         self.most_calls = most_calls
@@ -102,7 +138,8 @@ class Table:
         self.client = Client(self.url + "/mcp")
 
     def serve(self) -> None:
-        self.end = attend(self.desk, self.robot, self.folder, self.most_calls, self.gauge, self.clock)
+        about = self.most_calls, self.gauge, self.clock, self.along
+        self.end = attend(self.desk, self.robot, self.folder, *about)
 
     def log(self) -> list[dict]:
         return [json.loads(line) for line in (self.folder / "calls.jsonl").read_text().splitlines()]
@@ -212,7 +249,9 @@ def pixels_become_points() -> None:
 def episodes_end() -> None:
     table = Table()
     assert OVER in table.client.call("done", report="finished")[0]
-    assert table.over() == {"ended": "done", "report": "finished", "calls": 1, "measured": 0, "refused": 0}
+    end = table.over()
+    assert 0 <= end.pop("thinking_seconds") < 1, "nobody thought here"
+    assert end == {"ended": "done", "report": "finished", "calls": 1, "measured": 0, "refused": 0}
     assert OVER in table.client.call("look")[0]
     table = Table(most_calls=2)
     table.client.call("wait", seconds=1)
@@ -303,6 +342,159 @@ def a_scene_is_reset_once() -> None:
     assert "no second time" in refused(table.client, "reset_scene")
 
 
+def a_wait_can_be_watched() -> None:
+    table = Table(world=Filmed({}))
+    assert table.client.call("wait", seconds=2)[1] == 1, "without every, the picture of the head camera as before"
+    text, pictures = table.client.call("wait", seconds=8, every=1)
+    assert pictures == 2 and table.client.call("wait", seconds=3, every=1, pictures=["head", "left_wrist"])[1] == 3
+    names = table.log()[1]["pictures"]
+    assert list(names) == ["head camera, frames 1 to 6", "head camera, frames 7 to 8"], names
+    found = []
+    for name in names.values():
+        page = np.asarray(Image.open(table.folder / name))
+        assert page.shape[1] <= watch.WIDE and page.shape[0] <= watch.HIGH, page.shape
+        found += [frame[100, 100].mean() for frame in watch.cut(page)]
+    assert np.allclose(found, [10 * (2 + k) for k in range(1, 9)], atol=3), found
+    before = table.hands.steps
+    assert "at most 12" in refused(table.client, "wait", seconds=10, every=0.5)
+    assert "every 0.5 to 5" in refused(table.client, "wait", seconds=1, every=0.1)
+    assert table.hands.steps == before
+
+
+class Along:
+    """What a variant of a task does during an episode: here it only takes notes."""
+
+    def __init__(self):
+        self.thoughts = []
+
+    def thought(self, seconds) -> None:
+        self.thoughts.append(seconds)
+
+    def noted(self) -> dict:
+        return {"thoughts": len(self.thoughts)}
+
+
+def only_thinking_counts_as_the_time_of_an_agent() -> None:
+    table = Table(world=Slow({}))
+    table.client.ask("tools/list")
+    time.sleep(0.6)
+    begin = time.time()
+    table.client.call("wait", seconds=2)
+    assert time.time() - begin > 2.4 and 0.5 < table.desk.thinking() < 0.9, (time.time() - begin, table.desk.thinking())
+    table.client.call("done", report="")
+    table.thread.join(5)
+    assert 0.5 < table.end["thinking_seconds"] < 0.9, table.end
+
+
+def a_silent_moment_ends_nothing() -> None:
+    """The loop that watches an agent: a simulator that is too busy to answer is no reason to stop anybody. The end of
+    the episode is one, and so is too much thinking."""
+    closed, open_, silent = {"open": False, "thought": 5.0}, {"open": True, "thought": 5.0}, {}
+
+    def watched(answers: list[dict], seconds: float, minutes: float = 1.0) -> tuple[dict, float]:
+        given = argparse.Namespace(minutes=minutes, calls=9, together=1)
+        with tempfile.TemporaryDirectory() as folder:
+            job = Job(0, Path(folder), "claude", "model", "high")
+            session = runner.Session(given, "push_T_two_targets", [0], Jobs([job], 1), Path(folder))
+            told = iter(answers)
+            ways = {"start": lambda *_: ["sleep", str(seconds)], "limits": lambda *_: {}, "strangers": lambda _: []}
+            ways |= {"status": lambda *_: next(told, answers[-1]), "LAST_WORDS": 0.5}
+            with patch.multiple(runner, **ways):
+                begin = time.time()
+                about = session.let_play(1, "", job, [])
+                return about, time.time() - begin
+
+    about, took = watched([open_, silent, silent, open_, closed], 4.5)  # its last word comes in the time it has for it
+    assert took > 3.5 and "agent_error" not in about and not about["broke"], (took, about)
+    about, took = watched([open_, closed], 30)
+    assert took < 6 and not about["broke"], (took, about)  # the episode was over and the program did not end
+    about, took = watched([{"open": True, "thought": 61.0}], 30)
+    assert took < 4 and "1 minutes of thinking" in about["agent_error"] and not about["broke"], (took, about)
+    usual, own = (with_limits(argparse.Namespace(calls=calls, minutes=0), "push_T_two_targets") for calls in (0, 7))
+    assert (usual.calls, usual.minutes, own.calls) == (200, 120, 7)
+    about, took = watched([{"open": True, "thought": 0.0}], 30, minutes=0.03)  # it never asked for the tools
+    assert took < 5 and "agent_error" in about, (took, about)
+
+
+def the_youngest_simulator_gives_way() -> None:
+    """Two simulators of ours run, and two are allowed. Another project starts one: the younger of ours ends, and only
+    that one. A moment with three, as when one ends while another starts, does not count."""
+    others, given = [], argparse.Namespace(minutes=1, calls=9, together=1)
+
+    def running() -> list[int]:
+        return [*others, *(k for k, session in enumerate(sessions) if not session.over.is_set())]
+
+    with tempfile.TemporaryDirectory() as folder:
+        sessions = [runner.Session(given, "push_T_two_targets", [0], Jobs([]), Path(folder) / name) for name in "ab"]
+        ways = {"WATCH": 0.1, "simulators": running, "room": lambda **_: True}
+        with patch.multiple(runner, **ways), patch.dict(os.environ, SIMULATORS_AT_ONCE="2"):
+            for session in sessions:
+                session.out.mkdir()
+                (session.out / "log.txt").touch()
+                threading.Thread(target=session.give_way, daemon=True).start()
+                threading.Thread(target=lambda s=session: s.hung.wait() and time.sleep(0.3) or s.over.set()).start()
+                time.sleep(0.7)
+            assert runner.RUNNING == sessions and not any(session.hung.is_set() for session in sessions)
+            others.append(-1)
+            time.sleep(0.05)
+            others.clear()
+            time.sleep(0.4)
+            assert not any(session.hung.is_set() for session in sessions), "a moment does not count"
+            others.append(-1)
+            time.sleep(1.2)
+            assert [session.hung.is_set() for session in sessions] == [False, True], "the younger one has to go"
+            sessions[0].hung.set()
+            time.sleep(0.6)
+            assert not runner.RUNNING
+
+
+def something_goes_along_with_an_episode() -> None:
+    along = Along()
+    table = Table(along=along)
+    time.sleep(1.2)  # nobody has asked for the tools yet, so nobody thinks
+    table.client.ask("tools/list")
+    table.client.call("look")
+    time.sleep(1.0)
+    table.client.call("wait", seconds=2)
+    first, second = along.thoughts
+    assert first < 0.9 <= second < 1.6, along.thoughts
+    log = table.log()
+    assert [entry["thoughts"] for entry in log] == [1, 2] and [entry["robot"] for entry in log] == [0, 2], log
+    assert set(log[0]["views"]) == set(CAMERAS) and log[0]["views"]["head"][0] > 0, log[0]
+
+
+def a_record_and_a_log_fit_together() -> None:
+    """Antigravity: a refused call is in the record too, and only what the model opens has been looked at."""
+
+    def step(number, state="DONE", **about):
+        return json.dumps({"event": "step_update", "step_update": {"step_index": number, "state": state, **about}})
+
+    path = agents.AGY_PICTURES + "/1/.system_generated/steps/{}/media_{}.jpg"
+    lines = [step(1, tool_name="mcp_robot_look"), step(2, step_type="agent_response", text_delta="I see.")]
+    lines += [step(3, "ERROR", tool_name="mcp_robot_move"), step(4, step_type="agent_response", text_delta="Again.")]
+    lines += [step(5, tool_name="mcp_robot_grip")]
+    lines += [step(6, tool_name="read_file", tool_info={"parameters": {"Path": path.format(5, 1)}})]
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        (folder / "agent.jsonl").write_text("\n".join(lines))
+        (folder / "result.json").write_text(json.dumps({"agent": "antigravity"}))
+        calls = [{"call": number + 1, "tool": tool} for number, tool in enumerate(("look", "move", "grip"))]
+        (folder / "calls.jsonl").write_text("\n".join(map(json.dumps, calls)))
+        told = [entry.get("tool") or entry["text"] for entry in story(folder)]
+        assert told == ["look", "I see.", "move", "Again.", "grip"], told
+        assert opened(folder / "agent.jsonl", "antigravity") == {(3, 1)}
+
+
+def every_tool_of_an_episode_is_handed_over() -> None:
+    names = [tool["name"] for tool in tools(1)]
+    for name in ("codex", "antigravity"):  # Claude Code may use whatever the server lists
+        if agents.AGENTS[name].program() is not None:
+            with tempfile.TemporaryDirectory() as work:
+                command = agents.start(name, "http://127.0.0.1:1/mcp", "", "", "", Path(work), names)
+                told = " ".join([*command, *(file.read_text() for file in Path(work).iterdir())])
+                assert "reset_scene" in told, name
+
+
 def the_server_speaks_mcp() -> None:
     table = Table()
     listed = table.client.ask("tools/list")["tools"]
@@ -331,7 +523,7 @@ def late_calls_do_not_reach_the_next_episode() -> None:
 
 def several_scenes_move_together() -> None:
     """Three robots in one simulator: nobody waits for an agent that thinks, and those that move do so in one step."""
-    steps, inside, asked = [], [], []
+    steps, inside, asked, seated = [], [], [], threading.Barrier(3)
     floor = Floor(lambda commands: (steps.append(sorted(commands)), inside.append(threading.current_thread().name)))
 
     class Shared(Paper):
@@ -346,6 +538,7 @@ def several_scenes_move_together() -> None:
     def episode(index, seconds, thinks):
         floor.begin(index)
         hands = Hands(Shared(index))
+        seated.wait()  # on a busy machine a thread may start long after the others
         with floor.away(index):
             time.sleep(thinks)
         asked.append(floor.ask(lambda: threading.current_thread().name))
@@ -399,6 +592,42 @@ def every_episode_finds_its_scene() -> None:
     queue.played(found[0])
     queue.played(queue.next(0)), queue.played(queue.next(1))
     assert queue.next(0) is None and [job.agent for job in queue.open] == ["claude", "claude"]
+
+
+def the_campaign_leaves_nothing_out() -> None:
+    """Two simulators work off a list. One agent's plan is used up at first, and a third of the episodes have to be
+    played twice. In the end each has one result, and no task was ever in both simulators."""
+    given = argparse.Namespace(agents=["claude", "codex"], variants=["", "other"], rounds=["0-1", "2-4"])
+    given.effort, playing, most, tries, lock = "high", set(), [0], {}, threading.Lock()
+
+    def simulator(args, task, jobs, out, tired) -> list:
+        with lock:
+            assert task not in playing, f"{task} is in two simulators"
+            playing.add(task)
+            most[0] = max(most[0], len(playing))
+        for job in jobs:
+            assert tired.get(job.agent, 0) < time.time(), "an agent whose plan is used up plays"
+            tries[job.name] = tries.get(job.name, 0) + 1
+            if len(tries) % 3 or tries[job.name] > 1:
+                job.folder.mkdir(parents=True, exist_ok=True)
+                (job.folder / "result.json").write_text(json.dumps(job.more))
+        time.sleep(0.05)
+        with lock:
+            playing.discard(task)
+        return []
+
+    with tempfile.TemporaryDirectory() as folder:
+        plan = campaign.Plan(given, ["one", "two", "three"], Path(folder), simulator, pause=0.05)
+        plan.tired["claude"] = time.time() + 1.0
+        lanes = [threading.Thread(target=plan.lane) for _ in range(2)]
+        for lane in lanes:
+            lane.start()
+        for lane in lanes:
+            lane.join(60)
+        found = sorted(str(path.relative_to(folder)) for path in Path(folder).glob("*/*/*/result.json"))
+        assert len(found) == 3 * 2 * 2 * 5 and most[0] == 2, (len(found), most)
+        other = [path for path in found if json.loads((Path(folder) / path).read_text()) == {"variant": "other"}]
+        assert other == [path for path in found if "_high_other/" in path] and len(other) == 30
 
 
 def a_used_up_plan_is_noticed() -> None:
@@ -463,7 +692,12 @@ def other_tools_are_noticed() -> None:
 
     steps = count()
 
-    fair = [claude("mcp__robot__look"), codex(type="mcp_tool_call", server="robot", tool="move"), agy("mcp_robot_grip")]
+    fair = [
+        claude("mcp__robot__look"),
+        claude("mcp__robot__reset_scene"),
+        codex(type="mcp_tool_call", server="robot", tool="move"),
+        agy("mcp_robot_grip"),
+    ]
     fair += [agy("update_steps"), agy("run_command", error="permission check failed for command")]
     fair += [codex(type="agent_message", text="done"), agy("read_file", Path=agents.AGY_PICTURES + "/1/media_0.jpg")]
     foul = [claude("Bash"), codex(type="command_execution", command="ls"), codex(type="web_search", query="kata")]
@@ -511,7 +745,11 @@ CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_
 CHECKS += [arms_may_come_back_when_the_time_is_up, a_scene_is_reset_once]
 CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
 CHECKS += [several_scenes_move_together, every_episode_finds_its_scene, a_used_up_plan_is_noticed]
-CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed]
+CHECKS += [the_campaign_leaves_nothing_out]
+CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed, every_tool_of_an_episode_is_handed_over]
+CHECKS += [only_thinking_counts_as_the_time_of_an_agent, a_silent_moment_ends_nothing]
+CHECKS += [the_youngest_simulator_gives_way]
+CHECKS += [a_wait_can_be_watched, something_goes_along_with_an_episode, a_record_and_a_log_fit_together]
 
 
 def attempt(job) -> tuple[str, str]:
@@ -528,7 +766,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scripts", default="align_blocks_tri_plane,push_T_two_targets", help="pilots, or all")
     args = parser.parse_args()
-    pilots = list(SCRIPTS) if args.scripts == "all" else args.scripts.split(",")
+    pilots = list(layouts.PILOTS) if args.scripts == "all" else args.scripts.split(",")
     jobs = [(check, ()) for check in CHECKS] + [(script_through_the_tools, (pilot,)) for pilot in pilots]
     if "pour_liquid_into_cup_to_level" in pilots:
         jobs += [(water_through_the_tools, (script,)) for script in ("told", "untold")]

@@ -32,16 +32,17 @@ import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from contrib.isaacsim61.parity.run import ROOT, launch
+from contrib.isaacsim61.parity.run import ROOT, launch, room, simulators
 from src.agent_eval import scripted
 from src.agent_eval.agents import AGENTS, fair, limits, signed_in, start, strangers, surroundings
-from task.RoboDojo.next_gen.pilots import layouts
+from task.RoboDojo.next_gen.pilots import layouts, variants
 from task.RoboDojo.next_gen.pilots.blind_brief import ROBOT
 from task.RoboDojo.next_gen.pilots.rollout import numbers, side_by_side
 
 HERE = Path(__file__).resolve().parent
 LAST_WORDS = 60  # seconds an agent has for its closing message once its episode is over
-CALLS = 200  # tool calls in one episode; a script pours in steps of a quarter of a second and needs many more
+CALLS = 200  # tool calls in one episode, unless the file of the task names its own; a script needs many more
+MINUTES = 120.0  # that an agent may think in one episode, unless the file of the task names its own
 PROMPT = """\
 You control a robot in a simulation through the tools of the server "robot". Carry out this instruction:
 
@@ -63,6 +64,7 @@ point between its fingertips and by tilt, yaw and roll, which the tool "move" ex
 - Nobody tells you what is on the table or where. Find out from the pictures; "pixel_to_point" turns a pixel into a
   place if you know how high up it is, and a wrist camera can be brought close to a thing.
 - After a movement, check in a picture that what you wanted has happened.
+- Things that move by themselves move only while your robot moves or waits. "wait" with "every" shows what they did.
 - Only the tools of the robot work here. Commands, files and the web are switched off.
 - Nobody can answer questions. Decide for yourself.
 - When the job is done, bring both hands home and call "done". That ends the episode.
@@ -88,6 +90,15 @@ def status(url: str, episode: int) -> dict:
 def post(url: str, about: dict | None = None) -> None:
     data = json.dumps(about or {}).encode()
     urlopen(Request(url, data, {"Content-Type": "application/json"}, method="POST"), timeout=60).read()
+
+
+SILENCE = 900.0  # seconds without any answer after which a simulator counts as gone
+GLANCE = 15.0  # seconds after which the record of a running agent is asked again what is left of its plan
+PAUSE = 120.0  # seconds that an agent rests after its program could not get to work, doubled each time in a row
+LEAST = {"memory": 8, "gpu": 2}  # GB that must stay free while simulators run
+WATCH = 10.0  # seconds between two looks at how many simulators the machine runs
+RUNNING: list = []  # sessions of this program whose simulator runs, the youngest last
+FAILED: Counter = Counter()  # how often in a row that has happened to an agent
 
 
 @dataclass
@@ -163,20 +174,44 @@ class Session:
     def run(self) -> None:
         """Start the simulator and play until nothing is left that anybody could play."""
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "server.json").unlink(missing_ok=True)
+        for name in ("server.json", "log.txt"):
+            (self.out / name).unlink(missing_ok=True)
         settings = {"port": self.args.port, "time_factor": self.args.time_factor}
         arguments = ["--task", self.pilot, "--episodes", ",".join(map(str, self.scenes)), "--out", str(self.out)]
         arguments += ["--scenes", str(len(self.scenes)), "--note", json.dumps(settings)]
         threading.Thread(target=self.direct, daemon=True).start()
+        threading.Thread(target=self.give_way, daemon=True).start()
         number = len(self.jobs.open)
         print(f"{self.pilot}: {number} episodes; starting the simulator, log in {self.out / 'log.txt'}", flush=True)
         try:
             minutes = 24 * 60 if any(job.agent == "none" for job in self.jobs.open) else self.args.minutes
             limit = 1800 + number * (60 * minutes + 600)
             log, stage = self.out / "log.txt", HERE / "stage.py"
-            launch("6.1", stage, arguments, log, limit, cameras=True, run_id="agent", stop=self.hung)
+            run_id = f"agent-{self.pilot}-{os.getpid()}"  # several simulators may run at the same time
+            launch("6.1", stage, arguments, log, limit, cameras=True, run_id=run_id, stop=self.hung)
         finally:
             self.over.set()
+
+    def give_way(self) -> None:
+        """The machine may run ``SIMULATORS_AT_ONCE`` simulators, and other projects start theirs without asking. If
+        there are too many for more than a moment, or memory runs short, the youngest one of this program ends at
+        once. What has no result yet is played again as soon as there is a place."""
+        if self.until((self.out / "log.txt").exists) is None:  # it is written from the moment the simulator starts
+            return
+        RUNNING.append(self)
+        most, before = int(os.environ.get("SIMULATORS_AT_ONCE", "1")), False
+        try:
+            while not self.over.wait(WATCH):
+                running = len(simulators())
+                now = running > most or not room(**LEAST)
+                if now and before and RUNNING[-1] is self:
+                    why = f"{running} simulators are running" if running > most else "memory runs short"
+                    print(f"{self.pilot}: {why}; this one ends and goes on when there is a place", flush=True)
+                    self.hung.set()
+                    self.over.wait()  # until it is gone nobody else needs to give way
+                before = now
+        finally:
+            RUNNING.remove(self)
 
     def direct(self) -> None:
         file = self.out / "server.json"
@@ -189,7 +224,10 @@ class Session:
             player.start()
         for player in players:
             player.join()
-        post(f"{self.url}/play/0", {"leave": True})
+        try:
+            post(f"{self.url}/play/0", {"leave": True})
+        except OSError:  # it is gone already
+            pass
 
     def player(self, index: int, seed: int) -> None:
         """Whoever sits at one scene."""
@@ -222,7 +260,7 @@ class Session:
             prompt = PROMPT.format(robot=ROBOT, instruction=now["instruction"], time=clock, calls=self.args.calls)
             (job.folder / "prompt.md").write_text(prompt)
             print(f"{job.name}: the scene is ready", flush=True)
-            about |= self.let_play(episode, prompt, job)
+            about |= self.let_play(episode, prompt, job, now["tools"])
             try:
                 post(f"{self.url}/finish/{episode}")
             except (URLError, OSError):
@@ -233,9 +271,31 @@ class Session:
                 print(f"{job.name}: the simulator does not answer any more and is stopped", flush=True)
                 self.hung.set()
             return False
-        return not about.pop("cut", False) and self.store(job, about)
+        if about.pop("cut", False) or (about.pop("broke", False) and self.broken(job)):
+            return False
+        FAILED[job.agent] = 0
+        return self.store(job, about)
 
-    def let_play(self, episode: int, prompt: str, job: Job) -> dict:
+    def broken(self, job: Job) -> bool:
+        """The program of an agent has ended with an error before the episode was over, as when its provider cannot be
+        reached. True if the episode is to be played again: always if the robot was never used, twice if it was. The
+        agent rests a while. What was recorded is kept in a folder ``broken`` beside the episode."""
+        kept = job.folder.parent / "broken"
+        used = json.loads((job.folder / "stage.json").read_text()).get("calls", 0)
+        if used and len(list(kept.glob(f"{job.folder.name}_after*"))) >= 2:
+            return False
+        kept.mkdir(exist_ok=True)
+        job.folder.rename(kept / f"{job.folder.name}_after{used}calls_{time.time():.0f}")
+        if self.jobs.tired.get(job.agent, 0) < time.time():  # of several that fail at the same time, one counts
+            self.jobs.tired[job.agent] = time.time() + PAUSE * 2 ** min(FAILED[job.agent], 4)
+            FAILED[job.agent] += 1
+        until = time.strftime("%H:%M:%S", time.localtime(self.jobs.tired[job.agent]))
+        print(
+            f"{job.name}: the program of {job.agent} broke off after {used} calls; it pauses until {until}", flush=True
+        )
+        return True
+
+    def let_play(self, episode: int, prompt: str, job: Job, tools: list[str]) -> dict:
         about: dict = {}
         playing = lambda: status(self.url, episode).get("open")  # noqa: E731
         if job.agent == "none":
@@ -253,22 +313,27 @@ class Session:
             return about
         record = job.folder / "agent.jsonl"
         with tempfile.TemporaryDirectory() as work, open(record, "w") as out:
-            command = start(job.agent, address, prompt, job.model, job.effort, Path(work))
+            command = start(job.agent, address, prompt, job.model, job.effort, Path(work), tools)
             process = subprocess.Popen(
                 command, env=surroundings(), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT
             )
-            deadline, closing, looked = time.time() + 60 * self.args.minutes, float("inf"), time.time()
-            while process.poll() is None and time.time() < min(deadline, closing) and not self.over.is_set():
+            begin = looked = heard = time.time()
+            closing, late = float("inf"), False
+            while process.poll() is None and time.time() < closing and not late and not self.over.is_set():
                 time.sleep(1)
-                if closing == float("inf") and not playing():
+                now = status(self.url, episode)  # empty if a busy simulator did not answer in time, which means nothing
+                heard = time.time() if now else heard
+                if closing == float("inf") and (now.get("open") is False or time.time() - heard > SILENCE):
                     closing = time.time() + LAST_WORDS
-                if time.time() - looked > 15:
+                # What the simulation takes is not the agent's fault. One that never asks for its tools must stop too.
+                late = bool(now) and (now.get("thought") or time.time() - begin) > 60 * self.args.minutes
+                if time.time() - looked > GLANCE:
                     looked = time.time()
                     if limits(job.agent, record).get("cut"):  # nobody has agreed to pay for more
                         break
             if process.poll() is None:
-                if time.time() >= deadline:
-                    about["agent_error"] = f"stopped after {self.args.minutes:g} minutes"
+                if late:
+                    about["agent_error"] = f"stopped after {self.args.minutes:g} minutes of thinking"
                 process.kill()
             about["agent_exit"] = process.wait()
         found = limits(job.agent, record)
@@ -276,7 +341,9 @@ class Session:
             self.jobs.tired[job.agent] = max(found["until"], self.jobs.tired.get(job.agent, 0))
             until = time.strftime("%d %B, %H:%M", time.localtime(self.jobs.tired[job.agent]))
             print(f"{job.name}: the plan of {job.agent} is used up or nearly so; it pauses until {until}", flush=True)
-        about["cut"] = bool(found.get("cut")) and closing == float("inf")
+        unfinished = playing() is not False  # if the episode is still open, something stopped the program in the middle
+        about["cut"] = unfinished and bool(found.get("cut"))
+        about["broke"] = unfinished and about["agent_exit"] != 0 and "agent_error" not in about
         return about | {"other_tools": strangers(record), "usage": found.get("usage", {})}
 
     def store(self, job: Job, about: dict) -> bool:
@@ -305,8 +372,17 @@ class Session:
         return True
 
 
+def with_limits(args, pilot: str) -> argparse.Namespace:
+    """The settings for one task: limits that nobody asked for are those of the task."""
+    given, part = argparse.Namespace(**vars(args)), layouts.part(pilot)
+    given.calls = args.calls or getattr(part, "CALLS", CALLS)
+    given.minutes = args.minutes or getattr(part, "MINUTES", MINUTES)
+    return given
+
+
 def play_all(args, pilot: str, jobs: list[Job], out: Path, tired: dict[str, float] | None = None) -> list[Job]:
     """Play the episodes in as many simulators, one after the other, as it takes. Returns those without a result."""
+    args = with_limits(args, pilot)
     rounds = 0
     while jobs and rounds < 4:
         rounds += 1
@@ -332,13 +408,16 @@ def main() -> int:
     parser.add_argument("--effort", default="", help="how hard the model thinks, in the agent's own terms")
     parser.add_argument("--seeds", default="0", help="which saved scenes, such as 0-4 or 3,7")
     parser.add_argument("--repeat", type=int, default=1, help="how often each scene is played")
-    parser.add_argument("--minutes", type=float, default=60, help="that an agent may take for one episode")
-    parser.add_argument("--calls", type=int, default=0, help="tool calls in one episode, without pixel_to_point")
+    parser.add_argument(
+        "--minutes", type=float, default=0, help="that an agent may think; the default is the task's own"
+    )
+    parser.add_argument("--calls", type=int, default=0, help="tool calls without pixel_to_point; the default likewise")
     parser.add_argument(
         "--time-factor", type=float, default=2.0, help="robot time, as a multiple of what a policy gets"
     )
     parser.add_argument("--port", type=int, default=0, help="of the robot's server; the default is any free one")
     parser.add_argument("--scenes", type=int, default=1, help="how many scenes stand side by side in the simulator")
+    parser.add_argument("--variant", default="", choices=["", *variants.names()], help="of the task")
     parser.add_argument("--together", type=int, default=100, help="episodes of one agent at the same time")
     parser.add_argument("--out", default=str(ROOT / "rollouts/agents"))
     parser.add_argument("--redo", action="store_true", help="also play what has a result")
@@ -348,7 +427,7 @@ def main() -> int:
     names = args.agent.split(",")
     if unknown := set(names) - {*AGENTS, "none", "script"}:
         sys.exit(f"no agent {', '.join(sorted(unknown))}")
-    args.calls = args.calls or (100 * CALLS if args.agent == "script" else CALLS)
+    args.calls = args.calls or (100 * CALLS if args.agent == "script" else 0)
     for agent in (AGENTS[name] for name in names if name in AGENTS):
         if agent.program() is None:
             sys.exit(f"{agent.title} is not installed.")
@@ -361,12 +440,12 @@ def main() -> int:
         model = args.model or (AGENTS[name].model if name in AGENTS else "")
         for seed in numbers(args.seeds):
             for turn in range(args.repeat):
-                folder = out / "_".join(filter(None, (name, model, args.effort))) / f"seed{seed}_{turn}"
+                folder = out / "_".join(filter(None, (name, model, args.effort, args.variant))) / f"seed{seed}_{turn}"
                 if (folder / "result.json").exists():
                     if not args.redo:
                         continue
                     (folder / "result.json").unlink()
-                jobs.append(Job(seed, folder, name, model, args.effort))
+                jobs.append(Job(seed, folder, name, model, args.effort, {"variant": args.variant}))
     if not jobs:
         print("nothing to do; --redo plays again what has a result")
         return 0

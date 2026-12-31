@@ -129,7 +129,8 @@ AGENTS = {
 
 
 def start(name: str, url: str, prompt: str, model: str, effort: str, work: Path, tools=None) -> list[str]:
-    """The whole command, sandbox included. ``work`` is an empty folder of this run."""
+    """The whole command, sandbox included. ``work`` is an empty folder of this run, ``tools`` the names of those that
+    the episode has; without them, the ones that every task has."""
     agent, program = AGENTS[name], AGENTS[name].program()
     if program is None:
         raise FileNotFoundError(f"{agent.title} is not installed")
@@ -188,7 +189,7 @@ def _agy_tool(step: dict) -> list[str]:
 
 def strangers(record: Path) -> list[str]:
     """Tools an agent used that are not the robot's."""
-    own, found, steps = {f"{SERVER}:{tool['name']}" for tool in TOOLS}, set(), {}
+    found, steps = set(), {}
     for line in record.read_text(errors="replace").splitlines():
         try:
             event = json.loads(line)
@@ -202,10 +203,11 @@ def strangers(record: Path) -> list[str]:
             steps[step.get("conversation_id"), step.get("step_index")] = step
     for step in steps.values():
         found.update(_agy_tool(step))
-    return sorted(found - own)
+    return sorted(name for name in found if not name.startswith(f"{SERVER}:"))
 
 
 FULL = 0.8  # of a window of the Claude plan: the rest is left to whoever works with it, and nothing is paid for
+STOP = 0.9  # here even running episodes are broken off: beyond the plan, every further answer may cost money
 TAIL = 8_000_000  # bytes at the end of a record in which the latest word on the plan is looked for
 USED_UP = (
     "usage limit",
@@ -240,7 +242,8 @@ def limits(name: str, record: Path) -> dict:
                 full.append(about["resetsAt"])
             found = {"usage": {key: value.get("utilization", 0) for key, value in windows.items()}}
             found |= {"until": max(full) + 60} if full else {}
-            found |= {"cut": True} if refused or about.get("isUsingOverage") else {}
+            over = any(value.get("utilization", 0) >= STOP for value in windows.values())
+            found |= {"cut": True} if refused or over or about.get("isUsingOverage") else {}
         return found
     words = "\n".join(line for line in lines[-5:] if "error" in line.lower() or "fail" in line.lower()).lower()
     if any(word in words for word in USED_UP):  # neither of them says until when; whoever comes next tries again

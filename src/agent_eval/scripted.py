@@ -16,16 +16,8 @@ import numpy as np
 from src.agent_eval.episode import GAUGE
 from src.agent_eval.robot import HAND, SPEEDS, angles, at_top_speed
 from task.RoboDojo.next_gen.pilots import arm, layouts
-from task.RoboDojo.next_gen.pilots.dry import acts_of
+from task.RoboDojo.next_gen.pilots.dry import acts_of, reference
 from task.RoboDojo.next_gen.pilots.moves import FAST, STEP, Hands, Paper
-
-SCRIPTS = {
-    "align_blocks_tri_plane": "heavy_first",
-    "pack_objects_into_box_knapsack": "best_load",
-    "pour_liquid_into_cup_to_level": "looks_then_resets",
-    "push_T_two_targets": "best_pair",
-    "stack_bowls_with_blockers": "empties_sorts_stacks",
-}
 
 
 class Client:
@@ -133,7 +125,7 @@ class Remote(Hands):
 def play(url: str, pilot: str, seed: int) -> Hands:
     scene, client = layouts.sample(pilot, seed), Client(url)
     hands = Remote(scene, client)
-    acts_of(pilot)[SCRIPTS[pilot]](hands, scene)
+    acts_of(pilot)[reference(pilot)](hands, scene)
     client.call("go_home", pictures=[])
-    client.call("done", report="carried out " + SCRIPTS[pilot])
+    client.call("done", report="carried out " + reference(pilot))
     return hands

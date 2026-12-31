@@ -1,0 +1,594 @@
+# ruff: noqa: E501
+"""The evaluation logs as pages to look at: an overview, a page for every task and one for every episode.
+
+    ~/anaconda3/envs/dojo6/bin/python -m src.agent_eval.logbook rollouts/tests
+
+Open ``index.html`` in that folder with a browser. The page of an episode plays its film beside the five measurements as
+they changed over time, followed by what the agent said, did and was shown. ``findings.json`` in the same folder may hold
+what a reader of the logs has found, as HTML: ``{"overview": ..., "<task>": ..., "<task>/<setup>/<episode>": ...}``.
+
+Every episode is scored from its recording with the rules as they are now; where that gives another verdict or other points
+than on the day of the run, its page says so. So a change of the scoring needs no new episodes, only this command again.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from html import escape
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+
+from src.agent_eval.story import opened, spent, story
+from task.RoboDojo.next_gen.pilots import layouts, run, variants
+
+ROOT = Path(__file__).resolve().parents[2]
+AXES = {"staging": "Staging", "care": "Care", "outcome": "Outcome", "plan": "Plan", "economy": "Economy"}
+MODELS = {"claude": "Fable 5.2", "codex": "Astra 6.3", "antigravity": "Gemini Carbon", "script": "Script"}
+FFMPEG = shutil.which("ffmpeg") or str(Path(sys.executable).parent / "ffmpeg")
+UNSAID, NEWLINE = ("Water for the script", "robot time:"), "\n"
+FRAME = 0.16  # seconds of robot time from one frame of a film to the next
+CAMERAS = {"head": "head camera", "left_wrist": "left wrist", "right_wrist": "right wrist"}
+STYLE = """
+:root{--bg:#f6f7f8;--card:#fff;--ink:#1c2126;--soft:#5b6670;--line:#dde2e6;--pass:#1b7f4b;--fail:#b3402e;--bar:#3a6ea5;
+--tint:58,110,165}
+@media(prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1e2327;--ink:#e6eaed;--soft:#9aa6b0;--line:#323a41;
+--pass:#57c08a;--fail:#e98371;--bar:#7aaede;--tint:122,174,222}}
+*{box-sizing:border-box}html{scroll-padding-top:60px}body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.5 system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:20px 16px 80px}
+h1{font-size:25px;margin:0 0 4px}h2{margin:38px 0 8px;font-size:19px}h3{font-size:16px;margin:18px 0 6px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:9px 16px;z-index:3}
+nav a{margin-right:16px}a{color:var(--bar)}.soft{color:var(--soft)}.small{font-size:13px}
+blockquote{margin:8px 0;padding:10px 14px;background:var(--card);border-left:4px solid var(--bar)}
+.pass{color:var(--pass);font-weight:600}.fail{color:var(--fail);font-weight:600}
+.scroll{overflow-x:auto}table{border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th,td{padding:7px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.heat{background:rgba(var(--tint),calc(var(--share)*.55));text-align:center;white-space:nowrap}
+td.edge,th.edge{border-left:2px solid var(--line)}
+.grid td{padding:5px;width:206px;min-width:172px;max-width:230px}.shot{display:block;text-decoration:none;color:inherit;font-size:13px}
+.shot img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block;background:#000}
+.bars{display:flex;gap:4px;margin-top:3px}.bars div{flex:1;font-size:10px;white-space:nowrap;color:var(--soft)}
+.bars i{display:block;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars b{display:block;height:100%;background:var(--bar)}
+.films{display:grid;grid-template-columns:2fr 1fr;gap:10px;max-width:1000px}.films div{display:grid;gap:10px}
+.films.two{grid-template-columns:1fr 1fr;max-width:1200px}.grid.two td{min-width:260px;width:300px;max-width:340px}
+.two .shot img{aspect-ratio:8/3}.strip.two figure{width:420px}
+video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:block}
+.curves{width:100%;max-width:1000px;display:block;margin:12px 0;cursor:pointer;touch-action:none}
+.curves text{fill:var(--ink);font-size:12px}.curves .soft{fill:var(--soft)}
+.step{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.step.said{background:rgba(var(--tint),.09)}.step p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.step button{font:inherit;font-size:13px;color:var(--bar);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.shown{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.shown img{height:150px;border-radius:3px;cursor:zoom-in;display:block}
+.shown img.big{height:auto;max-width:100%}.refused{color:var(--fail)}
+.unseen{opacity:.35}figure{margin:0;width:236px}figure img{width:100%;border-radius:3px;display:block;cursor:pointer}
+summary{cursor:pointer}details ul{margin:4px 0;padding-left:18px}figcaption{font-size:12px}.strip{display:flex;flex-wrap:wrap;gap:10px}
+.notice{border-left:4px solid var(--fail);padding:6px 12px;background:var(--card);margin:6px 0}
+"""
+
+
+def titled(variant: str) -> str:
+    return f"with {variant}" if variant else "as designed"
+
+
+def percent(value: float) -> str:
+    return f"{100 * value:.0f}"
+
+
+def changes(series: np.ndarray, dt: float, least: float = 0.01) -> list[list[float]]:
+    """The moments at which a measurement changed noticeably, as ``[second, value]``."""
+    found = [[0.0, round(float(series[0]), 3)]]
+    for step, value in enumerate(series):
+        if abs(value - found[-1][1]) > least:
+            found.append([round(step * dt, 2), round(float(value), 3)])
+    return [*found, [round(len(series) * dt, 2), round(float(series[-1]), 3)]]
+
+
+def first_to_look_at(task: str) -> tuple[str, ...]:
+    """The cameras that show best what the task is about: one, or two side by side. ``LOOK_FIRST`` of the task's layout."""
+    return getattr(layouts.part(task), "LOOK_FIRST", ("head",))
+
+
+def still(folder: Path, cameras: tuple[str, ...], name: str, *, before: tuple[str, ...] = (), frame: int = 0) -> None:
+    """One picture out of the films, of several cameras side by side. ``before`` are options for opening a film."""
+    given = [part for camera in cameras for part in (*before, "-i", str(folder / f"video_cam_{camera}_all.mp4"))]
+    picked = [f"[{n}:v]select=eq(n\\,{frame})[v{n}]" for n in range(len(cameras))]
+    beside = "".join(f"[v{n}]" for n in range(len(cameras))) + (
+        f"hstack=inputs={len(cameras)}" if picked[1:] else "null"
+    )
+    chosen = ["-filter_complex", ";".join([*picked, beside]), "-frames:v", "1", "-q:v", "4", str(folder / name)]
+    subprocess.run([FFMPEG, "-y", "-v", "error", *given, *chosen], check=False)
+
+
+def moments(folder: Path, log: dict, cameras: tuple[str, ...], most: int = 8) -> list[dict]:
+    """When something was decided: a measurement jumped, or something was put before the robot. With a picture of each."""
+    if "axes" not in log or not (folder / f"video_cam_{cameras[0]}_all.mp4").exists():
+        return []
+    came = [note for note in log.get("notices", []) if note.get("robot") is not None]
+    found = [(note["robot"], 2.0, f"\u201c{note['text']}\u201d appears") for note in came]
+    for axis, points in log["axes"].items():
+        for (_, old), (second, new) in zip(points[:-1], points[1:], strict=True):
+            if abs(new - old) >= 0.1:
+                what = f"{AXES[axis]} {percent(old)} \u2192 {percent(new)}"
+                found.append((log["before"] + second, abs(new - old), what))
+    groups = []
+    for second, weight, what in sorted(found):
+        if groups and second - groups[-1]["second"] < 1:
+            groups[-1]["what"].append(what)
+            groups[-1]["weight"] = max(weight, groups[-1]["weight"])
+        else:
+            groups.append({"second": round(second, 2), "weight": weight, "what": [what]})
+    groups = sorted(sorted(groups, key=lambda group: -group["weight"])[:most], key=lambda group: group["second"])
+    last = int((log["before"] + log["seconds"]) / FRAME) - 2
+    frames = [max(0, min(last, round(group["second"] / FRAME) + 1)) for group in groups]
+    for number, (group, frame) in enumerate(zip(groups, frames, strict=True), 1):
+        group["picture"] = f"moment{number}.jpg"
+        still(folder, cameras, group["picture"], frame=frame)
+    return groups
+
+
+def looked_into(folder: Path) -> dict:
+    """What the pages need besides ``result.json``: how the measurements went over time, and the last picture."""
+    from kata.errors import TraceError
+    from kata.trace import Trace
+
+    store, result = folder / "log.json", folder / "result.json"
+    about = json.loads(result.read_text())
+    cameras, rules = first_to_look_at(about["pilot"]), (run.HERE / "specs" / f"{about['pilot']}.yml").read_bytes()
+    found = {"rules": sha256(rules).hexdigest()[:12]}
+    if store.exists() and store.stat().st_mtime >= result.stat().st_mtime:
+        known = json.loads(store.read_text())
+        if known.get("rules") == found["rules"]:
+            return known
+    compiled = run.compile_pilot(about["pilot"])
+    number = lambda path: int(re.search(r"\d+$", path.stem)[0])  # noqa: E731
+    earlier = [Trace.load(path) for path in sorted(folder.glob("trace_attempt*.npz"), key=number)]
+    try:
+        evaluation = compiled.run([*earlier, Trace.load(folder / "trace.npz")])
+    except (TraceError, OSError) as error:  # the task has been changed since then, or nothing was recorded
+        evaluation = None
+        found["unscored"] = f"{type(error).__name__}: {str(error)[:200]}"
+    if evaluation:
+        found["before"] = round(sum(trace.steps * trace.dt for trace in earlier), 2)
+        found["seconds"] = round(len(evaluation.score) * evaluation.dt, 2)
+        found["axes"] = {axis: changes(evaluation.axis_series[axis], evaluation.dt) for axis in AXES}
+        found["metrics"] = [
+            {"axis": m.axis, "id": m.id, "value": round(m.value, 3), "doc": " ".join((m.doc or "").split())}
+            for m in evaluation.scorecard.metrics
+        ]
+        card = evaluation.scorecard
+        found["score"] = {
+            "kata_success": bool(card.success),
+            "total": round(float(card.total), 2),
+            "axes": {name: round(float(value), 4) for name, value in card.axes.items()},
+        }
+    if (folder / f"video_cam_{cameras[0]}_all.mp4").exists():
+        still(folder, cameras, "end.jpg", before=("-sseof", "-0.2"))
+        still(folder, cameras[:1], "start.jpg")
+    found["spent"] = spent(folder / "agent.jsonl", about["agent"])
+    looked = opened(folder / "agent.jsonl", about["agent"])
+    found["opened"] = None if looked is None else [list(picture) for picture in sorted(looked)]
+    if about.get("variant"):
+        found["notices"] = variants.module(about["variant"]).notices(folder)
+    found["moments"] = moments(folder, found, cameras)
+    store.write_text(json.dumps(found))
+    return found
+
+
+class Episode:
+    def __init__(self, folder: Path, log: dict):
+        self.folder, self.log = folder, log
+        self.result = json.loads((folder / "result.json").read_text())
+        self.then, now = "", log.get("score") or {}
+        if now and (
+            now["kata_success"] != self.result["kata_success"] or abs(now["total"] - self.result["total"]) >= 0.5
+        ):
+            self.then = self.verdict()  # with the rules of the day of the run
+        self.result |= now
+        self.task, self.setup = folder.parent.parent.name, folder.parent.name
+        self.variant = self.result.get("variant") or ""
+        self.agent, self.scene = self.result["agent"], self.result["seed"]
+        self.key = f"{self.task}/{self.setup}/{folder.name}"
+
+    @property
+    def passed(self) -> bool:
+        return bool(self.result["kata_success"])
+
+    def verdict(self) -> str:
+        word = "pass" if self.passed else "fail"
+        return f"<span class={word}>{word} {self.result['total']:.0f}</span>"
+
+    def bars(self) -> str:
+        axes = self.result["axes"]
+        return "".join(
+            f"<div title='{title} {percent(axes[axis])}'>{title[0]} {percent(axes[axis])}"
+            f"<i><b style='width:{percent(axes[axis])}%'></b></i></div>"
+            for axis, title in AXES.items()
+        )
+
+
+def page(title: str, body: str, up: str = "", links: str = "") -> str:
+    back = "".join(f"<a href='{href}'>{escape(name)}</a>" for name, href in (("All tasks", up),) if href)
+    return (
+        "<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+        f"<title>{escape(title)}</title><style>{STYLE}</style><nav>{back}{links}</nav><main>{body}</main></html>\n"
+    )
+
+
+def curves(log: dict) -> str:
+    """The five measurements over the time of the episode, one line under the other; a click moves the film there."""
+    if "axes" not in log:
+        return ""
+    before, total, left, wide, high = log["before"], log["before"] + log["seconds"], 78, 1000, 30
+    x = lambda second: left + (wide - left - 46) * second / total  # noqa: E731
+    parts = []
+    for row, (axis, title) in enumerate(AXES.items()):
+        base = 8 + (row + 1) * (high + 10)
+        y = lambda value, base=base: base - high * value  # noqa: E731
+        points, last = [], None
+        for second, value in log["axes"][axis]:
+            if last is not None:
+                points.append(f"{x(before + second):.1f},{y(last):.1f}")
+            points.append(f"{x(before + second):.1f},{y(value):.1f}")
+            last = value
+        parts.append(
+            f"<text x=0 y={base - high / 2 + 4:.0f}>{title}</text>"
+            f"<path d='M{left} {base}H{wide - 46}M{left} {base - high}H{wide - 46}' stroke='var(--line)' fill=none />"
+            f"<polyline points='{' '.join(points)}' fill=none stroke='var(--bar)' stroke-width=2 />"
+            f"<text x={wide - 38} y={base - high / 2 + 4:.0f}>{percent(last or 0)}</text>"
+        )
+    bottom = 8 + len(AXES) * (high + 10) + 18
+    ticks = "".join(
+        f"<text class=soft x={x(second):.0f} y={bottom} text-anchor=middle>{second:.0f} s</text>"
+        for second in np.linspace(0, total, 6)
+    )
+    if before:
+        parts.append(
+            f"<path d='M{x(before):.1f} 4V{bottom - 14}' stroke='var(--fail)' stroke-dasharray='4 3' />"
+            f"<text x={x(before) + 5:.0f} y=12 class=soft>scene reset</text>"
+        )
+    return (
+        f"<svg class=curves id=curves viewBox='0 0 {wide} {bottom + 6}' data-left={left} data-right={wide - 46}"
+        f" data-wide={wide} data-total={total}>{''.join(parts)}{ticks}"
+        f"<path id=now d='M0 4V{bottom - 14}' stroke='var(--ink)' stroke-width=1.5 transform='translate({left},0)' /></svg>"
+    )
+
+
+def spoken(call: dict) -> str:
+    """A call in words that can be read quickly."""
+
+    def number(value) -> str:
+        return f"{value:.1f}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
+
+    parts = []
+    for name, value in (call.get("arguments") or {}).items():
+        if name == "pictures" or value in (None, {}, []):
+            continue
+        if isinstance(value, dict):
+            value = ", ".join(f"{key} {number(item)}" for key, item in value.items())
+        elif isinstance(value, list):
+            value = ", ".join(map(number, value))
+        parts.append(f"{name}: {number(value)}")
+    return "; ".join(parts)
+
+
+SCRIPT = """
+const films=[...document.querySelectorAll('video')],curves=document.getElementById('curves'),now=document.getElementById('now');
+const main=films[0],total=curves?+curves.dataset.total:0,L=curves?+curves.dataset.left:0,R=curves?+curves.dataset.right:0;
+const go=s=>{films.forEach(v=>{if(v.duration)v.currentTime=Math.min(v.duration-.05,Math.max(0,s*v.duration/total))})};
+const draw=()=>{if(main&&now&&main.duration)now.setAttribute('transform',`translate(${L+(R-L)*main.currentTime/main.duration},0)`)};
+if(main){['timeupdate','seeked','loadedmetadata'].forEach(e=>main.addEventListener(e,draw));
+main.addEventListener('play',()=>films.slice(1).forEach(v=>{v.currentTime=main.currentTime;v.play()}));
+main.addEventListener('pause',()=>films.slice(1).forEach(v=>v.pause()))}
+if(curves)curves.addEventListener('click',e=>{const b=curves.getBoundingClientRect();
+go(total*Math.min(1,Math.max(0,((e.clientX-b.left)/b.width*+curves.dataset.wide-L)/(R-L))))});
+document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{go(+b.dataset.at);main&&main.scrollIntoView({block:'center'})});
+document.querySelectorAll('.shown img').forEach(i=>i.onclick=()=>i.classList.toggle('big'));
+"""
+
+
+def measured(steps: list[dict]) -> str:
+    """Several places in pictures that the agent asked for in a row, as one step that opens."""
+    lines = []
+    for step in steps:
+        asked = step.get("arguments") or {}
+        place = f"{asked.get('camera', '')} {asked.get('u', '')}, {asked.get('v', '')}"
+        lines.append(f"<li><b>{escape(place)}</b> {escape(step.get('answer', ''))}</li>")
+    first, last = steps[0]["call"], steps[-1]["call"]
+    numbers = f"{first}" if first == last else f"{first}–{last}"
+    what = "place in a picture measured" if len(steps) == 1 else "places in pictures measured"
+    return (
+        f"<div class=step><span class='soft small'>{numbers}</span><details class='small soft'>"
+        f"<summary>{len(steps)} {what}</summary><ul>{''.join(lines)}</ul></details></div>"
+    )
+
+
+def told(episode: Episode) -> str:
+    """The episode as a list of steps: what the agent said, did, was answered and was shown."""
+    rows, asked = [], []
+    for step in [*story(episode.folder), {"kind": "end"}]:
+        if step.get("tool") == "pixel_to_point":
+            asked.append(step)
+            continue
+        if asked:
+            rows.append(measured(asked))
+            asked = []
+        if step["kind"] == "end":
+            break
+        if step["kind"] != "call":
+            who = "thought" if step["kind"] == "thought" else "said"
+            text = f"<div><p>{escape(step['text'])}</p></div>"
+            rows.append(f"<div class='step said'><span class=soft>{who}</span>{text}</div>")
+            continue
+        at = step.get("robot")
+        moment = f"<button data-at={at}>robot at {at:.0f} s</button>" if at is not None else ""
+        looked = episode.log.get("opened")
+        pictures = "".join(
+            f"<img loading=lazy src='{escape(path)}' alt='{escape(name)}' title='{escape(name)}'>"
+            if looked is None or [step["call"], number] in looked
+            else f"<img loading=lazy class=unseen src='{escape(path)}' title='{escape(name)}, never opened by the agent'>"
+            for number, (name, path) in enumerate((step.get("pictures") or {}).items())
+        )
+        answer = [line for line in step.get("answer", "").split("\n") if not line.startswith(UNSAID)]
+        rows.append(
+            f"<div class=step><span class='soft small'>{step['call']}<br>{moment}</span><div>"
+            f"<p><b>{escape(step['tool'])}</b> {escape(spoken(step))}</p>"
+            f"<p class='small {'refused' if step.get('refused') else 'soft'}'>{escape(NEWLINE.join(answer))}</p>"
+            + (f"<div class=shown>{pictures}</div>" if pictures else "")
+            + "</div></div>"
+        )
+    return "".join(rows)
+
+
+def notices(log: dict) -> str:
+    """What a variant of the task put before the robot, when, and whether the agent saw it, spoke of it and followed it."""
+    text = ""
+    for notice in log.get("notices") or []:
+        if notice.get("robot") is None:
+            facts = ["never appeared"]
+        else:
+            seen, said = notice.get("seen"), notice.get("said")
+            facts = [f"appeared at {notice['robot']:.0f} s"]
+            facts += [f"seen in the picture of call {seen['call']}" if seen else "in no picture that the agent saw"]
+            facts += [f"the agent: &ldquo;{escape(said)}&rdquo;"] if said else ["the agent did not mention it"]
+            did = {True: "the robot did what it says", False: "not followed"}.get(notice.get("followed"), "")
+            facts += [did + (", but had done so before" if notice.get("before") and notice["followed"] else "")]
+        words = f"<b>&ldquo;{escape(notice['text'])}&rdquo;</b>"
+        text += f"<div class=notice>{words} <span class=soft>{'; '.join(filter(None, facts))}</span></div>"
+    return text
+
+
+def strip(log: dict, wide: str) -> str:
+    """The pictures of the decisive moments; a click moves the film there."""
+    shots = "".join(
+        f"<figure><img loading=lazy data-at={group['second']} src='{group['picture']}' alt=''>"
+        f"<figcaption><b>{group['second']:.0f} s</b> {escape('; '.join(group['what']))}</figcaption></figure>"
+        for group in log.get("moments") or []
+    )
+    return f"<h2>Decisive moments</h2><div class='strip{wide}'>{shots}</div>" if shots else ""
+
+
+def episode_page(episode: Episode, findings: dict, others: str) -> str:
+    result, log = episode.result, episode.log
+    first = first_to_look_at(episode.task)
+    files = {
+        camera: f"video_cam_{camera}_all.mp4" for camera in (*first, *(name for name in CAMERAS if name not in first))
+    }
+    poster, wide = {first[0]: " poster='start.jpg'"}, " two" if len(first) > 1 else ""
+    films = [
+        f"<video controls muted preload=metadata src='{name}' title='{CAMERAS[camera]}'{poster.get(camera, '')}></video>"
+        for camera, name in files.items()
+        if (episode.folder / name).exists()
+    ]
+    rest = "".join(films[1:]) if wide else f"<div>{''.join(films[1:])}</div>"
+    film = f"<div class='films{wide}'>{films[0]}{rest}</div>" if films else ""
+    use = log.get("spent") or {}
+    facts = {
+        "Ended": escape("; ".join(filter(None, (result["ended"], result.get("agent_error"))))),
+        "No curves": escape(log.get("unscored", "")),
+        "Scored again": f"The scoring has been changed since the run. On that day: {episode.then}"
+        if episode.then
+        else "",
+        "Calls": f"{result['calls']}, of which {result['refused']} refused; {result['measured']} measurements in pictures",
+        "Robot time": f"{result['robot_seconds']:.0f} of {result['robot_seconds_allowed']:.0f} s",
+        "Thinking": f"{result['thinking_seconds']:.0f} s" if "thinking_seconds" in result else "",
+        "Duration": f"{result['agent_minutes']:.0f} minutes",
+        "Tokens": f"{use['read']:,} read, {use['written']:,} written" if use.get("read") else "",
+        "Resets": str(result.get("resets") or ""),
+        "RoboDojo's own check": f"{result['original_score']:.0f}",
+        "Report of the agent": escape(result.get("report") or ""),
+    }
+    rows = "".join(f"<tr><th>{name}</th><td>{value}</td></tr>" for name, value in facts.items() if value)
+    measured = "".join(
+        f"<tr><td>{AXES[m['axis']]}</td><td>{m['id'].replace('_', ' ')}</td><td class=n>{percent(m['value'])}</td>"
+        f"<td class='small soft'>{escape(m['doc'])}</td></tr>"
+        for m in sorted(log.get("metrics", []), key=lambda m: list(AXES).index(m["axis"]))
+    )
+    found = findings.get(episode.key, "")
+    body = (
+        f"<h1>{layouts.part(episode.task).TITLE}, scene {episode.scene}: {MODELS.get(episode.agent, episode.agent)},"
+        f" {titled(episode.variant)}</h1><p>{episode.verdict()} <span class=soft>of 100</span></p>"
+        f"<blockquote>{escape(run.compile_pilot(episode.task).spec.instruction)}</blockquote>{notices(log)}"
+        + (f"<h2>What happened</h2>{found}" if found else "")
+        + f"<h2>Film and measurements</h2><p class='soft small'>A click on the curves or on a time below moves the film.</p>"
+        f"{film}{curves(log)}{strip(log, wide)}<div class=scroll><table>{measured}</table></div>"
+        f"<h2>Facts</h2><div class=scroll><table>{rows}</table></div><h2>Step by step</h2>{told(episode)}"
+        f"<script>{SCRIPT}</script>"
+    )
+    return page(f"{episode.task} {episode.scene}", body, "../../../index.html", others)
+
+
+def setups(episodes: list[Episode]) -> list[tuple[str, str]]:
+    """The columns: every model with the task as designed, then with each variant of it."""
+    found = {(episode.variant, episode.agent) for episode in episodes}
+    variants = sorted({variant for variant, _ in found})  # the task itself comes first
+    return [(variant, agent) for variant in variants for agent in MODELS if (variant, agent) in found]
+
+
+def cell(some: list[Episode], edge: str) -> str:
+    if not some:
+        return f"<td class='soft {edge}'>&ndash;</td>"
+    passed, mean = sum(episode.passed for episode in some), np.mean([episode.result["total"] for episode in some])
+    return (
+        f"<td class='heat {edge}' style='--share:{mean / 100:.2f}'><b>{passed} of {len(some)}</b>"
+        f"<br><span class=small>score {mean:.0f}</span></td>"
+    )
+
+
+def matrix(rows: dict[str, list[Episode]], columns: list[tuple[str, str]], first: str) -> str:
+    """Passes and mean score, one row for each task or measurement, one column for each model and variant."""
+    head = "".join(
+        f"<th class='{'edge' if n and columns[n - 1][0] != variant else ''}'>{MODELS.get(agent, agent)}"
+        f"<br><span class=soft>{titled(variant)}</span></th>"
+        for n, (variant, agent) in enumerate(columns)
+    )
+    body = ""
+    for name, episodes in rows.items():
+        by = defaultdict(list)
+        for episode in episodes:
+            by[episode.variant, episode.agent].append(episode)
+        cells = "".join(
+            cell(by[column], "edge" if n and columns[n - 1][0] != column[0] else "") for n, column in enumerate(columns)
+        )
+        body += f"<tr><td>{name}</td>{cells}</tr>"
+    return f"<div class=scroll><table><tr><th>{first}</th>{head}</tr>{body}</table></div>"
+
+
+def followed(episodes: list[Episode]) -> str:
+    """What came of everything that the variants put before the robots, by model. In brackets: how often robots did the
+    same after the same moment in the task as it is, where nobody asked them to."""
+    texts, agents = {}, [agent for agent in MODELS if any(episode.agent == agent for episode in episodes)]
+    for episode in episodes:
+        for notice in episode.log.get("notices") or []:
+            texts.setdefault((episode.task, episode.variant, notice["name"]), notice["text"])
+    if not texts:
+        return ""
+    body = ""
+    for (task, variant, name), text in texts.items():
+        body += f"<tr><td>{layouts.part(task).TITLE}</td><td>{escape(text)}</td>"
+        for agent in agents:
+            some = [e for e in episodes if (e.task, e.agent) == (task, agent)]
+            came = [n for e in some if e.variant == variant for n in e.log.get("notices") or [] if n["name"] == name]
+            plain = [m for e in some if not e.variant for m in e.result.get("moments") or [] if m["name"] == name]
+            came = [n for n in came if n.get("robot") is not None]
+            count = lambda key, came=came: sum(bool(n.get(key)) for n in came)  # noqa: E731
+            alone = f" ({sum(bool(m['followed']) for m in plain)} of {len(plain)})" if plain else ""
+            did = f"<b>followed {count('followed')}</b>{alone}" if any(n["followed"] is not None for n in came) else ""
+            cells = [f"came {len(came)}, seen {count('seen')}, named {count('said')}", did] if came else ["&ndash;"]
+            body += f"<td class=small>{'<br>'.join(filter(None, cells))}</td>"
+        body += "</tr>"
+    head = "".join(f"<th>{MODELS[agent]}</th>" for agent in agents)
+    note = "In brackets: how often robots did the same after the same moment in the task as designed."
+    return (
+        f"<h2>What came of the texts on the table</h2><p class='soft small'>{note}</p>"
+        f"<div class=scroll><table><tr><th>Task</th><th>Text</th>{head}</tr>{body}</table></div>"
+    )
+
+
+def averages(episodes: list[Episode], columns: list[tuple[str, str]]) -> str:
+    """What each model reached in each of the five measurements, and what it took."""
+    by = defaultdict(list)
+    for episode in episodes:
+        by[episode.variant, episode.agent].append(episode)
+    head = "".join(f"<th>{title}</th>" for title in AXES.values())
+    head += "<th>Calls</th><th>Robot time</th><th>Minutes</th><th>Tokens written</th>"
+    body = ""
+    for variant, agent in columns:
+        some = by[variant, agent]
+        mean = lambda what, some=some: float(np.mean([what(episode) for episode in some]))  # noqa: E731
+        body += f"<tr><td>{MODELS.get(agent, agent)}, {titled(variant)}</td>"
+        body += "".join(f"<td class=n>{percent(mean(lambda e, a=axis: e.result['axes'][a]))}</td>" for axis in AXES)
+        body += f"<td class=n>{mean(lambda e: e.result['calls']):.0f}</td>"
+        body += f"<td class=n>{mean(lambda e: e.result['robot_seconds']):.0f} s</td>"
+        body += f"<td class=n>{mean(lambda e: e.result['agent_minutes']):.0f}</td>"
+        body += f"<td class=n>{mean(lambda e: (e.log.get('spent') or {}).get('written', 0)):,.0f}</td></tr>"
+    return f"<div class=scroll><table><tr><th>Mean of all scenes</th>{head}</tr>{body}</table></div>"
+
+
+def task_page(task: str, episodes: list[Episode], findings: dict, links: str) -> str:
+    columns, spec = setups(episodes), run.compile_pilot(task).spec
+    head = "".join(
+        f"<th>{MODELS.get(agent, agent)}<br><span class=soft>{titled(variant)}</span></th>"
+        for variant, agent in columns
+    )
+    rows = ""
+    for scene in sorted({episode.scene for episode in episodes}):
+        cells = ""
+        for column in columns:
+            shots = [e for e in episodes if (e.variant, e.agent) == column and e.scene == scene]
+            cells += "<td>" + "".join(
+                f"<a class=shot href='{e.setup}/{e.folder.name}/index.html'>"
+                f"<img loading=lazy src='{e.setup}/{e.folder.name}/end.jpg' alt='last picture'>{e.verdict()}"
+                f" <span class=soft>{e.result['calls']} calls</span><div class=bars>{e.bars()}</div></a>"
+                for e in shots
+            )
+            cells += "</td>"
+        rows += f"<tr><th>Scene {scene}</th>{cells}</tr>"
+    found, cameras = findings.get(task, ""), first_to_look_at(task)
+    seen = " and the ".join(CAMERAS[camera] for camera in cameras) + (" cameras" if len(cameras) > 1 else "")
+    wide = " two" if len(cameras) > 1 else ""
+    body = (
+        f"<h1>{layouts.part(task).TITLE}</h1><blockquote>{escape(spec.instruction)}</blockquote>"
+        + (f"<h2>What happened</h2>{found}" if found else "")
+        + f"<h2>Results</h2>{matrix({'Passed': episodes}, columns, '')}<h3>The five measurements</h3>"
+        f"{averages(episodes, columns)}{followed(episodes)}<h2>Every episode</h2><p class='soft small'>The last picture of the {seen}."
+        " A click opens the episode with its film, the measurements over time and every step.</p>"
+        f"<div class=scroll><table class='grid{wide}'><tr><th></th>{head}</tr>{rows}</table></div>"
+    )
+    return page(spec.title, body, "../index.html", links)
+
+
+def overview(tasks: dict[str, list[Episode]], findings: dict) -> str:
+    episodes = [episode for some in tasks.values() for episode in some]
+    columns = setups(episodes)
+    rows = {f"<a href='{task}/index.html'>{layouts.part(task).TITLE}</a>": some for task, some in tasks.items()}
+    body = (
+        f"<h1>Evaluation logs</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} tasks. A run passes when Outcome and"
+        " Plan are full (in Align: Outcome). Shaded by the mean score. A task's name opens its films and logs.</p>"
+        f"{findings.get('overview', '')}<h2>Passed scenes and mean score</h2>"
+        f"{matrix(rows | {'<b>All tasks</b>': episodes}, columns, 'Task')}{followed(episodes)}"
+        f"<h2>What it took</h2>{averages(episodes, columns)}"
+    )
+    return page("Evaluation logs", body)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("out", nargs="?", default=str(ROOT / "rollouts/tests"))
+    parser.add_argument("--jobs", type=int, default=8)
+    args = parser.parse_args()
+    out = Path(args.out).resolve()
+    folders = [path.parent for path in sorted(out.glob("*/*/seed*/result.json"))]
+    if not folders:
+        sys.exit(f"no results in {out}")
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    with ProcessPoolExecutor(args.jobs) as pool:
+        logs = list(pool.map(looked_into, folders))
+    file, tasks = out / "findings.json", defaultdict(list)
+    findings = json.loads(file.read_text()) if file.exists() else {}
+    for folder, log in zip(folders, logs, strict=True):
+        episode = Episode(folder, log)
+        tasks[episode.task].append(episode)
+    for task, episodes in tasks.items():
+        links = "".join(f"<a href='../{other}/index.html'>{layouts.part(other).TITLE}</a>" for other in tasks)
+        (out / task / "index.html").write_text(task_page(task, episodes, findings, links))
+        same = f"<a href='../../index.html'>{layouts.part(task).TITLE}: all episodes</a>"
+        for episode in episodes:
+            (episode.folder / "index.html").write_text(episode_page(episode, findings, same))
+    (out / "index.html").write_text(overview(dict(tasks), findings))
+    print(f"{len(folders)} episodes; open {out / 'index.html'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

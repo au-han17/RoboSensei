@@ -13,6 +13,7 @@ import math
 
 import numpy as np
 
+from src.agent_eval import watch
 from task.RoboDojo.next_gen.pilots import arm
 from task.RoboDojo.next_gen.pilots.moves import (
     JOINT_STEP,
@@ -98,8 +99,18 @@ TOOLS = [
     },
     {
         "name": "wait",
-        "description": "Keep both hands still for some seconds of robot time, at most 10.",
-        "inputSchema": _schema(("seconds",), seconds={"type": "number"}, pictures=_pictures),
+        "description": "Keep both hands still for some seconds of robot time, at most 10. With every, you also see what"
+        " the head camera saw meanwhile: one frame per that many seconds, numbered and with their times, six of them"
+        " side by side in one picture. That is the way to follow something that moves by itself.",
+        "inputSchema": _schema(
+            ("seconds",),
+            seconds={"type": "number"},
+            every={
+                "type": "number",
+                "description": "seconds from frame to frame, 0.5 to 5; at most 12 frames in one call",
+            },
+            pictures=_pictures,
+        ),
     },
     {
         "name": "go_home",
@@ -167,9 +178,9 @@ class Robot:
     """Carries out the calls of an agent with :class:`Hands`.
 
     ``senses`` is the robot's own perception: ``pictures(names)``, ``camera(name)`` (intrinsics and pose in metres on
-    the table), ``tip(side)``, ``opening(side)`` and ``clock()`` (seconds that the robot has moved or waited, and how
-    many it may; None if thinking counts too, which ``episode.Clock`` keeps). ``resets`` is how often the scene may be
-    reset.
+    the table), ``tip(side)``, ``opening(side)``, ``watching()`` (a context whose list fills with the frames of the head
+    camera and their seconds) and ``clock()`` (seconds that the robot has moved or waited, and how many it may; None if
+    thinking counts too, which ``episode.Clock`` keeps). ``resets`` is how often the scene may be reset.
     """
 
     def __init__(self, hands: Hands, senses, resets: int = 0):
@@ -225,13 +236,20 @@ class Robot:
                 break
         return self.state(), self._see(pictures)
 
-    def _wait(self, seconds, pictures=("head",)):
-        self._check(pictures)
+    def _wait(self, seconds, every=None, pictures=None):
+        self._check(pictures or ())
         seconds = _number("seconds", seconds)
         if not 0 < seconds <= 10:
             raise Refused("Wait more than 0 and at most 10 seconds.")
-        self.hands.wait(seconds)
-        return self.state(), self._see(pictures)
+        if every is None:
+            self.hands.wait(seconds)
+            return self.state(), self._see(("head",) if pictures is None else pictures)
+        every = _number("every", every)
+        if not 0.5 <= every <= 5 or seconds / every > 12 + 1e-6:
+            raise Refused("There can be a frame every 0.5 to 5 seconds, and at most 12 in one call.")
+        with self.senses.watching() as seen:
+            self.hands.wait(seconds)
+        return self.state(), watch.pages(watch.pick(seen, every)) | self._see(pictures or ())
 
     def home(self) -> bool:
         """Whether both hands are where they were at the start."""
