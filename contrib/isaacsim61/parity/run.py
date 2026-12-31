@@ -87,8 +87,10 @@ def room(memory: float = ROOM["memory"], gpu: float = ROOM["gpu"]) -> bool:
 def place(cache: Path):
     """Wait until one more simulator may run on this machine, and keep that place until the block ends.
 
-    ``SIMULATORS_AT_ONCE`` says how many may run together, those of other projects included; without it, one. The block
-    gets a function to call with the new process: until that shows up on the GPU, nobody else may count and start.
+    ``SIMULATORS_AT_ONCE`` says how many may run together, those of other projects included; without it, one.
+    ``SIMULATOR_PATIENCE`` is how many seconds pass between two looks for a free place: whoever looks more often than
+    others who wait gets it first. The block gets a function to call with the new process: until that shows up on the
+    GPU, nobody else may count and start.
     """
     most, turn, door = max(1, int(os.environ.get("SIMULATORS_AT_ONCE", "1"))), None, None
     names = ["simulator.lock", *(f"simulator{n}.lock" for n in range(2, most + 1))]
@@ -110,7 +112,7 @@ def place(cache: Path):
                 except BlockingIOError:
                     file.close()
             else:
-                time.sleep(2)
+                time.sleep(float(os.environ.get("SIMULATOR_PATIENCE", "2")))
         told = False
         while door is None:
             door = open(cache / "simulator_door.lock", "w")

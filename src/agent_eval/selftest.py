@@ -523,7 +523,7 @@ def late_calls_do_not_reach_the_next_episode() -> None:
 
 def several_scenes_move_together() -> None:
     """Three robots in one simulator: nobody waits for an agent that thinks, and those that move do so in one step."""
-    steps, inside, asked, seated = [], [], [], threading.Barrier(3)
+    steps, inside, asked, seated, back = [], [], [], threading.Barrier(3), threading.Barrier(2)
     floor = Floor(lambda commands: (steps.append(sorted(commands)), inside.append(threading.current_thread().name)))
 
     class Shared(Paper):
@@ -541,6 +541,8 @@ def several_scenes_move_together() -> None:
         seated.wait()  # on a busy machine a thread may start long after the others
         with floor.away(index):
             time.sleep(thinks)
+        if not thinks:
+            back.wait()
         asked.append(floor.ask(lambda: threading.current_thread().name))
         hands.wait(seconds)
         floor.end(index)
