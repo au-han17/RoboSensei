@@ -54,6 +54,20 @@ morning of that day.
   its recording with the rules as they are now, so a change of the scoring needs no new episodes.
 - **KATA: blocks whose size differs from scene to scene.** `cube:` in a spec may name a parameter of the scene.
 
+## The work of 1 January
+
+The five pilots are rebuilt to your notes of 31 December, one after the other. Each comes here when its scenes, its scoring and its proofs are done and
+two reviewers who knew nothing of it have found neither a blocker nor a major fault. The films follow.
+
+- **Pour: clear mugs, and a choice that can be seen.** The mugs are of glass, 5.4 cm wide and 10 cm deep inside, and stand before the resting wrist cameras. The blocks
+  are round: a small one raises the water by 10.1 mm and the big one by 25.7 mm, which is 14 and 36 pixels in those pictures. There are six choices of blocks instead of four and nine kinds
+  of scene with 240 to 350 ml. The best choice misses the lines by 1.7 to 2.2 mm, both mugs added up, and leads the next one by 5.5 mm or more. Whatever goes into a mug stays there, one reset is
+  allowed, and only the last attempt counts. Two reviewers found no blocker and no major fault; their own plans pass with 100. 32 executions on paper have the verdict of the design, 36
+  claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Mugs and blocks are objects of our own (`task/RoboDojo/objects/`), because
+  RoboDojo has no clear mug and no solid disc that lies flat in one.
+- **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
+  in the mugs.
+
 ## For your review
 
 | To look at | Where |

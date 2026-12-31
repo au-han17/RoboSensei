@@ -2,145 +2,191 @@
 
 from __future__ import annotations
 
-from itertools import combinations
+from itertools import combinations, permutations
 import math
 
 import numpy as np
 
 from task.RoboDojo.next_gen.pilots import layouts, sight
-from task.RoboDojo.next_gen.pilots.layouts import clear, turn
-from task.RoboDojo.next_gen.pilots.strategies import pour_liquid_into_cup_to_level as water_pilot
+from task.RoboDojo.next_gen.pilots.layouts import clear, pour_liquid_into_cup_to_level as pour
+from task.RoboDojo.next_gen.pilots.strategies import pour_liquid_into_cup_to_level as plays
+
+LOST = 0.005  # share of the water that a good pour loses at most, by hand
+BOTTLE_WIDE = 0.041  # radius of the bottle at the height of a mug
 
 
-def seen_inside(mug: layouts.Item, height: float) -> float:
-    """Share of a circle on the mug's inner wall, ``height`` above its floor, that the head camera sees past the rim."""
-    angles = np.linspace(0, 2 * np.pi, 180, endpoint=False)
-    middle, camera = layouts.mug_axis(mug), np.array(sight.CAMERAS["cam_head"][1])
-    ring = middle + layouts.MUG_RADIUS * np.stack([np.cos(angles), np.sin(angles)], axis=1)
-    points = np.column_stack([ring, np.full(len(ring), mug.pos[2] + layouts.MUG_FLOOR + height)])
-    rim = mug.pos[2] + layouts.MUG_FLOOR + layouts.MUG_DEPTH
-    share = (rim - points[:, 2]) / (camera[2] - points[:, 2])
-    crossing = points[:, :2] + share[:, None] * (camera[:2] - points[:, :2])
-    return float((np.hypot(*(crossing - middle).T) <= layouts.MUG_RADIUS + 1e-6).mean())
+def camera_for(mug: layouts.Item) -> str:
+    """The wrist camera of the resting arm that stands on the side of this mug."""
+    return "cam_right_wrist" if mug.pos[0] > 0 else "cam_left_wrist"
 
 
-def lead(scene: dict, shift: float = 0.0, looks: bool = False) -> float:
-    """How much further off (m) than the best amount of stone every other one ends for someone who puts both lines together
-    that much lower, or who goes by how high the water looks beside stones that were put into it. How they are shared
-    between the mugs matters then: the best ones as it looks worst, the others as it looks best."""
-    gap, best = layouts.short_by(scene), layouts.best_blocks(scene)
-
-    def off(name: str) -> list[float]:
-        sizes = [scene[block].size for block in layouts.BLOCK_SETS[name]]
-        above = sum(map(layouts.raises_by, sizes)) - gap + shift
-        heights = [size[2] for size in sizes] if looks else []
-        here = [sum(some) for count in range(len(heights) + 1) for some in combinations(heights, count)]
-        piles = [(pile, sum(heights) - pile) for pile in here]  # in one mug and in the other; a higher one sticks out
-        return [
-            abs(above - sum(map(layouts.looks_lower, both))) for both in piles if max(both) < layouts.line_of(scene)
-        ]
-
-    alike = ("one_big", "two_small")  # the same amount
-    others = [name for name in layouts.BLOCK_SETS if name != best and not (best in alike and name in alike)]
-    return min(min(off(name)) for name in others) - max(off(best))
+def ring(mug: layouts.Item, height: float, radius: float, sides: int = 72) -> np.ndarray:
+    """Points on a circle around the axis of a mug, at a height above its inner floor."""
+    angles = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    x, y = layouts.mug_axis(mug)
+    z = mug.pos[2] + layouts.MUG_FLOOR + height
+    return np.column_stack([x + radius * np.cos(angles), y + radius * np.sin(angles), np.full(sides, z)])
 
 
-def line_with(short: float, layers: int) -> float:
-    """Height of the line in a kind of scene (m)."""
-    small = layouts.raises_by((layouts.BLOCK_SIDE, layouts.BLOCK_SIDE, layouts.BLOCK_HEIGHT["small"]))
-    return (layouts.WATER_PER_LAYER * layers + short * small) / 2
+def share_seen(camera: str, points: np.ndarray) -> float:
+    pixels = sight.project(camera, points)
+    with np.errstate(invalid="ignore"):
+        there = (pixels >= 0).all(axis=1) & (pixels[:, 0] < sight.SIZE[0]) & (pixels[:, 1] < sight.SIZE[1])
+    inside = pixels[there].astype(int)
+    return float((~sight.hidden()[camera][inside[:, 1], inside[:, 0]]).sum()) / len(points)
+
+
+def front_seen(mug: layouts.Item, height: float) -> float:
+    """Share of the half of the glass that faces the wrist camera, at this height above the floor, that it sees."""
+    camera = camera_for(mug)
+    eye, middle = np.array(sight.CAMERAS[camera][1])[:2], layouts.mug_axis(mug)
+    points = ring(mug, height, layouts.MUG_OUTER)
+    towards = (points[:, :2] - middle) @ (eye - middle) / (layouts.MUG_OUTER * np.linalg.norm(eye - middle))
+    return share_seen(camera, points[towards > 0.35])
+
+
+def pixels_per_mm(mug: layouts.Item, height: float) -> float:
+    """Of height on the glass that faces the wrist camera."""
+    camera, middle = camera_for(mug), layouts.mug_axis(mug)
+    eye = np.array(sight.CAMERAS[camera][1])[:2]
+    front = middle + layouts.MUG_RADIUS * (eye - middle) / np.linalg.norm(eye - middle)
+    z = mug.pos[2] + layouts.MUG_FLOOR + height
+    a, b = sight.project(camera, np.array([[*front, z], [*front, z - 0.01]]))
+    return float(abs(b[1] - a[1])) / 10
+
+
+def beside_the_view(scene: dict, mug: layouts.Item) -> float:
+    """How far the bottle stands beside the line from the wrist camera to the mug, glass to glass (m)."""
+    a, b = np.array(sight.CAMERAS[camera_for(mug)][1])[:2], layouts.mug_axis(mug)
+    point = np.array(scene["bottle"].pos[:2])
+    t = np.clip((point - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+    return float(np.linalg.norm(point - a - t * (b - a))) - BOTTLE_WIDE - layouts.MUG_OUTER
+
+
+def every_way(scene: dict, steps: int = 400) -> tuple[float, float, float]:
+    """For all ways to lay the blocks into the two mugs, in any order, and to share the water between them: by how much more
+    than the least the best of each way misses the lines, for the best set of blocks (at most), for every other set (at
+    least), and for anything at all (at least). What stands over the rim is left out."""
+    line, water, least = layouts.line_of(scene), layouts.water_of(scene), min(layouts.misses(scene).values())
+    right, wrong = [], []
+    for name, blocks in layouts.BLOCK_SETS.items():
+        kinds = [plays.kind_of(block) for block in blocks]
+        ways = {(order[:cut], order[cut:]) for order in set(permutations(kinds)) for cut in range(len(order) + 1)}
+        for here, there in ways:
+            best = np.inf
+            for share in np.linspace(0, water, steps):
+                a, b = (
+                    layouts.level_with(w, [pour._size(kind) for kind in own])
+                    for w, own in ((share, here), (water - share, there))
+                )
+                if max(a, b) <= layouts.MUG_DEPTH:
+                    best = min(best, abs(a - line) + abs(b - line))
+            (right if name == layouts.best_blocks(scene) else wrong).append(best - least)
+    return max(right), min(wrong), min(right + wrong)
+
+
+def above_the_least(scene: dict, share: float) -> tuple[float, float]:
+    """After so much of the water was lost before the last block went in: how much more than the least the blocks miss that
+    were the best before, and the best of all others. The plan is full up to 1.2 mm and gets nothing from 2.4 mm on."""
+    off, best = layouts.misses(scene, share * layouts.water_of(scene)), layouts.best_blocks(scene)
+    least = min(off.values())
+    return off[best] - least, min(miss for name, miss in off.items() if name != best) - least
 
 
 def facts(scene: dict) -> dict:
-    line, water = layouts.line_of(scene), layouts.water_of(scene)
+    line, water, gap = layouts.line_of(scene), layouts.water_of(scene), layouts.short_by(scene)
     off, best = layouts.misses(scene), layouts.best_blocks(scene)
-    small, big = (scene[name].size for name in ("block_small_1", "block_big"))
-    everything = list(scene.values())
+    others = [miss for name, miss in off.items() if name != best]
+    after = layouts.misses(scene, LOST * water)
+    lead_after = min(miss for name, miss in after.items() if name != best) - after[best]
+    edges = []
+    for shift in (-pour.LINE_WIDTH, pour.LINE_WIDTH):  # one line higher and the other lower by half its width
+        now = {name: abs(total - gap - shift) for name, total in pour.SUMS.items()}
+        edges.append(min(miss for name, miss in now.items() if name != best) - now[best])
+    right, wrong, anything = every_way(scene)
+    mugs = [scene["mug_a"], scene["mug_b"]]
     loose = [scene[name] for name in layouts.BLOCKS]
-    # Two small blocks do what the big one does, so what counts as "next" is the next amount, not the next name.
-    other = [miss for miss in off.values() if miss > off[best] + 1e-4]
-    passes = off[best] + layouts.CLOSE_ENOUGH
-    # What stands in the two mugs if the first is filled to the line and the rest goes into the second.
-    rest = min(water - line, line)
-    under = {name: line - sum(scene[block].size[2] for block in blocks) for name, blocks in layouts.BLOCK_SETS.items()}
-    return {
-        "line_mm": 1000 * line,
-        "kinds_with_this_line": len(
-            {short for _, short, layers in layouts.SHORT_BY if abs(line_with(short, layers) - line) < 0.0005}
-        ),
-        "best_misses_by_mm": 1000 * off[best],
-        "next_misses_by_mm": 1000 * min(other),
-        "next_misses_more_by_small_blocks": (min(other) - off[best]) / layouts.raises_by(small),
-        "first_mug_may_be_off_mm": 500 * layouts.CLOSE_ENOUGH,
-        "wins_from_an_edge_by_mm": 1000 * min(lead(scene, both) for both in (-layouts.LINE_WIDTH, layouts.LINE_WIDTH)),
-        "looks_best_by_mm": 1000 * lead(scene, looks=True),
-        "looks_clearly_best": lead(scene, looks=True) >= 0.004,
-        "next_does_not_pass_by_mm": 1000 * (min(other) - passes),
-        "water_ml": 1e6 * water * layouts.MUG_AREA,
-        "water_short_ml": 1e6 * layouts.short_by(scene) * layouts.MUG_AREA,
-        "small_raises_mm": 1000 * layouts.raises_by(small),
-        "big_is_two_small": abs(layouts.volume(big) / layouts.volume(small) - 2),
-        "goes_in_by_mm": 1000 * (2 * layouts.MUG_RADIUS - math.hypot(*big[:2])),
-        "not_beside_each_other_mm": 1000 * (math.hypot(small[0], 2 * small[0]) - 2 * layouts.MUG_RADIUS),
-        "two_lie_under_the_line_mm": 1000 * under["small_and_big"],
-        "all_three_stick_out": under["all_three"] - 3 * layouts.UNDER_BLOCK < 0,
-        "a_pile_of_all_does": water_pilot.piled_up(scene) <= passes,
-        "halves_do": water_pilot.best_for_halves(scene)[0] <= passes,
-        "up_to_the_line_does": off[water_pilot.too_much(scene)] <= passes,
-        "never_over_does": off[water_pilot.never_over(scene)] <= passes,
-        "line_seen": min(seen_inside(scene[mug], line) for mug in ("mug_a", "mug_b")),
-        "rest_seen": min(seen_inside(scene[mug], rest) for mug in ("mug_a", "mug_b")),
-        "clearance_cm": 100 * min(clear(a, b) for a, b in combinations(everything, 2)),
-        "blocks_apart_deg": min(turn(a.yaw, b.yaw) for a, b in combinations(loose, 2)),
-        "blocks_to_table_deg": min(turn(item.yaw) for item in loose),
-        "x_reach_cm": 100 * max(abs(item.pos[0]) for item in everything),
-        "y_far_cm": 100 * max(item.pos[1] for item in everything),
-    } | {f"right_{name}": best == name for name in layouts.BLOCK_SETS if name != "two_small"}
+    looks = [front_seen(mug, height) for mug in mugs for height in (line - 0.03, line - 0.01, line, line + 0.01)]
+    scale = [pixels_per_mm(mug, line) for mug in mugs]
+    full = layouts.MUG_AREA * (line + pour.SUMS["all_three"] - layouts.MUG_DEPTH)
+    return (
+        {
+            "line_mm": 1000 * line,
+            "water_ml": 1e6 * water * layouts.MUG_AREA,
+            "best_misses_by_mm": 1000 * off[best],
+            "next_misses_more_mm": 1000 * (min(others) - off[best]),
+            "next_does_not_pass_by_mm": 1000 * (min(others) - off[best] - layouts.CLOSE_ENOUGH),
+            "lead_after_half_percent_lost_mm": 1000 * lead_after,
+            "others_after_1_percent_mm": 1000 * above_the_least(scene, 0.01)[1],
+            "others_after_1_25_percent_mm": 1000 * above_the_least(scene, 0.0125)[1],
+            "best_after_2_percent_mm": 1000 * above_the_least(scene, 0.02)[0],
+            "lead_from_an_edge_mm": 1000 * min(edges),
+            "right_blocks_any_way_mm": 1000 * right,
+            "other_blocks_any_way_mm": 1000 * wrong,
+            "anything_at_all_mm": 1000 * anything,
+            "all_into_the_full_mug_over_ml": 1e6 * full,
+            "line_seen": min(looks),
+            "small_block_px": 1000 * pour.RAISES["block_small_1"] * min(scale),
+            "lead_px": 1000 * (min(others) - off[best]) * min(scale),
+            "line_px": 1000 * pour.LINE_WIDTH * min(scale),
+            "bottle_beside_the_view_cm": 100 * min(beside_the_view(scene, mug) for mug in mugs),
+            "clearance_cm": 100 * min(clear(a, b) for a, b in combinations(scene.values(), 2)),
+            "far_arm_cm": 100 * max(math.hypot(abs(b.pos[0]) + 0.30, b.pos[1] + 0.45) for b in loose),
+            "mugs_apart_cm": 100 * abs(mugs[0].pos[1] - mugs[1].pos[1]),
+        }
+        | {f"right_{name}": best == name for name in layouts.BLOCK_SETS}
+        | {
+            "never_over_does": plays.never_over(scene) == best,
+            "until_reached_does": plays.until_reached(scene) == best,
+            "small_first_does": plays.one_by_one(*layouts.BLOCKS)(scene) == best,
+            "big_first_does": plays.one_by_one(*reversed(layouts.BLOCKS))(scene) == best,
+            "own_height_does": plays.by_height(scene) == best,
+            "halves_do": plays.halves(scene)[0] == best,
+        }
+    )
 
 
 CLAIMS = [
-    ("best_misses_by_mm", ">=", 1.28, "nothing brings the water to both lines exactly"),
-    ("best_misses_by_mm", "<=", 1.36, "the best that is possible misses by a sixth of a small block"),
-    ("next_misses_by_mm", ">=", 6.5, "and the next best by five sixths of one, or more"),
-    ("next_misses_more_by_small_blocks", "<=", 1.01, "at most one small block more, so it has to be worked out"),
-    ("first_mug_may_be_off_mm", ">=", 2.5, "the first mug may be this far off, even on the wrong side of the line"),
-    ("next_does_not_pass_by_mm", ">=", 0.15, "and still nothing but the best amount of stone passes"),
-    ("wins_from_an_edge_by_mm", ">=", 2.15, "the best amount is also best for one who goes by an edge of the line"),
+    ("best_misses_by_mm", ">=", 1.69, "nothing brings the water to both lines exactly"),
+    ("best_misses_by_mm", "<=", 2.21, "the best blocks leave both lines missed by about 2 mm, added up"),
+    ("next_misses_more_mm", ">=", 5.4, "every other set of blocks misses by at least 5.4 mm more"),
+    ("next_does_not_pass_by_mm", ">=", 0.4, "so it cannot pass, however well it is poured"),
+    ("lead_after_half_percent_lost_mm", ">=", 4.0, "not even after half a percent of the water was lost"),
     (
-        "looks_best_by_mm",
+        "others_after_1_percent_mm",
         ">=",
-        2.0,
-        "nor does any other look better, going by the mean of how much lower the simulated water stands beside stones",
+        2.4,
+        "with one percent lost before the last block, other blocks get nothing for the plan",
     ),
-    ("big_is_two_small", "<=", 1e-5, "two small blocks are as much as the big one"),
-    ("line_mm", ">=", 55.0, "the line is at nearly the same height in every scene"),
-    ("line_mm", "<=", 57.2, "give or take 1.1 mm"),
-    ("kinds_with_this_line", ">=", 2, "and scenes with another best choice have it within half a millimetre"),
-    ("goes_in_by_mm", ">=", 6.7, "every block drops into a mug at any heading"),
-    ("not_beside_each_other_mm", ">=", 5.0, "but no two of them side by side"),
-    ("two_lie_under_the_line_mm", ">=", 4.0, "small and big on top of each other lie under the line"),
-    ("line_seen", ">=", 0.3, "the head camera sees a good part of the line inside each mug"),
-    ("clearance_cm", ">=", 4.9, "a hand fits between any two things"),
-    ("blocks_apart_deg", ">=", 4.99, "no two blocks are parallel"),
-    ("blocks_to_table_deg", ">=", 4.99, "nor is one parallel to the table"),
-    ("x_reach_cm", "<=", 45.0, "everything lies within reach, left to right"),
-    ("y_far_cm", "<=", 4.0, "and front to back"),
+    ("others_after_1_25_percent_mm", ">=", 1.2, "and with one and a quarter they still do not pass"),
+    ("best_after_2_percent_mm", "<=", 1.2, "while the best blocks pass even after two percent"),
+    ("lead_from_an_edge_mm", ">=", 1.0, "and the best is also best for one who goes by an edge of the line"),
+    ("right_blocks_any_way_mm", "<=", 0.1, "the best blocks do as well in any order, in either mug or shared out"),
+    ("other_blocks_any_way_mm", ">=", 5.4, "and no other blocks come near, however they are laid and the water shared"),
+    ("anything_at_all_mm", ">=", -0.01, "nothing at all does better than the best blocks"),
+    ("all_into_the_full_mug_over_ml", ">=", 30.0, "all blocks into the mug that stands at the line make it run over"),
+    ("line_mm", ">=", 76.49, "the line is at nearly the same height in every scene"),
+    ("line_mm", "<=", 77.51, "give or take half a millimetre"),
+    ("line_seen", ">=", 0.85, "the wrist camera of the arm at rest sees the water and the line through the glass"),
+    ("small_block_px", ">=", 10.0, "where a small block raises the water by ten pixels"),
+    ("lead_px", ">=", 6.0, "and the next best blocks are off by six more"),
+    ("line_px", ">=", 2.0, "the red line is two pixels wide"),
+    ("bottle_beside_the_view_cm", ">=", 0.5, "and the bottle does not stand in the way"),
+    ("clearance_cm", ">=", 5.0, "a hand fits between any two things"),
+    ("far_arm_cm", "<=", 51.0, "either arm reaches every block"),
+    ("mugs_apart_cm", ">=", 1.0, "the mugs do not stand side by side"),
 ]
 SHARES = [
-    ("right_nothing", 0.1, 0.25, "every choice is right in some of the scenes: no block at all"),
-    ("right_one_small", 0.2, 0.4, "one small block"),
-    ("right_one_big", 0.1, 0.25, "the big one or both small ones"),
-    ("right_small_and_big", 0.1, 0.25, "a small one and the big one"),
-    ("right_all_three", 0.05, 0.2, "all three"),
-    ("all_three_stick_out", 1.0, 1.0, "which have to be shared out: piled up in one mug they stick out"),
-    ("a_pile_of_all_does", 0.05, 0.2, "no habit is right everywhere: all three piled up in the second mug"),
-    ("up_to_the_line_does", 0.35, 0.65, "blocks until the water has reached the line"),
-    ("never_over_does", 0.35, 0.65, "blocks as long as it stays below"),
-    ("halves_do", 0.45, 0.7, "half of the liquid into each mug and the blocks that do best then"),
-    (
-        "looks_clearly_best",
-        0.75,
-        0.95,
-        "the best amount looks best by more than that varies, but not with 148 and 154 ml, where the eye can hardly tell",
-    ),
+    ("right_nothing", 0.04, 0.14, "every set of blocks is the best in some of the scenes: none"),
+    ("right_one_small", 0.10, 0.27, "one small one"),
+    ("right_two_small", 0.08, 0.25, "both small ones"),
+    ("right_one_big", 0.12, 0.30, "the big one"),
+    ("right_small_and_big", 0.13, 0.32, "a small one and the big one"),
+    ("right_all_three", 0.08, 0.25, "all three"),
+    ("never_over_does", 0.0, 0.6, "no habit is right in more than six of ten: as much as goes in under the lines"),
+    ("until_reached_does", 0.0, 0.6, "blocks until the lines are reached"),
+    ("small_first_does", 0.0, 0.6, "the small ones first, until the lines are reached"),
+    ("big_first_does", 0.0, 0.6, "the big one first, until the lines are reached"),
+    ("own_height_does", 0.0, 0.6, "a block raises the water by its own height"),
+    ("halves_do", 0.0, 0.6, "half of the water into each mug, and the blocks that do best there"),
 ]

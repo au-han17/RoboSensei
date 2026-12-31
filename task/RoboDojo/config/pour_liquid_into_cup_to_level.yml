@@ -1,4 +1,4 @@
-# Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts.py samples them and
+# Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts/pour_liquid_into_cup_to_level.py samples them and
 # checks every clearance, and task/RoboDojo/layouts/arx_x5/<seed>/pour_liquid_into_cup_to_level_<n>.json holds the result.
 
 Rigid:
@@ -22,8 +22,8 @@ Rigid:
 
     category:
       -
-        name: "mug"
-        index: [15]
+        name: "clear_mug"
+        index: [0]
 
     select_mode:
       nums: 2
@@ -36,8 +36,8 @@ Rigid:
 
     category:
       -
-        name: "block"
-        index: [20]
+        name: "round_stone"
+        index: [0]
 
     select_mode:
       nums: 2
@@ -50,8 +50,8 @@ Rigid:
 
     category:
       -
-        name: "block"
-        index: [7]
+        name: "round_stone"
+        index: [1]
 
     select_mode:
       nums: 1

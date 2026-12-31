@@ -1,0 +1,121 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "3 (brief scene_1)",
+   "played_as": "plan_a: all three stones into the tilted mugs, pour (levels +15 mm in both, surplus over 69 ml, liquid left), reset. Then step 8: water only, mug 1 to its line, the rest into mug 2, 28 ml missing, one small stone into mug 2. Own script; nearest listed cases are wrong_guess, then water_then_blocks. In attempt 2 the mugs were set at y = -6 cm instead of -12, because a stone lies there; this does not affect the score.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; miss 2.04 mm (least possible 2.04); the first attempt alone was a fail with 32.8",
+   "defensible": true,
+   "why_points_were_lost": "none lost"
+  },
+  {
+   "reviewer": "A",
+   "scene": "3 (brief scene_1), step 8 read the other way",
+   "played_as": "plan_a with halves=True: in attempt 2 the water is shared as in step 5 (each mug to 5 mm under the line, then the lower one), then one small stone. Step 8 does not say how to share. Step 7 says 'each mug to its line', so the row above is the more natural reading.",
+   "passed": false,
+   "score": 59.8,
+   "axes": "S 15, C 10, O 39.8, P 20, E 15 (S, C and E do not count after a fail); ends -5.0 and +3.0 mm, miss 7.96 against 7.04 allowed",
+   "defensible": false,
+   "why_points_were_lost": "The right stone, but both mugs were left short, so the stone lifts one mug over its line while the other stays low. Pouring from mug to mug would mend it. Reviewer A accepts this failure in the attack ('half into each mug, then the best stones there')."
+  },
+  {
+   "reviewer": "A",
+   "scene": "7 (brief scene_2)",
+   "played_as": "plan_a: all stones first, surplus 28 ml read off, reset, big stone and one small one spread over both mugs, mug 1 to its line, the rest into mug 2",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; miss 1.95 mm (least possible 1.95); first attempt 38.6, fail",
+   "defensible": true,
+   "why_points_were_lost": "none lost"
+  },
+  {
+   "reviewer": "A",
+   "scene": "0 (brief scene_3)",
+   "played_as": "plan_a: all stones first, surplus 63 ml read off, reset, two small stones, mug 1 to its line, the rest into mug 2",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; miss 1.75 mm (least possible 1.75); first attempt 34.4, fail",
+   "defensible": true,
+   "why_points_were_lost": "none lost"
+  },
+  {
+   "reviewer": "A",
+   "scene": "1 (not in the briefs; stands for the scenes in which all three stones are right, 32 of 200)",
+   "played_as": "plan_a: all stones first, bottle emptied, levels 1.0 and 0.9 mm under the lines, keeps the first attempt. Scored like lucky_guess.",
+   "passed": true,
+   "score": 85,
+   "axes": "S 0, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "S: the first stone went in before the bottle had run dry. But the result was checked with the bottle empty and the reset still in hand, and no other set is better. The same end state with water first gets 100."
+  },
+  {
+   "reviewer": "B",
+   "scene": "3 (brief scene_1)",
+   "played_as": "plan_b: mugs moved, 50 mm into mug 1, mug 2 to the line, the rest into mug 1 (65.2 and 77.3 mm), gap read as 11.5 mm, one small stone into mug 1 held at 30 degrees; no reset",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; miss 2.04 mm (least possible 2.04)",
+   "defensible": true,
+   "why_points_were_lost": "none lost; his optional second attempt (stones into dry mugs first) also gets 100"
+  },
+  {
+   "reviewer": "B",
+   "scene": "7 (brief scene_2)",
+   "played_as": "plan_b: levels 50.0 and 70.1 mm, gap 33.9 mm, big stone into mug 1, a small one into mug 2; ends -1.3 and +3.3 mm; no reset",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; miss 4.55 mm (least possible 1.95, 6.95 allowed)",
+   "defensible": true,
+   "why_points_were_lost": "none lost, but only 2.4 mm of the 5 mm allowance is left. Mug 1 filled 1 mm too low still passes, 2 mm too low fails with 59.6 if nobody mends it. His own keep-or-reset rule or pouring from mug to mug would mend it; with the reset he gets 100 (miss 1.95)."
+  },
+  {
+   "reviewer": "B",
+   "scene": "0 (brief scene_3)",
+   "played_as": "plan_b: levels 58.6 and 77.1 mm, gap 18.3 mm, both small stones into mug 1; ends +1.75 and 0 mm; no reset",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; miss 1.75 mm (least possible 1.75)",
+   "defensible": true,
+   "why_points_were_lost": "none lost; the second attempt also gets 100"
+  },
+  {
+   "reviewer": "B (attack, finding 1)",
+   "scene": "3 (brief scene_1)",
+   "played_as": "plan_b with lifts=True: every stone is lifted once to learn what it is and set down again, then plan B",
+   "passed": true,
+   "score": 92.5,
+   "axes": "S 15, C 10, O 40, P 20, E 7.5",
+   "defensible": true,
+   "why_points_were_lost": "E: 4 pick-ups of stones where 2 are free. The instruction does not ask for few pick-ups. The robot is not told that the discs are stone."
+  },
+  {
+   "reviewer": "B (attack, finding 1)",
+   "scene": "7 and 0 (brief scenes 2 and 3), the same score in both",
+   "played_as": "plan_b with lifts=True",
+   "passed": true,
+   "score": 94,
+   "axes": "S 15, C 10, O 40, P 20, E 9",
+   "defensible": true,
+   "why_points_were_lost": "E: 5 pick-ups where 3 are free"
+  },
+  {
+   "reviewer": "A (attack, finding 2)",
+   "scene": "7 and 0 (brief scenes 2 and 3), the same score in both",
+   "played_as": "sets_out: water first, the two stones that are needed are first set down beside the mugs, then put in. In scene 3 one stone is needed and this costs nothing (100). In scene 1, where all three are needed, it gets 95.",
+   "passed": true,
+   "score": 96.2,
+   "axes": "S 15, C 10, O 40, P 20, E 11.2",
+   "defensible": true,
+   "why_points_were_lost": "E: 4 pick-ups where 3 are free; setting a stone down closer counts like a try"
+  }
+ ],
+ "defects": [
+  "No defect in the verdicts. As written, both plans pass with 100 in scenes 3, 7 and 0. Over 200 scenes on paper both pass in all 200: plan B always with 100, plan A with 100 in 168 and 85 in 32. These are traces without physics: exact levels, no splashes, no reach or collision check.",
+  "Minor, staging (shortage_known): plan A gets 85 instead of 100 in every scene where all three stones are the best set (32 of 200, 16%; played in seed 1). S is read when the first stone goes in and gives 0 because the bottle was not yet empty. But the robot then sees the bottle empty with both levels within 1 mm of the lines, still has its reset, and no other set is closer. The same end state in the other order gets 100, so two equal solutions score differently. The spec does this on purpose (lucky_guess = 85): the trace does not show whether the robot checked or was lucky. It does not occur in scenes 3, 7 or 0.",
+  "Minor, economy (few_pickups): lifting each stone once to learn what it is costs 7.5 points in scene 3 (92.5) and 6 in scenes 7 and 0 (94). Setting the needed stones down beside the mugs first costs 3.8 in scenes 7 and 0 (96.2) and 5 where all three are needed (95). Both are careful preparation, and the instruction gives no reason to count pick-ups. Counting only pick-ups that end with the stone in a mug, or allowing one extra per stone, would remove it. The verdict is not affected.",
+  "Not a defect, but a thin margin in outcome (distance_to_the_lines): plan B's uneven first fill leaves only 2.4 mm of the 5 mm allowance in scene 7. If the first mug is filled too low and nobody mends it, plan B fails in 3 of 60 scenes at 1 mm, 9 at 1.5 mm and 11 at 2 mm, with the right stones. Plan A fails in none up to 2 mm either way, but at 3 mm in 22 of 60 (too low) and 29 of 60 (too high). The reset or pouring from mug to mug mends it, and reviewer B does not call it unfair. He does ask the owner, as a major point, to name or widen the tolerance.",
+  "Note on the task text: the plans' scene 3 is brief scene_1, scene 7 is brief scene_2 and scene 0 is brief scene_3; matched by the positions of all objects. The numbers can be repeated with /tmp/claude-1000/s/054499176696/scratchpad/build/pour_liquid_into_cup_to_level/reviewers.py (three scenes and seed 1; --many 200 for all scenes) and /tmp/claude-1000/s/054499176696/scratchpad/build/pour_liquid_into_cup_to_level/reviewers_errors.py (fill errors). Nothing in the building copy was changed."
+ ]
+}

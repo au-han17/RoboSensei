@@ -47,11 +47,9 @@ One simulator at a time; each of these waits for the one before it.
 | `report.py` | Compares rollouts with the design and stores what belongs into git. |
 | `gallery.py` | One page with every film, its score and what the design predicted: `docs/pilots/review.html`. Run it after `report.py`. |
 | `recorder_test.py` | Tests the KATA recorder on RoboDojo's own `push_T`. |
-| `liquid.py` | Measures how high the simulated water stands in a mug, with and without blocks in it. |
-| `into_bottle.py` | Looks into the bottle from above: can a camera see how much is in it? |
 | `steady.py` | Stacks the three bowls in every order, with and without dolls in them, and knocks against the stack. |
 | `rest_test.py` | Checks that an episode ends three seconds after both hands have come to rest, and not while one still moves. |
-| `pilot_task.py`, `world.py`, `kit.py`, `simulate.py`, `water.py` | Shared by the above: the task class of the pilots, the running scene as the robot scripts see it, starting an evaluation without a policy, the simulator half of `rollout.py`, and how high water stands. |
+| `pilot_task.py`, `world.py`, `kit.py`, `simulate.py`, `standing.py` | Shared by the above: the task class of the pilots, the running scene as the robot scripts see it, starting an evaluation without a policy, the simulator half of `rollout.py`, and the liquid of pour: particles while it flows, and a still surface at the counted height once it stands in a mug. |
 
 ```bash
 export OMNI_KIT_ACCEPT_EULA=YES   # accepts NVIDIA's licence
