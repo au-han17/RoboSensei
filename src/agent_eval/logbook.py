@@ -55,6 +55,7 @@ th,td{padding:7px 11px;border-bottom:1px solid var(--line);text-align:left;verti
 th{font-weight:600;font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.heat{background:rgba(var(--tint),calc(var(--share)*.55));text-align:center;white-space:nowrap}
 td.edge,th.edge{border-left:2px solid var(--line)}
+th.scene{min-width:150px;max-width:190px}th.scene p{margin:4px 0;font-weight:400}
 .grid td{padding:5px;width:206px;min-width:172px;max-width:230px}.shot{display:block;text-decoration:none;color:inherit;font-size:13px}
 .shot img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block;background:#000}
 .bars{display:flex;gap:4px;margin-top:3px}.bars div{flex:1;font-size:10px;white-space:nowrap;color:var(--soft)}
@@ -255,6 +256,12 @@ def by_scene(episodes: list[Episode]) -> tuple[str, dict[int, str]]:
     return " ".join([*first[:begin], "\u2026", *first[len(first) - last :]]), parts
 
 
+def right_answer(task: str, scene: int) -> str:
+    """What the file of the task says is right in a scene. The players never see it."""
+    says = getattr(layouts.part(task), "answer", None)
+    return says(layouts.sample(task, scene)) if says else ""
+
+
 def page(title: str, body: str, up: str = "", links: str = "") -> str:
     back = "".join(f"<a href='{href}'>{escape(name)}</a>" for name, href in (("All tasks", up),) if href)
     return (
@@ -453,11 +460,12 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
         for m in sorted(log.get("metrics", []), key=lambda m: list(AXES).index(m["axis"]))
     )
     words = "".join(f"<li>{escape(line)}</li>" for line in log.get("words") or [])
-    found = findings.get(episode.key, "")
+    found, right = findings.get(episode.key, ""), right_answer(episode.task, episode.scene)
     body = (
         f"<h1>{layouts.part(episode.task).TITLE}, scene {episode.scene}: {MODELS.get(episode.agent, episode.agent)},"
         f" {titled(episode.variant)}</h1><p>{episode.verdict()} <span class=soft>of 100</span></p>"
         f"<blockquote>{escape(episode.asked)}</blockquote>{notices(log)}"
+        + (f"<p class=soft>In this scene: {escape(right)}</p>" if right else "")
         + (f"<ul>{words}</ul>" if words else "")
         + (f"<h2>What happened</h2>{found}" if found else "")
         + f"<h2>Film and measurements</h2><p class='soft small'>A click on the curves or on a time below moves the film.</p>"
@@ -580,8 +588,11 @@ def task_page(task: str, episodes: list[Episode], findings: dict, links: str) ->
                 for e in shots
             )
             cells += "</td>"
-        part = f"<br><span class='soft small'>{escape(parts[scene])}</span>" if parts else ""
-        rows += f"<tr><th>Scene {scene}{part}</th>{cells}</tr>"
+        said = [parts[scene]] if parts else []
+        said = "".join(
+            f"<p class='soft small'>{escape(text)}</p>" for text in (*said, right_answer(task, scene)) if text
+        )
+        rows += f"<tr><th class=scene>Scene {scene}{said}</th>{cells}</tr>"
     found, cameras = findings.get(task, ""), first_to_look_at(task)
     seen = " and the ".join(CAMERAS[camera] for camera in cameras) + (" cameras" if len(cameras) > 1 else "")
     wide = " two" if len(cameras) > 1 else ""

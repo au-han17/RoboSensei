@@ -74,7 +74,7 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   of such a run says that it would get 100 if any row counted.
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs. A moment that falls into the last second, after the end of the film, is shown with the film's last picture. In the table of all episodes
-  of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene.
+  of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene. So does what would have been right there, for example which blocks belong into the mugs.
 - **Many scenes side by side run a third faster,** with the same results. Each command takes ten steps of the physics, and after every one of them all poses were written to the scene file
   for cameras that look at it once per command at most. The pilots now write them once, at the end (`reads_stage` in `env/environment/base_env.py`; RoboDojo's own tasks are left as they
   were). The pose of a thing that rests is not computed anew each time, and pictures lose their empty fourth channel on the graphics card. Measured with ten robots in pour as long as no water

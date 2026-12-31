@@ -357,6 +357,24 @@ def params(items: dict[str, Item]) -> dict:
     }
 
 
+def named(small: int, big: int) -> str:
+    texts = ["", "one small block", "both small blocks"][small], "the big one" if small and big else "the big block"
+    return " and ".join(text for text in (texts[0], texts[1] if big else "") if text) or "no block"
+
+
+def named_set(name: str) -> str:
+    return named(*(sum(kind in block for block in BLOCK_SETS[name]) for kind in ("small", "big")))
+
+
+def answer(items: dict[str, Item]) -> str:
+    """What is right in a scene, for the evaluation log."""
+    (best, least), (second, more) = list(misses(items).items())[:2]
+    return (
+        f"Right: {named_set(best)}. Both mugs together then end {1000 * least:.1f} mm off the lines. "
+        f"Next best: {named_set(second)}, {1000 * more:.1f} mm."
+    )
+
+
 def in_words(compiled, trace) -> list[str]:
     """What the scoring saw in an episode, for people: how far both mugs together ended off the lines, what was possible and
     what is allowed, and which stones lie in the mugs."""
@@ -386,16 +404,11 @@ def in_words(compiled, trace) -> list[str]:
     if rest > 0.0001:
         said.append(f"{mm * rest:.1f} mm are for liquid left in the bottle that has no room below the lines.")
 
-    def named(small: int, big: int) -> str:
-        texts = ["", "one small block", "both small blocks"][small], "the big one" if small and big else "the big block"
-        return " and ".join(text for text in (texts[0], texts[1] if big else "") if text) or "no block"
-
     inside = [round(sum(last[name] for name in names)) for names in parts.values()]
     gap = 2 * line - last["$water"] * (1 - last["lost_by_then"])
-    best = BLOCK_SETS[min(SUMS, key=lambda name: (round(abs(SUMS[name] - gap), 6), len(BLOCK_SETS[name])))]
-    right = [sum(kind in name for name in best) for kind in ("small", "big")]
+    best = min(SUMS, key=lambda name: (round(abs(SUMS[name] - gap), 6), len(BLOCK_SETS[name])))
     here = "for the liquid that was left" if last["lost_by_then"] > 0.005 else "here"
-    said.append(f"In the mugs: {named(*inside)}. The best choice {here}: {named(*right)}.")
+    said.append(f"In the mugs: {named(*inside)}. The best choice {here}: {named_set(best)}.")
     said.append(f"Beside the mugs: {100 * lost:.1f}% of the liquid. Left in the bottle: {100 * left:.1f}%.")
     return said
 
