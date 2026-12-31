@@ -162,9 +162,9 @@ class LayoutManager:
                         if "type" in inst and inst["type"] == "cluttered":
                             usd_path = f"{OBJECTS_PATH}/Clutter/{cat}/{cat_idx:05d}/object.usdz"
                         else:
-                            usd_path = f"{OBJECTS_PATH}/{key}/{cat}/{cat_idx:05d}/object.usdz"
+                            usd_path = f"{self._category_dir(key, cat)}/{cat_idx:05d}/object.usdz"
                         if not os.path.exists(usd_path):
-                            usd_path = f"{OBJECTS_PATH}/{key}/{cat}/{cat_idx:05d}/object.usd"
+                            usd_path = f"{self._category_dir(key, cat)}/{cat_idx:05d}/object.usd"
                         # Objects that persist across reloads (e.g. rigid bodies
                         # on CUDA) keep their prim; reuse its name so layout
                         # records keep resolving to the live scene object.
@@ -191,7 +191,7 @@ class LayoutManager:
                         if "type" in inst and inst["type"] == "cluttered":
                             modeldir = f"{OBJECTS_PATH}/Clutter/{cat}"
                         else:
-                            modeldir = f"{OBJECTS_PATH}/{key}/{cat}"
+                            modeldir = self._category_dir(key, cat)
                         data = load_object_metadata(modeldir, cat_idx)
                         data["model_name"] = cat
                         data["model_id"] = cat_idx
@@ -817,10 +817,16 @@ class LayoutManager:
         else:
             raise ValueError(f"Object name '{object_name}' does not match the expected pattern 'modelname_id'")
 
+    @staticmethod
+    def _category_dir(type: str, name: str) -> str:
+        """Folder of a category: among the downloaded assets, or among the objects that this repository makes itself."""
+        downloaded, own = os.path.join(OBJECTS_PATH, type, name), os.path.join(OWN_OBJECTS_PATH, type, name)
+        return own if os.path.isdir(own) and not os.path.isdir(downloaded) else downloaded
+
     def _get_category_indices(self, cat_name: List[str], type: str) -> List[List[int]]:
         cat_idx = []
         for name in cat_name:
-            modeldir = os.path.join(OBJECTS_PATH, type, name)
+            modeldir = self._category_dir(type, name)
             if not os.path.isdir(modeldir):
                 cat_idx.append([])
                 continue

@@ -1,8 +1,8 @@
 """Snapshot of the existing RoboDojo asset library.
 
-Process specs may only reference assets that already ship with the benchmark.  The compiler
-enforces that against a frozen snapshot of ``Assets/Object/RoboDojo/**/metadata.json`` so
-the check also works where the (git-ignored) asset tree is absent.
+Process specs may only reference assets that already ship with the benchmark, or that this repository makes
+itself (``task/RoboDojo/objects``).  The compiler enforces that against a frozen snapshot of
+``Assets/Object/RoboDojo/**/metadata.json`` so the check also works where the (git-ignored) asset tree is absent.
 
 Regenerate with::
 
@@ -19,6 +19,7 @@ from kata.errors import SpecError
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INVENTORY_PATH = REPO_ROOT / "task" / "RoboDojo" / "next_gen" / "asset_inventory.json"
+OWN_OBJECTS = REPO_ROOT / "task" / "RoboDojo" / "objects"
 ASSET_KINDS = ("Rigid", "Geometry", "Articulation", "Garment", "Fluid", "Dynamic", "Clutter")
 
 
@@ -81,7 +82,10 @@ class AssetInventory:
     def load(cls, path: str | Path | None = None) -> AssetInventory:
         target = Path(path) if path is not None else DEFAULT_INVENTORY_PATH
         with target.open(encoding="utf-8") as handle:
-            return cls(json.load(handle))
+            data = json.load(handle)
+        for kind, categories in build_inventory(OWN_OBJECTS).items():
+            data[kind] = categories | data.get(kind, {})  # as the loader does, a downloaded category goes first
+        return cls(data)
 
     def resolve(self, ref: str, *, where: str = "") -> tuple[str, str, list[int]]:
         """Validate ``Kind/category/index`` and return ``(kind, category, indices)``.

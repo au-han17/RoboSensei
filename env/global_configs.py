@@ -8,6 +8,7 @@ ROOT_DIR = os.path.join(current_dir, "..")
 BENCHMARK = "RoboDojo"
 ASSETS_PATH = os.path.join(ROOT_DIR, "Assets")
 OBJECTS_PATH = os.path.join(ROOT_DIR, f"Assets/Object/{BENCHMARK}")
+OWN_OBJECTS_PATH = os.path.join(ROOT_DIR, f"task/{BENCHMARK}/objects")  # made by scripts of this repository
 ROBOTS_PATH = os.path.join(ROOT_DIR, "Assets/Robots")
 ENV_CONFIG_PATH = os.path.join(ROOT_DIR, "env_cfg")
 
