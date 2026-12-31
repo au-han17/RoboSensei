@@ -198,7 +198,7 @@ def step_of(env):
         nonlocal moved
         scenes = sorted(commands)
         if moved % FILM == 0:
-            views = env.get_obs_batch(env_idx_list=scenes)
+            views = env.get_obs_batch(env_idx_list=scenes, copied=False)
             for scene in WATCHED.keys() & commands.keys():
                 picture = np.array(views[scenes.index(scene)]["vision"]["cam_head"]["color"])
                 WATCHED[scene].append((env.take_action_cnt[scene] * STEP, picture))

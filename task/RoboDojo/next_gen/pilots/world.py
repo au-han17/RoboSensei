@@ -118,7 +118,7 @@ def together(env, film: int = 0):
         nonlocal moved
         scenes = sorted(commands)
         if film and moved % film == 0:
-            env.get_obs_batch(env_idx_list=scenes)
+            env.get_obs_batch(env_idx_list=scenes, copied=False)
         env.take_action_batch([commands[scene] for scene in scenes], env_idx_list=scenes)
         moved += 1
 

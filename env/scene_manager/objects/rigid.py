@@ -183,6 +183,21 @@ class RigidObject(SingleRigidPrim, SingleGeometryPrim):
 
         self._setup_physics()
 
+    _known_pose = None
+
+    def _pose_in_scene(self):
+        """What ``get_local_pose()`` returns, which goes a long way over matrices each time, though most things rest.
+
+        The parent of an object is its environment, which never moves.
+        """
+        view = self._rigid_prim_view
+        if not view.is_physics_handle_valid():
+            return self.get_local_pose()
+        now = view._physics_view.get_transforms()
+        if self._known_pose is None or not torch.equal(now, self._known_pose[0]):
+            self._known_pose = now.clone(), self.get_local_pose()
+        return tuple(value.clone() for value in self._known_pose[1])
+
     def _get_object_transform(self, device=None):
         """
         Get Pose and Orientation Matrix
@@ -190,7 +205,7 @@ class RigidObject(SingleRigidPrim, SingleGeometryPrim):
         Returns:
             Tuple of (obj_pos, obj_quat, device)
         """
-        obj_translation, obj_orientation = self.get_local_pose()
+        obj_translation, obj_orientation = self._pose_in_scene()
 
         if device is None:
             if isinstance(obj_translation, torch.Tensor):

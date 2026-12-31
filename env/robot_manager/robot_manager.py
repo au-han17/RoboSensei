@@ -361,6 +361,7 @@ class RobotManager:
             if isinstance(meta_control_list[env_idx], MetaControl):
                 plan_num += 1
                 plan_lst.append(env_idx)
+        meta_controls = [meta_control_list[env_idx].get_action(self, env_idx=env_idx) for env_idx in plan_lst]
         for robot in self.robot_list:
             if robot.robot_type == "arm":
                 action_dim = len(robot.arm_joint_indices)
@@ -370,11 +371,7 @@ class RobotManager:
                 arm_velocity = torch.zeros((plan_num, action_dim), device=sim.device, dtype=torch.float32)
                 gripper_position = torch.zeros((plan_num, gripper_dim), device=sim.device, dtype=torch.float32)
 
-                for id, env_idx in enumerate(plan_lst):
-                    meta_control = meta_control_list[env_idx].get_action(
-                        self,
-                        env_idx=env_idx,
-                    )  # get action dict
+                for id, meta_control in enumerate(meta_controls):
                     arm_position[id] = torch.tensor(
                         meta_control[self.process_name(robot.arm_name)]["position"],
                         device=sim.device,

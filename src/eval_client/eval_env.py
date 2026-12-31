@@ -329,7 +329,9 @@ def create_eval_env(config, app, resume_state=None, **kwargs):
         def get_obs(self):
             return self.get_obs_batch(env_idx_list=[0])[0]
 
-        def get_obs_batch(self, env_idx_list=None, last_frame=False):
+        def get_obs_batch(self, env_idx_list=None, last_frame=False, copied=True):
+            """What the cameras and joints show, for each environment. Without ``copied`` the pictures are those of the
+            simulator, which writes over them when it renders the next time."""
             if self.physx_monitor_enabled:
                 self._check_physx_broken_envs()
             if env_idx_list is None:
@@ -342,7 +344,7 @@ def create_eval_env(config, app, resume_state=None, **kwargs):
             for env_idx in env_idx_list:
                 if not self.end_flag[env_idx] or last_frame:
                     self._stream_vision(env_idx, data[env_idx])
-                env_data = deepcopy(data[env_idx])
+                env_data = deepcopy(data[env_idx]) if copied else dict(data[env_idx])
                 env_data["env_idx"] = env_idx
                 data_list.append(env_data)
             return data_list
@@ -521,11 +523,17 @@ def create_eval_env(config, app, resume_state=None, **kwargs):
             with self.reward_action_context(action_env_idx_list):
                 if len(control_info_list) > 0:
                     self.robot_manager.control_manager.push(action_env_idx_list, control_info_list)
-                    while not self.have_empty(action_env_idx_list):
-                        self.step(env_idx_list=action_env_idx_list)
-                        if self.physx_monitor_enabled:
-                            self._check_physx_broken_envs()
-                            self._check_endpose_finite(action_env_idx_list)
+                    try:
+                        while not self.have_empty(action_env_idx_list):
+                            # Pictures are taken between two actions: the last step of each writes the poses for them.
+                            last = self.robot_manager.control_manager.steps_left(action_env_idx_list) == 1
+                            self.poses_to_stage(last or self.reads_stage())
+                            self.step(env_idx_list=action_env_idx_list)
+                            if self.physx_monitor_enabled:
+                                self._check_physx_broken_envs()
+                                self._check_endpose_finite(action_env_idx_list)
+                    finally:
+                        self.poses_to_stage(True)
 
                 if action_env_idx_list:
                     self.reward_manager.step(env_idx_list=action_env_idx_list)
@@ -580,7 +588,10 @@ def create_eval_env(config, app, resume_state=None, **kwargs):
             if interpolation_nums <= 0:
                 return [deepcopy(control_info)]
 
-            control_info_list = [deepcopy(control_info) for _ in range(interpolation_nums)]
+            # What differs from step to step is put in below as a new list; the arrays themselves are never written to.
+            control_info_list = [
+                {key: dict(each) for key, each in control_info.items()} for _ in range(interpolation_nums)
+            ]
             for robot in self.robot_manager.robot_list:
                 if robot.type != "target":
                     if hasattr(self, "support_arm_action") and len(self.support_arm_action[env_idx]) > 0:

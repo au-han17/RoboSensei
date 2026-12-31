@@ -96,7 +96,9 @@ class ControlManager:  # Control sequences for all environments
                 self.last_commanded_gripper[env_idx][gripper_key] = float(position[0])
 
     def update_prev_control(self, env_idx, new_meta_ctrl: MetaControl):
-        meta_ctrl_dict = new_meta_ctrl.get_action(self.robot_manager, env_idx)
+        self._remember(env_idx, new_meta_ctrl.get_action(self.robot_manager, env_idx))
+
+    def _remember(self, env_idx, meta_ctrl_dict):
         obs_list = self.robot_manager.get_robot_obs_name()
         for key in obs_list:
             if meta_ctrl_dict[key] is not None:
@@ -124,6 +126,10 @@ class ControlManager:  # Control sequences for all environments
                     result.append(i)
         return result
 
+    def steps_left(self, env_idx_list) -> int:
+        """How many control signals wait for every one of these environments."""
+        return min(self.control_queue[env_idx].control_seq.qsize() for env_idx in env_idx_list)
+
     def push(self, env_idx_list, control_queue_list):
         assert len(env_idx_list) == len(control_queue_list), (
             f"[ERROR] Mismatching Input List Len: {len(env_idx_list)} != {len(control_queue_list)}"
@@ -142,9 +148,12 @@ class ControlManager:  # Control sequences for all environments
             if env_idx not in env_idx_list:
                 meta_ctrl = []
             else:
-                meta_ctrl = self.control_queue[env_idx].pop()
-                meta_ctrl = self.update_current_missing_ctrl_info(env_idx, meta_ctrl)
-                self.update_prev_control(env_idx, meta_ctrl)
+                given = self.control_queue[env_idx].pop()
+                meta_ctrl = self.update_current_missing_ctrl_info(env_idx, given)
+                if given.control_info_dict.keys() >= set(self.robot_manager.get_robot_obs_name()):
+                    self._remember(env_idx, meta_ctrl.control_info_dict)  # get_action() would give the same once more
+                else:
+                    self.update_prev_control(env_idx, meta_ctrl)
             res.append(meta_ctrl)
         return res
 

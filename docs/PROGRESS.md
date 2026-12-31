@@ -67,6 +67,11 @@ two reviewers who knew nothing of it have found neither a blocker nor a major fa
   RoboDojo has no clear mug and no solid disc that lies flat in one.
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs.
+- **Many scenes side by side run a third faster,** with the same results. Each command takes ten steps of the physics, and after every one of them all poses were written to the scene file
+  for cameras that look at it once per command at most. The pilots now write them once, at the end (`reads_stage` in `env/environment/base_env.py`; RoboDojo's own tasks are left as they
+  were). The pose of a thing that rests is not computed anew each time, and pictures lose their empty fourth channel on the graphics card. Measured with ten robots in pour as long as no water
+  flows: 0.19 to 0.22 s per command instead of 0.30 to 0.32 s. All 6,420 poses and 3,210 pictures compared in the simulator are identical, and so are 12,000 control steps and the
+  scores of all scripted executions on paper.
 
 ## For your review
 

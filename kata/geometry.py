@@ -18,14 +18,22 @@ EPS = 1e-9
 _AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
 
 
+def cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """``np.cross`` for vectors along the last axis of two equal shapes: the same numbers, several times as fast."""
+    a0, a1, a2 = a.tolist() if a.ndim == 1 else (a[..., 0], a[..., 1], a[..., 2])
+    b0, b1, b2 = b.tolist() if b.ndim == 1 else (b[..., 0], b[..., 1], b[..., 2])
+    parts = (a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0)
+    return np.array(parts) if a.ndim == 1 else np.stack(parts, axis=-1)
+
+
 def quat_rotate(quat: np.ndarray, vec: Sequence[float]) -> np.ndarray:
     """Rotate ``vec`` by unit quaternions ``quat`` (``[..., 4]``, wxyz)."""
     q = np.asarray(quat, dtype=float)
     v = np.broadcast_to(np.asarray(vec, dtype=float), q.shape[:-1] + (3,))
     w = q[..., 0:1]
     u = q[..., 1:4]
-    uv = np.cross(u, v)
-    uuv = np.cross(u, uv)
+    uv = cross(u, v)
+    uuv = cross(u, uv)
     return v + 2.0 * (w * uv + uuv)
 
 

@@ -143,6 +143,11 @@ class pour_liquid_into_cup_to_level(PilotTask, TaskEnv):
         if np.linalg.norm(turning) > 0.5:
             thing.set_angular_velocity(torch.tensor(turning * 0.9, dtype=torch.float32))
 
+    def reads_stage(self) -> bool:
+        """Where the particles are is read from the stage after every other step, so it has to be written there as long as
+        water flows. Everything else here asks PhysX."""
+        return any(self._waters[env_idx].awake for env_idx in self._acting if env_idx in self._waters)
+
     def sim_step(self, render=True):
         acting = set(self._acting)
         for env_idx, water in self._waters.items():

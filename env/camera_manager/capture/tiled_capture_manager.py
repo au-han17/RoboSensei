@@ -175,6 +175,12 @@ class TiledCaptureManager:
                     pre_allocated_out = self._output_buffers[cam_id][annotator_name]
 
                 out, info = self.tiled_cameras[cam_id].get_data(annotator_name, out=pre_allocated_out)
+                if annotator_name == "rgb":
+                    # Only the first three channels are used. Without the fourth the pixels of a picture lie side by
+                    # side, as a video needs them, and the graphics card sorts them faster than the processor.
+                    import warp as wp
+
+                    out = wp.to_torch(out)[..., :3].contiguous().cpu()
 
                 # Convert out to numpy if it's a warp array (only convert once, reuse buffer)
                 if hasattr(out, "numpy"):

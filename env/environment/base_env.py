@@ -154,6 +154,7 @@ class BaseEnv(gym.Env):
             raise
         if not self.use_fabric:
             self._write_poses_to_stage()
+        self._poses_on_stage = True
         self.env_spacing = config.scene.env_spacing
         self.sim.env_spacing = self.env_spacing
         self.env_origins = self.sim.scene.env_origins
@@ -168,6 +169,24 @@ class BaseEnv(gym.Env):
         settings = carb.settings.get_settings()
         for what in ("updateToUsd", "updateParticlesToUsd", "updateVelocitiesToUsd", "updateForceSensorsToUsd"):
             settings.set_bool(f"/physics/{what}", True)
+
+    def reads_stage(self) -> bool:
+        """Whether something looks on the stage for where things are, after every single step of an action.
+
+        A task that is known not to do so says no, and may change its mind from step to step. Its poses are then written
+        there only at the last step of an action, in time for the next picture. With ten scenes in one simulator the
+        writing takes longer than the physics.
+        """
+        return True
+
+    def poses_to_stage(self, wanted: bool) -> None:
+        """Whether PhysX writes to the stage where things are after a step. If not, particles are not written either."""
+        if self.use_fabric or wanted == self._poses_on_stage:
+            return
+        settings = carb.settings.get_settings()
+        for what in ("updateToUsd", "updateVelocitiesToUsd", "updateForceSensorsToUsd"):
+            settings.set_bool(f"/physics/{what}", wanted)
+        self._poses_on_stage = wanted
 
     def render(self):
         """

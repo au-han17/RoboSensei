@@ -34,6 +34,9 @@ class PilotTask(ProcessTask):
     def gen_detailed_instruction(self, env_idx):
         return self.gen_instruction(env_idx)[0]
 
+    def reads_stage(self):
+        return False  # KATA and the checks below ask PhysX for poses
+
     # Final-state checks read the same reference points as KATA: footprint centre at the underside.
 
     def spot(self, env_idx, name):
