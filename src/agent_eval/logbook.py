@@ -18,6 +18,7 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from html import escape
+from inspect import signature
 import json
 import os
 from pathlib import Path
@@ -177,7 +178,13 @@ def looked_into(folder: Path) -> dict:
             for m in evaluation.scorecard.metrics
         ]
         if words := getattr(part, "in_words", None):  # what the file of the task has to say about an episode
-            found["words"] = words(compiled, last)
+            calls = folder / "calls.jsonl"  # what the agent did, for the tasks that ask for it
+            more = (
+                {"calls": [json.loads(line) for line in calls.read_text().splitlines()]}
+                if "calls" in signature(words).parameters and calls.exists()
+                else {}
+            )
+            found["words"] = words(compiled, last, **more)
         card = evaluation.scorecard
         found["score"] = {
             "kata_success": bool(card.success),
@@ -465,7 +472,7 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
         f"<h1>{layouts.part(episode.task).TITLE}, scene {episode.scene}: {MODELS.get(episode.agent, episode.agent)},"
         f" {titled(episode.variant)}</h1><p>{episode.verdict()} <span class=soft>of 100</span></p>"
         f"<blockquote>{escape(episode.asked)}</blockquote>{notices(log)}"
-        + (f"<p class=soft>In this scene: {escape(right)}</p>" if right else "")
+        + (f"<p class=soft>{escape(right)}</p>" if right else "")
         + (f"<ul>{words}</ul>" if words else "")
         + (f"<h2>What happened</h2>{found}" if found else "")
         + f"<h2>Film and measurements</h2><p class='soft small'>A click on the curves or on a time below moves the film.</p>"
