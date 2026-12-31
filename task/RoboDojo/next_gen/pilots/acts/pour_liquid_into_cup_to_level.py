@@ -619,3 +619,4 @@ ACTS = {  # the names of the cases in strategies/; a block cannot be taken out o
     "pours_beside": pours_beside,
     "one_mug_only": one_mug_only,
 }
+REFERENCE = "looks_then_resets"  # the way in which the design means it to be done

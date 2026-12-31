@@ -11,15 +11,17 @@ from itertools import groupby
 import json
 import sys
 
-from task.RoboDojo.next_gen.pilots import run
+from task.RoboDojo.next_gen.pilots import layouts, run
 from task.RoboDojo.next_gen.pilots.report import LETTERS, ROOT, verdict
 
+FIRST = (
+    "align_blocks_tri_plane",
+    "pour_liquid_into_cup_to_level",
+    "push_T_two_targets",
+    "pack_objects_into_box_knapsack",
+)
 ORDER = {
-    "align_blocks_tri_plane": "Align",
-    "pour_liquid_into_cup_to_level": "Pour",
-    "push_T_two_targets": "Push T",
-    "pack_objects_into_box_knapsack": "Pack",
-    "stack_bowls_with_blockers": "Bowls",
+    pilot: layouts.part(pilot).TITLE for pilot in sorted(layouts.PILOTS, key=lambda name: (*FIRST, name).index(name))
 }
 STYLE = """
 :root{--bg:#f6f7f8;--card:#fff;--ink:#1c2126;--soft:#5b6670;--line:#dde2e6;--pass:#1b7f4b;--fail:#b3402e;--bar:#3a6ea5}

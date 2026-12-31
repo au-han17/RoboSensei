@@ -43,11 +43,27 @@ SLIDING = {"link7": 1.0, "link8": -1.0}  # the fingers and the direction in whic
 NESTED = 0.03  # a bowl whose middle is this near to that of another one goes into it; further away, it goes across
 
 
+class Rows(dict):
+    """The rows of one kind of shape by asset: from ``shapes.json``, or measured for one task, see ``measure_assets``."""
+
+    def __init__(self, kind: str, known: dict):
+        super().__init__(known)
+        self.kind = kind
+
+    def __missing__(self, asset: str) -> np.ndarray:
+        self[asset] = np.array(layouts.measured(asset)[self.kind])
+        return self[asset]
+
+    def __contains__(self, asset) -> bool:
+        return super().__contains__(asset) or self.kind in layouts.measured(asset)
+
+
 @lru_cache(maxsize=1)
 def shapes() -> dict:
     found = json.loads(SHAPES.read_text(encoding="utf-8"))
     kinds = ("hand", "forearm", "round", "long")
-    return {kind: {name: np.array(values) for name, values in found[kind].items()} for kind in kinds}
+    rows = {kind: {name: np.array(values) for name, values in found[kind].items()} for kind in kinds}
+    return rows | {kind: Rows(kind, rows[kind]) for kind in ("round", "long")}
 
 
 @lru_cache(maxsize=1)
@@ -390,39 +406,44 @@ def _forearm() -> dict[str, list]:
     }
 
 
-def _mesh(asset: str):
+def _mesh(asset: str, frame: dict | None = None):
     """The visible surface of an asset in the frame of the layouts: middle of its outline at 0, standing on z = 0."""
     from pxr import Usd, UsdGeom
     import trimesh
 
-    kind, category, index = asset.split("/")
-    stage = Usd.Stage.Open(str(layouts.ROOT / f"Assets/Object/RoboDojo/{kind}/{category}/{int(index):05d}/object.usdz"))
+    from task.RoboDojo.next_gen.pilots.measure_assets import file_of
+
+    stage = Usd.Stage.Open(str(file_of(asset)))
     cache, pieces = UsdGeom.XformCache(), []
     for prim in stage.Traverse():
-        if not prim.IsA(UsdGeom.Mesh) or "collision" in str(prim.GetPath()).lower():
+        if "collision" in str(prim.GetPath()).lower() or UsdGeom.Imageable(prim).ComputeVisibility() == "invisible":
+            continue
+        matrix = np.array(cache.GetLocalToWorldTransform(prim))
+        if prim.IsA(UsdGeom.Cube):
+            box = trimesh.creation.box(extents=[UsdGeom.Cube(prim).GetSizeAttr().Get()] * 3)
+            pieces.append(trimesh.Trimesh(box.vertices @ matrix[:3, :3] + matrix[3, :3], box.faces, process=False))
+        if not prim.IsA(UsdGeom.Mesh):
             continue
         mesh = UsdGeom.Mesh(prim)
         points = np.array(mesh.GetPointsAttr().Get(), dtype=float)
-        matrix = np.array(cache.GetLocalToWorldTransform(prim))
         points = points @ matrix[:3, :3] + matrix[3, :3]
         counts, faces = np.array(mesh.GetFaceVertexCountsAttr().Get()), np.array(mesh.GetFaceVertexIndicesAttr().Get())
         starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
         fans = [(faces[s], faces[s + i], faces[s + i + 1]) for s, c in zip(starts, counts) for i in range(1, c - 1)]
         pieces.append(trimesh.Trimesh(points, fans, process=False))
     whole = trimesh.util.concatenate(pieces)
-    frame = layouts.FRAMES[asset]
-    w, x, y, z = frame["rotation"]
+    w, x, y, z = (frame or layouts.FRAMES[asset])["rotation"]
     whole.apply_transform(trimesh.transformations.quaternion_matrix((w, x, y, z)))
     low, high = whole.bounds
     whole.apply_translation(-np.array([*(low + high)[:2] / 2, low[2]]))
     return whole
 
 
-def _long(asset: str, slices: int = 24) -> list:
+def _long(asset: str, slices: int = 24, frame: dict | None = None) -> list:
     """For slices along x: from, to, and the range of y and z there."""
     import trimesh
 
-    points, _ = trimesh.sample.sample_surface(_mesh(asset), 60000, seed=0)
+    points, _ = trimesh.sample.sample_surface(_mesh(asset, frame), 60000, seed=0)
     edges, rows = np.linspace(points[:, 0].min(), points[:, 0].max(), slices + 1), []
     for start, end in pairwise(edges):
         near = points[(points[:, 0] >= start) & (points[:, 0] <= end)]
@@ -430,18 +451,18 @@ def _long(asset: str, slices: int = 24) -> list:
     return rows
 
 
-def _round(asset: str) -> list:
+def _round(asset: str, hollow: bool = False, frame: dict | None = None) -> list:
     """Height, inner and outer radius of an upright round object; the inner radius is 0 where it is solid."""
     import trimesh
 
-    whole, category = _mesh(asset), asset.split("/")[1]
+    whole, category = _mesh(asset, frame), asset.split("/")[1]
     high = whole.bounds[1]
     points, _ = trimesh.sample.sample_surface(whole, 60000, seed=0)
     radius, height, rows = np.hypot(points[:, 0], points[:, 1]), high[2], []
     for level in np.linspace(0, height, 13):
         near = radius[np.abs(points[:, 2] - level) < height / 26]
-        hollow = float(np.percentile(near, 2)) if category == "bowl" and level > height / 8 else 0.0
-        rows.append([round(float(v), 4) for v in (level, hollow, near.max())])
+        inner = float(np.percentile(near, 2)) if hollow or category == "bowl" and level > height / 8 else 0.0
+        rows.append([round(float(v), 4) for v in (level, inner if inner > 0.004 else 0.0, near.max())])
     return rows
 
 

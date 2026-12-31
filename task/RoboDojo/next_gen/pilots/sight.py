@@ -53,7 +53,7 @@ def _top(item: layouts.Item) -> np.ndarray:
     for part in item.parts:
         low, high = part.min(axis=0), part.max(axis=0)
         grid = np.stack(np.meshgrid(*(np.linspace(a, b, 15) for a, b in zip(low, high, strict=True))), axis=-1)
-        points.append(grid.reshape(-1, 2)[layouts._within(grid.reshape(-1, 2), part)])
+        points.append(grid.reshape(-1, 2)[layouts.within(grid.reshape(-1, 2), part)])
     flat = np.concatenate(points)
     return np.column_stack([flat, np.full(len(flat), item.top)])
 

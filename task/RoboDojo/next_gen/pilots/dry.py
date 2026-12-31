@@ -20,6 +20,11 @@ from task.RoboDojo.next_gen.pilots.rollout import numbers
 from task.RoboDojo.next_gen.pilots.run import applies
 
 
+def reference(pilot: str) -> str:
+    """Name of the script that does the task as the design means it."""
+    return import_module(f"task.RoboDojo.next_gen.pilots.acts.{pilot}").REFERENCE
+
+
 def acts_of(pilot: str) -> dict:
     return import_module(f"task.RoboDojo.next_gen.pilots.acts.{pilot}").ACTS
 

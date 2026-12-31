@@ -467,3 +467,4 @@ ACTS = {
     "leaves_dolls_on_the_table": leaves_dolls_on_the_table,
     "stacks_on_the_dolls": stacks_on_the_dolls,
 }
+REFERENCE = "empties_sorts_stacks"  # the way in which the design means it to be done

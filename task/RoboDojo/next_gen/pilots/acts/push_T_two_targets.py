@@ -295,3 +295,4 @@ ACTS = {
     **{habit: partial(tempted, habit=habit) for habit in HABITS},
     "one_shape_only": one_shape_only,
 }
+REFERENCE = "best_pair"  # the way in which the design means it to be done

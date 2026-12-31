@@ -530,3 +530,4 @@ ACTS = {  # the names of the cases in strategies/; what is missing here takes mo
     ),
     "bank_on_top": partial(packs, fill=row("toothbrush", "car", "shoe", pushed="car", on_top=("power_bank", "car"))),
 }
+REFERENCE = "best_load"  # the way in which the design means it to be done
