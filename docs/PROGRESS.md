@@ -57,7 +57,7 @@ morning of that day.
 ## The work of 1 January
 
 The five pilots are rebuilt to your notes of 31 December, one after the other. Each comes here when its scenes, its scoring and its proofs are done and
-two reviewers who knew nothing of it have found neither a blocker nor a major fault. The films follow.
+two reviewers who knew nothing of it have found nothing major any more that could be mended without you. What they left for you is named. The films follow.
 
 - **Pour: clear mugs, and a choice that can be seen.** The mugs are of glass, 5.4 cm wide and 10 cm deep inside, and stand before the resting wrist cameras. The blocks
   are round: a small one raises the water by 10.1 mm and the big one by 25.7 mm, which is 14 and 36 pixels in those pictures. There are six choices of blocks instead of four and nine kinds
@@ -65,6 +65,13 @@ two reviewers who knew nothing of it have found neither a blocker nor a major fa
   allowed, and only the last attempt counts. Two reviewers found no blocker and no major fault; their own plans pass with 100. 32 executions on paper have the verdict of the design, 36
   claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Mugs and blocks are objects of our own (`task/RoboDojo/objects/`), because
   RoboDojo has no clear mug and no solid disc that lies flat in one.
+- **Bowls: the big bowl is not worth moving, and the row is never in order.** In your film the big bowl was moved and the run still got 100. The scoring did not look at it at all. Now a run that
+  moves it pays what that really costs, the extra weight times way: 94 to 97 points, never 100. Its scorecard also says what it would get if moving the bowl cost all of economy (85) or failed the run (50). The dolls that
+  stand on the mats are out of order in every scene, whichever way the row runs, so one or two of them have to move as well. In two of five scenes the tallest doll stands beside the small bowl, in the only gap a
+  hand could use; in ten trials in the simulator no hand got hold of that bowl with the doll there. The bowls now weigh what bowls of their size weigh (before, the big one was the lightest). 31 executions on paper have the verdict of
+  the design, 48 claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Two rounds with two new reviewers each found no blocker. One major point is left, and it is yours: "Leave everything else in
+  order" does not say by what the dolls are ordered. A reviewer stacked the bowls well, stood all five dolls on the mats in any order, and got 45 points. You kept the sentence, so it stays; the scorecard
+  of such a run says that it would get 100 if any row counted.
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs. A moment that falls into the last second, after the end of the film, is shown with the film's last picture. In the table of all episodes
   of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene.

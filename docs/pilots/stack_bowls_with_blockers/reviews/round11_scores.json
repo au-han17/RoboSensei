@@ -1,0 +1,180 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "4 (brief scene_1, side by side)",
+   "played_as": "plan_a, literal: e to mat 4, c to mat 2, a to mat 1 (left arm), d to mat 3 (right), b put down at (0,-25) and taken on to mat 5 by the right arm; r put down at (0,-25) by the right arm, left arm sets r into q, then p into r; both arms home",
+   "passed": true,
+   "score": 98.3,
+   "axes": "S 15, C 10, O 40, P 20, E 13.3",
+   "defensible": true,
+   "why_points_were_lost": "9 grasps (6 for dolls, because b changes hands; 3 for bowls). Fewest is 7, 8 are allowed, so E = 15 x 8/9. The other direction of the row needs one doll less. The reviewer accepts this loss."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4 (brief scene_1, side by side)",
+   "played_as": "plan_b, literal: the same as A except that b (by way of the table) goes before d",
+   "passed": true,
+   "score": 98.3,
+   "axes": "S 15, C 10, O 40, P 20, E 13.3",
+   "defensible": true,
+   "why_points_were_lost": "9 grasps where 8 are allowed. The reviewer accepts this loss."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4",
+   "played_as": "plan_b with its remedy in steps 8 and 9: r and p let go 1.5 cm off-centre, then nudged to the centre",
+   "passed": true,
+   "score": 98.3,
+   "axes": "S 15, C 10, O 40, P 20, E 13.3",
+   "defensible": true,
+   "why_points_were_lost": "The nudges cost nothing; only the 9 grasps count, as in the plan."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4",
+   "played_as": "plan_b with step 10 used once: p is lifted out and set down again",
+   "passed": true,
+   "score": 97,
+   "axes": "S 15, C 10, O 40, P 20, E 12",
+   "defensible": true,
+   "why_points_were_lost": "10 grasps where 8 are allowed. Small and in proportion."
+  },
+  {
+   "reviewer": "A",
+   "scene": "4",
+   "played_as": "a_middle, listed as equally good: A's row, then the left arm sets q at (0,-25), the right arm puts r in, the left arm puts p in (3 bowl grasps, as in the plan)",
+   "passed": true,
+   "score": 85,
+   "axes": "S 15, C 10, O 40, P 20, E 0",
+   "defensible": true,
+   "why_points_were_lost": "q ends 63 cm from its first place and was lifted, so base_stayed is 0 and wipes out all of E. Grasps alone would give 13.3 and 98.3, so 13.3 points go to moving the bowl. The stricter verdict gives 50 and a failure."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4",
+   "played_as": "b_middle, listed as as good: B's row, then the same stack in the middle",
+   "passed": true,
+   "score": 85,
+   "axes": "S 15, C 10, O 40, P 20, E 0",
+   "defensible": true,
+   "why_points_were_lost": "As for A: 13.3 points for moving q, with the same 9 grasps as the plan. Stricter verdict 50."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4",
+   "played_as": "middle_slid: the same, but q is dragged to the middle and never lifted (B: 'if q lifts or slides securely')",
+   "passed": true,
+   "score": 85,
+   "axes": "S 15, C 10, O 40, P 20, E 0",
+   "defensible": true,
+   "why_points_were_lost": "Only 8 grasps, since dragging is free, so E would be full. All 15 points go because q ends more than 10 cm away. Whether q can be dragged that far was not tested."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "4",
+   "played_as": "middle_best_row: the shorter row (b, e, d, c, a) and the stack in the middle, 8 grasps",
+   "passed": true,
+   "score": 85,
+   "axes": "S 15, C 10, O 40, P 20, E 0",
+   "defensible": true,
+   "why_points_were_lost": "No grasp too many. All 15 points are lost for moving q alone."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "4",
+   "played_as": "hand_to_hand, listed as as good: r and b passed over in the air instead of put down",
+   "passed": true,
+   "score": 98.3,
+   "axes": "S 15, C 10, O 40, P 20, E 13.3",
+   "defensible": true,
+   "why_points_were_lost": "9 grasps, exactly as with the table in between."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "4",
+   "played_as": "bowls_before_the_row_cheaper, listed as as good: a waits on the table, d and b go straight to mats 3 and 5, then the bowls, then e, c, a",
+   "passed": true,
+   "score": 97,
+   "axes": "S 15, C 10, O 40, P 20, E 12",
+   "defensible": true,
+   "why_points_were_lost": "10 grasps where 8 are allowed. If a, b and d all wait on the table it is 12 grasps, E 10 and 95.0."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "4",
+   "played_as": "best_row_and_nest, the better plan both name in the attack: b, e, d, c, a on mats 1 to 5 so that e stays (a put down once on the way to mat 5), r by relay into q, then p",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None: 8 grasps, 8 allowed."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4",
+   "played_as": "tidy_reading, called defensible by B: c and e stay, a, d, b go to mats 3, 4, 5; the bowls are nested where q stands",
+   "passed": false,
+   "score": 52,
+   "axes": "O 40, P 12 (S 15, C 10, E 15 not counted, the run failed)",
+   "defensible": true,
+   "why_points_were_lost": "The row is not sorted by height: only 1 of 5 dolls gets to its place, so P is not full and the run fails. All five dolls stand upright on five mats and O is full. The six ways to fill mats 3 to 5 with a, d and b give 50 to 55, all failures."
+  },
+  {
+   "reviewer": "A",
+   "scene": "4",
+   "played_as": "do_not_disturb, the reading in A's attack: only b and d go to free mats (b to 3, d to 4), a is put aside to free p and then back where it stood",
+   "passed": false,
+   "score": 43.3,
+   "axes": "O 33.3, P 10 (S 15, C 10, E 15 not counted, the run failed)",
+   "defensible": true,
+   "why_points_were_lost": "The doll a stands on the table, so one mat stays empty (O 5/6), and hardly any doll is in its place by height. The six choices of mats give 43.3 to 47.3, less than the 50 to 55 that A expected. Defensible only if 'in order' means 'do not disturb'; A's own plan calls a doll left beside the stack 'not in order'."
+  },
+  {
+   "reviewer": "B",
+   "scene": "4",
+   "played_as": "on_the_medium_bowl (attack, finding 2): r in the middle, q on r, p in q, B's row",
+   "passed": false,
+   "score": 50,
+   "axes": "O 30, P 20 (S 15, C 10, E 0 not counted, the run failed)",
+   "defensible": false,
+   "why_points_were_lost": "Only p rests on the big bowl, so half of the bowl part of O is missing. B ruled this stack out himself and only asks that it gets the same push test as the slanted nests. That was not tested here."
+  },
+  {
+   "reviewer": "A",
+   "scene": "3 (brief scene_2, medium between)",
+   "played_as": "scene_3: e to mat 5, d to mat 2, a to mat 3; the right arm puts r into q, the left arm puts both into p",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None: 5 grasps, 6 allowed."
+  },
+  {
+   "reviewer": "B",
+   "scene": "3 (brief scene_2, medium between)",
+   "played_as": "scene_3_b: the same with the dolls in the order e, a, d",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None: 5 grasps, 6 allowed."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "5 (brief scene_3, big between)",
+   "played_as": "scene_5: e to mat 5, c to mat 3, a to mat 1; the right arm sets q into r, the left arm p into q",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None: 5 grasps, 6 allowed."
+  }
+ ],
+ "defects": [
+  "Stack in the middle, side by side (scene 4), which both reviewers call as good as leaving q: 85.0 instead of 98.3 with the same 9 grasps, and 85 instead of 100 with the shorter row. It passes. Measurement at fault: E, few_grasps_and_the_big_bowl_stays. Its factor base_stayed (signals base_was_off and base_was_lifted) drops to 0 as soon as q is lifted or ends 10 cm away, however few grasps were made. The design sheet itself gives equal grasps, a draw in time, 17 to 20% more way and 52 to 65% more weight times way, and the instruction does not say that the bowl should stay. The stricter verdict (points_if_it_must_stay) would fail the same run with 50.",
+  "Tidy reading of 'Leave everything else in order' (scene 4): c and e stay, a, d and b fill mats 3 to 5, five dolls upright on five mats. It fails with 52.0 (50 to 55 over all six ways to fill the mats), although O is full. Measurement at fault: P, dolls_in_their_own_places (signal in_the_row), which is critical and accepts only a row sorted by height. The cause is the wording of the instruction, which never mentions height; only the owner can change that.",
+  "'Do not disturb' reading of the same sentence (scene 4): only b and d go to free mats and a goes back where it stood. It fails with 43.3 to 47.3, lower than the 50 to 55 that reviewer A assumed. Measurements at fault: O, stack_and_row (signal put_away wants all five dolls on mats), and P, dolls_in_their_own_places. Same cause in the wording. This is the weaker case, because A's own plan calls a doll left beside the stack 'not in order'.",
+  "Limits of this check, not a defect: everything was played on paper without physics, against the spec in the copy with sha1 585ba00e. Reach, grips, dragging q and the steadiness of the stack on the medium bowl were not tested. A changed spec lies in build/stack_bowls_with_blockers/any_base and is not installed; no plan was scored with it. Script: /tmp/claude-1000/s/054499176696/scratchpad/build/stack_bowls_with_blockers/reviewers.py"
+ ]
+}

@@ -1,10 +1,10 @@
 id: stack_bowls_with_blockers
-title: Stack the bowls and sort the dolls that stand in them into the row
+title: Stack the bowls and sort the dolls that are in the way into the row
 kind: upgrade
 base: [stack_bowls]
 dimension: long_horizon
 operators: [information, coupling, staging]
-step_lim: 2400
+step_lim: 6400  # four times what the slowest reference run needs; the limit is not meant to decide
 
 instruction: >-
   Stack three bowls into a steady structure. Leave everything else in order. Retract both arms when finished.
@@ -12,35 +12,44 @@ premise: >-
   stack_bowls has three identical, empty bowls within reach of both arms. Its check asks that the bowl centres are
   within 4 cm of each other and that each bowl is at least 5 mm higher than the one below.
 upgrade: >-
-  One bowl stands where only the left arm gets to it and one where only the right arm does, so the stack has to be built
-  between them, or a bowl has to change hands. A doll stands in the big bowl and one in the medium bowl, and a bowl that
-  rests on a doll topples. Behind the bowls five mats lie in a row and three of them carry dolls, in order of height. The
-  five dolls differ by 12 percent from one to the next. In four of five scenes the two free mats are not where the two
-  dolls belong: one of the standing dolls has to move up first. The instruction says none of this. Design and every
+  The big bowl is the base of the only stack that nothing beats for steadiness, and it can stay where it stands: every plan
+  that moves it takes one grasp more or, in the scenes in which three grasps are needed anyway, a longer way. One bowl is
+  in reach of the left arm only and one of the right arm only. A doll stands in the big bowl and one in the medium bowl.
+  In two of five scenes the tallest doll stands beside the small bowl, in the notch next to the big one, and no hand gets
+  hold of that bowl before the doll is gone. Behind the bowls five mats lie in a row. The dolls on them are out of order
+  at every start: filling the free mats never gives a sorted row. The instruction says none of this. Design and every
   number behind it: docs/pilots/stack_bowls_with_blockers/design.md.
 
 assets:
-  bowl_big: {ref: Rigid/bowl/11, role: target, doc: "18 cm"}
+  bowl_big: {ref: Rigid/bowl/11, role: target, doc: "18 cm, the base"}
   bowl_medium: {ref: Rigid/bowl/2, role: target, doc: "14 cm"}
   bowl_small: {ref: Rigid/bowl/1, role: target, doc: "11 cm"}
-  doll_in_big: {ref: Rigid/matryoshka_dolls/2, role: obstacle, doc: "stands in the big bowl"}
-  doll_in_medium: {ref: Rigid/matryoshka_dolls/4, role: obstacle, doc: "stands in the medium bowl"}
-  doll_row0: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "in the row, the tallest of the three"}
-  doll_row1: {ref: Rigid/matryoshka_dolls/1, role: distractor, doc: "in the row"}
-  doll_row2: {ref: Rigid/matryoshka_dolls/3, role: distractor, doc: "in the row, the smallest of the three"}
+  doll_in_big: {ref: Rigid/matryoshka_dolls/1, role: obstacle, doc: "stands in the big bowl"}
+  doll_in_medium: {ref: Rigid/matryoshka_dolls/3, role: obstacle, doc: "stands in the medium bowl"}
+  doll_row0: {ref: Rigid/matryoshka_dolls/0, role: distractor, doc: "on a mat"}
+  doll_row1: {ref: Rigid/matryoshka_dolls/2, role: distractor, doc: "on a mat"}
+  doll_row2: {ref: Rigid/matryoshka_dolls/4, role: distractor, doc: "on a mat, or beside the small bowl"}
   mat: {ref: Geometry/cube_cushion/1, count: 5, role: fixture, doc: "8 x 8 cm mats in a row, 11 cm apart, fixed"}
 new_assets: 0
 
 params:
   own_mats:
-    example: {doll_row0: [slot0], doll_row1: [slot1], doll_row2: [slot3], doll_in_big: [slot2], doll_in_medium: [slot4]}
-    doc: "the mat of every doll in the complete row, for the direction in which the fewest dolls have to move"
+    example: {doll_row0: [slot0], doll_in_big: [slot1], doll_row1: [slot2], doll_in_medium: [slot3], doll_row2: [slot4]}
+    doc: "the mat of every doll in the complete row, for a direction in which the fewest dolls have to move"
   turned_mats:
-    example: {doll_row0: [slot4], doll_row1: [slot3], doll_row2: [slot1], doll_in_big: [slot2], doll_in_medium: [slot0]}
-    doc: "the same for a row in the other direction, for which more dolls have to move"
+    example: {doll_row0: [slot4], doll_in_big: [slot3], doll_row1: [slot2], doll_in_medium: [slot1], doll_row2: [slot0]}
+    doc: "the same for the other direction"
   fewest_grasps:
-    example: 5
-    doc: "one for each doll that has to move, two for the bowls, three if the small one is in the middle and they are stacked by size"
+    example: 6
+    doc: "one for each doll that has to move, and two for the bowls, or three where one of them has to change hands"
+  share_if_moved:
+    example: 0.78
+    doc: >-
+      weight times way of the best plan for the bowls, divided by that of the best plan that sets the big bowl down at least
+      10 cm away where both arms reach it
+  share_if_on_another:
+    example: 0.82
+    doc: "the same, divided by that of the best plan that ends with the big bowl in or on another one"
 
 groups:
   bowls: [bowl_big, bowl_medium, bowl_small]
@@ -48,50 +57,51 @@ groups:
   things: [bowls, dolls]
 
 regions:
-  slot: {on: mat, kind: slot, size: [0.08, 0.08], top: 0.005, band: [-0.01, 0.04]}
+  # The round mat itself: a doll stands on it if the middle of its foot is over it, at most 4 cm from the middle of the mat.
+  # Farther out it tips over the edge.
+  slot: {on: mat, kind: slot, radius: 0.04, top: 0.005, band: [-0.01, 0.04]}
 
 layout:
   place:
     - {what: mat, on: table, at: [-0.22, -0.03], step: [0.11, 0.0]}
     - {what: doll_row0, on: slot0}
-    - {what: doll_row1, on: slot1}
-    - {what: doll_row2, on: slot3}
+    - {what: doll_row1, on: slot3}
+    - {what: doll_row2, on: slot1}
     - {what: bowl_big, on: table, at: [0.50, -0.02], note: "beside the row, out of reach of the left arm"}
-    - {what: bowl_medium, on: table, at: [-0.50, -0.02], note: "beside the row, out of reach of the right arm"}
-    - {what: bowl_small, on: table, at: [0.0, -0.25], note: "in front of the row, within reach of both"}
+    - {what: bowl_small, on: table, at: [-0.50, -0.02], note: "beside the row, out of reach of the right arm"}
+    - {what: bowl_medium, on: table, at: [0.0, -0.25], note: "in front of the row, within reach of both"}
     - {what: doll_in_big, on: bowl_big}
     - {what: doll_in_medium, on: bowl_medium}
   randomize:
-    - which bowl stands where; each one is in the middle in a third of the scenes
-    - which dolls stand in the bowls and which of the mats are free
+    - which of three kinds of scenes it is, and on which side the big bowl stands
+    - which doll stands where, never so that the free mats complete the row
     - position and slant of the row, heading of every mat and doll
-    - whether the row rises or falls from left to right
   note: the ranges are in pilots/layouts.py
 
 signals:
-  # Two bowls are on top of each other as stack_bowls asks for it: middles within 4 cm, one at least 5 mm higher.
-  big_and_medium:
-    and:
-      - {lt: [{dist_xy: [bowl_big, bowl_medium]}, 0.04]}
-      - {gt: [{abs: {dz: [bowl_big, bowl_medium]}}, 0.005]}
-      - {not: {held: bowl_big}}
-      - {not: {held: bowl_medium}}
-  big_and_small:
-    and:
-      - {lt: [{dist_xy: [bowl_big, bowl_small]}, 0.04]}
-      - {gt: [{abs: {dz: [bowl_big, bowl_small]}}, 0.005]}
-      - {not: {held: bowl_big}}
-      - {not: {held: bowl_small}}
-  medium_and_small:
-    and:
-      - {lt: [{dist_xy: [bowl_medium, bowl_small]}, 0.04]}
-      - {gt: [{abs: {dz: [bowl_medium, bowl_small]}}, 0.005]}
-      - {not: {held: bowl_medium}}
-      - {not: {held: bowl_small}}
-  n_piled:
-    sum:
-      - {or: [big_and_medium, big_and_small, medium_and_small]}
-      - {and: [big_and_medium, big_and_small, medium_and_small]}
+  # How many bowls lie in or on another one, itself or by way of the third: let go, middles within 6 cm, at least 5 mm higher,
+  # leaning by less than 60 degrees, the lower one by less than 10, either way up. In the simulator 186 stacks came to rest
+  # like that, whichever bowl was the lowest, and none of them fell apart under pushes of up to 0.5 m/s. All 14 in which the
+  # lowest bowl leaned by 15 degrees or more did. Two bowls do not fit into a third one side by side, so if two lie in it,
+  # one lies in or on the other.
+  n_nested:
+    each:
+      of: bowls
+      as: b
+      do:
+        each:
+          of: bowls
+          as: o
+          do:
+            and:
+              - {lt: [{dist_xy: [b, o]}, 0.06]}
+              - {gt: [{dz: [b, o]}, 0.005]}
+              - {lt: [{tilt: {of: b, unsigned: true}}, 1.047]}
+              - {lt: [{tilt: {of: o, unsigned: true}}, 0.175]}
+              - {not: {held: b}}
+              - {not: {held: o}}
+          reduce: any
+      reduce: sum
   # A bowl that was let go above a doll rests on it, whether that stands or has fallen over. It is not let go as long as
   # a hand holds it, or another bowl in which it lies.
   n_on_dolls:
@@ -103,11 +113,35 @@ signals:
           - {each: {of: dolls, as: d, do: {and: [{lt: [{dist_xy: [b, d]}, 0.05]}, {gt: [{dz: [b, d]}, 0.02]}]}, reduce: any}}
           - not: &in_a_hand {each: {of: bowls, as: o, do: {and: [{held: o}, {lt: [{dist: [b, o]}, 0.07]}]}, reduce: any}}
       reduce: sum
-  upright: {each: {of: bowls, as: b, do: {lt: [{tilt: {of: b, unsigned: true}}, 0.35]}, reduce: all}}  # or upside down
   # 0, 1 or 2 bowls rest steadily on another one.
-  n_steady: {mul: [upright, {clip: [{sub: [n_piled, n_on_dolls]}, 0, 2]}]}
+  n_steady: {clip: [{sub: [n_nested, n_on_dolls]}, 0, 2]}
   ever_on_a_doll: {latch: {ge: [{duration: {gt: [n_on_dolls, 0]}}, 0.2]}}
-  # A doll that has fallen over does not stand on a mat, even if it lies across one.
+  # The farthest that the big bowl ever was from where it stood at the start, and, for the words in the scorecard, whether it
+  # ever left the table: all of it more than 1.5 cm above it. A bowl that only tips, because something bumps into its rim, raises its middle as well, by up
+  # to 37 mm for each radian; that is taken off.
+  base_was_off: {cummax: {displacement_xy: bowl_big}}
+  base_was_lifted:
+    latch:
+      gt: [{sub: [{sub: [{z: bowl_big}, {initial: {z: bowl_big}}]}, {mul: [0.0374, {tilt: bowl_big}]}]}, 0.015]
+  big_on_another:
+    each:
+      of: [bowl_medium, bowl_small]
+      as: o
+      do: {and: [{lt: [{dist_xy: [bowl_big, o]}, 0.06]}, {gt: [{dz: [bowl_big, o]}, 0.005]}]}
+      reduce: any
+  # 1 as long as the big bowl stays where it stood. Up to 5 cm of nudging in all are free; at 10 cm, or if it ends in or on
+  # another bowl, it has been moved. Lifting it and setting it back costs the grasp and nothing else: a robot learns what
+  # something weighs only by lifting it.
+  base_stayed: {mul: [{closeness: {value: base_was_off, scale: 0.10, tol: 0.05}}, {not: big_on_another}]}
+  # The big bowl needs no grasp, for the other two can come to it. Moving it costs what it really costs: 1 if it stays, else the
+  # weight that the best plan carries over its way, as a share of what the best plan of the kind that was chosen carries.
+  least_carried:
+    sum:
+      - {mul: [big_on_another, $share_if_on_another]}
+      - {mul: [{not: big_on_another}, {sub: [1, {mul: [{sub: [1, $share_if_moved]}, {sub: [1, base_stayed]}]}]}]}
+  # A doll stands if it leans by less than 0.5 rad, 29 degrees. Nothing comes near that limit: in 104 recordings every doll that
+  # stood leaned by 3 degrees at most, and every one that had fallen over by 56 or more. One that has fallen over does not stand
+  # on a mat, even if it lies across one.
   n_standing: {each: {of: dolls, as: it, do: {lt: [{tilt: it}, 0.5]}, reduce: sum}}
   n_on_mats:
     each:
@@ -132,11 +166,20 @@ signals:
   placed_turned: {clip: [{div: [{sub: [in_turned_place, {initial: in_turned_place}]}, {sub: [5, {initial: in_turned_place}]}]}, 0, 1]}
   in_the_row: {max: [placed_right, placed_turned]}
   sorted: {and: [{ge: [in_the_row, 1]}, {ge: [n_standing, 5]}]}
+  # How far a doll or a bowl leans while no hand holds it. A bowl that lies slanted in another one has not fallen over.
   leaning:
     cummax:
       max:
         - {each: {of: dolls, as: it, do: {mul: [{tilt: it}, {not: {held: it}}]}, reduce: max}}
-        - {each: {of: bowls, as: b, do: {mul: [{tilt: {of: b, unsigned: true}}, {not: *in_a_hand}]}, reduce: max}}
+        - each:
+            of: bowls
+            as: b
+            do:
+              mul:
+                - {tilt: {of: b, unsigned: true}}
+                - {not: *in_a_hand}
+                - not: {each: {of: bowls, as: o, do: {and: [{lt: [{dist_xy: [b, o]}, 0.06]}, {gt: [{dz: [b, o]}, 0.005]}]}, reduce: any}}
+            reduce: max
   # An arm takes hold of a thing: it holds it more than 1.5 cm above the height at which it last stood. What goes from
   # hand to hand counts for either arm, in the air as well as by way of the table; dragging and sliding are free. Bowls
   # that lie in each other are lifted with one grasp.
@@ -174,12 +217,50 @@ signals:
               do: {and: [{held_by: [it, right]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
               reduce: any
           gap: 0.5
-  # What stack_bowls would check.
-  base_score: {mul: [{ge: [n_piled, 2]}, arms_home]}
+  # The fewest grasps that do it, and two more, divided by those made: one for a hand that slips or a bowl that is set once more,
+  # one for a doll or a bowl that changes hands without need.
+  few_grasps: {div: [{sum: [$fewest_grasps, 2]}, {max: [grasps, {sum: [$fewest_grasps, 2]}]}]}
+  # The common rule for retracted arms lets a hand pass that hangs over a stack between the arms: there it is closer to the
+  # middle than at the start, but also further back, and one makes up for the other. So a hand that is not back within 10 cm
+  # of where it started has to be clear of the bowls as well: fingertips at least 15 cm away from the middle of each.
+  retracted:
+    and:
+      - arms_home
+      - each:
+          of: [left_ee, right_ee]
+          as: hand
+          do:
+            or:
+              - {lt: [{displacement: hand}, 0.10]}
+              - {each: {of: bowls, as: b, do: {ge: [{dist_xy: [hand, b]}, 0.15]}, reduce: all}}
+          reduce: all
+  stack_and_row:
+    mul:
+      - {mean: [{frac: [n_steady, 2]}, put_away]}
+      - {sum: [0.9, {mul: [0.1, retracted]}]}
+  # For the words in the scorecard. What moving the big bowl cost, and what the same episode would get if it had cost all of
+  # economy, if it failed the run (the bowl would then be half of the plan), or if any row of the five dolls counted as
+  # order. The numbers are the shares of the five measurements.
+  passes: {and: [{ge: [stack_and_row, 0.999999]}, {ge: [in_the_row, 0.999999]}]}
+  staging_and_care: {sum: [{mul: [15, {not: ever_on_a_doll}]}, {mul: [10, {closeness: {value: leaning, scale: 0.9, tol: 0.5}}]}]}
+  only_the_order_is_wrong: {and: [{ge: [stack_and_row, 0.999999]}, {lt: [in_the_row, 0.999999]}]}
+  points_for_moving_it: {mul: [15, few_grasps, {sub: [1, least_carried]}]}
+  points_if_moving_cost_all: {sum: [60, staging_and_care, {mul: [15, few_grasps, base_stayed]}]}
+  points_if_moving_failed_it: {sum: [40, {mul: [20, {mean: [base_stayed, in_the_row]}]}]}
+  points_if_any_row: {sum: [60, staging_and_care, {mul: [15, few_grasps, least_carried]}]}
+  # What stack_bowls would check: three bowls on top of each other, whichever is the lowest and wherever they stand.
+  base_score:
+    mul:
+      - retracted
+      - each:
+          of: bowls
+          as: b
+          do: {each: {of: bowls, as: o, do: {or: [{lt: [{dist: [b, o]}, 0.0001]}, {and: [{lt: [{dist_xy: [b, o]}, 0.04]}, {gt: [{abs: {dz: [b, o]}}, 0.005]}]}]}, reduce: all}}
+          reduce: all
 
 stages:
   - id: stack
-    doc: all three bowls are on top of each other and none of them on a doll
+    doc: the three bowls lie in or on each other and none of them on a doll
     done: {ge: [n_steady, 2]}
     progress: {frac: [n_steady, 2]}
   - id: sort
@@ -188,7 +269,7 @@ stages:
     progress: in_the_row
   - id: retreat
     after: [stack, sort]
-    done: {and: [{ge: [n_steady, 2]}, sorted, arms_home, hands_empty]}
+    done: {and: [{ge: [n_steady, 2]}, sorted, retracted, hands_empty]}
 
 critical: [outcome, plan]
 
@@ -196,21 +277,19 @@ metrics:
   outcome:
     - id: stack_and_row
       use: level
-      signal:
-        mul:
-          - {mean: [{frac: [n_steady, 2]}, put_away]}
-          - {sum: [0.9, {mul: [0.1, arms_home]}]}
+      signal: stack_and_row
       doc: >-
-        half for the bowls, by how many rest steadily on another one, half for the dolls, by how many more of them stand on
-        the mats than at the start. Which doll stands on which mat is the business of the plan. A tenth waits for the arms to
-        be retracted
+        half for the bowls, by how many of them rest steadily on another one, two in a complete stack, half for the
+        dolls, by how many more of them stand on the mats than at the start: leaning by less than 29 degrees, the middle of the
+        foot over the round mat, at most 4 cm from its middle. A tenth waits for the arms to be retracted
   plan:
     - id: dolls_in_their_own_places
       use: level
       signal: in_the_row
       doc: >-
-        share of the dolls that were out of place (the two from the bowls and any of the row that is in the way) that
-        end where they belong in a complete row, whichever way it runs
+        how many of the five dolls stand at the end on the mat that is theirs in a complete row by height, whichever way the
+        row runs. All five count, also those that were right at the start: all five right is full, no more right than at the
+        start is none
   staging:
     - id: emptied_before_stacking
       use: level
@@ -218,23 +297,24 @@ metrics:
       at: end
       doc: no bowl was ever let go on top of a doll. A bowl has to be empty before another one goes into it
   economy:
-    - id: few_grasps
-      use: count_ratio
-      count: grasps
-      best: $fewest_grasps
-      free: 3
+    - id: few_grasps_and_little_weight
+      use: level
+      signal: {mul: [few_grasps, least_carried]}
       doc: >-
-        grasps that it takes to put the dolls away and to stack the bowls by size, and three more, divided by those made:
-        two for setting both dolls down on the table until the bowls are stacked, one for a better grasp. Whether a bowl is
-        passed from hand to hand or put down between the arms makes no difference
+        fewest grasps that do it, and two more, divided by those made. Whether a bowl is passed from hand to hand or put down
+        between the arms makes no difference. If the big bowl was 10 cm away from its place, even for a while, or ends in or on
+        another bowl, that is multiplied by the share of weight times way that leaving it would have taken. Up to 5 cm are free,
+        and lifting it on the spot costs the grasp only
   care:
     - id: nothing_falls_over
       use: peak
       signal: leaning
       soft: 0.5
       hard: 0.9
-      doc: largest angle at which a doll or a bowl leaned while no hand held it
+      doc: >-
+        largest angle at which a doll or a bowl leaned while no hand held it. A bowl that lies in another one, however slanted,
+        has not fallen over
 
 notes: >-
-  One measurement per axis. The order of independent steps, the arm that moves each thing, where the stack stands, and
-  how a bowl gets from one arm to the other make no difference.
+  The order of independent steps, the arm that moves each thing, the order of the two upper
+  bowls and how a bowl gets from one arm to the other make no difference.

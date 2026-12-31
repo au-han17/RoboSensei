@@ -27,9 +27,9 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
   | pour, push T, pack, bowls | outcome and plan | less than 60 | 60 to 100 |
   | align | outcome | less than 40 | 40 to 100 |
 
-  So the right choice, badly carried out, gets more than the wrong one: in pour 46 to 58 points against 40 at most. In align a
-  straight row on the wrong surface is still a straight row, which is what the instruction asks for first: it passes, with 77
-  points at most.
+  So the right choice, badly carried out, gets more than the wrong one: in pour 51 to 59 points in the executions we
+  tried, against 40 at most. In align a straight row on the wrong surface is still a straight row, which is what the
+  instruction asks for first: it passes, with 77 points at most.
 - **Doing nothing is worth nothing.** Outcome is the share of the way from the untouched scene to the best result this
   scene allows. A tenth of it waits until both arms are back.
 - **A choice is compared with the best one of this scene**, which is found by going through all options with the true
@@ -52,10 +52,10 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
 | | Align | Pour | Push T | Pack | Bowls |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block, once all four are on one surface | the bottle had run dry before the first block went in, now or before the reset, so the shortage could be known | the block that lay across the smaller shape has left that place | the toothbrush never touched the dirty shoe | no bowl was let go on top of a doll |
-| **C** | height a block fell | liquid spilled | how far a block that already lay on a red shape was shoved by another one | how far the toy car fell, or was shoved by the hammer | how far a doll or bowl leaned |
-| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs, by eye or by the amounts | unmatched area, over both red shapes | what the things that lie flat on the bottom are worth on arrival, on average over what can happen on the road | bowls that rest steadily on each other, dolls on the mats, any mats |
-| **P** | the surface that needs the least weight moved | blocks in the water that make up for what is missing as closely as anything can | the pair of blocks that leaves the least unmatched, or whatever leaves no more than that pair may | the things and the order that are worth most on arrival, on average | dolls on the right mats: those they have in a complete row |
-| **E** | weight moved between surfaces | pick-ups of blocks | distance pushed | pick-ups | grasps |
+| **C** | height a block fell | liquid spilled | how far a block that already lay on a red shape was shoved by another one | how far the toy car fell, or was shoved by the hammer | how far a doll or a loose bowl leaned |
+| **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs, compared with the least that is possible | unmatched area, over both red shapes | what the things that lie flat on the bottom are worth on arrival, on average over what can happen on the road | bowls that rest steadily on each other, dolls on the mats, any mats |
+| **P** | the surface that needs the least weight moved | blocks in the mugs that make up for what is missing as closely as anything can | the pair of blocks that leaves the least unmatched, or whatever leaves no more than that pair may | the things and the order that are worth most on arrival, on average | dolls on the right mats: those they have in a complete row |
+| **E** | weight moved between surfaces | pick-ups of blocks | distance pushed | pick-ups | grasps, and the weight carried in vain if the big bowl was moved |
 
 Limits, reasons and the score of every execution we could think of are in `docs/pilots/<pilot>/design.md`, section
 "Scoring".
@@ -77,10 +77,6 @@ simulator, see `docs/agents.md`, `--agent none`.
 - **It needs the simulator's true state.** Poses, contacts and the water level come from Isaac Sim, not from the cameras.
 - **It measures what somebody thought of.** Executions nobody listed are scored by the same rules, but no one has checked
   that the result is fair. The rounds of reviews were meant to find such cases, and each round found some.
-- **Pour's level has two readings.** The simulator's water can be squeezed, which real water cannot: where a small and the big
-  block were put into standing water, the surface looks 2 to 7 mm lower than the amounts say. In either mug the reading that is
-  closer to the line counts. Which blocks are the right ones is judged by the amounts. In 8 of the 50 scenes the eye can hardly
-  tell them from one small block more; whether these scenes stay is still open.
 - **The reward for every step has not been used for training.** It adds up to the score; whether a policy learns from it
   has not been tried.
 

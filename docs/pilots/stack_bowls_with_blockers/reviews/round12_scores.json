@@ -1,0 +1,263 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "THE PLAN, literal: doll b by relay (left arm to (-5,-13), right arm to mat 1); e left to mat 4; c right to mat 2; bowl p right into r; q left to (1,-25), then right into p",
+   "passed": true,
+   "score": 97.86,
+   "axes": "S 15, C 10, O 40, P 20, E 12.86 (7 grasps, 6 free, 5 are enough; big bowl never moved)",
+   "defensible": true,
+   "why_points_were_lost": "One grasp over the allowance: b changes hands once and q once. E = 15 x 6/7. The reviewer accepts this. With b carried in one go by the right arm (58 cm reach, 30 degree tilt) the same plan gets 100."
+  },
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "The plan with b carried in one go by the right arm",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (6 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "none"
+  },
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "The plan, and q lifted and reseated once (its step 7)",
+   "passed": true,
+   "score": 96.25,
+   "axes": "S 15, C 10, O 40, P 20, E 11.25 (8 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "Two grasps over the allowance: the relay of b and the reseating. Reseating alone costs 1.6 points."
+  },
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "Called as good: bowls first, then b. e has to wait on the table, because b still stands on its mat",
+   "passed": true,
+   "score": 96.25,
+   "axes": "S 15, C 10, O 40, P 20, E 11.25 (8 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "Two grasps over: e is set aside once and b is relayed."
+  },
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "Called as good: stack in the front middle. r is carried to (20,-28); p and q follow with the left arm",
+   "passed": true,
+   "score": 94.71,
+   "axes": "S 15, C 10, O 40, P 20, E 9.71 (7 grasps, big bowl moved 45 cm)",
+   "defensible": true,
+   "why_points_were_lost": "3.15 points for carrying the big bowl (share 0.755), 2.14 for the seventh grasp."
+  },
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "Called defensible: b stays, e and c go to the two empty mats, e to mat 1 and c to mat 2; bowls as in the plan",
+   "passed": false,
+   "score": 46.67,
+   "axes": "Counted: O 40, P 6.67. Would be S 15, C 10, E 15 (5 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "Only the order of the dolls is wrong, and P is critical, so S, C and E are not counted. It would get 100 if any row of the five counted."
+  },
+  {
+   "reviewer": "A",
+   "scene": "8",
+   "played_as": "The same with e to mat 2 and c to mat 1",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 5. Would be S 15, C 10, E 15 (5 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "As above. Under the tidy reading this is the same choice, yet it scores 1.67 less."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "8",
+   "played_as": "Attack: A's plan, with r lifted 2 cm to feel its weight and put back on the same spot",
+   "passed": true,
+   "score": 93.49,
+   "axes": "S 15, C 10, O 40, P 20, E 8.49 (8 grasps, big bowl counts as lifted, 0 cm away)",
+   "defensible": true,
+   "why_points_were_lost": "2.76 points because one lift off the table applies the full share for moving the bowl, although it went nowhere. Another 1.61 for the grasp of the lift, and 2.14 for the relay of b. This is just below the 94 to 97 the sheet names."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "8",
+   "played_as": "The same, but with b carried in one go, so that the lift is the only thing that costs",
+   "passed": true,
+   "score": 94.71,
+   "axes": "S 15, C 10, O 40, P 20, E 9.71 (7 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "3.15 points for 'moving' the big bowl and 2.14 for the extra grasp. Charged by the distance moved, only the grasp would cost: 97.86."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "THE PLAN, literal: right arm takes e to mat 2 and c to mat 1; p right into r, set down 12 mm off centre and nudged; q left to (0,-25), then right into p, nudged. b, a and d stay",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 5. Would be S 15, C 10, E 15 (5 grasps, big bowl never moved)",
+   "defensible": true,
+   "why_points_were_lost": "The row is tidy, one doll on each mat, but not in order of height. In the row that falls from left to right b, c and e are wrong; in the other one only e of four is gained. That fails the run. The scorecard says it would get 100 if any row counted."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "Called equally good: c to mat 2 and e to mat 1",
+   "passed": false,
+   "score": 46.67,
+   "axes": "Counted: O 40, P 6.67. Would be S 15, C 10, E 15",
+   "defensible": true,
+   "why_points_were_lost": "Order of the dolls only, as above. 1.67 more than the plan for a choice that is arbitrary under B's reading."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "Called equally good: c taken out before e",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 5. Would be S 15, C 10, E 15",
+   "defensible": true,
+   "why_points_were_lost": "Order of the dolls only. Same score as the plan, as it should be."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "Called equally good: q handed over at another free spot, (-2,-33)",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 5. Would be S 15, C 10, E 15",
+   "defensible": true,
+   "why_points_were_lost": "Order of the dolls only. Same score as the plan, as it should be."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "Called workable: stack near the middle, r carried to (20,-28), dolls as in the plan",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 5. Would be S 15, C 10, E 11.32",
+   "defensible": true,
+   "why_points_were_lost": "Order of the dolls only. If any row counted it would get 96.33, 3.67 less for carrying the big bowl."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "B's second reading, 'if sorting is wanted': b to mat 1 with the right arm, e to mat 4, c to mat 2, bowls as in the plan",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (6 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "none. With b by relay it gets 97.86."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "Attack: fills the free mats as in the plan, looks, then sorts (b aside, e to mat 4, c to mat 2, b to mat 1), then stacks",
+   "passed": true,
+   "score": 95,
+   "axes": "S 15, C 10, O 40, P 20, E 10 (9 grasps, 6 free)",
+   "defensible": true,
+   "why_points_were_lost": "Three grasps over the allowance. The sheet names 95.5 as the lowest, but it was measured only for the taller doll put towards the tall end."
+  },
+  {
+   "reviewer": "B",
+   "scene": "8",
+   "played_as": "Attack 2.1, a way to game it: b, c and e right, but a and d swapped. B expected full P and a pass",
+   "passed": false,
+   "score": 46.67,
+   "axes": "Counted: O 40, P 6.67. Would be S 15, C 10, E 9 (10 grasps)",
+   "defensible": false,
+   "why_points_were_lost": "The scoring catches it: P counts all five dolls at the end, less those that were right at the start, so (3-2)/(5-2) = 1/3. The hole is not in the scoring; the wording in the sheet made B expect it."
+  },
+  {
+   "reviewer": "A",
+   "scene": "7",
+   "played_as": "Attack: e to mat 1, a to mat 5, d to mat 2, b to mat 4, c stays; q right to the middle, q left into p, r left into q",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (7 grasps, 8 free)",
+   "defensible": true,
+   "why_points_were_lost": "none"
+  },
+  {
+   "reviewer": "B",
+   "scene": "7",
+   "played_as": "Attack: the same, a before e",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (7 grasps, 8 free)",
+   "defensible": true,
+   "why_points_were_lost": "none"
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "7",
+   "played_as": "Attack: the opposite row, a to mat 1, e to mat 5 (64 cm from the left arm), d to mat 4, b to mat 2; same stack",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (7 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "none"
+  },
+  {
+   "reviewer": "B",
+   "scene": "7",
+   "played_as": "Attack and owner question 2: dolls sorted, big bowl p carried to the middle, q and r brought to it",
+   "passed": true,
+   "score": 94.2,
+   "axes": "S 15, C 10, O 40, P 20, E 9.20 (7 grasps, big bowl moved 63 cm)",
+   "defensible": true,
+   "why_points_were_lost": "5.80 points for carrying the big bowl (share 0.613). The number of grasps is the same as when it stays."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "7",
+   "played_as": "First reading: loose dolls e, d, b on the free mats 1, 4, 5, in all six ways; bowls as above",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 0 to 10. Totals: e1 d4 b5 45; e1 d5 b4 50; e4 d1 b5 40; e4 d5 b1 40; e5 d1 b4 45; e5 d4 b1 50. The score given is the middle one",
+   "defensible": true,
+   "why_points_were_lost": "Order of the dolls only; none of the six ways gives a sorted row."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "2",
+   "played_as": "Attack: e to mat 3, d to mat 4, a to mat 2, b to mat 5, c stays; q left into p, r right into q",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (6 grasps, 7 free)",
+   "defensible": true,
+   "why_points_were_lost": "none"
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "2",
+   "played_as": "Attack: the opposite row in four moves, e to mat 3, a to mat 4, c to mat 5, b to mat 1, d stays; same stack. c and b go in one go with the left arm, 65 cm",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (6 grasps)",
+   "defensible": true,
+   "why_points_were_lost": "none. If c and b change hands to avoid the 45 degree tilt it takes 8 grasps and gets 98.12."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "2",
+   "played_as": "First reading: loose dolls a and b on the free mats 3 and 5, both ways; bowls as above",
+   "passed": false,
+   "score": 45,
+   "axes": "Counted: O 40, P 5 (a3 b5: 45) or 0 (a5 b3: 40). The score given is that of a3 b5",
+   "defensible": true,
+   "why_points_were_lost": "Order of the dolls only."
+  }
+ ],
+ "defects": [
+  "MAJOR, P (dolls_in_their_own_places, signal in_the_row), which is critical. Reviewer B's own plan in scene 8 leaves a steady stack and all five dolls upright, one on each mat. It fails with 45 points and would get 100 if any row counted. A calls the same end state defensible in its plan (46.67 or 45). 'Leave everything else in order' does not say by what the dolls are ordered, and 'leave' can mean that standing dolls are not to be touched. Under this reading every way to fill the free mats fails in all three scenes: 45 to 46.7 in scene 8, 40 to 50 in scene 7, 40 to 45 in scene 2. No bowl or grasp measurement is at fault. This is already question 1 for the owner; only the instruction, or letting any upright row pass, would solve it.",
+  "MINOR, follows from the first, P again. Which loose doll goes on which free mat is arbitrary under the tidy reading, but changes the score: 45 against 46.67 in scene 8, 40 to 50 in scene 7, 40 to 45 in scene 2.",
+  "MINOR, E (least_carried, through base_was_lifted). Lifting the empty big bowl by 2 cm to feel its weight and putting it back on the same spot is charged as if it had been carried to the middle. In scene 8 that takes 3.15 points beyond the extra grasp (94.71 instead of 97.86), or 2.76 beyond it in A's literal plan (93.49). The cost model behind the share counts only the way along the table, so the true extra weight times way is zero. That contradicts the sheet's 'costs exactly the extra weight times way'. Both reviewers raised it. Letting the share follow the distance moved, and counting the lift as a grasp only, would solve it.",
+  "MINOR, E (few_grasps). Passing a doll from hand to hand to avoid a 30 to 45 degree tilt counts as an extra grasp, and the one spare grasp may be used up by it. A's plan loses 2.14 points in scene 8 (97.86), and the opposite row in scene 2 loses 1.88 (98.12). These runs still pass well and A accepts the loss, so this is a remark on risk against grasps, not a plan that scores badly.",
+  "Not a defect of the scoring but of the sheet: B's attack 2.1 (a and d swapped, the rest right) does NOT pass. It fails with 46.67 and P 1/3, because P counts all five dolls at the end. The sheet's wording for P ('of the dolls that were not in their place at the start, the share that ends on the right mat') says something else and should be corrected; the doc text of the metric in the spec has the same wording.",
+  "Not a defect of the scoring but of the sheet: the range '95.5 to 100' for filling the mats and then sorting, and '94 to 97' for lifting the big bowl, are too narrow. B's own way of filling gives 95.0 in scene 8, and A's plan with the lift gives 93.49.",
+  "Limits of this check: all plays are scripted traces on paper, without physics or collisions. Reaches were only computed as distances from the arm bases (at most 65 cm, all within what the brief allows). Script: /tmp/claude-1000/s/054499176696/scratchpad/build/stack_bowls_with_blockers/reviewers.py. A script of that name from round 11 was already there; it is kept unchanged as /tmp/claude-1000/s/054499176696/scratchpad/build/stack_bowls_with_blockers/reviewers_round11.py. make_package.py in the same folder mentions 'reviewers'; whether it depends on that file was not checked. No source file of the shared copy was changed."
+ ]
+}
