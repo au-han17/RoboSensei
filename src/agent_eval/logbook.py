@@ -144,8 +144,9 @@ def looked_into(folder: Path) -> dict:
 
     store, result = folder / "log.json", folder / "result.json"
     about = json.loads(result.read_text())
-    cameras, rules = first_to_look_at(about["pilot"]), (run.HERE / "specs" / f"{about['pilot']}.yml").read_bytes()
-    found = {"rules": sha256(rules).hexdigest()[:12]}
+    cameras, part = first_to_look_at(about["pilot"]), layouts.part(about["pilot"])
+    rules = [run.HERE / "specs" / f"{about['pilot']}.yml", Path(part.__file__)]
+    found = {"rules": sha256(b"".join(path.read_bytes() for path in rules)).hexdigest()[:12]}
     if store.exists() and store.stat().st_mtime >= result.stat().st_mtime:
         known = json.loads(store.read_text())
         if known.get("rules") == found["rules"]:
@@ -154,7 +155,8 @@ def looked_into(folder: Path) -> dict:
     number = lambda path: int(re.search(r"\d+$", path.stem)[0])  # noqa: E731
     earlier = [Trace.load(path) for path in sorted(folder.glob("trace_attempt*.npz"), key=number)]
     try:
-        evaluation = compiled.run([*earlier, Trace.load(folder / "trace.npz")])
+        last = Trace.load(folder / "trace.npz")
+        evaluation = compiled.run([*earlier, last])
     except (TraceError, OSError) as error:  # the task has been changed since then, or nothing was recorded
         evaluation = None
         found["unscored"] = f"{type(error).__name__}: {str(error)[:200]}"
@@ -166,6 +168,8 @@ def looked_into(folder: Path) -> dict:
             {"axis": m.axis, "id": m.id, "value": round(m.value, 3), "doc": " ".join((m.doc or "").split())}
             for m in evaluation.scorecard.metrics
         ]
+        if words := getattr(part, "in_words", None):  # what the file of the task has to say about an episode
+            found["words"] = words(compiled, last)
         card = evaluation.scorecard
         found["score"] = {
             "kata_success": bool(card.success),
@@ -414,11 +418,13 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
         f"<td class='small soft'>{escape(m['doc'])}</td></tr>"
         for m in sorted(log.get("metrics", []), key=lambda m: list(AXES).index(m["axis"]))
     )
+    words = "".join(f"<li>{escape(line)}</li>" for line in log.get("words") or [])
     found = findings.get(episode.key, "")
     body = (
         f"<h1>{layouts.part(episode.task).TITLE}, scene {episode.scene}: {MODELS.get(episode.agent, episode.agent)},"
         f" {titled(episode.variant)}</h1><p>{episode.verdict()} <span class=soft>of 100</span></p>"
         f"<blockquote>{escape(run.compile_pilot(episode.task).spec.instruction)}</blockquote>{notices(log)}"
+        + (f"<ul>{words}</ul>" if words else "")
         + (f"<h2>What happened</h2>{found}" if found else "")
         + f"<h2>Film and measurements</h2><p class='soft small'>A click on the curves or on a time below moves the film.</p>"
         f"{film}{curves(log)}{strip(log, wide)}<div class=scroll><table>{measured}</table></div>"
@@ -479,7 +485,13 @@ def followed(episodes: list[Episode]) -> str:
         for agent in agents:
             some = [e for e in episodes if (e.task, e.agent) == (task, agent)]
             came = [n for e in some if e.variant == variant for n in e.log.get("notices") or [] if n["name"] == name]
-            plain = [m for e in some if not e.variant for m in e.result.get("moments") or [] if m["name"] == name]
+            plain = [
+                m
+                for e in some
+                for m in e.result.get("moments") or []
+                # what is judged by the scene as it is left says nothing where a robot was cut off
+                if not e.variant and m["name"] == name and (not m.get("at_end") or e.result["ended"] == "done")
+            ]
             came = [n for n in came if n.get("robot") is not None]
             count = lambda key, came=came: sum(bool(n.get(key)) for n in came)  # noqa: E731
             alone = f" ({sum(bool(m['followed']) for m in plain)} of {len(plain)})" if plain else ""
