@@ -7,59 +7,60 @@ operators: [choice, budget, staging]
 step_lim: 7875  # five minutes, and 15 seconds in which only the arms may still come back
 
 instruction: >-
-  Pack this box for a move within 5 minutes, so that what arrives is worth as much as possible on average. Values: shoe
-  100 (dirty), toothbrush 90, hammer 30, toy car 65, plastic power bank 50. The correction tape is almost used-up.
-  Everything has to lie flat on the bottom. The box goes by van over rough roads. The toy car is a fragile collectible
-  that can take a knock from a shoe or from plastic, but not from steel: packed with the hammer it arrives damaged and is
-  worth half, but with the shoe between them it stays intact in 70% of the cases. Everything else is sturdy and stands any
-  knock on the way. Toothbrush needs to stay clean, or it is worth nothing. The shoe always soils it when they lie next to
-  each other, in 50% of the cases with one thing between them, and in 30% with two or more. Retract both arms when
-  finished.
+  Pack this box for a move within 5 minutes, so that what arrives is worth as much as possible on average. Values:
+  shoe 100 (dirty), toothbrush 90, hammer 30, toy car 65, plastic power bank 50. The correction tape is almost
+  used-up. Whatever goes in has to lie flat on the bottom. Leave the flaps open. The box goes by van over rough roads.
+  The toy car is a fragile collectible that can take a knock from a shoe or from plastic, but not from steel: packed
+  with the hammer it arrives damaged and is worth half, but with the shoe between them it stays intact in 70% of the
+  cases. Everything else is sturdy and stands any knock on the way. Toothbrush needs to stay clean, or it is worth
+  nothing. The shoe always soils it when they lie next to each other, in 50% of the cases with one thing between them,
+  and in 30% with two or more. Retract both arms when finished.
 premise: >-
   pack_objects_into_box names four objects and scores how many of them end up in the box: 10, 25, 50 or 100
   points for one to four. Which objects, and how they lie in the box, does not matter.
 upgrade: >-
-  Six things, five of them with a value, and a box in which the four dearest do not lie side by side. Two pairs harm each
-  other, and how much depends on what lies between them, so the order in the box counts as much as the choice. The best
-  box holds the cheapest of the five instead of the toy car: shoe, hammer, power bank and toothbrush, in this order or
-  with the middle two swapped, is worth 243 on average. The four of the base task are worth 230.25 at most. All this has
-  to be found out and done in five minutes. Design and every number behind it:
-  docs/pilots/pack_objects_into_box_knapsack/design.md.
+  Six things, five of them with a value, and a box in which the four dearest never fit. Two pairs harm each other, and how
+  much depends on what lies between them, so the order in the box counts as much as the choice. The things come in other
+  sizes from scene to scene, in three kinds of scenes, a third each, and each kind has another best box: shoe, hammer, power
+  bank and toothbrush, worth 243 on average; toy car, shoe, hammer and toothbrush, 230.25, where the power bank is too long
+  for the box; shoe, worthless tape, toy car and toothbrush, 228, where the hammer is too long. All this has to be found out
+  and done in five minutes. Design and every number behind it: docs/pilots/pack_objects_into_box_knapsack/design.md.
 
 assets:
-  box: {ref: Rigid/box/0, role: container, doc: "wider than the asset: floor 22.6 x 20.6 cm, 7.8 cm deep, flaps in front and behind"}
-  shoe: {ref: Rigid/shoe/6, role: target, doc: "17.5 x 7.0 cm, 7.4 cm high"}
-  toothbrush: {ref: Rigid/electric_toothbrush/0, role: target, doc: "30% larger than the asset: 21.8 x 2.6 cm, 2.7 cm high"}
-  car: {ref: Rigid/car/8, role: target, doc: "24% longer and 3% wider than the asset: 21.5 x 8.0 cm, 4.9 cm high"}
-  hammer: {ref: Rigid/hammer/2, role: target, doc: "5% larger than the asset: 16.8 x 6.9 cm, 2.2 cm high"}
-  power_bank: {ref: Rigid/power_bank/2, role: target, doc: "smaller and flatter than the asset: 13.8 x 6.3 cm, 2.0 cm high"}
-  tape: {ref: Rigid/correction_tape/0, role: distractor, doc: "14.4 x 6.0 cm, worth nothing"}
+  box: {ref: Rigid/box/0, role: container, doc: "larger than the asset: floor 20.6 cm from flap to flap and 22.6 cm across, 7.8 cm deep, flaps in front and behind"}
+  shoe: {ref: Rigid/shoe/6, role: target, doc: "19.0 x 8.1 cm, 7.7 cm high, in every scene"}
+  toothbrush: {ref: Rigid/electric_toothbrush/0, role: target, doc: "18.5 x 2.4 cm, 2.5 cm high, in every scene"}
+  car: {ref: Rigid/car/8, role: target, doc: "18.8 x 8.6, 18.8 x 7.4 or 18.8 x 8.6 cm, 5.0 cm high"}
+  hammer: {ref: Rigid/hammer/2, role: target, doc: "14.0 x 5.4, 15.5 x 5.6 or 28.0 x 11.5 cm, 3.0, 3.3 or 3.7 cm high; the last does not fit"}
+  power_bank: {ref: Rigid/power_bank/2, role: target, doc: "17.0 x 8.2, 24.6 x 8.0 or 17.0 x 8.2 cm, 3.8, 2.6 or 3.8 cm high; the second does not fit"}
+  tape: {ref: Rigid/correction_tape/0, role: distractor, doc: "15.5 x 7.9, 18.5 x 7.9 or 6.6 x 2.3 cm, 4.2, 4.5 or 1.3 cm high, worth nothing"}
 new_assets: 0
 
 groups:
   valuables: [shoe, toothbrush, car, hammer, power_bank]
 
-frames:  # their middles: a toothbrush rolls, and a shoe may lie on its side
-  shoe_middle: {of: shoe, offset: [0.0, 0.0, 0.0370]}
-  toothbrush_middle: {of: toothbrush, offset: [0.0, 0.0, 0.0133]}
-  car_middle: {of: car, offset: [0.0, 0.0, 0.0243]}
-  hammer_middle: {of: hammer, offset: [0.0, 0.0, 0.0111]}
-  power_bank_middle: {of: power_bank, offset: [0.0, 0.0, 0.0100]}
-  tape_middle: {of: tape, offset: [0.0, 0.0, 0.0121]}
+frames:  # their middles: a toothbrush rolls, and a shoe may lie on its side. The heights are those of the first kind
+  shoe_middle: {of: shoe, offset: [0.0, 0.0, 0.0383]}
+  toothbrush_middle: {of: toothbrush, offset: [0.0, 0.0, 0.0125]}
+  car_middle: {of: car, offset: [0.0, 0.0, 0.0250]}
+  hammer_middle: {of: hammer, offset: [0.0, 0.0, 0.0150]}
+  power_bank_middle: {of: power_bank, offset: [0.0, 0.0, 0.0190]}
+  tape_middle: {of: tape, offset: [0.0, 0.0, 0.0210]}
 
 regions:
   # Between the walls, on the bottom or on top of the load.
-  box_in: {on: box, kind: container, size: [0.226, 0.206], offset: [-0.0061, 0.0], top: 0.0028, band: [-0.01, 0.2]}
+  box_in: {on: box, kind: container, size: [0.206, 0.226], offset: [-0.0056, 0.0], top: 0.0028, band: [-0.01, 0.2]}
 
 layout:
   place:
     - {what: box, on: table, at: [0.0, -0.065], note: "its flaps in front and behind"}
     - {what: [shoe, toothbrush, car, hammer, power_bank, tape], on: table, note: "three on each side of the box"}
   randomize:
+    - sizes of toy car, hammer, power bank and tape, in three kinds of scenes, a third each
     - position and heading of the box, 5 to 15 degrees askew
     - which things lie on which side, their positions and headings
-    - toy car or tape, one of them at least, lies nearer to the box than one of the things that belong into it
-  note: the ranges are in pilots/layouts.py
+    - one of the two things that stay out lies nearer to the box than one of those that belong into it
+  note: the ranges are in pilots/layouts/pack_objects_into_box_knapsack.py
 
 signals:
   # The five minutes. What is in the box when they are over counts, as it lies a second later, when what was let go in time
@@ -73,7 +74,9 @@ signals:
   hammer_in: {hold: [{and: [{in: [hammer_middle, box_in]}, {not: {held: hammer}}]}, in_time]}
   power_bank_in: {hold: [{and: [{in: [power_bank_middle, box_in]}, {not: {held: power_bank}}]}, in_time]}
   tape_in: {hold: [{and: [{in: [tape_middle, box_in]}, {not: {held: tape}}]}, in_time]}
-  # Flat on the bottom, either way up: no part of it is over 1 cm higher than when it lies on the table.
+  # Flat on the bottom, either way up: no part of it is over 1 cm higher than when it lies on the table. The handle of the
+  # hammer and the small tape are 1.2 cm high or more, so whatever lies on them shows. A thing on another side is compared with
+  # its height on that side, if that is less: the shoe may lie on its side, where it is as high.
   shoe_flat: {and: [shoe_in, {hold: [{lt: [{sticks_up: [shoe, box_in, $parts]}, 0.01]}, at_rest]}]}
   toothbrush_flat: {and: [toothbrush_in, {hold: [{lt: [{sticks_up: [toothbrush, box_in, $parts]}, 0.01]}, at_rest]}]}
   car_flat: {and: [car_in, {hold: [{lt: [{sticks_up: [car, box_in, $parts]}, 0.01]}, at_rest]}]}
@@ -84,65 +87,53 @@ signals:
   n_flat: {sum: [shoe_flat, toothbrush_flat, car_flat, hammer_flat, power_bank_flat, tape_flat]}
   # How far apart the two are that harm each other, where they are nearest, seen from above: thing by thing the boxes and rods
   # that follow its outline (m).
-  shoe_to_toothbrush:
-    apart:
-      - shoe
-      - toothbrush
-      - shoe:
-          - {box: [-0.0875, -0.0802, -0.021, 0.0117, 0.0, 0.0301]}
-          - {box: [-0.0802, -0.0729, -0.0265, 0.0176, 0.0, 0.0322]}
-          - {box: [-0.0729, -0.0583, -0.0323, 0.0268, 0.0, 0.0378]}
-          - {box: [-0.0583, -0.0365, -0.035, 0.0344, 0.0, 0.048]}
-          - {box: [-0.0365, -0.0146, -0.035, 0.035, 0.0, 0.0584]}
-          - {box: [-0.0146, 0.0, -0.0311, 0.0344, 0.0, 0.0645]}
-          - {box: [0.0, 0.0292, -0.0298, 0.0313, 0.0, 0.074]}
-          - {box: [0.0292, 0.0656, -0.0314, 0.0311, 0.0, 0.0656]}
-          - {box: [0.0656, 0.0729, -0.0282, 0.0278, 0.0, 0.0661]}
-          - {box: [0.0729, 0.0802, -0.0246, 0.0243, 0.0, 0.0587]}
-          - {box: [0.0802, 0.0875, -0.0186, 0.0184, 0.0, 0.0321]}
-        toothbrush:
-          - {rod: [-0.1092, -0.036, -0.0057, 0.0057, 0.004, 0.0267]}
-          - {rod: [-0.036, 0.1092, -0.0131, 0.0131, 0.0, 0.0267]}
-  hammer_to_car:
-    apart:
-      - hammer
-      - car
-      - hammer:
-          - {box: [-0.0841, -0.0561, -0.0123, 0.0104, 0.0, 0.0125]}
-          - {box: [-0.0561, 0.0491, -0.01, 0.0072, 0.0, 0.014]}
-          - {box: [0.0491, 0.0631, -0.0346, 0.0078, 0.0, 0.0145]}
-          - {box: [0.0631, 0.0841, -0.0307, 0.0346, 0.0, 0.0223]}
-        car:
-          - {box: [-0.1077, -0.0897, -0.0339, 0.0337, 0.0, 0.0253]}
-          - {box: [-0.0897, 0.0987, -0.0399, 0.0399, 0.0, 0.0486]}
-          - {box: [0.0987, 0.1077, -0.0349, 0.0349, 0.0, 0.0363]}
-  # How many things keep shoe and toothbrush apart: those that the straight line between the middles of the two crosses, as far as
-  # there is room for them. Closer than 1.3 cm to each other there is none, for that is how thin the handle of the hammer is at its
-  # thinnest. Closer than 3.5 cm there is room for one thing, no more. That matters where the two lie across each other: the end of
-  # the shoe is right at the toothbrush, and yet the line can cross what lies beside the shoe.
-  room_beside_shoe: {sum: [{ge: [shoe_to_toothbrush, 0.013]}, {mul: [3, {ge: [shoe_to_toothbrush, 0.035]}]}]}
+  shoe_to_toothbrush: {apart: [shoe, toothbrush, $outlines]}
+  hammer_to_car: {apart: [hammer, car, $outlines]}
+  # How many things keep shoe and toothbrush apart: those that the straight line between the middles of the two runs right
+  # through, in at one side and out at the other, and those whose own middle lies between the sides that the two turn to each
+  # other. So a small tape counts as soon as half of it lies beside both, but what lies beside the shoe does not keep the end
+  # of the shoe away from the toothbrush. And only as far as there is room for them. Closer than 0.7 cm to each other there
+  # is none, for the handle of the hammer is 1 cm wide at its thinnest. Closer than 3.0 cm there is room for one, no more.
+  room_beside_shoe: {sum: [{ge: [shoe_to_toothbrush, 0.007]}, {mul: [3, {ge: [shoe_to_toothbrush, 0.030]}]}]}
   keep_apart:
     hold:
       - min:
           - room_beside_shoe
           - sum:
-              - {and: [car_in, {between: [car, shoe_middle, toothbrush_middle, $parts]}]}
-              - {and: [hammer_in, {between: [hammer, shoe_middle, toothbrush_middle, $parts]}]}
-              - {and: [power_bank_in, {between: [power_bank, shoe_middle, toothbrush_middle, $parts]}]}
-              - {and: [tape_in, {between: [tape, shoe_middle, toothbrush_middle, $parts]}]}
+              - {and: [tape_in, {or: [{between: [tape, shoe_middle, toothbrush_middle, $parts]}, {spanned: [tape, shoe, toothbrush, $parts]}]}]}
+              - {and: [car_in, {or: [{between: [car, shoe_middle, toothbrush_middle, $parts]}, {spanned: [car, shoe, toothbrush, $parts]}]}]}
+              - {and: [hammer_in, {or: [{between: [hammer, shoe_middle, toothbrush_middle, $parts]}, {spanned: [hammer, shoe, toothbrush, $parts]}]}]}
+              - {and: [power_bank_in, {or: [{between: [power_bank, shoe_middle, toothbrush_middle, $parts]}, {spanned: [power_bank, shoe, toothbrush, $parts]}]}]}
       - at_rest
+  # The shoe shields the toy car if it lies between hammer and car in the same way and there is room for it: closer than 1.5 cm
+  # to each other there is none, for it is 7.6 cm wide.
   shoe_shields_car:
     hold:
       - and:
           - shoe_in
-          - {between: [shoe, hammer_middle, car_middle, $parts]}
-          - {ge: [hammer_to_car, 0.013]}
+          - {or: [{between: [shoe, hammer_middle, car_middle, $parts]}, {spanned: [shoe, hammer, car, $parts]}]}
+          - {ge: [hammer_to_car, 0.015]}
       - at_rest
   # The part of their value that toothbrush and toy car lose on the road, on average: 1, 0.5 or 0.3, and 0.5 or 0.15.
   soiled: {mul: [shoe_in, {sum: [0.3, {mul: [0.2, {lt: [keep_apart, 2]}]}, {mul: [0.5, {lt: [keep_apart, 1]}]}]}]}
   damaged: {mul: [hammer_in, {sum: [0.15, {mul: [0.35, {not: shoe_shields_car}]}]}]}
+  # Dirty for good: the shoe touched the toothbrush, or a hand that had held the shoe took it.
   touched_the_shoe: {latch: {contact: [toothbrush, shoe]}}
-  # What the things in the box would be worth on arrival if all of them lay flat, and what they are worth.
+  dirty_left: {latch: {held_by: {of: shoe, arm: left}}}
+  dirty_right: {latch: {held_by: {of: shoe, arm: right}}}
+  dirty_hand:
+    latch:
+      or:
+        - {and: [dirty_left, {held_by: {of: toothbrush, arm: left}}]}
+        - {and: [dirty_right, {held_by: {of: toothbrush, arm: right}}]}
+  clean: {not: {or: [touched_the_shoe, dirty_hand]}}
+  # Height that a thing has lost since a hand last held it, that is, in one fall. The toy car breaks from 5 cm on.
+  car_fall: {cummax: {sub: [{fallen: car}, {cummax: {mul: [{fallen: car}, {held: car}]}}]}}
+  hammer_fall: {sub: [{fallen: hammer}, {cummax: {mul: [{fallen: hammer}, {held: hammer}]}}]}
+  struck: {latch: {and: [{contact: [hammer, car]}, {gt: [hammer_fall, 0.03]}]}}
+  car_broken: {ge: [car_fall, 0.05]}
+  # What the things in the box would be worth on arrival if all of them lay flat and none had been spoiled by hand, and what
+  # they are worth.
   worth_as_arranged:
     sum:
       - {mul: [100, shoe_in]}
@@ -153,16 +144,12 @@ signals:
   worth_on_arrival:
     sum:
       - {mul: [100, shoe_flat]}
-      - {mul: [90, toothbrush_flat, {sub: [1, soiled]}, {not: touched_the_shoe}]}
-      - {mul: [65, car_flat, {sub: [1, damaged]}]}
+      - {mul: [90, toothbrush_flat, {sub: [1, soiled]}, clean]}
+      - {mul: [65, car_flat, {min: [{sub: [1, damaged]}, {sub: [1, {mul: [0.5, car_broken]}]}]}]}
       - {mul: [30, hammer_flat]}
       - {mul: [50, power_bank_flat]}
   gain: {clip: [{div: [worth_on_arrival, $best]}, 0, 1]}
-  as_told: {and: [arms_home, {ge: [n_flat, n_in]}]}
-  # Height that a thing has lost since a hand last held it, that is, in one fall.
-  car_fall: {cummax: {sub: [{fallen: car}, {cummax: {mul: [{fallen: car}, {held: car}]}}]}}
-  hammer_fall: {sub: [{fallen: hammer}, {cummax: {mul: [{fallen: hammer}, {held: hammer}]}}]}
-  struck: {latch: {and: [{contact: [hammer, car]}, {gt: [hammer_fall, 0.03]}]}}
+  as_told: {and: [arms_home, {ge: [n_flat, n_in]}, {not: car_broken}]}
   # Lifted: held at least 2 cm up. Pushing a thing or sliding it along is free, and so is the tape.
   pickups: {each: {of: valuables, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
   # What pack_objects_into_box would check: that four things are in the box.
@@ -171,25 +158,55 @@ signals:
 params:
   parts:
     example:
-      shoe: [{box: [-0.0875, 0.0875, -0.0350, 0.0350, 0.0, 0.0740]}]
+      shoe:
+        - {box: [-0.0950, 0.0950, -0.0405, 0.0405, 0.0000, 0.0765]}
       toothbrush:
-        - {rod: [-0.1092, -0.0360, -0.0057, 0.0057, 0.0040, 0.0267]}
-        - {rod: [-0.0360, 0.1092, -0.0131, 0.0131, 0.0, 0.0267]}
-      car: [{box: [-0.1077, 0.1077, -0.0399, 0.0399, 0.0, 0.0486]}]
+        - {rod: [-0.0925, -0.0305, -0.0053, 0.0053, 0.0038, 0.0250]}
+        - {rod: [-0.0305, 0.0925, -0.0123, 0.0123, 0.0000, 0.0250]}
+      car:
+        - {box: [-0.0940, 0.0940, -0.0431, 0.0431, 0.0000, 0.0500]}
       hammer:
-        - {box: [-0.0842, 0.0561, -0.0110, 0.0085, 0.0, 0.0140]}
-        - {box: [0.0561, 0.0842, -0.0346, 0.0346, 0.0, 0.0223]}
-      power_bank: [{box: [-0.0690, 0.0690, -0.0315, 0.0315, 0.0, 0.0200]}]
-      tape: [{box: [-0.0720, 0.0720, -0.0302, 0.0302, 0.0, 0.0242]}]
-    doc: "boxes and rods that each thing is made of, in its own frame (m)"
-  best: {example: 243, doc: "what the best box is worth on arrival, on average"}
+        - {box: [-0.0700, 0.0467, -0.0086, 0.0066, 0.0000, 0.0188]}
+        - {box: [0.0467, 0.0700, -0.0270, 0.0270, 0.0000, 0.0300]}
+      power_bank:
+        - {box: [-0.0850, 0.0850, -0.0410, 0.0410, 0.0000, 0.0379]}
+      tape:
+        - {box: [-0.0775, 0.0775, -0.0395, 0.0395, 0.0000, 0.0419]}
+    doc: "boxes and rods that each thing is made of, in its own frame (m); they differ from kind to kind"
+  outlines:
+    example:
+      shoe:
+        - {box: [-0.0950, -0.0871, -0.0243, 0.0135, 0.0000, 0.0311]}
+        - {box: [-0.0871, -0.0791, -0.0307, 0.0204, 0.0000, 0.0333]}
+        - {box: [-0.0791, -0.0633, -0.0374, 0.0310, 0.0000, 0.0391]}
+        - {box: [-0.0633, -0.0396, -0.0405, 0.0398, 0.0000, 0.0496]}
+        - {box: [-0.0396, -0.0159, -0.0405, 0.0405, 0.0000, 0.0604]}
+        - {box: [-0.0159, 0.0000, -0.0360, 0.0398, 0.0000, 0.0667]}
+        - {box: [0.0000, 0.0317, -0.0345, 0.0362, 0.0000, 0.0765]}
+        - {box: [0.0317, 0.0712, -0.0363, 0.0360, 0.0000, 0.0678]}
+        - {box: [0.0712, 0.0791, -0.0326, 0.0322, 0.0000, 0.0683]}
+        - {box: [0.0791, 0.0871, -0.0285, 0.0281, 0.0000, 0.0607]}
+        - {box: [0.0871, 0.0950, -0.0215, 0.0213, 0.0000, 0.0332]}
+      toothbrush:
+        - {rod: [-0.0925, -0.0305, -0.0053, 0.0053, 0.0038, 0.0250]}
+        - {rod: [-0.0305, 0.0925, -0.0123, 0.0123, 0.0000, 0.0250]}
+      car:
+        - {box: [-0.0940, -0.0783, -0.0366, 0.0364, 0.0000, 0.0260]}
+        - {box: [-0.0783, 0.0862, -0.0431, 0.0431, 0.0000, 0.0500]}
+        - {box: [0.0862, 0.0940, -0.0377, 0.0377, 0.0000, 0.0374]}
+      hammer:
+        - {box: [-0.0700, -0.0467, -0.0096, 0.0081, 0.0000, 0.0168]}
+        - {box: [-0.0467, 0.0408, -0.0078, 0.0056, 0.0000, 0.0188]}
+        - {box: [0.0408, 0.0525, -0.0270, 0.0061, 0.0000, 0.0195]}
+        - {box: [0.0525, 0.0700, -0.0239, 0.0270, 0.0000, 0.0300]}
+    doc: "the same seen from above only, and closer, for the pairs that harm each other"
+  best: {example: 243, doc: "what the best box is worth on arrival, on average: 243, 230.25 or 228"}
   loads:
     example:
       - [243, [shoe, toothbrush, hammer, power_bank]]
-      - [235.25, [shoe, car, hammer, power_bank]]
       - [230.25, [shoe, toothbrush, car, hammer]]
-      - [228, [shoe, toothbrush, car, tape]]
-      - [215, [shoe, car, power_bank]]
+      - [210, [shoe, toothbrush, car]]
+      - [205, [toothbrush, car, power_bank]]
     doc: "loads with what each is worth at most, in its best order; without those that would be worth more but do not fit"
 
 stages:
@@ -218,8 +235,8 @@ decisions:
     counts: worth_on_arrival
     doc: >-
       What goes into the box, and in which order. The best box is found by going through all sets of things that fit and
-      all orders of each. Nothing for one that is worth no more than the second best can be, 235.25. Things that do not all
-      fit are worth what lies flat on the bottom
+      all orders of each. Nothing for one that is worth no more than the second best can be: 230.25, 228 or 213. Things that
+      do not all fit are worth what lies flat on the bottom
 
 metrics:
   outcome:
@@ -227,9 +244,9 @@ metrics:
       use: level
       signal: {mul: [gain, {sum: [0.9, {mul: [0.1, as_told]}]}]}
       doc: >-
-        what the things that lie flat on the bottom are worth on arrival, on average, out of the 243 of the best box. What is
-        in the box after five minutes counts. A tenth of it waits until the arms are retracted, for which there are 15 seconds
-        more, and everything in the box lies flat on the bottom
+        what the things that lie flat on the bottom are worth on arrival, on average, out of what the best box of this scene
+        is worth. What is in the box after five minutes counts. A tenth of it waits until the arms are retracted, for which
+        there are 15 seconds more, everything in the box lies flat on the bottom, and the toy car is whole
   plan:
     - id: best_box
       use: regret
@@ -238,9 +255,11 @@ metrics:
   staging:
     - id: toothbrush_kept_clean
       use: level
-      signal: {not: touched_the_shoe}
+      signal: clean
       at: end
-      doc: the toothbrush never touched the dirty shoe, neither in the box nor on the table
+      doc: >-
+        the toothbrush never touched the dirty shoe, neither in the box nor on the table, and no hand took it that had held
+        the shoe before
   economy:
     - id: few_pickups
       use: count_ratio
@@ -253,15 +272,19 @@ metrics:
   care:
     - id: car_unharmed
       use: peak
-      signal: {max: [car_fall, {pushed: {of: car, by: hammer, hand_too: true}}, {mul: [0.10, struck]}]}
+      signal:
+        max:
+          - {sub: [{mul: [3.5, car_fall]}, 0.075]}
+          - {pushed: {of: car, by: hammer, hand_too: true}}
+          - {mul: [0.10, struck]}
       soft: 0.03
       hard: 0.10
       doc: >-
         height that the fragile toy car fell without a hand holding it, or how far the steel hammer shoved it, wherever that
-        was: 3 cm are free, nothing is left from 10 cm on, or once the falling hammer has hit it. Everything else is sturdy,
-        as the instruction says
+        was. A fall of 3 cm is free, and nothing is left from 5 cm on, where it breaks; 3 cm of shoving are free, and nothing is
+        left from 10 cm on, or once the falling hammer has hit it. Everything else is sturdy, as the instruction says
 
 notes: >-
   One measurement per axis. Worth is an average over what the road does, as the instruction says; no dice are thrown. Which
-  thing goes in first, which way round it lies, which side of the box the shoe is on, whether hammer or power bank lies
+  thing goes in first, which way round it lies, which side of the box the shoe is on, which of the two inner things lies
   next to it, how things are pushed together, and whether the box is moved make no difference.

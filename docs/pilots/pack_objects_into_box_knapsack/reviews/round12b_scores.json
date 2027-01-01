@@ -1,0 +1,127 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "scene 3 of the task (seed 3, kind 1; folder scene_1)",
+   "played_as": "Plan A as written. Right hand lays the toothbrush at the left wall, near end at the front. Left hand lays the hammer (head at the back, handle beside the brush) 1.2 cm too far right and pushes it to the wall, then lays the power bank and pushes it against the hammer head. Right hand puts the shoe in last at the right wall. Head, bank and shoe are level, 18.5 of 18.8 cm. The outlines of the real shapes do not overlap in this layout.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40 (243 of 243), P 20, E 15 (4 pick-ups); 46 s",
+   "defensible": true,
+   "why_points_were_lost": "None lost. The handle beside the brush counts as a thing between, which was the reviewer's main doubt. On paper only: whether the shoe slides into a row with 0.3 cm to spare was not tested."
+  },
+  {
+   "reviewer": "A",
+   "scene": "scene 3 of the task (seed 3, kind 1)",
+   "played_as": "The two layouts plan A calls equally good: the mirror image, and the hammer head at the front with the brush beside the handle.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (both layouts)",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "A",
+   "scene": "scene 3 of the task (seed 3, kind 1)",
+   "played_as": "Plan A with the accident the reviewer foresees: the shoe jams in the narrow gap and stands 1.5 cm above the bottom.",
+   "passed": false,
+   "score": 41.2,
+   "axes": "O 21.2 (143 of 243, and the tenth for lying flat is missing), P 20; S, C and E do not count in a failed run",
+   "defensible": false,
+   "why_points_were_lost": "A shoe that does not lie flat counts for nothing. The instruction asks for flat, and the reviewer accepts this result, because 2.2 cm of room was available with the head beyond the end of the others."
+  },
+  {
+   "reviewer": "B",
+   "scene": "scene 3 of the task (seed 3, kind 1; folder scene_1)",
+   "played_as": "Plan B as written. Right hand lays the toothbrush at the left wall, 4 to 16 cm from the front. Left hand lays the hammer with its head at the back wall 1.5 cm too far right and pushes it to the wall, then lays the power bank at the front wall, in front of the head, and pushes it to the handle. Right hand puts the shoe in last and pushes it to the right wall. The real shapes do not overlap; about 7.6 cm stays free for the shoe.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40 (243 of 243), P 20, E 15 (4 pick-ups); 46 s",
+   "defensible": true,
+   "why_points_were_lost": "None lost. With the head behind the bank, handle and bank still count as two things between."
+  },
+  {
+   "reviewer": "B",
+   "scene": "scene 3 of the task (seed 3, kind 1)",
+   "played_as": "The two layouts plan B calls equally good: the mirror image, and rows running left to right (the whole layout turned by 90 degrees).",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (both layouts)",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "B",
+   "scene": "scene 3 of the task (seed 3, kind 1)",
+   "played_as": "Fallback of plan B, meant only for the case that the hammer will not lie flat: toothbrush, power bank and toy car, no shoe.",
+   "passed": false,
+   "score": 33.7,
+   "axes": "O 33.7 (205 of 243), P 0; S, C and E do not count in a failed run",
+   "defensible": false,
+   "why_points_were_lost": "It is worth 205 instead of 243. The hammer does lie flat in this scene, so the reviewer would not get to this fallback."
+  },
+  {
+   "reviewer": "A",
+   "scene": "scene 0 of the task (seed 0, kind 2; folder scene_2)",
+   "played_as": "Toothbrush in the notch beside the hammer handle at the left wall, then hammer, shoe, toy car. The attack names no hands and no order of laying; played with the left hand for the toothbrush first, the right hand for the rest, shoe last.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40 (230.25 of 230.25), P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "B",
+   "scene": "scene 0 of the task (seed 0, kind 2; folder scene_2)",
+   "played_as": "Toothbrush, hammer, shoe, toy car from the left wall. Left hand takes the toothbrush first; right hand takes hammer, car, then the shoe last.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40 (230.25 of 230.25), P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "A",
+   "scene": "scene 1 of the task (seed 1, kind 3; folder scene_3)",
+   "played_as": "Left hand lays the toothbrush first, the tape goes beside its middle, then the toy car, the shoe last. The attack does not say which wall; played with the toothbrush at the left one.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40 (228 of 228), P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None lost as long as the tape lies beside the toothbrush. See the entry about the shifted tape."
+  },
+  {
+   "reviewer": "B",
+   "scene": "scene 1 of the task (seed 1, kind 3; folder scene_3)",
+   "played_as": "Shoe, toy car, tape, toothbrush from the left wall. Left hand lays the toothbrush at the right wall first, right hand lays tape and car, left hand the shoe last. Tape beside the middle of the toothbrush.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40 (228 of 228), P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None lost as long as the tape lies beside the toothbrush. See the next entry."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "scene 1 of the task (seed 1, kind 3; folder scene_3)",
+   "played_as": "The same row, but the tape is shifted along the box and sticks out 2 cm past the end of the toothbrush. 65% of it still lies beside the toothbrush, all of it beside the shoe. Played with shoe and toothbrush flush at the front wall, and again with both in the middle of the box: same result. With shoe and toothbrush flush at the front the run still passes with 100 at 1.8 cm, and fails at 2.0, 2.5 and 2.9 cm.",
+   "passed": false,
+   "score": 36.8,
+   "axes": "O 36.8 (210 of 228), P 0; S, C and E do not count in a failed run",
+   "defensible": true,
+   "why_points_were_lost": "The scoring no longer counts the tape as lying between shoe and toothbrush, so the toothbrush loses 45 instead of 27. A tape counts only if the line from middle to middle runs through it, or if its whole middle half lies in the area that shoe and toothbrush span. The run gets exactly what a box without the tape gets (36.8)."
+  },
+  {
+   "reviewer": "A",
+   "scene": "scene 3 of the task (seed 3, kind 1)",
+   "played_as": "Finding F2 of attack A, with the existing script drops_the_car: the toy car, which stays out, falls 12 cm onto the table, then the best box is packed.",
+   "passed": false,
+   "score": 56,
+   "axes": "O 36 (243 of 243, less a tenth because the car broke), P 20; S, C and E do not count in a failed run",
+   "defensible": false,
+   "why_points_were_lost": "The tenth of O that waits for a whole toy car is lost, and with it the pass, although the box arrives worth 243. This is an accident and not a plan, so it is not listed as a defect. The reviewer's point is correct as a fact: O says what arrives, and this car was not meant to arrive."
+  }
+ ],
+ "defects": [
+  "Kind 3 (scene 1), the best things in a best order with the small tape shifted along the row: 36.8 instead of 100. At fault is the signal keep_apart (what counts as lying between shoe and toothbrush), through its conditions 'between' and 'spanned' for the tape; it feeds both O (worth on arrival) and P (best box). A tape that sticks out 1.8 cm past the toothbrush's end counts, at 2.0 cm it does not, though 65% of it still lies beside the toothbrush. Nothing in the instruction tells a robot about this limit, and both reviewers found it on their own. I laid 600 careless rows of kind 3 on paper (300 for each best order). Rows with at least half of the tape beside both shoe and toothbrush that are still not counted: 2.7% of the rows shoe-tape-car-toothbrush and 7.7% of the rows shoe-car-tape-toothbrush. Reviewer B had estimated 5% and 13%. No row with 75% or more of the tape beside both was rejected. The sentence in the scoring sheet 'Honest rows lose nothing by it' is therefore not true for kind 3."
+ ]
+}

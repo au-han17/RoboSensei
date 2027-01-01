@@ -10,18 +10,16 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 0 Repository | done; public since 30 December. Working papers are kept on this machine only (stage 0 lists them) |
 | 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (decision 24) |
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
-| 3 Airtight pilots | all five rebuilt to your notes and reviewed four times (bowls three times). No blocker is left; what is major and left is for you to decide. Pack was built anew on 30 December to your ideas of that day and reviewed twice since (rounds 11 and 12). One major point is left there, and it is for you: one box is right in every scene (decision 28) |
+| 3 Airtight pilots | all five rebuilt to your notes of 31 December; two new reviewers for each found no blocker. What they call major and only you can settle is listed for you |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | done: all five run in Isaac Sim 6.1. 284 films of the tasks as they are now, every execution in three scenes or more, all with the verdict of the design. Those of pack were made again in the night to 31 December, after the simulator had been kept from throwing things up |
-| Coding agents on the pilots | working; all three are signed in since 31 December |
+| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. New films: pour. Those of align, push T, bowls and pack are being recorded; the older ones are kept under their dates |
+| Coding agents on the pilots | working. Astra 6.3, Gemini Carbon and Fable 5.2 play the pilots, ten scenes each; the logs are on this machine |
 
-**Next step: your decisions**, in `docs/pilots/open_decisions.md` (on this machine only). Everything is built with the choice that is
-described there, so nothing waits. After that come the numbers in the deck, which are out of date since the pilots changed.
+**Next step: your decisions**, in `docs/pilots/open_decisions.html` (on this machine only). Everything is built with the choice that is described there, so nothing waits.
 
 ## The work of 31 December
 
-Your notes of 31 December change all five pilots. While they are being built, the table above describes the pilots as they were on the
-morning of that day.
+Your notes of 31 December change all five pilots.
 
 - **Two simulators at a time at most,** those of other projects counted. `contrib/isaacsim61/parity/run.py` keeps the places: a run waits
   until fewer than `SIMULATORS_AT_ONCE` of them are running (one, if that is not set) and until 24 GB of memory and 10 GB on the GPU
@@ -92,6 +90,14 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   keeps its distance, and the ten scenes are being played again. Two new reviewers found no blocker and no major fault. What they call major is yours to decide: no word says that moved
   weight counts, the large table is right in every scene, and small blocks that wait behind the big ones until those are straight get 85 instead of 100. The tables are objects of our own
   (`Geometry/oval_table`).
+- **Pack: three kinds of scenes, and nothing as long as the box.** You said that all things still had the length of one edge of the box. Now no length comes closer to an edge than 1.6 cm, and there are three kinds of
+  scenes, a third each. The prices, the instruction and the box, 20.6 x 22.6 cm inside, are as agreed on 30 December; only the sizes of the things change. In each kind another box is the best one: shoe, hammer, power bank and toothbrush (worth
+  243 on average), toy car, shoe, hammer and toothbrush (230.25), shoe, tape, toy car and toothbrush (228). What has to stay out misses by 6 mm or more, and a search from more than a million starts found no way to lay it in. The box stands turned by a
+  quarter, with its flaps on the long sides, because the hand would run into them on the others. "Whatever goes in has to lie flat on the bottom" and "Leave the flaps open" stand in the instruction. A toy car that falls 5 cm or more is broken and the
+  run fails; a hand that has held the shoe soils the toothbrush, which the instruction does not say, as you decided. The five minutes count thinking and moving: the tools tell the time left with every answer, and when it is up, only going home works. 35
+  executions on paper have the verdict of the design, 32 claims hold over 200 scenes. In the simulator the intended way passes with 100 in all three kinds, played through the same tools that the models get: about a hundred calls and 62 to 77 s
+  of movement, which leaves about two seconds of thinking per call. Two new reviewers found no blocker; what one of them calls major is the soiled hand that nobody mentions, and that is yours to decide. The script of the movements still fails now and then
+  (the shoe catches a flap, the toy car slips); it is being mended before the films are made.
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs. A moment that falls into the last second, after the end of the film, is shown with the film's last picture. In the table of all episodes
   of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene. So does what would have been right there, for example which blocks belong into the mugs.
@@ -127,7 +133,7 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 
 | To look at | Where |
 | :-- | :-- |
-| What needs a decision from you | `docs/pilots/open_decisions.md`, on this machine only |
+| What needs a decision from you | `docs/pilots/open_decisions.html`, on this machine only |
 | Every execution as a video, with its score and its design | open `docs/pilots/review.html` in a browser |
 | Instruction, layout, lures, equal solutions, scoring and what each review led to | `docs/pilots/<pilot>/design.md` |
 | What the simulator confirmed and what came out differently | `docs/pilots/<pilot>/rollouts.md` |

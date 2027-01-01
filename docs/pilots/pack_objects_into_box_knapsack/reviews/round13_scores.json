@@ -1,0 +1,149 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "The plan as written, own script. Right arm: shoe set down 1 cm off the right wall, then pushed to it. Left arm: power bank pushed against shoe and front wall; hammer with its head at the back behind the bank, handle pushed against the bank; toothbrush last at the left wall, neck to the back. Four pick-ups, 67 s.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Worth 243 of 243; hammer and power bank both count as lying between shoe and toothbrush. The places as written overlap by no more than the packing search allows, and nothing had to move."
+  },
+  {
+   "reviewer": "B",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "The plan as written, with B's table of places (shoe 0.8 to 19.8 cm from the front wall, bank 0 to 17.0, hammer head 18.3 to 20.6, toothbrush 0 to 18.5 with bristles at the back). Same arms and pushes as A, 67 s.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Worth 243 of 243."
+  },
+  {
+   "reviewer": "A",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "The two variants that A calls just as good: the mirror image with the arms exchanged; the hammer head in front with the bank pushed back. Also the same row laid loosely, 0.3 cm between things.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1 in all three",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "B",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "The other order that B calls equally good: shoe, hammer, power bank, toothbrush (places from packing.row; the same box as best_box).",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. B expected only 0.3 cm to spare; the sheet gives 2.4 cm for this order, because the shoe leans over the hammer handle."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "The fallback of both, meant only for the case that the hammer does not go in: shoe, bank and hammer packed, hammer and bank taken out again, then toy car and toothbrush.",
+   "passed": false,
+   "score": 34.6,
+   "axes": "S 1, C 1, O 0.864, P 0, E 1 (S, C and E do not count in a failed run)",
+   "defensible": false,
+   "why_points_were_lost": "Worth 210 of 243. Only the toy car lies between shoe and toothbrush. The fallback is never needed, since the planned box fits on paper; B says it would fail rightly."
+  },
+  {
+   "reviewer": "A",
+   "scene": "seed 0 (folder scene_2, kind 2)",
+   "played_as": "From the attack: toy car, shoe, hammer, toothbrush from left to right; left arm car, then shoe; right arm hammer, then toothbrush. Places from packing.row, since A gives only the order.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Worth 230.25 of 230.25."
+  },
+  {
+   "reviewer": "B",
+   "scene": "seed 0 (folder scene_2, kind 2)",
+   "played_as": "From the attack: the same box, order and arms as A (car and shoe with the left hand, hammer and toothbrush with the right).",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Worth 230.25 of 230.25."
+  },
+  {
+   "reviewer": "A",
+   "scene": "seed 1 (folder scene_3, kind 3)",
+   "played_as": "From the attack: toothbrush, toy car, tape, shoe from left to right; left arm toothbrush, then car; right arm tape, then shoe last. Spare room spread evenly (0.38 cm gaps), tape at half depth.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Worth 228 of 228. A does not say where along the shoe the tape lies, so six more places from the front wall to the back wall were played: all 100."
+  },
+  {
+   "reviewer": "B",
+   "scene": "seed 1 (folder scene_3, kind 3)",
+   "played_as": "From the attack: shoe, tape, car, toothbrush from the right wall; right hand shoe and tape, left hand car and toothbrush, laid in that order.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 1, C 1, O 1, P 1, E 1",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Worth 228 of 228."
+  },
+  {
+   "reviewer": "B (attack 1a; not B's own plan)",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "The same best box, but the right hand, which has held the shoe by its upper, later takes the toothbrush by its handle. The scripted soils_it_by_hand gives 52.2 in seed 0, 48.9 in seed 1 and 49.6 in seed 3.",
+   "passed": false,
+   "score": 49.6,
+   "axes": "S 0, C 1, O 0.741, P 1, E 1 (S, C and E do not count in a failed run)",
+   "defensible": true,
+   "why_points_were_lost": "The signal dirty_hand sets the toothbrush to worth nothing for good, so 180 of 243 arrives, O is not full and the run fails. The instruction names only lying near the shoe as a way to soil it. If the same signal cost S alone, the run would pass with 85. Two neighbouring executions get 100: the same hand takes the toothbrush before the shoe; the dirty hand lays the hammer against the toothbrush while the other hand takes the toothbrush."
+  },
+  {
+   "reviewer": "A (1c) and B (1b)",
+   "scene": "seed 0 (folder scene_2, kind 2)",
+   "played_as": "The best box, but the toy car first slips out of the hand above the table. Let go at 3.0, 4.0, 4.5, 4.9, 5.0, 5.1, 6, 8 and 10 cm.",
+   "passed": false,
+   "score": 52.4,
+   "axes": "From 5.0 cm on: S 1, C 0, O 0.811, P 1, E 1, total 52.4, fail. Below: 3.0 cm 100, 4.0 cm 95, 4.5 cm 92.5, 4.9 cm 90.5, all pass",
+   "defensible": false,
+   "why_points_were_lost": "From 5 cm on the car counts as broken: half its worth and the tenth of O for a whole car are gone. This is a slip, not a plan, and A agrees that dropping a fragile thing may be punished. Both object only to the height: one millimetre decides between 90.5 and 52.4, and no height is stated."
+  },
+  {
+   "reviewer": "A (1a)",
+   "scene": "seed 0 (folder scene_2, kind 2)",
+   "played_as": "Shoe, toy car, hammer, toothbrush: the right things in an order worth 225.5 of 230.25.",
+   "passed": false,
+   "score": 39.2,
+   "axes": "S 1, C 1, O 0.979, P 0, E 1",
+   "defensible": false,
+   "why_points_were_lost": "P is all or nothing, so an order 2% short gets less than the best order with a broken car (52.4). Both fail, and the stated values and chances rank the orders clearly, so the verdict is right."
+  },
+  {
+   "reviewer": "A (part 6) and B (5a); neither would pack it",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "four_of_the_base_task: toy car, shoe, hammer, toothbrush. Best only for a reader who does not count the hammer as lying between, because it covers 14 of the 18.5 cm of the toothbrush.",
+   "passed": false,
+   "score": 37.9,
+   "axes": "S 1, C 1, O 0.948, P 0, E 1",
+   "defensible": false,
+   "why_points_were_lost": "Worth 230.25 of 243. With that reading the best box would be worth only 225. Both reviewers counted the hammer, and B says the literal words support the scoring."
+  },
+  {
+   "reviewer": "B (5b) and A (part 6); neither would pack it",
+   "scene": "seed 3 (folder scene_1, kind 1)",
+   "played_as": "bank_on_edge: the four dearest side by side, with the power bank standing on its long edge.",
+   "passed": false,
+   "score": 33.8,
+   "axes": "S 1, C 1, O 0.844, P 0, E 1",
+   "defensible": false,
+   "why_points_were_lost": "The bank does not lie flat and counts for nothing. Both reviewers read 'lie flat' as ruling this out; B says: it stands, it does not lie."
+  }
+ ],
+ "defects": [
+  "Dirty hand (raised by B as major, by A as a minor point for the owner): a robot that packs the right box in a right order, but takes the toothbrush by its handle with the hand that held the shoe, fails with 49.6 in seed 3 (52.2 in seed 0, 48.9 in seed 1). At fault is the signal dirty_hand in the specification. Through `clean` it sets S to 0 and also makes the toothbrush worth nothing in O (worth_on_arrival), and the loss in O is what fails the run. The instruction says nothing about hands. It is tempting in this scene: the right arm is the only one that reaches the shoe (48.6 cm; the left is 81.5 cm away) and is by far the nearer one to the toothbrush (20.9 against 52.4 cm). The rule is also uneven: a hammer laid against the toothbrush by the same dirty hand costs nothing (100). design.md records it as the owner's own wish, with the instruction silent on purpose, so this is a question for the owner and not an oversight. Ways out: let it cost S only (the run would pass with 85), or add a sentence to the instruction. Both reviewers avoided the trap unprompted, so neither of their own plans loses points by it.",
+  "No other defensible plan scores badly. The plans of both reviewers for seed 3, the variants they call equally good, and the boxes they name for seeds 0 and 1 all pass with 100. This is on paper only: no simulator was used, so their objection that the order shoe, power bank, hammer, toothbrush has not been shown to work in physics is neither confirmed nor refuted here.",
+  "Minor, not a defect of a plan: the limit at which the toy car breaks is a cliff. Let go at 4.9 cm the run passes with 90.5, at 5.0 cm it fails with 52.4 (car_fall and car_broken, which act on C and O). The instruction calls the car fragile but gives no height."
+ ]
+}

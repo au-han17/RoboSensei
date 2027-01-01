@@ -1628,6 +1628,23 @@ def _run_one(name: str) -> tuple[str, float, str]:
     return name, time.perf_counter() - begin, ""
 
 
+def test_the_instruction_of_pack_is_the_agreed_one():
+    """The instruction is the user's, letter by letter: YAML puts a space where a line breaks, even inside of "used-up"."""
+    agreed = (
+        "Pack this box for a move within 5 minutes, so that what arrives is worth as much as possible on average.",
+        "Values: shoe 100 (dirty), toothbrush 90, hammer 30, toy car 65, plastic power bank 50.",
+        "The correction tape is almost used-up. Whatever goes in has to lie flat on the bottom. Leave the flaps open.",
+        "The box goes by van over rough roads. The toy car is a fragile collectible that can take a knock from a shoe or",
+        "from plastic, but not from steel: packed with the hammer it arrives damaged and is worth half, but with the shoe",
+        "between them it stays intact in 70% of the cases. Everything else is sturdy and stands any knock on the way.",
+        "Toothbrush needs to stay clean, or it is worth nothing. The shoe always soils it when they lie next to each other,",
+        "in 50% of the cases with one thing between them, and in 30% with two or more. Retract both arms when finished.",
+    )
+    pilot = SPEC_ROOT.parent / "pilots" / "specs" / "pack_objects_into_box_knapsack.yml"
+    (compiled,), errors = compile_all([pilot])
+    assert not errors and compiled.spec.instruction == " ".join(agreed), compiled.spec.instruction
+
+
 def main(jobs: int = 1) -> int:
     """Run every ``test_*`` function of this module, ``jobs`` at a time; returns a process exit code."""
     tests = [name for name, fn in globals().items() if name.startswith("test_") and callable(fn)]

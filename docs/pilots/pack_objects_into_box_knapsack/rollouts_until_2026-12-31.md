@@ -4,7 +4,7 @@ Recorded in Isaac Sim 6.1 in the night to 31 December 2026 with the scripts in
 `task/RoboDojo/next_gen/pilots/acts/pack_objects_into_box_knapsack.py`. The scripts read the poses of the objects from the simulator,
 which a policy cannot do: a rollout shows that an execution is possible and what it scores, not that it is easy to see. "Designed"
 is the score of the same execution on paper, on the same scene. "Original check" is RoboDojo's weaker look at the final scene. A
-command lasts 0.04 s, and the five minutes are 7500 of them. The head camera's videos are in `rollouts/`, at three times the real
+command lasts 0.04 s, and the five minutes are 7500 of them. The head camera's videos are in `rollouts_until_2026-12-31/`, at three times the real
 speed. What was recorded with the designs before is in `rollouts_until_2026-12-30.md` and `rollouts_until_2026-12-27.md`.
 
 <!-- rollouts: begin -->
@@ -92,7 +92,7 @@ things and failed with its hands:
 - **The simulator shot things up.** When a finger pushed the power bank against the toothbrush, the simulator now and then found the two
   overlapping and threw both up from one step of 4 ms to the next, the toothbrush up to 15 cm high. It happened in scene 10 with the
   first script and in scene 27 with the repaired one, 2 of 52 recordings. The task now limits how fast things that overlap are pushed
-  apart ([design.md](design.md)). Everything on this page was recorded again after that.
+  apart ([design_until_2026-12-31.md](design_until_2026-12-31.md)). Everything on this page was recorded again after that.
 
 ## Only on paper
 

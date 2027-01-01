@@ -1,10 +1,33 @@
 """Pilot: what goes into a box, in which order, so that it is worth most on arrival. Scored by KATA, see docs/pilots."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
 import math
 
 from env.environment.task_env import TaskEnv
-from task.RoboDojo.next_gen.pilots.layouts import BOX_FLOOR, BOX_FLOOR_AT, BOX_RIM, GOODS
+from kata.scorecard import Scorecard
+from task.RoboDojo.next_gen.pilots.layouts.pack_objects_into_box_knapsack import (
+    BOX_FLOOR,
+    BOX_FLOOR_AT,
+    BOX_RIM,
+    GOODS,
+    in_words,
+)
 from task.RoboDojo.next_gen.pilots.pilot_task import PilotTask
+
+
+@dataclass
+class Card(Scorecard):
+    """The scorecard, and in words what lies in the box and what was lost of its worth, why and when."""
+
+    in_words: Callable[[], list[str]] = list
+
+    def to_dict(self) -> dict:
+        return super().to_dict() | {"in_words": self.in_words()}
+
+    def format(self, *, detail: bool = True) -> str:
+        return "\n".join([super().format(detail=detail), *(f"  {line}" for line in self.in_words())])
 
 
 class pack_objects_into_box_knapsack(PilotTask, TaskEnv):
@@ -37,3 +60,8 @@ class pack_objects_into_box_knapsack(PilotTask, TaskEnv):
         self.reward_manager.check(
             [lambda env_idx: self.packed(env_idx) >= 4, self.reward_manager.all_robot_back_to_origin()]
         )
+
+    def scorecard(self, env_idx):
+        card = super().scorecard(env_idx)
+        last = self.recorders[env_idx].finish()
+        return Card(**vars(card), in_words=partial(in_words, self.compiled, last))
