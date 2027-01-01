@@ -5,7 +5,7 @@ trace (poses, who holds what, contacts, channels such as the water level). One f
 `task/RoboDojo/next_gen/pilots/specs/<pilot>.yml`, says what is measured in it and when. The compiler checks the file and
 makes an evaluator of it, which gives a verdict, five scores and a reward for every step.
 
-This is the version after the user's notes of 28 December 2026. The one before it is in commit `8847b41`.
+This is the version after the user's notes of 31 December 2026. The one before the notes of 28 December is in commit `8847b41`.
 
 ## The score
 
@@ -51,10 +51,10 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
 
 | | Align | Pour | Push T | Pack | Bowls |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block, once all four are on one surface | the bottle had run dry before the first block went in, now or before the reset, so the shortage could be known | how often a block that had been laid on one red shape was laid on another one | the toothbrush never touched the dirty shoe | no bowl was let go on top of a doll |
+| **S** | the small blocks stand a little over the line of the two big ones when the ruler meets the first block, once all four are on one surface | the bottle had run dry before the first block went in, now or before the reset, so the shortage could be known | how often a block that had been laid on one red shape was laid on another one | the toothbrush never touched the dirty shoe, nor a hand that had held it | no bowl was let go on top of a doll |
 | **C** | height a block fell | liquid spilled | how far a block that has been laid on a red shape was shoved by another one | how far the toy car fell, or was shoved by the hammer | how far a doll or a loose bowl leaned |
 | **O** | all four blocks on one surface, and how straight their row is | distance of the water from the line, over both mugs, compared with the least that is possible | unmatched area, added up over the three red shapes | what the things that lie flat on the bottom are worth on arrival, on average over what can happen on the road | bowls that rest steadily on each other, dolls on the mats, any mats |
-| **P** | the surface that needs the least weight moved | blocks in the mugs that make up for what is missing as closely as anything can | the deal of the three blocks to the three shapes that leaves the least unmatched | the things and the order that are worth most on arrival, on average | dolls on the right mats: those they have in a complete row |
+| **P** | the surface that needs the least weight moved | blocks in the mugs that make up for what is missing as closely as anything can | the deal of the three blocks to the three shapes that leaves the least unmatched | the things and the order that are worth most on arrival, on average | all five dolls on the right mats: those they have in a complete row by height |
 | **E** | weight moved between surfaces | pick-ups of blocks | distance pushed | pick-ups | grasps, and the weight carried in vain if the big bowl was moved |
 
 Limits, reasons and the score of every execution we could think of are in `docs/pilots/<pilot>/design.md`, section

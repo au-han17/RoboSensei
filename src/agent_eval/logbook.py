@@ -559,6 +559,14 @@ def followed(episodes: list[Episode]) -> str:
     )
 
 
+def shared(episodes: list[Episode]) -> list[Episode]:
+    """Those of the scenes that every model has played in the same version: what differs there is the model, not the scene."""
+    agents, who = {episode.agent for episode in episodes}, defaultdict(set)
+    for episode in episodes:
+        who[episode.variant, episode.task, episode.scene].add(episode.agent)
+    return [episode for episode in episodes if who[episode.variant, episode.task, episode.scene] == agents]
+
+
 def averages(episodes: list[Episode], columns: list[tuple[str, str]]) -> str:
     """What each model reached in each of the five measurements, and what it took."""
     by = defaultdict(list)
@@ -568,7 +576,8 @@ def averages(episodes: list[Episode], columns: list[tuple[str, str]]) -> str:
     head += "<th>Calls</th><th>Robot time</th><th>Minutes</th><th>Tokens written</th>"
     body = ""
     for variant, agent in columns:
-        some = by[variant, agent]
+        if not (some := by[variant, agent]):
+            continue
         mean = lambda what, some=some: float(np.mean([what(episode) for episode in some]))  # noqa: E731
         body += f"<tr><td>{MODELS.get(agent, agent)}, {titled(variant)}</td>"
         body += "".join(f"<td class=n>{percent(mean(lambda e, a=axis: e.result['axes'][a]))}</td>" for axis in AXES)
@@ -576,7 +585,7 @@ def averages(episodes: list[Episode], columns: list[tuple[str, str]]) -> str:
         body += f"<td class=n>{mean(lambda e: e.result['robot_seconds']):.0f} s</td>"
         body += f"<td class=n>{mean(lambda e: e.result['agent_minutes']):.0f}</td>"
         body += f"<td class=n>{mean(lambda e: (e.log.get('spent') or {}).get('written', 0)):,.0f}</td></tr>"
-    return f"<div class=scroll><table><tr><th>Mean of all scenes</th>{head}</tr>{body}</table></div>"
+    return f"<div class=scroll><table><tr><th>Mean of the scenes</th>{head}</tr>{body}</table></div>"
 
 
 def task_page(task: str, episodes: list[Episode], findings: dict, links: str) -> str:
@@ -628,12 +637,19 @@ def overview(tasks: dict[str, list[Episode]], findings: dict) -> str:
     episodes = [episode for some in tasks.values() for episode in some]
     columns = setups(episodes)
     rows = {f"<a href='{task}/index.html'>{layouts.part(task).TITLE}</a>": some for task, some in tasks.items()}
+    same = shared(episodes)
+    fair = (
+        "<p class='soft small'>Some models have not played every scene yet. The last row counts only the scenes that all of them have played in the same version;"
+        " the rows above it do not compare the models.</p>"
+    )
+    partly = 0 < len(same) < len(episodes)
+    last = "<b>The same scenes</b>" if partly else "<b>All tasks</b>"
     body = (
         f"<h1>Evaluation logs</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} task{'s' if len(tasks) > 1 else ''}. A run passes when Outcome and"
         " Plan are full (in Align: Outcome). Shaded by the mean score. A task's name opens its films and logs.</p>"
         f"{findings.get('overview', '')}<h2>Passed scenes and mean score</h2>"
-        f"{matrix(rows | {'<b>All tasks</b>': episodes}, columns, 'Task')}{followed(episodes)}"
-        f"<h2>What it took</h2>{averages(episodes, columns)}"
+        f"{matrix(rows | {last: same or episodes}, columns, 'Task')}{fair if partly else ''}{followed(episodes)}"
+        f"<h2>What it took</h2>{'<p class=small>In the same scenes only.</p>' if partly else ''}{averages(same or episodes, columns)}"
     )
     return page("Evaluation logs", body)
 

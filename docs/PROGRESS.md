@@ -98,6 +98,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   executions on paper have the verdict of the design, 32 claims hold over 200 scenes. In the simulator the intended way passes with 100 in all three kinds, played through the same tools that the models get: about a hundred calls and 62 to 77 s
   of movement, which leaves about two seconds of thinking per call. Two new reviewers found no blocker; what one of them calls major is the soiled hand that nobody mentions, and that is yours to decide. The script of the movements still fails now and then
   (the shoe catches a flap, the toy car slips); it is being mended before the films are made.
+- **The first page of the logs compares the models only on the same scenes.** As long as some have not played every scene, its last row and the table of costs count the scenes that all of them have
+  played in the same version.
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs. A moment that falls into the last second, after the end of the film, is shown with the film's last picture. In the table of all episodes
   of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene. So does what would have been right there, for example which blocks belong into the mugs.
