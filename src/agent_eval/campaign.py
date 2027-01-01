@@ -39,9 +39,11 @@ class Plan:
         self.tries: dict[tuple, int] = {}
 
     def jobs(self, task: str, scenes: str) -> list[Job]:
-        found = []
+        found, only = [], getattr(self.args, "only", {})
         for scene in numbers(scenes):
             for name in self.args.agents:
+                if scene not in only.get(name, [scene]):
+                    continue
                 model = AGENTS[name].model if name in AGENTS else ""
                 folder = "_".join(filter(None, (name, model, self.args.effort)))
                 for variant in self.args.variants:
@@ -101,6 +103,7 @@ def main() -> int:
     parser.add_argument(
         "--first", default="", help="scenes that an agent plays before its others, such as claude:0-4, for a small plan"
     )
+    parser.add_argument("--only", default="", help="all scenes that an agent plays this time, such as claude:0-4")
     parser.add_argument("--effort", default="high")
     parser.add_argument("--scenes", type=int, default=10, help="how many scenes stand side by side in one simulator")
     parser.add_argument("--together", type=int, default=5, help="episodes of one agent at the same time per simulator")
@@ -117,9 +120,10 @@ def main() -> int:
         getattr(args, key).split(",") for key in ("agents", "variants", "rounds")
     )
     args.port = 0
-    args.first = {
-        name: numbers(scenes) for name, _, scenes in (part.partition(":") for part in args.first.split(",") if part)
-    }
+    args.first, args.only = (
+        {name: numbers(scenes) for name, _, scenes in (part.partition(":") for part in text.split(",") if part)}
+        for text in (args.first, args.only)
+    )
     for name in args.agents:
         if name in AGENTS and not signed_in(name):
             sys.exit(f"{AGENTS[name].title} is not signed in.")

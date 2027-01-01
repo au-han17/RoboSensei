@@ -843,7 +843,7 @@ def answer(items: dict[str, Item]) -> str:
     )
 
 
-TITLE = "Three T blocks, three red shapes, no exact fit"
+TITLE = "Push T"
 # What a reader of the blind round is told that the things are. The red shapes come in no order; the names of the blocks are
 # dealt out anew for every scene, since a fixed order could give one away.
 NEUTRAL = {

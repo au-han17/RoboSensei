@@ -621,6 +621,13 @@ def some_scenes_come_first() -> None:
     assert [queue.next(seed).agent for seed in (0, 1)] == ["claude", "claude"]
     waiting.join(6)
     assert found[0].agent == "claude" and found[0].seed == 3
+    given = argparse.Namespace(agents=["claude", "codex"], variants=[""], effort="high", only={"claude": [1, 2]})
+    jobs = campaign.Plan(given, ["one"], Path("/nowhere")).jobs("one", "0-3")
+    assert [(job.seed, job.agent) for job in jobs] == [
+        (0, "codex"),
+        *((s, a) for s in (1, 2) for a in given.agents),
+        (3, "codex"),
+    ]
 
 
 def the_campaign_leaves_nothing_out() -> None:
