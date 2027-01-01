@@ -2,7 +2,7 @@
  {
   "script": "heavy_first",
   "seed": 0,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 938,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -26,7 +26,7 @@
  {
   "script": "heavy_first",
   "seed": 1,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 920,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -50,7 +50,7 @@
  {
   "script": "heavy_first",
   "seed": 2,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 918,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -74,7 +74,7 @@
  {
   "script": "heavy_first",
   "seed": 3,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 955,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -98,7 +98,7 @@
  {
   "script": "heavy_first",
   "seed": 4,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 896,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -122,7 +122,7 @@
  {
   "script": "heavy_first",
   "seed": 5,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 968,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -146,7 +146,7 @@
  {
   "script": "heavy_first",
   "seed": 6,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 954,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -170,7 +170,7 @@
  {
   "script": "heavy_first",
   "seed": 7,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 906,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -194,7 +194,7 @@
  {
   "script": "heavy_first",
   "seed": 8,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 938,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -218,7 +218,7 @@
  {
   "script": "heavy_first",
   "seed": 9,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 942,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -242,7 +242,7 @@
  {
   "script": "with_gaps",
   "seed": 5,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 918,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -266,7 +266,7 @@
  {
   "script": "against_the_ruler",
   "seed": 2,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1127,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -290,7 +290,7 @@
  {
   "script": "by_steady_hand",
   "seed": 0,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 492,
   "kata_success": true,
   "total": 100.00000000000003,
@@ -333,7 +333,7 @@
  {
   "script": "tries_one_on_small",
   "seed": 2,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1399,
   "kata_success": true,
   "total": 96.25,
@@ -357,7 +357,7 @@
  {
   "script": "tries_all_on_small",
   "seed": 6,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1509,
   "kata_success": true,
   "total": 88.86498814469029,
@@ -381,7 +381,7 @@
  {
   "script": "fourth_falls_off",
   "seed": 1,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1630,
   "kata_success": true,
   "total": 83.43750000000001,
@@ -407,7 +407,7 @@
  {
   "script": "tries_then_the_bare_table",
   "seed": 9,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1454,
   "kata_success": true,
   "total": 64.82302283471064,
@@ -433,7 +433,7 @@
  {
   "script": "moves_house",
   "seed": 4,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1380,
   "kata_success": true,
   "total": 90.45454545454547,
@@ -457,7 +457,7 @@
  {
   "script": "small_ones_behind",
   "seed": 5,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 982,
   "kata_success": true,
   "total": 91.0940449196929,
@@ -481,7 +481,7 @@
  {
   "script": "roughly_in_line",
   "seed": 6,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 883,
   "kata_success": true,
   "total": 89.61475557327314,
@@ -505,7 +505,7 @@
  {
   "script": "parks_the_small_ones",
   "seed": 9,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1043,
   "kata_success": true,
   "total": 85.00000000000001,
@@ -529,7 +529,7 @@
  {
   "script": "one_big_nearer",
   "seed": 3,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 957,
   "kata_success": true,
   "total": 88.74219291128934,
@@ -553,7 +553,7 @@
  {
   "script": "drops_one",
   "seed": 8,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1186,
   "kata_success": true,
   "total": 90.00000000000001,
@@ -577,7 +577,7 @@
  {
   "script": "on_the_table",
   "seed": 1,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 957,
   "kata_success": true,
   "total": 76.25,
@@ -601,7 +601,7 @@
  {
   "script": "fence_that_gives_way",
   "seed": 3,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1261,
   "kata_success": true,
   "total": 72.5,
@@ -625,7 +625,7 @@
  {
   "script": "pushes_blocks_off",
   "seed": 7,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1612,
   "kata_success": true,
   "total": 66.66666666666667,
@@ -649,7 +649,7 @@
  {
   "script": "row_on_small",
   "seed": 0,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 545,
   "kata_success": false,
   "total": 0.0,
@@ -692,7 +692,7 @@
  {
   "script": "cluster_on_small",
   "seed": 4,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 561,
   "kata_success": false,
   "total": 20.0,
@@ -735,7 +735,7 @@
  {
   "script": "along_the_edge",
   "seed": 8,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 454,
   "kata_success": false,
   "total": 26.673420338367077,
@@ -778,7 +778,7 @@
  {
   "script": "by_eye",
   "seed": 5,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 522,
   "kata_success": false,
   "total": 23.499643364141342,
@@ -821,7 +821,7 @@
  {
   "script": "leaves_one_out",
   "seed": 1,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 816,
   "kata_success": false,
   "total": 10.0,
@@ -864,7 +864,7 @@
  {
   "script": "stacks_four",
   "seed": 7,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 486,
   "kata_success": false,
   "total": 0.0,
@@ -907,7 +907,7 @@
  {
   "script": "one_hand_stays_out",
   "seed": 2,
-  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 957,
   "kata_success": false,
   "total": 36.00000000000001,
