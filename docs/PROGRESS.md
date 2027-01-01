@@ -1,6 +1,6 @@
 # RoboSensei progress
 
-One section per stage of `CLAUDE.md`. Last updated 2027-01-01. How things stood before your notes of 28 December, with the films and
+One section per stage of `CLAUDE.md`. Last updated 2027-01-02. How things stood before your notes of 28 December, with the films and
 the reviews of the designs of that time, is kept in `progress_until_2026-12-27.md`.
 
 ## Where things stand
@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes of 31 December; two new reviewers for each found no blocker. What they call major and only you can settle is listed for you |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. New films: pour. Those of align, push T, bowls and pack are being recorded; the older ones are kept under their dates |
+| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. New films: pour and align. Those of push T, bowls and pack are being recorded; the older ones are kept under their dates |
 | Coding agents on the pilots | working. Astra 6.3, Gemini Carbon and Fable 5.2 play the pilots, ten scenes each; the logs are on this machine |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.html` (on this machine only). Everything is built with the choice that is described there, so nothing waits.
@@ -87,7 +87,7 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   ones, so that the habit "big ones first" is sometimes wrong. A block may stand 4 mm off the line. The preparation is over when the ruler touches the first block; then the line through the middles of both big
   blocks counts, and the small ones shall stand a little over it, so that the ruler meets them first. Efficiency counts and is not mentioned. 43 executions on paper have the verdict of the design, 44
   claims hold over 200 scenes. In the simulator the intended execution passed with 99 to 100 points in nine of ten scenes; in the tenth the script's hand swept two blocks away on its way to the ruler. The hand now
-  keeps its distance, and the ten scenes are being played again. Two new reviewers found no blocker and no major fault. What they call major is yours to decide: no word says that moved
+  keeps its distance, and all ten scenes pass with 100 points. Two new reviewers found no blocker and no major fault. What they call major is yours to decide: no word says that moved
   weight counts, the large table is right in every scene, and small blocks that wait behind the big ones until those are straight get 85 instead of 100. The tables are objects of our own
   (`Geometry/oval_table`).
 - **Pack: three kinds of scenes, and nothing as long as the box.** You said that all things still had the length of one edge of the box. Now no length comes closer to an edge than 1.6 cm, and there are three kinds of
@@ -138,6 +138,10 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   Checked in the simulator on ten scenes of pour side by side: 1,200 pictures were taken both ways, one right after the other. They differ by 0.4 of 255 levels in the middle and by 0.95 at most, as a mean
   over a picture, and never in more than 0.1% of the pixels by more than 40 levels. No water had been poured yet in those pictures, so pour keeps the old way until that is checked too.
   The self-test has a check that nobody stands still for somebody else's picture (31 of 31 pass).
+- **The films of align are new.** 32 runs on the black tables. The intended way passes with 100 points in ten of ten scenes: the widest gap under a ruler is 5.0 to 5.2 mm when the last block has been let go and
+  0.01 to 0.08 mm at the end. The small table deceives, as you wanted: the fourth block slides off it as soon as it is let go, and a row of four on it gets 0 points. Who tries it and then builds on the large table
+  gets 83 to 96 points, who then builds on the bare table 65. Each of the other runs got the verdict that it was designed to get; four are up to 2.4 points off, for reasons that `rollouts.md` names. One film is still to come.
+  The first recording had shown three faults in the robot's scripts, none in the scene; they are mended and filmed again.
 
 ## For your review
 

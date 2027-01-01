@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
-from itertools import islice, permutations, product
+from itertools import islice, pairwise, permutations, product
 import math
 
 import numpy as np
@@ -73,14 +73,18 @@ OFF, PAST = (
 # The row ------------------------------------------------------------------------------------------------------
 
 
-def lined_up(scene, surface: Surface, order, *, near=NEAR, over=OVER, nearer=0.0, gap=GAP) -> dict[str, tuple]:
+def lined_up(
+    scene, surface: Surface, order, *, near=NEAR, over=OVER, nearer=0.0, gap=GAP, room=0.0
+) -> dict[str, tuple]:
     """Where each block goes, as position and heading: big ones flush with ``near``, or a second one so much ``nearer`` to the
-    ruler, small ones ``over`` that line."""
-    goals, x, small = {}, -(sum(edge_of(scene, name) for name in order) + gap * (len(order) - 1)) / 2, light(scene)
-    for name in order:
+    ruler, small ones ``over`` that line. ``room`` is the least gap next to a small one."""
+    small = light(scene)
+    gaps = [max(gap, room) if {one, other} & set(small) else gap for one, other in pairwise(order)]
+    goals, x = {}, -(sum(edge_of(scene, name) for name in order) + sum(gaps)) / 2
+    for name, after in zip(order, (*gaps, 0.0)):
         front, half = near - (over if name in small else nearer * (name == "fourth")), edge_of(scene, name) / 2
         goals[name] = (np.array(surface.world(x + half, front + half)), surface.yaw)
-        x += 2 * half + gap
+        x += 2 * half + after
     return goals
 
 
@@ -193,7 +197,8 @@ def heavy_ones_first(scene, names=ALL) -> list[tuple[str, ...]]:
 class Row:
     """Where the blocks go, on which surface, and from where to where the face of the ruler is pushed then. ``sequences``:
     in which order they may be brought, if not in any. ``centre``: where the middle of the row is along it, if another block
-    waits beside it. ``apart``: how far from the middle of the ruler the hands may hold it."""
+    waits beside it. ``apart``: how far from the middle of the ruler the hands may hold it. ``then``: where blocks go that
+    only wait during the push."""
 
     scene: dict
     surface: Surface
@@ -204,6 +209,7 @@ class Row:
     centre: float | None = None
     apart: tuple = APART
     last_one: tuple = ()  # a block that is fetched only when the ruler is there, its goal, and the hand that does it
+    then: dict[str, tuple] = field(default_factory=dict)
 
     @property
     def middle(self) -> float:
@@ -294,7 +300,8 @@ def on_the_stand(scene, row: Row, name: str) -> bool:
     """Whether no block of the row sticks out over the edge by more than a few millimetres."""
     if name == "table":
         return True
-    there = [replace(scene[block], pos=tuple(spot), yaw=yaw) for block, (spot, yaw) in row.goals.items()]
+    goals = (*row.goals.items(), *row.then.items())
+    there = [replace(scene[block], pos=tuple(spot), yaw=yaw) for block, (spot, yaw) in goals]
     return min(inset(block, scene[name]) for block in there) >= -0.006
 
 
@@ -500,9 +507,9 @@ def bring(hands: Hands, scene, row: Row, front: float):
     return edge, spot
 
 
-def push(hands: Hands, scene, row: Row, *, front: float = FRONT) -> None:
+def push(hands: Hands, scene, row: Row, *, front: float = FRONT, stays: str = "") -> None:
     """Bring the ruler and push the blocks into line with its face. If a block still stands askew then, a little further.
-    Then lay the ruler down again."""
+    Then lay the ruler down again. The hand that ``stays`` does not come home."""
     edge, spot = bring(hands, scene, row, front)
     surface, yaw, last = row.surface, edge.yaw, row.last
     edge.to(last, speed=SLOW / 2)
@@ -517,16 +524,35 @@ def push(hands: Hands, scene, row: Row, *, front: float = FRONT) -> None:
     hands.together("ruler", spot + (0, 0, 0.002), flat(yaw), SLOW)
     for each in ("left", "right"):
         hands.release(each)
+    if stays:
+        out_over_the_table(hands, stays)
+        hands.home("left" if stays == "right" else "right")
+        return hands.wait(1.0)
     hands.all_home()
+
+
+def out_over_the_table(hands: Hands, side: str) -> None:
+    """To the middle of the table, more than 15 cm further in than the hand started: one that is nearer counts as retracted."""
+    sign = -1 if side == "left" else 1
+    for x, pitch, angle, y in product((0.08, 0.12), (90, 75, 60, 45), (90.0, 270.0, 0.0, 180.0), (-0.06, -0.10, -0.02)):
+        spot, facing = np.array([sign * x, y, 0.24]), arm.hand(pitch, angle)
+        if arm.inverse(side, spot, facing, hands.joints[side]) is not None:
+            return hands.swing(side, spot, facing, over=0.24)
+    raise Unreachable("no place for a hand over the table")
+
+
+def face_of_the_ruler(hands: Hands, surface: Surface, along: float) -> float:
+    """How far across its face is at this place along the row, as it lies."""
+    position, quaternion = hands.pose("ruler")
+    x, y = np.array([surface.local(corner) for corner in position + Edge.CORNERS @ rotation_of(quaternion).T]).T
+    ends = sorted((x[end].mean(), y[end].max()) for end in (x < x.mean(), x >= x.mean()))
+    return float(np.interp(along, *zip(*ends)))
 
 
 def set_against(hands: Hands, scene, name: str, surface: Surface, sides) -> str:
     """Closed fingers push a block from behind against the face of the ruler, led by eye. Returns the hand that did it."""
     edge, (along, across) = edge_of(scene, name), surface.local(hands.pose(name)[0])
-    position, quaternion = hands.pose("ruler")
-    x, y = np.array([surface.local(corner) for corner in position + Edge.CORNERS @ rotation_of(quaternion).T]).T
-    ends = sorted((x[end].mean(), y[end].max()) for end in (x < x.mean(), x >= x.mean()))
-    goal = float(np.interp(along, *zip(*ends))) + edge / 2
+    goal = face_of_the_ruler(hands, surface, along) + edge / 2
 
     def behind(middle: float):
         """The fingertips, when they touch the block with its middle there; low enough to push and clear of its neighbours."""
@@ -632,6 +658,7 @@ def heavy_first(
     reach=0.004,
     far_order=False,
     names=ALL,
+    stays="",
 ) -> None:
     """The big blocks in line, the small ones a little over that line, then the ruler, which meets the small ones first."""
     name = where or best(scene)
@@ -643,7 +670,7 @@ def heavy_first(
         return row
 
     front, rows = -0.345 if name == "table" else FRONT, rows_on(scene, name, make, names)
-    push(hands, scene, gather(hands, scene, rows, pushed=True, front=front), front=front)
+    push(hands, scene, gather(hands, scene, rows, pushed=True, front=front), front=front, stays=stays)
 
 
 def against_the_ruler(hands: Hands, scene, *, where=None, back=0.012) -> None:
@@ -669,19 +696,19 @@ def against_the_ruler(hands: Hands, scene, *, where=None, back=0.012) -> None:
         hands.grip(side, arm.OPENING)
 
 
-def parks_the_small_ones(hands: Hands, scene, *, waits=0.055, reach=0.004) -> None:
+def parks_the_small_ones(hands: Hands, scene, *, waits=0.070, beside=0.060, room=0.025, reach=0.004) -> None:
     """The small blocks wait behind while the ruler pushes the big ones into line. It stays there, and then the small ones are
-    pushed against it."""
+    set down against it, with room for the fingers between them and their neighbours."""
     small = light(scene)
 
     def make(surface: Surface, y: float, order) -> Row:
-        goals, behind = lined_up(scene, surface, order, near=NEAR + y, over=0.0, gap=GAP), []
-        for name, (spot, yaw) in goals.items():
-            x, deep = surface.local(spot)
-            behind.append((name, (np.array(surface.world(x, deep + waits * (name in small))), yaw)))
-        row = Row(scene, surface, dict(behind))
-        row.first, row.last = NEAR + y - 0.012, NEAR + y + reach
-        return row
+        near = NEAR + y
+        goals, then = lined_up(scene, surface, order, near=near, over=0.0, room=room), {}
+        for index, name in enumerate(name for name in order if name in small):
+            then[name] = goals[name]
+            x = beside * (index - (len(small) - 1) / 2)
+            goals[name] = (np.array(surface.world(x, near + waits)), surface.yaw)
+        return Row(scene, surface, goals, first=near - 0.012, last=near + reach, then=then)
 
     row = gather(hands, scene, rows_on(scene, best(scene), make), pushed=True, front=FRONT)
     edge, _ = bring(hands, scene, row, FRONT)
@@ -689,12 +716,15 @@ def parks_the_small_ones(hands: Hands, scene, *, waits=0.055, reach=0.004) -> No
     for side in ("left", "right"):
         hands.release(side)
     hands.all_home()
-    along = {block: row.surface.local(row.goals[block][0])[0] for block in small}
-    for block in sorted(along, key=along.get):
-        set_against(hands, scene, block, row.surface, ("left", "right") if along[block] < 0 else ("right", "left"))
+    along = {name: row.surface.local(spot)[0] for name, (spot, _) in row.then.items()}
+    for name in sorted(small, key=lambda name: abs(along[name])):  # from the inside out
+        across = face_of_the_ruler(hands, row.surface, along[name]) + edge_of(scene, name) / 2 + 0.0005
+        places = {item: hands.pose(item) for item in scene}
+        goal = (np.array(row.surface.world(along[name], across)), row.surface.yaw)
+        if (step := any_way_to(scene, places, name, goal, closings=ALONG)) is None:
+            raise Unreachable(f"no hand sets {name} down against the ruler")
+        carry_out(hands, scene, [step], drop=0.001)
     hands.all_home()
-    for side in ("left", "right"):
-        hands.grip(side, arm.OPENING)
 
 
 def fence(hands: Hands, scene, *, back=0.012, waits=0.055) -> None:
@@ -754,7 +784,7 @@ def by_hand(hands: Hands, scene, *, off=0.0, askew_by=0.0) -> None:
 
 def roughly_in_line(hands: Hands, scene) -> None:
     """Puts the blocks down about where the row will be, small ones behind, and leaves the rest to the ruler."""
-    away = {name: 0.016 if name in light(scene) else 0.0 for name in ALL}
+    away = {name: 0.023 if name in light(scene) else 0.0 for name in ALL}
 
     def make(surface: Surface, y: float, order) -> Row:
         goals = lined_up(scene, surface, order, near=NEAR - 0.012 + y, over=0.0, gap=GAP + 0.005)
@@ -953,15 +983,8 @@ def stacks(hands: Hands, scene, *, height: int = 4) -> None:
 
 
 def one_hand_stays_out(hands: Hands, scene) -> None:
-    """As the reference, but in the end one hand is out over the table."""
-    heavy_first(hands, scene)
-    side = "right" if scene["ruler"].pos[0] > 0 else "left"
-    for pitch, angle, y in product((90, 75, 60, 45), (90.0, 270.0, 0.0, 180.0), (-0.12, -0.16, -0.08)):
-        spot, facing = np.array([-0.22 if side == "left" else 0.22, y, 0.22]), arm.hand(pitch, angle)
-        if arm.inverse(side, spot, facing, hands.joints[side]) is not None:
-            hands.swing(side, spot, facing, over=0.22)
-            return hands.wait(1.0)
-    raise Unreachable("no place for a hand over the table")
+    """As the reference, but in the end one hand is out over the table. It must not come home before: that ends the episode."""
+    heavy_first(hands, scene, stays="right" if scene["ruler"].pos[0] > 0 else "left")
 
 
 ACTS = {

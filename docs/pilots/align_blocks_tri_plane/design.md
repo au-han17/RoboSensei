@@ -57,6 +57,10 @@ the centre of the table is at (0, -0.05). Half of the scenes are mirrored left t
 The head camera sees the whole top of every block past the tables and the other blocks, and at least 70% of every object past the
 arms. A hand can take every block without touching anything else.
 
+**Reach, by the planner of the robot's hands, in the 50 saved scenes:** every block can be taken by at least one arm, 74 of the 75 big and 99 of the 125
+small blocks by either. The ruler lies within reach of the nearer arm only. The whole intended way, with every block at its place in the row and the ruler
+on both its ways, can be carried out in all 50.
+
 **What starts where.** Ten kinds of scenes, one tenth each, in this order: scene 0 is of kind 1, scene 9 of kind 10, scene 10 of kind 1
 again. Weights are in small blocks, a big one is 2.5. The large table (bold) is the best place in every kind; in kinds 1, 2, 4 and 7
 the small one would take less or as little, were it long enough (italic).
@@ -280,12 +284,14 @@ Nothing of this is changed until the user says so.
    Default: it stays.
 6. **The instruction does not say what counts besides a straight row.** So the bare table is a good answer to its words, and two reviewers and a
    strong model chose it. Other choices: state the cost, for example "move as little weight as possible"; or pay Plan in proportion to the
-   weight, so that a faultless row on the bare table gets 78 to 92 points instead of 70 to 77. The page of a run tells both numbers. Default: as you
-   read it on 30 December, 77 at most.
+   weight, so that a faultless row on the bare table gets 78 to 92 points instead of 70 to 77. The page of a run tells both numbers. **In the first 17 games
+   of three language models (2 January) every row stands on the bare table:** 59 to 77 points. None of them set a block down on the small table or built on the large one. So
+   as it is, the choice of the place sorts nobody: all give the same answer, and the distraction distracts nobody. Default: as you read it on 30 December, 77 at most.
 7. **Points of a run that passes start at 40,** as in all tasks.
 8. **A block that slides off the small table during a try** costs up to 10 points, as blocks should not fall. The robot can see that the last block
    leans, and can hold it. Default: it costs them.
 9. **Hands exact to half a millimetre make the ruler unnecessary.** Hands as inexact as real ones would make it worth fetching. Not built.
+   In the same 17 games 13 never took the ruler, and their rows are straight to 0.2 to 1.3 mm. All 17 pass.
 10. **The small blocks a little over the line (S):** the notes ask for it, the instruction does not, and only a robot that pushes the ruler can
     lose these points: 9 of 100 if the small ones stand 15 mm behind the line, 11 if one big block stands 2 cm nearer to the ruler than the other. Other
     choice: full marks from 8 mm behind the line on, as the ruler has little to do then. Default: as in the notes.
@@ -388,7 +394,7 @@ Two others, with three scenes that had not been shown before. No blocker and no 
 
 | Finding, all minor | What was done |
 | :-- | :-- |
-| the reach of the arms is given as distances, and the scene in which the robot failed was not played again | not done yet |
+| the reach of the arms is given as distances, and the scene in which the robot failed was not played again | the planner of the robot's hands has worked out the reach for all 50 saved scenes, see under the layout table. The scene in which the robot failed was played again after its program had been mended: 100 points, as in the other nine scenes |
 | the small table hardly tempts: with two blocks on it, it looks nearly full | it stays. A longer tray would hold the row, a narrower one not the blocks that start there. How often it is tried the games of the models will show |
 | "a black table that it was not on before" can be read as "never before" | it says "did not stand on just before" now |
 | the cost table leaves out risk, and "every reading of 'efficient' agrees" claims too much | risk is in the table, the sentence is gone |

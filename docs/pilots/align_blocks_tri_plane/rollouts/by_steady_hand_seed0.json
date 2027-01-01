@@ -1,0 +1,82 @@
+{
+ "task": "align_blocks_tri_plane",
+ "success": true,
+ "total": 100.0,
+ "success_weighted": 100.0,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 1.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "critical": [
+  "outcome"
+ ],
+ "metrics": [
+  {
+   "id": "straight_row",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "surface_choice",
+   "axis": "plan",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "small_ones_a_little_over",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "weight_moved",
+   "axis": "economy",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "no_block_falls",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 1.0
+  }
+ ],
+ "decisions": [],
+ "rules": [],
+ "stages": [
+  {
+   "id": "gather",
+   "started_at": 0,
+   "done_at": 374
+  },
+  {
+   "id": "straighten",
+   "started_at": 374,
+   "done_at": 374
+  },
+  {
+   "id": "retreat",
+   "started_at": 374,
+   "done_at": 389
+  }
+ ],
+ "steps": 411,
+ "seconds": 19.728,
+ "told": {}
+}
