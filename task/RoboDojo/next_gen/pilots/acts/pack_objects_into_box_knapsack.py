@@ -325,6 +325,8 @@ def shove(
         balance = HANDLE[0] * pack.stretched(item)[0]
         meet = 2 * (x + (balance if turned == 0 else -balance),)
 
+    way, short = np.array([*(box.rotation @ (0.0, towards)), 0.0]), []
+
     def ways():
         for off, tip in product((0.0, 0.012, -0.012, 0.025, -0.025), (0.005, 0.009)):
             at = sum(meet) / 2 + off
@@ -339,17 +341,14 @@ def shove(
                     arm.inverse(side, [*start, CLEAR + 0.005], facing) is not None
                     and arm.inverse(side, above, facing) is not None
                 ):
-                    yield partial(
-                        push,
-                        name=name,
-                        side=side,
-                        facing=facing,
-                        start=above,
-                        scene=scene,
-                        towards=towards,
-                        ends=ends,
-                        spare=thick - THIN,
-                    )
+                    how = {"name": name, "side": side, "facing": facing, "start": above, "scene": scene}
+                    pushes = partial(push, **how, towards=towards, ends=ends, spare=thick - THIN)
+                    far = towards * (ends[name][1] - y) + thick - THIN + 0.02
+                    if arm.inverse(side, above + far * way, facing) is None:
+                        short.append(pushes)  # the fingers might not get far enough, for they may meet the item later
+                    else:
+                        yield pushes
+        yield from short
 
     if not hands.first_clean(scene, ways(), fine=0.0005, tries=40, wary=WARY):
         raise Unreachable(f"no hand pushes {name}")
@@ -376,16 +375,17 @@ def push(hands: Hands, scene, name: str, side: str, facing, start, towards: int,
     if getattr(hands, "by_calls", False):
         # Through the tools of an agent: one push all the way and a look, and if the item is not there yet, a little further.
         for late in (0.0, spare, spare):
-            further = far + towards * goal - across() + 0.002 + (late if across() - begin < 0.002 else 0.0)
-            try:
-                hands.line(side, start + further * way, facing, SLOW)
-            except Unreachable:
+            more = towards * goal - across() + 0.002 + (late if across() - begin < 0.002 else 0.0)
+            far += (gone := hands._free_way(side, way, more))  # as far as the arm gets
+            if gone < PUSH / 2:
                 break
-            far = further
+            hands.line(side, start + far * way, facing, SLOW)
             if across() > towards * goal - 0.002:
                 break
         need = far
     while far < need:
+        if not isinstance(hands.world, Paper) and hands._free_way(side, way, PUSH) < PUSH - 1e-4:
+            break  # the arm gets no further
         far = min(need, far + PUSH)
         hands.line(side, start + far * way, facing, SLOW)
         now = across()

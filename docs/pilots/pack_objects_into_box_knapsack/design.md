@@ -252,11 +252,22 @@ Points per measurement, as the mean over 100 scenes, a third of each kind. In a 
 | the toothbrush lies on top of something when the five minutes are over, and gets to its place a few seconds later (`lays_it_flat_too_late`) | no | 7.5 | 10 | 27.2 | 0 | 15 | 26.1 to 29 |
 | the best box, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
 
-These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pack_objects_into_box_knapsack`). What the robot did in the simulator is in `rollouts.md`.
+These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pack_objects_into_box_knapsack`). What the robot did in the simulator stands below.
 
 **What RoboDojo's own check of the final scene would say:** that of `pack_objects_into_box` counts the things in the box. With four of them asked for, it would pass 13 of the 19 executions that fail here.
 
-@SIMULATOR@
+**In the simulator so far** (1 January, without films; the films and a page `rollouts.md` follow):
+
+- **The best box:** 100 points in scenes 0, 1, 2, 3, 4, 6 and 9. It failed in scene 8: the shoe hung askew in the fingers, caught a flap and pushed the box away.
+- **The best box with the tools that the tested models get:** 100 points in scenes 0, 1 and 3, and with numbers rounded to half a centimetre in scenes 2 and 6. That took 94 to 122 calls and 62 to 81 s of movement. It failed in scene 8,
+  again because of the flap, and with rounded numbers in scene 4: one push stopped short of the shoe, which then lay off the wall, and the toy car no longer fitted.
+- **The other right order:** 100 points in scenes 0 and 3. In scene 1 everything lay right, but the toy car had slipped and fallen on the way (50.9). A try before that failed because the hammer lay askew and the shoe came to rest on it (40.4).
+- **Filled from the other side:** 100 points in scenes 0, 1 and 3.
+- **The three dearest things only:** fails with 36.8 points in scene 9, as designed.
+- **Four things that do not fit, pressed in with the fingers:** fails in scenes 1 and 3 (25.7 and 21.5). That is less than designed, because the fingers caught in the toy car, and it came out of the box and broke.
+- **The clock:** whoever pauses for 75 s before each thing is stopped after 300 s, in the middle of a movement, and what lies in the box counts (22.9). Whoever thinks for 330 s before the first movement gets 0.
+
+Every failure of a right order was a fault of the script. The script has been mended and rehearsed without physics, and has not been played again yet.
 
 ## What is still weak
 
@@ -314,14 +325,14 @@ task was not changed.
 6. **"Must not be dropped" for the toy car?** It would justify that a fall of 5 cm fails the run. My default: your words stay.
 7. **"However short it is" for a thing between two others?** It would settle that the small tape and the handle of the hammer count. My default: your words stay.
 8. **Should the clock count thinking?** It does now: thinking and moving share the 300 s, because you wanted "some time pressure" for agents that work out the values quickly. For a slow model the clock will most likely
-   decide whatever it has understood; see the table below. If only the robot's time counted, 300 s would be about four to five times what the intended way needs. My default: as it is, and the time used is shown beside every result.
+   decide whatever it has understood; see the table below. If only the robot's time counted, 300 s would be about four times what the intended way needs. My default: as it is, and the time used is shown beside every result.
 
-**The numbers behind question 8.** On paper the intended way takes 58 to 77 s of movement, so about 230 s are left for thinking. The rows of the models come from the episodes that they have played in the other tasks up to
+**The numbers behind question 8.** In the simulator the intended way takes 62 to 81 s of movement with the tools of the models, so about 230 s are left for thinking. The rows of the models come from the episodes that they have played in the other tasks up to
 1 January, 16:50: the median of each task, from the lowest to the highest. Those tasks have no time limit, so a model that sees a clock run may hurry more than this.
 
 | who | episodes | calls in one episode | thinking per call | calls that fit into the 230 s |
 | :-- | --: | --: | --: | --: |
-| the intended way of this task, on paper | 6 | 89 to 128 | 1.7 to 2.7 s are left for each | |
+| the intended way of this task, by script | 5 | 94 to 122 | 1.8 to 2.5 s are left for each | |
 | gpt-6.3-astra | 116 | 46 to 222 | 1.0 to 2.2 s | 107 to 228 |
 | claude-fable-5-2 | 12 | 79 to 154 | 3.4 to 4.3 s | 53 to 68 |
 | gemini-4-carbon | 63 | 142 to 256 | 11.0 to 22.5 s | 10 to 21 |
