@@ -712,6 +712,9 @@ def a_used_up_plan_is_noticed() -> None:
     assert limits("claude", some + told(unifiedWindows=windows(1.0, 0.3), isUsingOverage=True))["cut"]
     assert limits("claude", some + told(unifiedWindows=windows(1.0, 0.3), status="rejected", resetsAt=5e9))["cut"]
     refused = limits("codex", '{"type": "error", "message": "You have hit your usage limit."}')
+    for words, seconds in {"Resets in 1h40m21s.": 6021, "Try again in 2 days 3 hours 4 minutes.": 183840}.items():
+        refused_until = limits("antigravity", f"error: Individual quota reached. {words}\n")["until"]
+        assert abs(refused_until - time.time() - seconds - 60) < 5, words
     picture = "k3PhOzlBMIlt3HoMr" * 20 + "nqUOTAVuVA7HDfka7o2d8U" * 20
     assert limits("codex", json.dumps({"type": "item.completed", "item": {"error": None, "data": picture}})) == {}
     assert refused["cut"] and refused["until"] > time.time() + 600

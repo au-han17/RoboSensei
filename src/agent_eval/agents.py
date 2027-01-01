@@ -220,6 +220,14 @@ USED_UP = (
     "resource_exhausted",
     "too many requests",
 )
+AGAIN = re.compile(r"(?:resets?|try again|available again) in\s+((?:\d+\s*[dhms][a-z]*[\s,]*)+)")
+UNITS = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+
+
+def pause(words: str) -> float | None:
+    """The seconds after which a program may be used again, if it says so ("Resets in 1h40m21s")."""
+    said = AGAIN.search(words)
+    return said and float(sum(int(n) * UNITS[unit] for n, unit in re.findall(r"(\d+)\s*([dhms])", said[1])))
 
 
 def limits(name: str, record: Path) -> dict:
@@ -249,8 +257,9 @@ def limits(name: str, record: Path) -> dict:
         return found
     said = [PICTURE.sub("", line).lower() for line in lines[-5:]]
     words = "\n".join(line for line in said if "error" in line or "fail" in line)
-    if any(word in words for word in USED_UP):  # neither of them says until when; whoever comes next tries again
-        found = {"until": time.time() + 1200, "cut": True}
+    if any(word in words for word in USED_UP):  # if it does not say until when, whoever comes next tries again
+        wait = pause(words)
+        found = {"until": record.stat().st_mtime + wait + 60 if wait else time.time() + 1200, "cut": True}
     return found
 
 

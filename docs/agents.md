@@ -58,6 +58,7 @@ short, the youngest simulator of the campaign ends within 20 seconds and its epi
 **The plan is not used up.** Claude Code tells how much of its plan is used. From 70% of any window on no new episode of it starts until the
 window is reset. At 90%, or if the program is refused or begins to charge for more, running episodes are broken off and played again later.
 `--few claude:5` lets only five of its episodes run at a time, so that those that begin below 70% end below 90%.
+The other two programs tell nothing before their plan is used up; Gemini's then names the time at which it can go on, and the campaign waits until then.
 `--first claude:0-4` lets it play the same five scenes of every task before its others, and `--only claude:0-4` lets it play nothing but those, so that the
 tasks can be compared if the plan does not last for all. The same command without `--only` plays the rest later.
 
