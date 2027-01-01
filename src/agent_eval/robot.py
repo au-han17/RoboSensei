@@ -359,7 +359,7 @@ class Robot:
         for side in SIDES:
             tilt, yaw, roll = angles(self.hands.tip(side)[1])
             x, y, z = 100 * self.senses.tip(side)
-            width = 200 * arm.slide(self.senses.opening(side))
+            width = 100 * arm.OPENING * self.senses.opening(side)
             lines.append(
                 f"{side} hand: x {x:.1f}, y {y:.1f}, z {z:.1f} cm; tilt {tilt:.0f}, yaw {yaw:.0f}, roll {roll:.0f};"
                 f" fingers {width:.1f} cm apart"

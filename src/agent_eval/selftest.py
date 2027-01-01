@@ -70,7 +70,8 @@ class PaperSenses:
         return self.hands.tip(side)[0]
 
     def opening(self, side):
-        return self.hands.opening[side]
+        """The share of the full opening, as the recorder measures it, not the command to the gripper."""
+        return 2 * arm.slide(self.hands.opening[side]) / arm.OPENING
 
     def remarks(self):
         return []
@@ -181,13 +182,14 @@ def moves_go_where_they_say() -> None:
     assert pictures == 1 and "left hand: x -20.0, y -5.0, z 10.0 cm; tilt 0, yaw 30, roll 0" in text, text
     text, pictures = table.client.call("move", left={"z": 4}, right={"y": -12, "tilt": 20}, pictures=[])
     assert pictures == 0 and "x -20.0, y -5.0, z 4.0 cm; tilt 0, yaw 30" in text and "y -12.0" in text, text
-    text, _ = table.client.call("grip", hand="right", width=3)
-    assert "fingers 3.0 cm apart" in text, text
+    for width in (8.8, 4.5, 3, 0.4, 0):
+        text, _ = table.client.call("grip", hand="right", width=width)
+        assert f"fingers {width:.1f} cm apart" in text, text
     text, pictures = table.client.call("look")
     assert pictures == 3
     table.client.call("go_home")
     assert all(map(table.hands.at_home, arm.BASE))
-    assert len(table.log()) == 5 and table.log()[0]["tool"] == "move"
+    assert len(table.log()) == 9 and table.log()[0]["tool"] == "move"
 
 
 def hands_keep_to_the_speed() -> None:

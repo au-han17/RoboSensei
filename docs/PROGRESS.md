@@ -118,6 +118,10 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   the server let only five wait there. Now 128 may wait. The self-test has a check with sixty callers, which fails with the old setting (28 of 28 pass).
 - **Two campaigns may run at the same time,** as long as they play different tasks, and no new episode of Claude starts once 70% of a window of its plan is used (80% before): the episodes that still run need
   the rest, and eight of them had to be broken off.
+- **The tools told the models a wrong distance between the fingers.** Every answer names how far the fingers of each hand are apart. That number was too small for everything between shut and
+  fully open: 3.5 cm for a hand that is 4.5 cm open, and 0.0 for anything thinner than 1.6 cm, such as the rim of a bowl. The tool had taken the measured share of the opening for a command to
+  the gripper, and the stand-in of the self-test made the same mistake, so no test noticed. Both are mended since 1 January, 17:00, and the self-test now asks for five widths. The games before that
+  time stand: no score uses this number, and in the 73 moments of the bowls games at which a full hand was called 0.0 cm, the models went by the pictures; twice they opened the hand at once.
 
 ## For your review
 
