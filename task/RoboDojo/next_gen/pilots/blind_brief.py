@@ -53,17 +53,16 @@ def brief(pilot: str, seed: int) -> str:
         " (-30, -45) and (30, -45); the table reaches from -70 to 70 in x and from -60 to 50 in y.",
         "",
     ]
-    area = "Area (cm2) | " if pilot == "push_T_two_targets" else ""
-    lines += [
-        f"| Object | Length x width x height (cm) | {area}Mass (kg) | x, y | Stands on or in |",
-        f"| :-- | :-- | {'--: | ' if area else ''}--: | :-- | :-- |",
-    ]
-    for name, item in sorted(scene.items(), key=lambda pair: names[pair[0]]):
+    table = getattr(layouts.part(pilot), "in_a_brief", None)  # a list of a task's own
+    if table:
+        lines += table(scene, names)
+    else:
+        lines += ["| Object | Length x width x height (cm) | Mass (kg) | x, y | Stands on or in |"]
+        lines += ["| :-- | :-- | --: | :-- | :-- |"]
+    for name, item in [] if table else sorted(scene.items(), key=lambda pair: names[pair[0]]):
         size = " x ".join(f"{100 * edge:.1f}" for edge in item.size)
         mass = f"{item.mass:.3g}" if item.mass and name not in ("large_stand", "small_stand", "bottle") else "-"
         on = names[item.on].split(" (")[0] if item.on in names else item.on
-        if area:
-            mass = f"{1e4 * layouts.flat_area(layouts.rectangles(item)):.0f} | {mass}"
         lines.append(
             f"| {names[name]} | {size} | {mass} | {round(100 * item.pos[0])}, {round(100 * item.pos[1])} | {on} |"
         )

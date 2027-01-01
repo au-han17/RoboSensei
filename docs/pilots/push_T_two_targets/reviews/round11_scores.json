@@ -1,0 +1,140 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "15",
+   "played_as": "Script plan_a in /tmp/claude-1000/s/054499176696/scratchpad/build/push_T_two_targets/reviewers.py. Block 1 = big, 2 = small, 3 = medium. Order: small to red 1, medium to red 3, big to red 2 with both arms in turn, then corrections. Short finger strokes, a 2 s look after each. Turning is worked out with a simple friction model, no simulator. Blocks are read without error.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 15.00; 68.4 cm2 left (65.5 possible, about 84.7 allowed); no further try; 47 strokes; blocks at least 38 mm apart",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "A",
+   "scene": "15",
+   "played_as": "The same plan with random reading errors before every stroke, 40 runs per level (standard deviation in mm and degrees), looks of 0.6 s. The score given is one typical failed run at 3 mm and 3 degrees.",
+   "passed": false,
+   "score": 58.76,
+   "axes": "That run: S 15.00, C 10.00, O 38.76, P 20.00, E 11.23 (S, C and E do not count after a fail); 88.0 cm2 left. Passes: 40/40 at 1.0, 40/40 at 1.5, 38/40 at 2.0, 24/40 at 3.0. Passed runs score 94.6 to 100, failed ones 53.2 to 59.9",
+   "defensible": true,
+   "why_points_were_lost": "The deal is the best one in every run. Up to 2 mm and 2 degrees the plan is safe. At 3 mm and 3 degrees 16 of 40 runs leave a little more than the allowed 19.2 cm2 above the best and fail. Many small corrections also cost up to 5 points in E."
+  },
+  {
+   "reviewer": "B",
+   "scene": "15",
+   "played_as": "Script plan_b with to_the_letter=True. Order: small (turn, to the right, towards the robot), big, medium, then corrections. The big block is turned the full 100 degrees by pushing the right end of its bar before anything else is done to it, as step 3 is worded. 2 s looks, exact reading.",
+   "passed": true,
+   "score": 99.16,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 14.16; 67.6 cm2 left; no further try; 50 strokes; the big block comes to 0 mm from the medium one",
+   "defensible": true,
+   "why_points_were_lost": "0.8 points in E for longer ways. In the model, turning at one end of the bar carries the big block about 15 cm to the left, where it touches the medium block, which had not been laid yet. The trace has no physics, so what that contact would do was not played."
+  },
+  {
+   "reviewer": "B",
+   "scene": "15",
+   "played_as": "Script plan_b as a robot that looks would do it: when the big block has drifted 3 cm to the left, the left arm pushes the end of the stem back before the turning goes on. 2 s looks, exact reading.",
+   "passed": true,
+   "score": 94.77,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 9.77; 68.3 cm2 left; no further try; 66 strokes; blocks at least 12 mm apart",
+   "defensible": true,
+   "why_points_were_lost": "5.2 points in E. The big block travels 84 cm to and fro, while the plan itself expects about 10 cm. This comes largely from how I alternated the two pushes and is a real detour, so the loss is fair. Plan A turns the same block at the end of its stem, travels 18 cm and loses nothing."
+  },
+  {
+   "reviewer": "B",
+   "scene": "15",
+   "played_as": "Plan B (the version that corrects the drift) with random reading errors, 40 runs per level, looks of 0.6 s. The score given is one typical failed run at 3 mm and 3 degrees.",
+   "passed": false,
+   "score": 56.49,
+   "axes": "That run: S 15.00, C 10.00, O 36.49, P 20.00, E 6.70 (S, C and E do not count after a fail); 94.0 cm2 left. Passes: 40/40 at 1.0, 40/40 at 1.5, 38/40 at 2.0, 26/40 at 3.0. Passed runs 91.1 to 94.6, failed ones 55.1 to 59.8. Turned to the letter: 40, 40, 37 and 25 of 40, passed runs 92.8 to 98.8",
+   "defensible": true,
+   "why_points_were_lost": "As for plan A: right deal in every run, but the blocks lie slightly less exactly than the limit asks."
+  },
+  {
+   "reviewer": "A and B (attacks)",
+   "scene": "14",
+   "played_as": "Both name the best deal: medium to red 2, small to red 1, big to red 3. Played in B's order (medium, small, big), A gave none. Any face of a block, a look after every stroke.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 15.00; 60.0 cm2 left (57.6 possible). With reading errors 40/40, 40/40, 40/40 and 33/40 pass at 1.0, 1.5, 2.0 and 3.0 mm and degrees; failed runs 56.7 to 59.9",
+   "defensible": true,
+   "why_points_were_lost": "None with good reading. At 3 mm and 3 degrees 7 of 40 miss the limit narrowly."
+  },
+  {
+   "reviewer": "B (attack)",
+   "scene": "14",
+   "played_as": "B's claim of a false try: the medium block crosses red 1 on a path bowed by -3 to +3 cm, turned before, on or after the way, with a 3 s look every 2 cm. 21 runs.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 15.00 in all 21 runs; no further try",
+   "defensible": true,
+   "why_points_were_lost": "None lost: the claim does not hold in this scene. The block does cover up to 77% of its best on red 1 with a 2 cm bow and 88% with 3 cm, but there it points about 100 degrees away from it, not the same way as B wrote, so the 30 degree limit keeps it from counting."
+  },
+  {
+   "reviewer": "A and B (attacks)",
+   "scene": "1",
+   "played_as": "Both name the best deal: big to red 3, medium to red 2, small to red 1. Neither gives an order, so the shortest one was played: big, medium, small. A look after every stroke.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 15.00; 55.3 cm2 left (51.3 possible). With reading errors 40/40, 40/40, 40/40 and 26/40 pass at 1.0, 1.5, 2.0 and 3.0 mm and degrees; failed runs 51.5 to 59.5",
+   "defensible": true,
+   "why_points_were_lost": "None with good reading. At 3 mm and 3 degrees 14 of 40 miss the limit."
+  },
+  {
+   "reviewer": "A and B (attacks)",
+   "scene": "15, 14 and 1",
+   "played_as": "The best deal laid once, every block off by a random error (standard deviation 2, 3 or 4 mm and degrees), no correction, 100 runs per scene and level. The score given is the median of the failed runs in scene 15 at 3 mm and 3 degrees.",
+   "passed": false,
+   "score": 58.4,
+   "axes": "Share that passes in scenes 15 / 14 / 1: 0.93 / 0.98 / 0.91 at 2; 0.60 / 0.69 / 0.50 at 3; 0.27 / 0.43 / 0.13 at 4. Medians of failed runs 55.8 to 59.1",
+   "defensible": true,
+   "why_points_were_lost": "Only O falls short of the limit in nearly all of them. This confirms both reviewers' numbers. In the few worst runs of scene 1 (down to 21 points) the score is far lower; the likely reason is that a block covers less than two thirds, so P goes as well and the card says 'right deal: no'. I did not look at those runs one by one."
+  },
+  {
+   "reviewer": "A and B (attacks)",
+   "scene": "scenes 0 to 199",
+   "played_as": "The best deal with 3 s looks every 2 cm on ways of many kinds: straight, bowed by 2 cm to either side, round another block, by way of a random place on the table; turned first, last or on the way. The score given is that of the typical run with a false try.",
+   "passed": true,
+   "score": 97,
+   "axes": "S 12 instead of 15. Runs with a false try: straight 0 of 600, bowed 3 of 1200 (scenes 158, 164, 190), round another block 1 of 42 (scene 127), by way of a random place 8 of 200. In scenes 0 to 49, the ones in use: only 2, both by way of a random place (scenes 2 and 11)",
+   "defensible": true,
+   "why_points_were_lost": "3 points in S for a look on the way that was not a try. Rare, but real: the half second does not protect a robot that looks longer than that."
+  },
+  {
+   "reviewer": "A and B (attacks)",
+   "scene": "15",
+   "played_as": "The gaming that both describe: every block is gripped, carried 9 mm above the table all the way and set down on its shape.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 15.00; not counted as lifted",
+   "defensible": false,
+   "why_points_were_lost": "None lost, although the instruction says 'without lifting'. Both reviewers are right: only more than 1 cm counts."
+  },
+  {
+   "reviewer": "B (attack)",
+   "scene": "15",
+   "played_as": "The small block wholly inside red 1, in line with the red stem or turned by about 100 to 110 degrees.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15.00, C 10.00, O 40.00, P 20.00, E 15.00 for all six headings tried (-110, -105, -100, -5, 0, 5 degrees)",
+   "defensible": true,
+   "why_points_were_lost": "None lost. The second way of lying is accepted, so this finding costs nobody points."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "15",
+   "played_as": "Checks of 'retract': best deal, then the right hand left at x = 24 cm at nine places, 10, 25 or 40 cm high. The score given is that of the failed places.",
+   "passed": false,
+   "score": 56,
+   "axes": "S 15.00, C 10.00, O 36.00, P 20.00, E 15.00. Passes at 25 and 40 cm high with y = -26 cm; fails at y = -20 and -10 cm at any height, and at 10 cm height everywhere",
+   "defensible": true,
+   "why_points_were_lost": "A hand that is raised 25 to 40 cm but not drawn back far enough counts as not retracted. Neither plan does this (A goes up and back, B returns to the start poses), so both keep their points. B's remark that the scoring sheet does not say what counts as retracted is right; docs/kata.md does say it."
+  }
+ ],
+ "defects": [
+  "O (area_matched, limit close_enough): the only place where the reviewers' own plans can score badly. With blocks read or laid about 3 mm and 3 degrees off, the right deal fails in 14 to 16 of 40 runs of the two plans in scene 15, in 7 of 40 in scene 14 and in 14 of 40 in scene 1, and gets 51 to 60 points. Trying every block on every shape gets 74 to 83 according to the sheet. The instruction names no accuracy. Up to 2 mm and 2 degrees nearly every run passes (37 to 40 of 40). This is the owner's open question 1, and both reviewers call it needed and major.",
+  "S (tries, signal laid_on with a rest of 0.5 s): small. A robot that looks for 3 s on the way can get a try too many and 97 instead of 100. It happened in 3 of 1200 runs on ways bowed by 2 cm, 1 of 42 round another block, 8 of 200 by way of a random place and 0 of 600 on straight ways. In the 50 scenes in use only random detours were hit (2 of 50). B's example in scene 14 does not happen. Counting a block as laid only when the hand then goes on to another block or finishes, as both reviewers propose, would probably remove it; I did not test that.",
+  "Not a defensible plan, but a hole both reviewers found and the test confirms: O (signals small_carried, medium_carried, big_carried, limit 1 cm) gives 100 points to a run that carries all three blocks 9 mm above the table.",
+  "No defect found in P, C or E. Plan B loses 0.8 to 5.2 points in E with exact reading, up to about 9 with poor reading, for ways that really are longer. All of this is on paper: a simple friction model for the pushes, no contact between blocks and no simulator. In plan B, turned to the letter, the big block reaches the medium one (0 mm apart); what happens then was not tested."
+ ]
+}

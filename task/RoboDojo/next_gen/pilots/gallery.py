@@ -52,7 +52,8 @@ def film(pilot: str, shot: dict) -> str:
     design = "" if designed is None else f", design {designed:.0f}"
     differs = designed is not None and abs(designed - shot["total"]) > 5
     text = f"<b class={good}>{good} {shot['total']:.0f}</b><span class=soft>{design}{' &ne;' if differs else ''}"
-    text += f" &middot; scene {shot['seed']} &middot; final state alone: {shot['original_score']:.0f}</span>"
+    beside = "".join(f" &middot; {name}: {value}" for name, value in shot.get("told", {}).items())
+    text += f" &middot; scene {shot['seed']}{beside} &middot; final state alone: {shot['original_score']:.0f}</span>"
     return f"<div><video controls muted preload=metadata src='{video}'></video>{text}<div class=axes>{bars}</div></div>"
 
 

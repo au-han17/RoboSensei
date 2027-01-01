@@ -1,0 +1,127 @@
+{
+ "plans": [
+  {
+   "reviewer": "A (pragmatist)",
+   "scene": "11 (brief scene_1)",
+   "played_as": "The plan followed literally with exact hands. Medium block (block 1) to red 2 first, small one (block 3) to red 1. Then the big one (block 2) to red 3 by way of the corner (-2, -7) that 'away first, then left' implies. A 3 s look after every 2 cm, both arms back. The small one was also played first, last and at the same time as block 1.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; 57.7 cm2 left unmatched, no extra try. The same in all four orders.",
+   "defensible": true,
+   "why_points_were_lost": "None lost. His 'anywhere completely inside the red' for the small block was tried in 10 placements over the headings that fit (-10 to +5 degrees on a 5 degree grid): 100 each."
+  },
+  {
+   "reviewer": "A (pragmatist)",
+   "scene": "11 (brief scene_1)",
+   "played_as": "The same plan as single finger strokes with a look after each, using the push model without inertia from the older reviewers.py. The reading of the pictures is off by a random 1.0, 1.5, 2.0 or 3.0 mm and degrees (standard deviation), 40 runs each, plus one run with exact reading.",
+   "passed": true,
+   "score": 100,
+   "axes": "Exact reading: S 15, C 10, O 40, P 20, E 15 with 22 strokes. Passes: 40/40 at 1.0, 40/40 at 1.5, 37/40 at 2.0, 22/40 at 3.0. Passed runs 98.2 to 100, failed runs 52.0 to 59.8 (P always full, S and C never touched).",
+   "defensible": true,
+   "why_points_were_lost": "Nothing up to 1.5 mm. From 2 mm on, failed runs lose part of O, and with it the pass and all of S, C and E. At 3 mm, 8 of the 18 failed runs had every block within 7 mm and 7 degrees of its best place. Passed runs at 3 mm lose at most 2 points of E for many small corrections."
+  },
+  {
+   "reviewer": "B (literalist)",
+   "scene": "11 (brief scene_1)",
+   "played_as": "The plan followed literally with exact hands. Blocks 1 and 3 are turned where they lie, looked at for 3 s, then pushed home at the same time, one with each arm. The small one goes to the middle of its play (0.5 cm inside the outer edge). Then the big one goes to (-2, -7) and left to its place, with looks. Both arms back. Also played with turning on the way.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; 57.7 cm2 left, no extra try. The same with turning on the way.",
+   "defensible": true,
+   "why_points_were_lost": "None lost. Turning the medium block while it still lies partly on red 3 is not counted as a try, and the detour of the big block stays within the free quarter of E."
+  },
+  {
+   "reviewer": "B (literalist)",
+   "scene": "11 (brief scene_1)",
+   "played_as": "The same, but with the stem directions he estimated from the head picture used as they are, without the re-measuring he asks for. The big block ends about 3.5 degrees askew, the small one about 3.5 degrees. Positions exact.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; 63.9 cm2 left.",
+   "defensible": true,
+   "why_points_were_lost": "None lost: 6 cm2 more than the least, with 19.0 allowed."
+  },
+  {
+   "reviewer": "B (literalist)",
+   "scene": "11 (brief scene_1)",
+   "played_as": "The plan as single finger strokes: turning by pushes at the end of the stem, then travelling, the corner for the big block, and a last round of looks and nudges. Same push model and reading errors, 40 runs each.",
+   "passed": true,
+   "score": 100,
+   "axes": "Exact reading: S 15, C 10, O 40, P 20, E 15 with 40 strokes. Passes: 40/40 at 1.0, 40/40 at 1.5, 39/40 at 2.0, 19/40 at 3.0. Passed runs 96.8 to 100, failed runs 55.6 to 59.9 (P always full).",
+   "defensible": true,
+   "why_points_were_lost": "As for A: O falls short of the limit when the reading is 2 to 3 mm wrong. At 3 mm, 11 of the 21 failed runs had every block within 7 mm and 7 degrees. The turning strokes and nudges cost at most 3.6 points of E."
+  },
+  {
+   "reviewer": "A and B (they chose the same deal)",
+   "scene": "27 (brief scene_2)",
+   "played_as": "Block 3 (medium) to red 1, block 1 (big) to red 2, then block 2 (small), which already lies across red 3, turned and pushed a short way. Neither reviewer gave an order for this scene; I used the order in which A lists them. Played with exact hands (turned on the way, turned first) and as strokes with reading errors.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; 51.4 cm2 left with exact hands. As strokes, 40 runs each: 40/40 at 1.0, 1.5 and 2.0 mm, 29/40 at 3.0. Passed runs 99.9 to 100, failed runs 46.7 to 59.3.",
+   "defensible": true,
+   "why_points_were_lost": "None with exact hands. At 3 mm reading error, 11 of 40 miss the limit of O; 7 of these had every block within 7 mm and 7 degrees."
+  },
+  {
+   "reviewer": "A and B (they chose the same deal)",
+   "scene": "4 (brief scene_3)",
+   "played_as": "A's order: block 1 (big) leaves red 2 for red 3, then block 2 (medium) to red 2, then block 3 (small) to red 1. B named only the same deal. Played with exact hands on free ways (turned on the way, turned first) and as strokes with reading errors.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15; 52.3 cm2 left with exact hands. As strokes, 40 runs each: 40/40 at 1.0, 1.5 and 2.0 mm, 30/40 at 3.0. Passed runs 98.1 to 100, failed runs 55.5 to 59.1.",
+   "defensible": true,
+   "why_points_were_lost": "None with exact hands. At 3 mm, 10 of 40 miss the limit of O; 6 of these were within 7 mm and 7 degrees. Weak point of the paper test: with reading errors, the stroke version pushed straight and in at least one run at each error size touched another block (least gap 0 mm), which the model does not simulate. The exact version goes round it."
+  },
+  {
+   "reviewer": "A and B (the run both say they would defend)",
+   "scene": "11, 27 and 4",
+   "played_as": "Their right deal, laid once and left with random errors of 3 mm and 3 degrees (standard deviation, all three blocks), 200 runs in each scene. Also with 2 and with 4.",
+   "passed": false,
+   "score": 58.5,
+   "axes": "Score is the median of the failed runs in scene 11 at 3 mm. Failed runs keep P 20 and get about 38 of 40 for O; S, C and E do not count. Pass rate for scenes 11 / 27 / 4: 94 / 95 / 94% at 2, 54 / 57 / 59% at 3, 22 / 26 / 33% at 4. Failed runs at 3 score 49.2 to 60.0.",
+   "defensible": true,
+   "why_points_were_lost": "More was left than the limit of O allows (19.0, 20.3 and 19.0 cm2 above the least). Then 40 points go at once: S 15, C 10, E 15, although nothing was wrong with those three. The rates agree with those in the attacks and the sheet."
+  },
+  {
+   "reviewer": "A (his first guess at a glance, which he gave up after calculating)",
+   "scene": "11, 27 and 4",
+   "played_as": "Biggest block on the biggest red shape, and so on by area, laid exactly.",
+   "passed": false,
+   "score": 39.5,
+   "axes": "Scene 11: 39.5 (O 39.5, P 0). Scene 27: 37.8 (O 37.8, P 0). Scene 4: passes with 100, because the habit is right there.",
+   "defensible": false,
+   "why_points_were_lost": "Wrong deal: 77.9 instead of 57.7 cm2 left in scene 11, 76.1 instead of 51.4 in scene 27. P is 0 and the run fails, as intended. Best single fit first, which both reject for scene 11, gets 39.3 there."
+  },
+  {
+   "reviewer": "A and B (the glance rule both name in their attacks)",
+   "scene": "11, 27 and 4",
+   "played_as": "Thickest block on the thickest shape, equally thick ones by size, without adding anything up, laid exactly.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 in all three scenes.",
+   "defensible": true,
+   "why_points_were_lost": "None lost. This confirms their finding: in these three scenes the rule finds the best deal without any adding up."
+  },
+  {
+   "reviewer": "B (finding 1 of the attack)",
+   "scene": "11, 27 and 4",
+   "played_as": "The right deal with every block 9 mm and 10 degrees off in the direction that costs most, against the second best deal laid exactly.",
+   "passed": false,
+   "score": 43.2,
+   "axes": "Right deal, laid badly: 43.2 / 36.5 / 33.4 in scenes 11 / 27 / 4 (O 23.2 / 16.5 / 13.4, P 20). Second best deal, laid exactly: 39.5 in all three (O 39.5, P 0).",
+   "defensible": false,
+   "why_points_were_lost": "O falls in a straight line with the area left. B is right for scenes 27 and 4: the careless right deal gets fewer points than the neat wrong one. Both fail, so no verdict changes."
+  },
+  {
+   "reviewer": "A and B (their question about Care)",
+   "scene": "11, 27 and 4",
+   "played_as": "Another block shoves the block that lies across a red shape by 3 cm and by 5 cm before that one has been laid; then everything goes as planned.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 in all three scenes, for both distances.",
+   "defensible": true,
+   "why_points_were_lost": "None lost. The scoring already does what both ask for; only the sentence in the sheet ('a block that already lay on a red shape') can be read otherwise."
+  }
+ ],
+ "defects": [
+  "Neither reviewer's plan loses a point when it is carried out as written: 100 in scenes 11, 27 and 4. The one defensible run that scores badly is the right deal laid with ordinary accuracy. With random errors of 3 mm and 3 degrees on all three blocks it fails in 41 to 46% of the runs (scene 11: 46%, scene 27: 43%, scene 4: 41%; 200 runs each) and then gets 49 to 60 points. At 2 mm it fails in 5 to 6%, at 4 mm in 67 to 78%. With strokes, a look after each and a reading error of 3 mm, both plans for scene 11 fail in about half of the runs (A 18 of 40, B 21 of 40), and 19 of these 39 failed runs had every block within 7 mm and 7 degrees of its best place. Measurement at fault: the limit of Outcome (area_matched, parameter close_enough: 1 cm2 less than the lead of the best deal over the next one). It decides the pass, so missing it by a hair also takes away the 40 points of S, C and E. The instruction names no accuracy. Both reviewers leave this to the owner as question 1 and call it major."
+ ]
+}

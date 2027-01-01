@@ -1,5 +1,5 @@
-# Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts.py samples them and
-# checks every clearance, and task/RoboDojo/layouts/arx_x5/<seed>/push_T_two_targets_<n>.json holds the result.
+# Objects of the pilot. Its scenes are not drawn from ranges here: next_gen/pilots/layouts/push_T_two_targets.py builds them
+# from push_T_scenes.jsonl, and task/RoboDojo/layouts/arx_x5/<seed>/push_T_two_targets_<n>.json holds the result.
 
 Geometry:
   -
@@ -8,13 +8,13 @@ Geometry:
 
     category:
       -
-        name: "t_cushion"
+        name: "red_square"
         index: [0]
 
     select_mode:
-      nums: 2
+      nums: 6
       mode: "allow_duplicate"
-      label: ["outline_small", "outline_big"]
+      label: ["outline_1", "stem_1", "outline_2", "stem_2", "outline_3", "stem_3"]
 
 Rigid:
   -
@@ -29,4 +29,4 @@ Rigid:
     select_mode:
       nums: 3
       mode: "allow_duplicate"
-      label: ["t_big", "t_medium", "t_small"]
+      label: ["t_small", "t_medium", "t_big"]

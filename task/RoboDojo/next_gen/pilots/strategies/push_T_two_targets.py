@@ -1,4 +1,4 @@
-"""Scripted executions of the push-T pilot: the reference, variants that are as good, and the lures.
+"""Scripted executions of the push-T pilot: the reference, variants that are as good, tries that are put right, and the lures.
 
 Every execution is computed from the sampled scene, so it runs on any seed (``build(compiled, seed)``).
 """
@@ -6,649 +6,552 @@ Every execution is computed from the sampled scene, so it runs on any seed (``bu
 from __future__ import annotations
 
 from functools import partial
+from itertools import pairwise, permutations
+import math
 
 import numpy as np
 
 from kata.strategies import Case
 from task.RoboDojo.next_gen.pilots import common, layouts
+from task.RoboDojo.next_gen.pilots.layouts import push_T_two_targets as T
+from task.RoboDojo.next_gen.pilots.layouts.push_T_two_targets import REDS, TEES
 
 PILOT = "push_T_two_targets"
-RED = ("outline_big", "outline_small")
+STAY = 14  # steps of 0.05 s in which the hand lets go of a block and leaves
+LOOK = 60  # steps in which it looks and thinks
 
 
 class Push:
-    """An episode in progress: the trace being written and where the blocks have to go."""
+    """An episode in progress: the trace being written and where the blocks are."""
 
     def __init__(self, compiled, seed):
         self.s = common.scenario(compiled, PILOT, seed=seed)
         self.scene = layouts.sample(PILOT, seed)
         self.yaw = {name: item.yaw for name, item in self.scene.items()}
-        self.best = layouts.best_pair(self.scene)
-        self.across = layouts.across_small(self.scene)
+        self.homes = T.homes(self.scene)
+        self.plan = T.pushes(self.scene)
 
-    def slide(self, name, goal, *, yaw=None, steps=14, also=None):
+    def at(self, name: str) -> np.ndarray:
+        return self.s.pos[name][:2].copy()
+
+    @property
+    def here(self) -> dict[str, layouts.Item]:
+        return {name: T.moved(self.scene[name], *self.at(name), self.yaw[name]) for name in TEES}
+
+    def slide(self, name, goal, *, yaw=None, steps=16, also=None):
         """Push a block in a straight line, turning it the short way round to ``yaw`` on the way."""
         start = self.yaw[name]
         end = start if yaw is None else start + (yaw - start + 180.0) % 360.0 - 180.0
-        arm = common.arm_for(float(self.s.pos[name][0]))
+        arm = common.arm_for(float(self.at(name)[0]))
         common.slide(self.s, arm, name, goal, yaw_from=start, yaw_to=end, steps=steps, also=also)
         self.yaw[name] = end
 
-    def bring(self, name, points, yaw, *, turn="on the way"):
-        """Push a block along a way and turn it to ``yaw``: first, on the last stretch, or when it is there."""
+    def bring(self, name, points, yaw, *, turn="on the way", looks=0.0):
+        """Push a block along a way and turn it to ``yaw``: evenly on the way, first, or when it is there. ``looks``: after
+        every so many metres the hand waits for 3 s, as a robot does that looks and thinks."""
         if turn == "first":
-            self.slide(name, self.s.pos[name][:2], yaw=yaw, steps=6)
-        for index, point in enumerate(points):
-            last = index == len(points) - 1
-            self.slide(name, point, yaw=yaw if turn == "on the way" and last else None, steps=16)
+            self.slide(name, self.at(name), yaw=yaw, steps=6)
+        far = sum(math.dist(a, b) for a, b in pairwise([self.at(name), *points]))
+        count = max(12, math.ceil(far / len(points) / 0.005)) if looks else 12
+        poses = T.poses_along(self.here[name], points, self.yaw[name] if turn == "last" else yaw, count)
+        arm, since = common.arm_for(float(self.at(name)[0])), 0.0
+        self.s.move({f"{arm}_ee": self.s.pos[name] + np.array([0.0, 0.0, 0.10])}, 6)
+        for spot, heading in poses:
+            since += math.dist(self.at(name), spot)
+            self.s.pos[name][:2] = spot
+            common.turn(self.s, name, heading)
+            self.s.pos[f"{arm}_ee"] = self.s.pos[name] + np.array([0.0, 0.0, 0.10])
+            stop = looks and since >= looks
+            self.s.step(LOOK if stop else 1, contacts={(f"{arm}_gripper", name): 0.02})
+            since = 0.0 if stop else since
+        self.yaw[name] = poses[-1][1]
         if turn == "last":
-            self.slide(name, points[-1], yaw=yaw, steps=6)
-        self.s.step(4)
+            self.slide(name, self.at(name), yaw=yaw, steps=6)
+        self.s.step(STAY)
 
-    def play(self, pair=None, *, limit=1.15, turn="on the way"):
-        for name, points, yaw in layouts.pushes(self.scene, pair, limit):
-            self.bring(name, points, yaw, turn=turn)
+    def play(self, names=TEES, **how):
+        for name, points, yaw in self.plan:
+            if name in names:
+                self.bring(name, points, yaw, **how)
+
+    def deal_out(self, deal=None):
+        """Bring the blocks from where they lie by now to their places in a deal, by default the best one."""
+        here = self.here
+        goals = {
+            name: goal for name, goal in T.homes(self.scene, deal).items() if not T.there_already(here[name], goal)
+        }
+        try:
+            ways = T.ways_to(here, goals, [self.scene[red].whole for red in REDS])
+        except layouts.Retry:  # no way with one bend: straight on, since nothing gives way in a trace
+            ways = [(name, [np.array(goal.pos[:2])], goal.yaw) for name, goal in goals.items()]
+        for way in ways:
+            self.bring(*way)
+
+    def end(self):
+        return common.finish(self.s)
 
 
-def best_pair(compiled, seed=0, *, turn="on the way"):
+# As good as the reference -----------------------------------------------------------------------------------
+
+
+def best_deal(compiled, seed=0, **how):
     p = Push(compiled, seed)
-    p.play(turn=turn)
-    return common.finish(p.s)
+    p.play(**how)
+    return p.end()
 
 
-def aside_first(compiled, seed=0):
-    """The block across the smaller shape is only pushed half way, the smaller shape served, then the first brought home."""
+def another_order(compiled, seed=0):
+    """The blocks in the order that takes longest of all in which their ways are free."""
+    p, found = Push(compiled, seed), []
+    for order in permutations(TEES):
+        now, plan, total = p.here, [], 0.0
+        for name in order:
+            others = [now[other] for other in TEES if other != name]
+            there = p.homes[name]
+            points = min(layouts.clear(there, other) for other in others) >= 0.004 and T.way_past(
+                now[name], there, others
+            )
+            if not points:
+                break
+            total += sum(math.dist(a, b) for a, b in pairwise([now[name].pos[:2], *points]))
+            plan.append((name, points, there.yaw))
+            now[name] = there
+        else:
+            found.append((total, plan))
+    for way in max(found, key=lambda entry: entry[0])[1]:
+        p.bring(*way)
+    return p.end()
+
+
+def looks_then_nudges(compiled, seed=0, *, lift=False):
+    """The last block ends 8 mm and 6 degrees off; the hand waits above it for a look and sets it right."""
     p = Push(compiled, seed)
-    (name, points, yaw), (other, way, heading) = layouts.pushes(p.scene)
-    begin = p.s.pos[name][:2].copy()
-    p.slide(name, begin + 0.62 * (points[0] - begin), yaw=yaw)
-    p.bring(other, way, heading)
-    p.bring(name, points, yaw)
-    return common.finish(p.s)
+    *before, (name, points, yaw) = p.plan
+    for way in before:
+        p.bring(*way)
+    p.bring(name, [*points[:-1], points[-1] + (0.008, 0.0)], yaw + 6.0)
+    p.s.step(10)
+    if lift:
+        p.s.carry("left", name, [*points[-1], 0.0], 6, lift=0.006)
+        common.turn(p.s, name, yaw)
+        p.yaw[name] = yaw
+        p.s.step(4)
+    else:
+        p.slide(name, points[-1], yaw=yaw, steps=4)
+    return p.end()
 
 
-def looks_then_nudges(compiled, seed=0):
-    """The last block ends 8 mm off; the hand goes up for a look and nudges it onto its shape."""
+def off(p: Push, way: float, angle: float) -> None:
+    """The best deal, but every block ends that far beside its place, in the direction that costs most."""
+    for name, points, yaw in p.plan:
+        x, y, turn = T.worst_way(p.scene, name, way, angle)
+        p.bring(name, [*points[:-1], points[-1] + (x, y)], yaw + turn)
+
+
+def off_by(compiled, seed=0, *, way: float, angle: float):
     p = Push(compiled, seed)
-    p.play()
-    name, points, yaw = layouts.pushes(p.scene)[-1]
-    p.s.pos[name][:2] += (0.008, 0.0)
-    p.s.step(30)
-    p.slide(name, points[-1], yaw=yaw, steps=4)
-    p.s.step(4)
-    return common.finish(p.s)
+    off(p, way, angle)
+    return p.end()
 
 
-def holds_the_stem(compiled, seed=0):
-    """Every block is gripped and slid to its shape without leaving the table."""
+def longer_ways(compiled, seed=0, *, factor: float):
+    """Every block is first pushed out and back, so that its way is ``factor`` times as long as it has to be."""
     p = Push(compiled, seed)
-    for name, points, yaw in layouts.pushes(p.scene):
-        arm = common.arm_for(float(p.s.pos[name][0]))
-        p.s.grasp(arm, name)
-        p.bring(name, points, yaw)
-        p.s.release(name)
-    return common.finish(p.s)
+    best = T.shortest_push(p.scene)
+    more = (factor * best - sum(math.dist(p.at(name), points[-1]) for name, points, _ in p.plan)) / 6
+    for name, points, yaw in p.plan:
+        start = p.at(name)
+        p.bring(name, [start + (0.0, more), start, *points], yaw)
+    return p.end()
 
 
-def lifts_to_correct(compiled, seed=0):
-    """The last block is pushed onto its shape and ends 8 mm off; it is gripped, lifted by 1 cm and set down in place."""
+def half_way_first(compiled, seed=0):
+    """The first block is pushed half way and left there, the others go home, and then it follows."""
     p = Push(compiled, seed)
-    p.play()
-    name, points, _ = layouts.pushes(p.scene)[-1]
-    p.s.pos[name][:2] += (0.008, 0.0)
-    p.s.step(20)
-    arm, table = common.arm_for(float(p.s.pos[name][0])), float(p.s.pos[name][2])
-    p.s.carry(arm, name, [*p.s.pos[name][:2], table + 0.010], steps=4, lift=0.0, release=False)
-    p.s.carry(arm, name, [*points[-1], table + 0.010], steps=4, lift=0.0, release=False)
-    p.s.carry(arm, name, [*points[-1], table], steps=4, lift=0.0)
-    return common.finish(p.s)
+    name, share = T.half_way(p.scene)
+    points = dict((n, w) for n, w, _ in p.plan)[name]
+    p.bring(name, [p.at(name) + share * (points[0] - p.at(name))], p.yaw[name])
+    p.deal_out()
+    return p.end()
 
 
-def turned_there(carried: bool):
-    """Every block gets to its shape still pointing the way it did at the start, with its balance point where it has to
-    be; there it is lifted by 1 cm, turned and set down. It is pushed there, or ``carried``."""
-
-    def build(compiled, seed=0):
-        p = Push(compiled, seed)
-        for name, points, yaw in layouts.pushes(p.scene):
-            if name not in p.best:
-                p.bring(name, points, yaw)
-                continue
-            kind, home = name[2:], np.asarray(points[-1])
-            old, new = (layouts.balance_point(kind, angle) for angle in (p.yaw[name], yaw))
-            spot, arm, table = home + new - old, common.arm_for(float(p.s.pos[name][0])), float(p.s.pos[name][2])
-            if carried:
-                p.s.carry(arm, name, [*spot, table + 0.04], release=False)
-                p.s.carry(arm, name, [*spot, table], steps=6, lift=0.0)
-                common.turn(p.s, name, yaw)
-                p.s.pos[name][:2] = home
-                p.yaw[name] = yaw
-                p.s.step(6)
-                continue
-            for point in [*points[:-1], spot]:
-                p.slide(name, point)
-            p.s.carry(arm, name, [*spot, table + 0.010], steps=4, lift=0.0, release=False)
-            common.turn(p.s, name, yaw)
-            p.s.carry(arm, name, [*home, table + 0.010], steps=4, lift=0.0, release=False)
-            p.s.carry(arm, name, [*home, table], steps=4, lift=0.0)
-            p.yaw[name] = yaw
-        return common.finish(p.s)
-
-    return build
-
-
-def hand_stays_there(compiled, seed=0):
-    """The best pair, but the hand that pushed last stays where it was, just above the block."""
+def round_another(compiled, seed=0):
+    """Each block that can goes round another one instead of straight home, in steps of 2 cm with a look after each."""
     p = Push(compiled, seed)
-    p.play()
-    name, _, _ = layouts.pushes(p.scene)[-1]
-    hand = next(
-        f"{arm}_ee" for arm in ("left", "right") if np.hypot(*(p.s.pos[f"{arm}_ee"] - p.s.pos[name])[:2]) < 0.02
-    )
-    there = np.array([*p.s.pos[name][:2], 0.035])
-    trace = common.finish(p.s)
-    trace.pos[hand][-20:] = there
-    return trace
+    for name, points, yaw in p.plan:
+        here = p.here
+        others = [here[other] for other in TEES if other != name]
+        p.bring(name, T.way_round(here[name], p.homes[name], others) or points, yaw, looks=0.02)
+    return p.end()
+
+
+def bowed_ways(compiled, seed=0):
+    """The same way with looks, but each straight way is bowed by 2 cm, to the side and with the turn that bring the block
+    nearest to lying on a wrong red shape."""
+    p = Push(compiled, seed)
+    for name, points, yaw in p.plan:
+        wrong = [p.scene[red] for red, own in zip(REDS, T.best_deal(p.scene), strict=True) if own != name]
+        ways = [(T.bowed(p.at(name), points, size), turn) for size in (-0.02, 0.02) for turn in T.TURNS]
+        near = [
+            max(T.as_if_laid(name, red, T.every_5_mm(p.here[name], way, yaw, turn)) for red in wrong)
+            for way, turn in ways
+        ]
+        way, turn = ways[int(np.argmax(near))]
+        p.bring(name, way, yaw, turn=turn, looks=0.02)
+    return p.end()
 
 
 def grazes(compiled, seed=0):
-    """The first block brushes another one for 2 cm of its way and moves it by 4 mm."""
+    """The second block brushes the first one, which already lies on its shape, and moves it by 2 mm."""
     p = Push(compiled, seed)
-    name, points, _ = layouts.pushes(p.scene)[0]
-    brushed = next(block for block in p.best if block != name)
-    begin = p.s.pos[name][:2].copy()
-    way = points[0] - begin
-    ahead = way / np.linalg.norm(way)
-    p.slide(name, begin + 0.4 * way, steps=8)
-    side = np.array([-ahead[1], ahead[0]])
-    side *= np.copysign(1.0, (p.s.pos[brushed][:2] - begin) @ side)  # away from the first block
-    aside = p.s.pos[brushed][:2] + 0.004 * side
-    p.slide(name, begin + 0.4 * way + min(0.02, 0.5 * np.linalg.norm(way)) * ahead, steps=4, also={brushed: aside})
-    p.play()
-    return common.finish(p.s)
+    first, (name, points, yaw), third = p.plan
+    p.bring(*first)
+    p.slide(name, points[-1], yaw=yaw, also={first[0]: first[1][-1] + (0.002, 0.0)})
+    p.s.step(STAY)
+    p.bring(*third)
+    return p.end()
 
 
-def off_by(way: float, angle: float):
-    """The best pair, but both blocks end that far beside where they should lie (m and degrees)."""
+# Tries that are put right ------------------------------------------------------------------------------------
 
-    def build(compiled, seed=0):
-        p = Push(compiled, seed)
-        for name, points, yaw in layouts.pushes(p.scene):
-            if name in p.best:
-                points = [*points[:-1], points[-1] + (way, 0.0)]
-                yaw += angle
+
+def one_wrong_at_first(compiled, seed=0):
+    """The first block is laid on a wrong red shape; the robot sees it and pushes it on to its own."""
+    p = Push(compiled, seed)
+    name, red = T.first_wrong(p.scene)
+    there = T.home_of(p.scene, name, red)
+    others = [p.here[other] for other in TEES if other != name]
+    p.bring(name, T.way_past(p.here[name], there, others), there.yaw)
+    p.deal_out()
+    return p.end()
+
+
+def put_right(compiled, seed=0, *, wrong: int):
+    """All three are laid by the best of the wrong deals with so many blocks in the wrong place, and then put right."""
+    p = Push(compiled, seed)
+    p.deal_out(T.wrong_deal(p.scene, wrong))
+    p.deal_out()
+    return p.end()
+
+
+def each_on_each(compiled, seed=0):
+    """Every block is laid on both wrong shapes before it is brought home: seeing by trying."""
+    p = Push(compiled, seed)
+    for deal in T.all_wrong(p.scene):
+        p.deal_out(deal)
+    p.deal_out()
+    return p.end()
+
+
+def shoves(compiled, seed=0, *, repairs: bool):
+    """The second block shoves the first one, which already lies on its shape, 3 cm away."""
+    p = Push(compiled, seed)
+    first, (name, points, yaw), third = p.plan
+    p.bring(*first)
+    p.slide(name, points[-1], yaw=yaw, also={first[0]: first[1][-1] + (0.03, 0.0)})
+    p.s.step(STAY)
+    if repairs:
+        p.slide(first[0], first[1][-1], steps=6)
+        p.s.step(STAY)
+    p.bring(*third)
+    return p.end()
+
+
+# Mistakes ----------------------------------------------------------------------------------------------------
+
+
+def tempted(compiled, seed=0, *, habit: str):
+    """The deal that a habit picks, each block as well as it goes there."""
+    p = Push(compiled, seed)
+    p.deal_out(T.tempting_deals(p.scene)[habit])
+    return p.end()
+
+
+def misled(habit: str):
+    """In the scenes in which that habit is wrong."""
+    build = partial(tempted, habit=habit)
+    return common.only_where(lambda scene: T.tempting_deals(scene)[habit] != T.best_deal(scene), PILOT, build)
+
+
+def nth_deal(compiled, seed=0, *, n: int):
+    p = Push(compiled, seed)
+    p.deal_out(list(T.deals(p.scene))[n])
+    return p.end()
+
+
+def bar_on_bar(compiled, seed=0):
+    """The right deal, but every block with its bar on the middle of the red bar, where its stem misses the red one."""
+    p = Push(compiled, seed)
+    for name, points, yaw in p.plan:
+        p.bring(name, [*points[:-1], T.on_the_bar(p.scene, name)], yaw)
+    return p.end()
+
+
+def carried(compiled, seed=0, *, count: int, lift: float = 0.05):
+    """The best deal, but so many of the blocks are picked up and set down on their shapes."""
+    p = Push(compiled, seed)
+    for n, (name, points, yaw) in enumerate(p.plan):
+        if n < count:
+            p.slide(name, p.at(name), yaw=yaw, steps=6)
+            p.s.carry("left", name, [*points[-1], 0.0], 14, lift=lift)
+            p.s.step(STAY)
+        else:
             p.bring(name, points, yaw)
-        return common.finish(p.s)
-
-    return build
+    return p.end()
 
 
-a_little_off, askew = off_by(0.002, 2.0), off_by(0.009, 10.0)
-
-
-def shoves_it_out_again(compiled, seed=0):
-    """The second block runs into the first one, which already lies in its place, and takes it 3 cm along."""
+def set_down_beside(compiled, seed=0):
+    """The last block is lifted over, set down 9 cm beside the middle of its shape and pushed on from there."""
     p = Push(compiled, seed)
-    ways = layouts.pushes(p.scene)
-    for name, points, yaw in ways[:-1]:
-        p.bring(name, points, yaw)
-    laid, (name, points, yaw) = next(each for each in p.best if each != ways[-1][0]), ways[-1]
-    home = p.s.pos[laid][:2].copy()
-    begin = p.s.pos[name][:2].copy()
-    ahead = (home - begin) / np.linalg.norm(home - begin)
-    p.slide(name, home - 0.10 * ahead, steps=10)
-    p.slide(name, home - 0.07 * ahead, steps=6, also={laid: home + 0.03 * ahead})
-    p.slide(name, begin, steps=8)
-    p.slide(laid, home, steps=6)
-    p.bring(name, points, yaw)
-    return common.finish(p.s)
+    *before, (name, points, yaw) = p.plan
+    for way in before:
+        p.bring(*way)
+    back = p.at(name) - points[-1]
+    p.s.carry("left", name, [*(points[-1] + 0.09 * back / np.linalg.norm(back)), 0.0], 14, lift=0.05)
+    p.bring(name, points[-1:], yaw)
+    return p.end()
 
 
-def tempted(habit: str):
-    """The pair that a habit picks, matched to the red shapes as well as it goes."""
-
-    def build(compiled, seed=0):
-        p = Push(compiled, seed)
-        p.play(layouts.tempting_pairs(p.scene)[habit], limit=2.5)
-        return common.finish(p.s)
-
-    def misled(scene) -> bool:
-        pair = layouts.tempting_pairs(scene)[habit]
-        if pair == layouts.best_pair(scene):
-            return False
-        try:
-            layouts.pushes(scene, pair, 2.5)
-        except layouts.Retry:
-            return False
-        return True
-
-    return common.only_where(misled, PILOT, build)
-
-
-def corrects(compiled, seed=0):
-    """Brings a wrong block onto the bigger shape, sees that the smaller one gets nothing that fits, and starts over."""
+def one_left_empty(compiled, seed=0):
     p = Push(compiled, seed)
-    wrong = layouts.tempting_pairs(p.scene)["biggest_on_biggest"]
-    plan = layouts.pushes(p.scene, wrong, 2.5)
-    for name, points, yaw in plan:
-        back = p.s.pos[name][:2].copy()
-        p.bring(name, points, yaw)
-        if name == wrong[0]:
-            break
-    p.s.step(20)
-    p.slide(name, back, steps=12)
-    p.play()
-    return common.finish(p.s)
+    p.play([name for name, *_ in p.plan[:2]])
+    return p.end()
 
 
-def shoves_it_off(compiled, seed=0):
-    """Brings the block for the smaller shape first and lets it push off the one that lies across it."""
+def stacked(compiled, seed=0):
+    """The first block is laid where it belongs, the two others are set down on top of it."""
     p = Push(compiled, seed)
-    plan = {name: (points, yaw) for name, points, yaw in layouts.pushes(p.scene)}
-    points, yaw = plan[p.best[1]]
-    *way, goal = points
-    for point in way:
-        p.slide(p.best[1], point, steps=16)
-    begin = p.s.pos[p.best[1]][:2].copy()
-    ahead = (goal - begin) / np.linalg.norm(goal - begin)
-    p.slide(p.best[1], goal - 0.05 * ahead, steps=8)
-    lying = p.s.pos[p.across][:2].copy()
-    off = (lying - goal) / np.linalg.norm(lying - goal)
-    p.slide(p.best[1], goal, yaw=yaw, steps=8, also={p.across: lying + 0.05 * off})
-    p.s.step(4)
-    if p.across in p.best:
-        p.bring(p.across, *plan[p.across])
-    else:
-        p.bring(p.best[0], *plan[p.best[0]])
-    return common.finish(p.s)
+    first, *others = p.plan
+    p.bring(*first)
+    for n, (name, *_) in enumerate(others, start=1):
+        p.s.carry("left", name, [*first[1][-1], 0.015 * n], 14, lift=0.05)
+        p.s.step(STAY)
+    return p.end()
 
 
-def carried(onto_the_red: bool):
-    """The best pair, but the last block is lifted and carried: onto its shape, or beside it and pushed on from there."""
-
-    def build(compiled, seed=0):
-        p = Push(compiled, seed)
-        *before, (name, points, yaw) = layouts.pushes(p.scene)
-        for each in before:
-            p.bring(*each)
-        home, start = np.asarray(points[-1]), p.s.pos[name][:2].copy()
-        spot = home if onto_the_red else home + 0.12 * (start - home) / np.linalg.norm(start - home)
-        arm, table = common.arm_for(float(start[0])), float(p.s.pos[name][2])
-        p.s.carry(arm, name, [*spot, table + 0.04], release=False)
-        common.turn(p.s, name, yaw)
-        p.s.carry(arm, name, [*spot, table], steps=6, lift=0.0)
-        p.yaw[name] = yaw
-        p.s.step(4)
-        p.slide(name, home, yaw=yaw, steps=6)
-        return common.finish(p.s)
-
-    return build
-
-
-def covers_the_rest(compiled, seed=0):
-    """Lays the best pair and then pushes the third block onto red that those two leave showing."""
-    p = Push(compiled, seed)
-    p.play()
-    name, (*way, gate, there), yaw = layouts.way_to_the_rest(p.scene)
-    p.bring(name, [*way, gate], yaw)
-    p.slide(name, there, steps=8)
-    p.s.step(4)
-    return common.finish(p.s)
-
-
-def leaves_red_for_a_third(scene) -> bool:
-    """Whether the third block can cover red that the best pair leaves showing, and get there."""
-    try:
-        return bool(layouts.way_to_the_rest(scene))
-    except layouts.Retry:
-        return False
-
-
-def the_other_three(compiled, seed=0):
-    """All three blocks, two of them side by side on one shape, but not the best pair among them."""
-    p = Push(compiled, seed)
-    for name, (*way, gate, there), yaw in layouts.other_three(p.scene)[1]:
-        p.bring(name, [*way, gate], yaw)
-        p.slide(name, there, steps=8)
-    p.s.step(4)
-    return common.finish(p.s)
-
-
-def other_three_leave(at_most: bool):
-    """Whether all three blocks without the best pair leave ``at_most`` what that pair may leave, or more than that."""
-
-    def fits(scene) -> bool:
-        pair = layouts.best_pair(scene)
-        may = layouts.pairings(scene)[pair] + layouts.as_exact_as_asked(scene, pair)
-        try:
-            return (layouts.all_three_laid(scene, False)[0] <= may) == at_most and bool(layouts.other_three(scene))
-        except layouts.Retry:
-            return False
-
-    return fits
-
-
-def one_shape_only(compiled, seed=0):
-    p = Push(compiled, seed)
-    for name, points, yaw in layouts.pushes(p.scene):
-        p.bring(name, points, yaw)
-        if name == p.best[0]:
-            break
-    return common.finish(p.s)
-
-
-def in_the_way(scene) -> bool:
-    """Whether the block that lies across the smaller shape has to make room for another one."""
-    return layouts.across_small(scene) != layouts.best_pair(scene)[1]
-
-
-needed = partial(common.only_where, lambda scene: layouts.across_small(scene) == layouts.best_pair(scene)[0], PILOT)
-
-
-def restarts(scene) -> bool:
-    """Whether the biggest block is the wrong one for the bigger shape and can be brought there and back."""
-    wrong = layouts.tempting_pairs(scene)["biggest_on_biggest"]
-    if wrong[0] == layouts.best_pair(scene)[0]:
-        return False
-    try:
-        return bool(layouts.pushes(scene, wrong, 2.5))
-    except layouts.Retry:
-        return False
-
-
-SAME = "the same pair, "
+SAME = "the same three blocks on the same shapes, "
 CASES = [
     Case(
-        "best_pair",
-        best_pair,
-        "compares the totals, clears the smaller shape and pushes the two blocks that leave the least unmatched onto them",
+        "best_deal",
+        best_deal,
+        "adds up for all six deals what would stay unmatched and pushes each block onto its shape of the best one",
         success=True,
         low=99,
     ),
-    Case(
-        "leaning_hand",
-        best_pair,
-        SAME + "with the hand leaning 25 degrees; the trace is the same, the simulator shows whether a block rises",
-        success=True,
-        low=99,
-        equal=True,
-    ),
+    Case("leaning_hand", best_deal, SAME + "with the hand leaning 25 degrees", True, 99, equal=True),
     Case(
         "turns_before_the_way",
-        partial(best_pair, turn="first"),
-        SAME + "turning every block where it stands before pushing it on",
-        success=True,
-        low=99,
+        partial(best_deal, turn="first"),
+        SAME + "each turned where it starts",
+        True,
+        99,
         equal=True,
     ),
     Case(
-        "turns_on_the_red",
-        partial(best_pair, turn="last"),
-        SAME + "turning every block only once it is on its red shape",
-        success=True,
-        low=99,
+        "turns_on_the_red", partial(best_deal, turn="last"), SAME + "each turned on its red shape", True, 99, equal=True
+    ),
+    Case("another_order", another_order, SAME + "in the order that takes longest", True, 99, equal=True),
+    Case(
+        "in_short_moves",
+        partial(best_deal, looks=0.02),
+        SAME + "in steps of 2 cm with a look of 3 s after each, as a robot that is told its moves one by one",
+        True,
+        99,
         equal=True,
     ),
     Case(
-        "aside_first",
-        needed(aside_first),
-        SAME + "but the block across the smaller shape is pushed half way first and brought home last",
-        success=True,
-        low=99,
+        "round_another_block",
+        common.only_where(T.goes_round, PILOT, round_another),
+        SAME + "but round another block instead of straight, with the same looks: a longer way, and no try more",
+        True,
+        90,
+        axes={"staging": (0.999, 1.0)},
+    ),
+    Case(
+        "looks_on_bowed_ways",
+        bowed_ways,
+        SAME + "on ways bowed by 2 cm towards a wrong shape, with the same looks: no try more either",
+        True,
+        99,
+        axes={"staging": (0.999, 1.0)},
+        equal=True,
+    ),
+    Case(
+        "big_one_with_closed_fingers",
+        best_deal,
+        SAME + "the big one pushed with closed fingers, a little at a time",
+        True,
+        95,
+        equal=True,
+    ),
+    Case(
+        "half_way_first",
+        common.only_where(T.half_way, PILOT, half_way_first),
+        SAME + "but one waits half way until the others are home",
+        True,
+        99,
         equal=True,
     ),
     Case(
         "looks_then_nudges",
         looks_then_nudges,
-        SAME + "but the last block lands 8 mm off, the hand waits above it for a look and then nudges it",
-        success=True,
-        low=99,
+        SAME + "the last one lands 8 mm and 6 degrees off, the hand waits for a look and sets it right",
+        True,
+        99,
         equal=True,
     ),
     Case(
-        "holds_the_stem",
-        holds_the_stem,
-        SAME + "with each block held by its stem and slid along, never off the table",
-        success=True,
-        low=99,
+        "lifts_a_little_to_set_right",
+        partial(looks_then_nudges, lift=True),
+        SAME + "the last one lands 8 mm off, and the hand lifts it by 6 mm there to set it right",
+        True,
+        99,
         equal=True,
     ),
     Case(
-        "lifts_to_correct",
-        lifts_to_correct,
-        SAME + "but the last block lands 8 mm off, and the hand lifts it by 1 cm there and sets it right",
-        success=True,
-        low=99,
+        "all_a_little_off",
+        partial(off_by, way=0.0025, angle=2.5),
+        SAME + "each 2.5 mm and 2.5 degrees beside its best place, in the direction that costs most",
+        True,
+        99,
         equal=True,
     ),
     Case(
-        "turned_there_by_lifting",
-        turned_there(carried=False),
-        SAME + "but every block is pushed home without turning it, then lifted by 1 cm, turned and set down",
-        success=True,
-        low=98,
-        equal=True,
+        "ways_a_quarter_longer", partial(longer_ways, factor=1.2), SAME + "on ways a fifth longer", True, 99, equal=True
     ),
     Case(
-        "grazes",
+        "grazes_a_laid_one",
         grazes,
-        SAME + "but the first block brushes the other one on its way and moves it by 4 mm",
-        success=True,
-        low=98,
+        SAME + "one of them moved by 2 mm when the next one brushes it",
+        True,
+        99,
         equal=True,
     ),
     Case(
-        "corrects_itself",
-        common.only_where(restarts, PILOT, corrects),
-        "brings the biggest block onto the bigger shape, sees that it is the wrong one, takes it back and starts over",
-        success=True,
-        low=85,
-        axes={"plan": (1.0, 1.0)},
+        "one_wrong_at_first",
+        common.only_where(T.first_wrong, PILOT, one_wrong_at_first),
+        "lays one block on a wrong shape, sees it and pushes it on to its own: one more try",
+        True,
+        86,
+        98,
+        axes={"staging": (0.79, 0.81)},
     ),
     Case(
-        "shoves_it_off",
-        common.only_where(in_the_way, PILOT, shoves_it_off),
-        SAME + "but the block that comes to the smaller shape shoves off the one that lies across it",
-        success=True,
-        low=99,
-        equal=True,
+        "two_swapped_then_put_right",
+        partial(put_right, wrong=2),
+        "lays two blocks on each other's shapes, sees it and swaps them: two more tries",
+        True,
+        80,
+        96,
+        axes={"staging": (0.59, 0.61)},
     ),
     Case(
-        "covers_the_rest",
-        common.only_where(leaves_red_for_a_third, PILOT, covers_the_rest),
-        SAME + "and then the third block onto red that these two leave showing",
-        success=True,
-        low=99,
-        equal=True,
+        "all_wrong_then_put_right",
+        partial(put_right, wrong=3),
+        "lays all three on wrong shapes and puts them right: three more tries",
+        True,
+        75,
+        94,
+        axes={"staging": (0.39, 0.41)},
     ),
     Case(
-        "other_three_as_good",
-        common.only_where(other_three_leave(at_most=True), PILOT, the_other_three),
-        "all three blocks without the best pair, two of them side by side, where that leaves no more than the pair may",
-        success=True,
-        low=85,
-        axes={"outcome": (1.0, 1.0), "plan": (1.0, 1.0)},
-        equal=True,
+        "every_block_on_every_shape",
+        each_on_each,
+        "lays every block on every shape before it knows: six more tries",
+        True,
+        69,
+        86,
+        axes={"staging": (0.0, 0.0)},
     ),
     Case(
-        "other_three_too_much",
-        common.only_where(other_three_leave(at_most=False), PILOT, the_other_three),
-        "the same, where that leaves more than the pair may",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
+        "shoves_a_laid_one_and_repairs",
+        partial(shoves, repairs=True),
+        "shoves a block that already lies on its shape 3 cm away and puts it back",
+        True,
+        94,
+        99.5,
     ),
+    Case("ways_twice_as_long", partial(longer_ways, factor=2.0), SAME + "but on ways twice as long", True, 91, 98),
+    Case("next_best_deal", partial(nth_deal, n=1), "the second best of the six deals", False, 30, 41),
+    Case("worst_deal", partial(nth_deal, n=-1), "the worst of the six deals", False, 10, 36),
+    Case("biggest_on_biggest", misled("biggest_on_biggest"), "blocks and shapes paired by size", False, 30, 41),
+    Case("longest_on_longest", misled("longest_on_longest"), "blocks and shapes paired by length", False, 20, 41),
     Case(
-        "carried_beside_then_pushed",
-        carried(onto_the_red=False),
-        SAME + "but the last block is lifted, set down 12 cm beside its shape and pushed on from there",
-        success=True,
-        low=99,
-        equal=True,
-    ),
-    Case(
-        "carried_onto_the_red",
-        carried(onto_the_red=True),
-        SAME + "but the last block is lifted and set down on its shape, which is not a push",
-        success=False,
-        low=35,
-        high=45,
-        axes={"outcome": (0.49, 0.51), "plan": (1.0, 1.0)},
-    ),
-    Case(
-        "carried_there_then_turned",
-        turned_there(carried=True),
-        SAME + "but every block is carried over its shape, set down there as it pointed at the start and then turned",
-        success=False,
-        high=25,
-        axes={"outcome": (0.0, 0.01), "plan": (1.0, 1.0)},
-    ),
-    Case(
-        "three_mm_off",
-        off_by(0.003, 3.0),
-        SAME + "both blocks 3 mm and 3 degrees off, the most that always passes",
-        success=True,
-        low=99,
-        equal=True,
-    ),
-    Case(
-        "a_little_off",
-        a_little_off,
-        SAME + "both blocks 2 mm and 2 degrees off, as a careful robot leaves them",
-        success=True,
-        low=99,
-        equal=True,
-    ),
-    Case(
-        "shoves_it_out_again",
-        shoves_it_out_again,
-        "the best pair, but the second block shoves the first one 3 cm out of its place, and it is brought back",
-        success=True,
-        low=87,
-        high=98,
-        axes={"care": (0.0, 0.8), "plan": (1.0, 1.0)},
-    ),
-    Case(
-        "askew",
-        askew,
-        "the best pair, but both blocks stay where they first stop, 9 mm and 10 degrees off",
-        success=False,
-        low=30,
-        high=59.9,
-        axes={"plan": (1.0, 1.0)},
-    ),
-    Case(
-        "leaves_the_one_that_lies_there",
-        tempted("leaves_the_one_that_lies_there"),
-        "straightens the block that already lies on the smaller shape and brings the best of the others to the bigger one",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "like_to_like",
-        tempted("like_to_like"),
-        "gives each shape the block nearest to it in size; if both want the same one, the bigger goes on the bigger",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "swapped_if_alike",
-        tempted("swapped_if_alike"),
-        "the same, but if the two shapes are about equally big, the big block goes on the smaller one",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "without_the_least_alike",
-        tempted("without_the_least_alike"),
-        "leaves out the block that is least like either shape and lays the others in order of size",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "bigger_on_the_longer",
-        tempted("bigger_on_the_longer"),
-        "takes the two blocks nearest to the shapes in size and puts the bigger one on the longer shape",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "bigger_on_the_wider",
-        tempted("bigger_on_the_wider"),
-        "the same two blocks, the bigger one on the wider shape",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "bigger_on_the_likest",
-        tempted("bigger_on_the_likest"),
-        "the same two blocks, the bigger one on the shape that looks more like a block",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
-    ),
-    Case(
-        "smaller_shape_first",
-        tempted("smaller_shape_first"),
-        "gives the smaller shape the block that fits it best and the bigger one the best of the others",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
+        "thickest_on_thickest",
+        misled("thickest_on_thickest"),
+        "blocks and shapes paired by how thick their bars are, equally thick shapes by size",
+        False,
+        30,
+        41,
     ),
     Case(
         "best_single_fit_first",
-        tempted("best_single_fit_first"),
-        "gives the block that fits one shape best to that shape and what is left to the other",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
+        misled("best_single_fit_first"),
+        "the best single fit first, then the best of what is left: the last block gets a shape that it does not fit at all",
+        False,
+        25,
+        41,
     ),
     Case(
-        "biggest_on_biggest",
-        tempted("biggest_on_biggest"),
-        "the biggest block onto the bigger shape without a comparison, then the best of the others",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
+        "bars_on_the_bars",
+        bar_on_bar,
+        "the right deal, but every block with its bar on the middle of the red bar, so its stem misses the red one",
+        False,
+        40,
+        59.99,
     ),
     Case(
-        "by_order_of_size",
-        tempted("by_order_of_size"),
-        "the biggest block onto the bigger shape, the second biggest onto the smaller one",
-        success=False,
-        high=40,
-        axes={"plan": (0.0, 0.0)},
+        "all_5_mm_off",
+        partial(off_by, way=0.005, angle=5.0),
+        "the right deal, but every block 5 mm and 5 degrees beside its best place, in the direction that costs most",
+        False,
+        45,
+        59.99,
     ),
     Case(
-        "one_shape_only",
-        common.only_where(in_the_way, PILOT, one_shape_only),
-        "serves the bigger shape and leaves the smaller one as it is",
-        success=False,
-        high=20.5,
-        axes={"plan": (0.0, 0.0)},
+        "all_9_mm_off",
+        partial(off_by, way=0.009, angle=10.0),
+        "the right deal, but every block 9 mm and 10 degrees beside its best place",
+        False,
+        30,
+        59,
+    ),
+    Case("one_carried", partial(carried, count=1), "one block is picked up and set down on its shape", False, 46, 48),
+    Case(
+        "all_carried", partial(carried, count=3), "all three are picked up and set down on their shapes", False, 19, 21
     ),
     Case(
-        "one_hand_stays_out",
-        common.hand_stays_out(best_pair),
-        "as the first row, but one hand stays out over the table",
-        success=False,
-        low=55.5,
-        high=56.5,
-        axes={"outcome": (0.9, 0.9)},
+        "all_carried_low",
+        partial(carried, count=3, lift=0.009),
+        "all three are carried 9 mm above the table to their shapes",
+        False,
+        19,
+        21,
     ),
     Case(
-        "hand_stays_there",
-        hand_stays_there,
-        "as the first row, but the hand stays just above the last block, on whichever side that is",
-        success=False,
-        low=55.5,
-        high=56.5,
-        axes={"outcome": (0.9, 0.9)},
+        "set_down_beside_then_pushed",
+        set_down_beside,
+        "one block is lifted over, set down beside its shape and pushed onto it from there",
+        False,
+        46,
+        48,
     ),
+    Case("one_shape_left_empty", one_left_empty, "two blocks laid, the third one left where it is", False, 15, 48),
+    Case(
+        "laid_one_shoved_and_left",
+        partial(shoves, repairs=False),
+        "shoves a block that already lies on its shape 3 cm away and leaves it there",
+        False,
+        15,
+        48,
+    ),
+    Case(
+        "hand_stays_over_the_table",
+        common.hand_stays_out(best_deal),
+        "the right deal, but one arm is not retracted",
+        False,
+        55,
+        57,
+    ),
+    Case("stacked", stacked, "one block laid, the two others set down on top of it", False, 1, 15),
 ]

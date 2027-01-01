@@ -445,6 +445,8 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
     rest = "".join(films[1:]) if wide else f"<div>{''.join(films[1:])}</div>"
     film = f"<div class='films{wide}'>{films[0]}{rest}</div>" if films else ""
     use = log.get("spent") or {}
+    card = episode.folder / "scorecard.json"  # some tasks tell more than the verdict, such as "right deal: yes"
+    card = json.loads(card.read_text()) if card.exists() else {}
     facts = {
         "Ended": escape("; ".join(filter(None, (result["ended"], result.get("agent_error"))))),
         "No curves": escape(log.get("unscored", "")),
@@ -454,6 +456,7 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
         "Calls": f"{result['calls']}, of which {result['refused']} refused; {result['measured']} measurements in pictures",
         "Robot time": f"{result['robot_seconds']:.0f} of {result['robot_seconds_allowed']:.0f} s",
         "Thinking": f"{result['thinking_seconds']:.0f} s" if "thinking_seconds" in result else "",
+        **{name.capitalize(): value for name, value in card.get("told", {}).items()},
         "Duration": f"{result['agent_minutes']:.0f} minutes",
         "Tokens": f"{use['read']:,} read, {use['written']:,} written" if use.get("read") else "",
         "Resets": str(result.get("resets") or ""),

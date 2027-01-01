@@ -1082,6 +1082,13 @@ def _pushed(ctx, of, by, hand_too):
     return np.cumsum(np.where(ctx.touching([of], by) & alone, step, 0.0))
 
 
+@op("way_while", (("of", ENT), ("when", SIG)))
+def _way_while(ctx, of, when):
+    """Horizontal distance the entity has gone so far while a condition held (m)."""
+    step = np.linalg.norm(np.diff(ctx.pos(of)[:, :2], axis=0, prepend=ctx.pos(of)[:1, :2]), axis=1)
+    return np.cumsum(np.where(_b(when), step, 0.0))
+
+
 @op("lifted", (("of", ENT), ("h", NUM)))
 def _lifted(ctx, of, h):
     """Entity is more than ``h`` above its starting height."""
@@ -1246,14 +1253,74 @@ def _middles_apart(ctx, block, outline, shapes):
     return np.linalg.norm(balance_point(block) - balance_point(outline), axis=1)
 
 
+def _best_lay(ctx, block, outline, shapes) -> tuple[float, tuple]:
+    key = ("best lay", block, outline)
+    if key not in ctx._cache:
+        ctx._cache[key] = geo.best_lay(shapes[block], shapes[outline])
+    return ctx._cache[key]
+
+
 @op("off_best_place", (("block", ENT), ("outline", ENT), ("shapes", LIST)))
 def _off_best_place(ctx, block, outline, shapes):
-    """Horizontal distance (m) of a flat block from the place on an outline where it covers most of it, pointing the same
-    way. Both are symmetric about their x axis and made up as for ``covers``."""
-    shift, _ = geo.best_shift(shapes[block], shapes[outline])
+    """Horizontal distance (m) of a flat block from the place on an outline where it covers most of it with the edges in
+    line (see ``geometry.best_lay``). Made up as for ``covers``."""
+    _, (x, y, _) = _best_lay(ctx, block, outline, shapes)
     yaw = geo.quat_yaw(ctx.quat(outline))
-    place = ctx.pos(outline)[:, :2] + shift * np.stack([np.cos(yaw), np.sin(yaw)], axis=1)
-    return np.linalg.norm(ctx.pos(block)[:, :2] - place, axis=1)
+    place = np.stack([np.cos(yaw) * x - np.sin(yaw) * y, np.sin(yaw) * x + np.cos(yaw) * y], axis=1)
+    return np.linalg.norm(ctx.pos(block)[:, :2] - ctx.pos(outline)[:, :2] - place, axis=1)
+
+
+@op("well_laid", (("block", ENT), ("outline", ENT), ("shapes", LIST)), {"height": (NUM, 0.005)})
+def _well_laid(ctx, block, outline, shapes, height):
+    """The area that a flat block covers of an outline, as a share of the most that it could cover there with the edges in
+    line, 0 to 1. A block more than ``height`` (m) above where it lay at the start, in a hand or on another block, covers
+    nothing. Made up as for ``covers``."""
+    most, _ = _best_lay(ctx, block, outline, shapes)
+    z = ctx.pos(block)[:, 2]
+    return np.where(z - z[0] > height, 0.0, _shared_area(ctx, block, outline, shapes) / most)
+
+
+@op(
+    "laid_on",
+    (("block", ENT), ("outlines", GROUP), ("shapes", LIST)),
+    {"share": (NUM, 0.667), "askew": (NUM, 0.524), "rest": (NUM, 0.5)},
+)
+def _laid_on(ctx, block, outlines, shapes, share, askew, rest):
+    """On which outline a flat block has been laid: 1 for the first, 2 for the second and so on, 0 for none. It is laid
+    where it is ``well_laid`` by ``share``, points at most ``askew`` (rad) away from the best heading there or from that of
+    the outline, and has rested like that for ``rest`` seconds: a block that is only pushed across an outline, in however
+    many short pushes, is not laid on it."""
+    back = max(int(round(rest / ctx.dt)), 1)
+    spot, yaw = ctx.pos(block), np.unwrap(geo.quat_yaw(ctx.quat(block)))
+    still, named = np.arange(ctx.steps) >= back, np.zeros(ctx.steps)
+    for n in range(1, min(back, ctx.steps - 1) + 1):
+        away, turned = np.linalg.norm(spot[n:] - spot[:-n], axis=1), np.abs(yaw[n:] - yaw[:-n])
+        still[n:] &= (away < 0.002) & (turned < 0.035)
+    for number, outline in enumerate(outlines, 1):
+        _, (_, _, quarter) = _best_lay(ctx, block, outline, shapes)
+        off = yaw - geo.quat_yaw(ctx.quat(outline))
+        ways = [np.abs((off - q * np.pi / 2 + np.pi) % (2 * np.pi) - np.pi) <= askew for q in {0, quarter}]
+        named[still & np.any(ways, axis=0) & (_well_laid(ctx, block, outline, shapes, 0.005) >= share)] = number
+    return named
+
+
+@op("lies_on", (("block", ENT), ("outlines", GROUP), ("shapes", LIST)), {"share": (NUM, 0.333)})
+def _lies_on(ctx, block, outlines, shapes, share):
+    """On which outline a flat block lies, however badly: the one of which it covers most, 1 for the first, 2 for the second
+    and so on. 0 for none: it covers less than ``share`` of the most that it could cover there (see ``well_laid``)."""
+    laps = np.stack([_shared_area(ctx, block, outline, shapes) for outline in outlines])
+    shares = np.stack([_well_laid(ctx, block, outline, shapes, 0.005) for outline in outlines])
+    most = laps.argmax(axis=0)
+    return np.where(shares[most, np.arange(ctx.steps)] >= share, most + 1.0, 0.0)
+
+
+@op("laid_anew", (("value", SIG),))
+def _laid_anew(ctx, value):
+    """How often so far ``laid_on`` has come to name another outline than the one it had named last."""
+    laid = np.flatnonzero(value > 0)
+    moved = np.zeros(ctx.steps)
+    moved[laid[1:][np.diff(value[laid]) != 0]] = 1
+    return np.cumsum(moved)
 
 
 @op("unmatched", (("blocks", GROUP), ("outlines", GROUP), ("shapes", LIST)))

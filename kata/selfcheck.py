@@ -824,6 +824,126 @@ def test_best_place_of_one_shape_on_another():
     assert np.allclose(compiled.series(trace, query)[repr(query)], [0.0, 0.01, 0.003], atol=1e-6)
 
 
+def _tees(outlines: dict, steps: int) -> tuple[CompiledSpec, Trace]:
+    """A T of 24 cm2 and some red shapes 40 cm apart from each other, all pointing along x."""
+    raw = copy.deepcopy(_spec("push_T_two_targets").spec.raw)
+    t = [[-0.04, -0.02, -0.03, 0.03], [-0.02, 0.04, -0.01, 0.01]]
+    raw["params"] = {**raw.get("params", {}), "shapes": {"doc": "bars and stems", "example": {"t": t, **outlines}}}
+    compiled = compile_spec(raw)
+    trace = idle_trace(compiled, steps=steps)
+    for n, name in enumerate(outlines):
+        trace.pos[name][:] = (0.4 * n, 0.0, 0.0)
+    for name in ("t", *outlines):
+        trace.quat[name][:] = (1.0, 0.0, 0.0, 0.0)
+    trace.pos["t"][:] = (0.0, 0.3, 0.0)
+    return compiled, trace
+
+
+def test_best_lay_on_a_lopsided_shape():
+    """Bar on bar or stem on stem, whichever covers more, where the stem is not in the middle; checked by trying."""
+    t = [[-0.04, -0.02, -0.03, 0.03], [-0.02, 0.04, -0.01, 0.01]]
+    short = [
+        [-0.01, 0.01, -0.03, 0.03],
+        [0.01, 0.05, 0.005, 0.025],
+    ]  # the bar of the T, and a shorter stem 1.5 cm aside
+    area, place = geo.best_lay(t, short)
+    assert np.allclose((area, *place), (0.0017, 0.03, 0.015, 0)), (
+        area,
+        place,
+    )  # the stem is covered, and most of the bar
+    away = [[-0.01, 0.01, -0.01, 0.05], [0.01, 0.07, -0.01, 0.01]]  # the stem of the T, and its bar 2 cm aside
+    area, place = geo.best_lay(t, away)
+    assert np.allclose((area, *place), (0.002, 0.03, 0.0, 0)), (
+        area,
+        place,
+    )  # on the stem, a third of the bar in the open
+    turned = [[-y1, -y0, x0, x1] for x0, x1, y0, y1 in away]
+    area, place = geo.best_lay(t, turned)
+    assert np.allclose((area, *place), (0.002, 0.0, 0.03, 1)), (area, place)
+    rng = np.random.default_rng(3)
+    for _ in range(12):
+        bar, stem, thick, aside = (
+            rng.uniform(0.04, 0.1),
+            rng.uniform(0.03, 0.1),
+            rng.uniform(0.01, 0.04),
+            rng.uniform(0, 0.02),
+        )
+        red = [[0.0, thick, -bar / 2, bar / 2], [thick, thick + stem, aside - 0.01, aside + 0.01]]
+        area, (x, y, quarter) = geo.best_lay(t, red)
+        tried = np.stack([*rng.uniform(-0.08, 0.2, (2, 4000)), np.zeros(4000)], axis=1) - (0.0, 0.06, 0.0)
+        tried[0] = (x, y, 0.0)
+        yaw = np.pi / 2 * rng.integers(4, size=4000)
+        yaw[0] = np.pi / 2 * quarter
+        blocks, reds = geo.rect_corners(t, tried, yaw), geo.rect_corners(red, 0 * tried, 0 * yaw)
+        laps = sum(geo.convex_overlap(blocks[:, i], reds[:, j]) for i in range(2) for j in range(2))
+        assert _close(laps[0], area, 1e-9) and laps.max() <= area + 1e-9, (area, laps[0], laps.max())
+
+
+def test_a_block_is_laid_once_it_has_come_to_rest():
+    """The tries of push T: resting on a shape counts, passing over it in short pushes does not, and only another shape is
+    another try."""
+    outlines = {
+        "outline0": [[-0.01, 0.01, -0.03, 0.03], [0.01, 0.03, 0.005, 0.025]],
+        "outline1": [[-0.01, 0.01, -0.01, 0.05], [0.01, 0.07, -0.01, 0.01]],
+    }
+    compiled, trace = _tees(outlines, 400)
+    laid = {"laid_on": ["t", ["outline0", "outline1"], "$shapes"]}
+    ask = {"on": laid, "anew": {"laid_anew": laid}, "well": {"well_laid": ["t", "outline1", "$shapes"]}}
+    ask["off"] = {"off_best_place": ["t", "outline1", "$shapes"]}
+
+    def read(*stays) -> dict:
+        """``stays``: until which step the T lies where, with which heading in degrees."""
+        begin, spots, yaws = 0, trace.pos["t"], np.zeros(trace.steps)
+        for until, spot, yaw in (*stays, (trace.steps, stays[-1][1], stays[-1][2])):
+            spots[begin:until], yaws[begin:until], begin = spot, np.radians(yaw), max(begin, until)
+        trace.quat["t"][:] = np.stack([np.cos(yaws / 2), 0 * yaws, 0 * yaws, np.sin(yaws / 2)], axis=1)
+        return dict(zip(ask, compiled.series(trace, *ask.values()).values(), strict=True))
+
+    first, second, aside = (0.03, 0.0, 0.0), (0.43, 0.0, 0.0), (0.2, 0.2, 0.0)
+    found = read((100, aside, 0), (200, first, 0), (300, second, 0), (350, aside, 0))
+    assert found["on"][[99, 109, 110, 199, 200, 209, 210, 299, 300]].tolist() == [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        0,
+    ]  # after 0.5 s
+    assert found["anew"][[209, 210, 399]].tolist() == [0, 1, 1]
+    assert np.allclose(found["well"][[199, 299, 349]], [0, 1, 0]) and np.allclose(found["off"][[199, 299]], [0.4, 0])
+    # Taken off and laid on the same shape again is no other try, and neither is a stop of 0.4 s on another one.
+    assert read((100, first, 0), (200, aside, 0), (300, first, 0))["anew"][-1] == 0
+    assert read((100, first, 0), (108, second, 0), (300, first, 0))["anew"][-1] == 0
+    assert read((100, first, 0), (112, second, 0), (300, first, 0))["anew"][-1] == 2
+    # However badly it lies on one, that is the one it lies on, as long as it covers a third of its best there: here all of
+    # it, 38, 40, 30 and 0 percent.
+    where = {"lies_on": ["t", ["outline0", "outline1"], "$shapes"]}
+    badly = (
+        (first, 0, 1),
+        ((0.43, 0.012, 0.0), 60, 2),
+        ((0.43, 0.04, 0.0), 0, 2),
+        ((0.43, 0.05, 0.0), 0, 0),
+        (aside, 0, 0),
+    )
+    for spot, yaw, number in badly:
+        read((399, spot, yaw))
+        assert compiled.series(trace, where)[repr(where)][-1] == number, (spot, yaw)
+    # The way that it has gone while it was in the air: 0.4 m of 0.8.
+    read((100, first, 0), (200, (0.03, 0.0, 0.01), 0), (300, (0.43, 0.0, 0.01), 0), (399, first, 0))
+    gone = {"way_while": ["t", {"lifted": ["t", 0.003]}]}
+    assert _close(compiled.series(trace, gone)[repr(gone)][-1], 0.4, 1e-9)
+    # 29 degrees askew it lies there, 40 degrees askew it does not, and neither does it on top of something or in the air.
+    assert [read((100, aside, 0), (399, second, yaw))["on"][-1] for yaw in (0, 20, -29, 40)] == [2, 2, 2, 0]
+    assert read((100, aside, 0), (399, (0.43, 0.0, 0.015), 0))["on"][-1] == 0
+    # Held 6 cm above both, one after the other, to compare: no try. Laid on the second one then: the first.
+    above = [(x, y, 0.06) for x, y, _ in (first, second)]
+    held = read((50, aside, 0), (150, above[0], 0), (250, above[1], 0), (399, second, 0))
+    assert held["on"][:259].max() == 0 and held["on"][-1] == 2 and held["anew"].max() == 0
+
+
 def _packed(steps: int) -> tuple[CompiledSpec, Trace]:
     """A box at the origin, square to the table, whose floor is 1 cm above its underside, and what some things are made of."""
     raw = copy.deepcopy(_spec("pack_objects_into_box_knapsack").spec.raw)

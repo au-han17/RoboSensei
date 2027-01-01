@@ -318,6 +318,45 @@ def best_shift(block: Sequence[Sequence[float]], outline: Sequence[Sequence[floa
     return round(middle, 4), float(shared.max())
 
 
+def best_lay(block: Sequence[Sequence[float]], outline: Sequence[Sequence[float]]) -> tuple[float, tuple]:
+    """The largest area (m2) that a flat shape can share with another one, and where it lies then, seen from that one:
+    x, y (m) and quarter turns.
+
+    Both are made of rectangles ``[x0, x1, y0, y1]`` and need not be symmetric. At each quarter turn the shared area is
+    linear in x and in y between the places where edges meet, so trying those is exact. Of equally good places it takes the
+    middle, where that is as good. Headings in between are not tried: only a shape that does not fit gains by them.
+    """
+    way, other = np.asarray(block, dtype=float), np.asarray(outline, dtype=float)
+
+    def shared(xs, ys) -> np.ndarray:
+        laps = np.zeros((len(xs), len(ys)))
+        for (x0, x1, y0, y1), (u0, u1, v0, v1) in product(way, other):
+            along = np.minimum(x1 + xs, u1) - np.maximum(x0 + xs, u0)
+            across = np.minimum(y1 + ys, v1) - np.maximum(y0 + ys, v0)
+            laps += np.outer(np.maximum(along, 0.0), np.maximum(across, 0.0))
+        return laps
+
+    best, place = -1.0, (0.0, 0.0, 0)
+    for quarter in range(4):
+        edges = ((other[:, part], way[:, part]) for part in (slice(0, 2), slice(2, 4)))
+        xs, ys = (np.unique(np.subtract.outer(theirs, own).round(9)) for theirs, own in edges)
+        laps = shared(xs, ys)
+        if laps.max() > best + 1e-12:
+            best = float(laps.max())
+            i, j = np.nonzero(laps >= best - 1e-12)
+            row = i == i[0]
+            for x, y in (
+                ((xs[i].min() + xs[i].max()) / 2, (ys[j].min() + ys[j].max()) / 2),
+                (xs[i[0]], (ys[j[row]].min() + ys[j[row]].max()) / 2),
+                (xs[i[0]], ys[j[0]]),
+            ):
+                place = (float(x), float(y), quarter)
+                if shared(np.array([x]), np.array([y]))[0, 0] >= best - 1e-12:
+                    break
+        way = np.stack([-way[:, 3], -way[:, 2], way[:, 0], way[:, 1]], axis=1)
+    return best, place
+
+
 def body_axes(quat: np.ndarray) -> np.ndarray:
     """The x, y and z axis of a thing in the world, one row for each: ``[T, 3, 3]``."""
     return np.stack([quat_rotate(quat, _AXES[axis]) for axis in "xyz"], axis=1)

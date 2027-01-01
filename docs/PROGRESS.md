@@ -72,6 +72,13 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   the design, 48 claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Two rounds with two new reviewers each found no blocker. One major point is left, and it is yours: "Leave everything else in
   order" does not say by what the dolls are ordered. A reviewer stacked the bowls well, stood all five dolls on the mats in any order, and got 45 points. You kept the sentence, so it stays; the scorecard
   of such a run says that it would get 100 if any row counted.
+- **Push T: three red shapes for three blocks, and none that a block fills.** Of every red shape one part, its bar or its stem, has exactly the measures of a
+  block's part; the other part is longer or shorter, and never evenly on both sides. Every block is needed, and the unmatched area of all three shapes adds up (red left showing plus block
+  sticking out). There are six ways to deal out the blocks, and the best one leaves at least 20 cm² less than any other. In 24% of the scenes the three exact parts point to three different blocks; in
+  the others they do not settle it, and somebody has to add up areas. The count of tries starts at ten points and loses two with every further try. A run passes if less stays unmatched than any other deal could leave at
+  best; the tables also say whether the deal was right and whether every block lies within 7 mm and 7° of its best place. Two rounds with two new reviewers each: the last one found no blocker and no major fault. 38
+  executions on paper have the verdict of the design, 76 claims hold over 600 scenes, and the intended execution passed with 100 in ten scenes of the simulator. The red of the shapes is an object of
+  our own (`Geometry/red_square`), because three shapes with parts of any length cannot be made from RoboDojo's red T. The films follow.
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs. A moment that falls into the last second, after the end of the film, is shown with the film's last picture. In the table of all episodes
   of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene. So does what would have been right there, for example which blocks belong into the mugs.
@@ -84,6 +91,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   record. The record also holds the pictures, written out as letters, and in one of them these five turned up by chance. So one game of Astra 6.3 was broken off for no reason; it is played
   again. Pictures are now cut out before the search, and the self-test has a case with these letters in a picture.
 
+- **Two campaigns may run at the same time,** as long as they play different tasks, and no new episode of Claude starts once 70% of a window of its plan is used (80% before): the episodes that still run need
+  the rest, and eight of them had to be broken off.
 
 ## For your review
 

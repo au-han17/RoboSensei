@@ -24,7 +24,7 @@ from task.RoboDojo.next_gen.pilots import layouts, run
 ROOT = Path(__file__).resolve().parents[4]
 BEGIN, END = "<!-- rollouts: begin -->", "<!-- rollouts: end -->"
 KEEP = ("script", "seed", "commit", "actions", "kata_success", "total", "axes", "original_success", "original_score")
-KEEP += ("original_conditions_open", "note", "unlike_the_design", "resets")
+KEEP += ("original_conditions_open", "note", "unlike_the_design", "resets", "told")
 LETTERS = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
 
 
@@ -35,6 +35,12 @@ def designed(pilot: str, script: str, seed: int):
         return None
     compiled = run.compile_pilot(pilot)
     return compiled.run(case.build(compiled, seed=seed)).scorecard
+
+
+def told(pilot: str, compiled, trace, card) -> dict[str, str]:
+    """What a task wants to see beside its verdicts, such as "right deal"; most have nothing."""
+    tell = getattr(import_module(f"task.RoboDojo.next_gen.pilots.layouts.{pilot}"), "told", None)
+    return tell(compiled, trace, card) if tell else {}
 
 
 def verdict(success: bool) -> str:
@@ -48,7 +54,7 @@ def row(result: dict, card) -> str:
     same = card and card.success == result["kata_success"] and abs(card.total - result["total"]) <= 5
     notes = [result["note"], "" if same else "differs", "one reset" if result.get("resets") else ""]
     note = ", ".join(filter(None, notes))
-    cells = [f"`{result['script']}`", str(result["seed"]), design, measured, axes]
+    cells = [f"`{result['script']}`", str(result["seed"]), design, measured, *result.get("told", {}).values(), axes]
     cells += [f"{result['original_score']:.0f}", str(result["actions"]), note]
     return "| " + " | ".join(cells) + " |"
 
@@ -70,19 +76,17 @@ def report(pilot: str, base: Path) -> int:
     found.sort(key=lambda r: (order.index(r["script"]) if r["script"] in order else len(order), r["seed"]))
     target = docs / "rollouts"
     target.mkdir(parents=True, exist_ok=True)
-    lines = [
-        "| Execution | Scene | Designed | In the simulator | Points in percent | Original check | Commands | Note |",
-        "| :-- | --: | :-- | :-- | :-- | --: | --: | :-- |",
-    ]
-    manifest, compiled = [], run.compile_pilot(pilot)
+    lines, manifest, compiled = [], [], run.compile_pilot(pilot)
     names = base / "commits.json"
     names = json.loads(names.read_text()) if names.exists() else {}
     for result in found:
         folder, name = result.pop("folder"), f"{result['script']}_seed{result['seed']}"
         attempts = [Trace.load(path) for path in sorted(folder.glob("trace_attempt*.npz"))]
-        now, then = compiled.evaluate([*attempts, Trace.load(folder / "trace.npz")]), result["total"]
-        (target / f"{name}.json").write_text(json.dumps(now.to_dict(), indent=1))
+        last = Trace.load(folder / "trace.npz")
+        now, then = compiled.evaluate([*attempts, last]), result["total"]
         result |= {"kata_success": now.success, "total": now.total, "axes": now.to_dict()["axes"]}
+        result |= {"told": told(pilot, compiled, last, now)}
+        (target / f"{name}.json").write_text(json.dumps(now.to_dict() | {"told": result["told"]}, indent=1))
         video = folder / "video_cam_head_all.mp4"
         if video.exists():
             shrink(video, target / f"{name}.mp4")
@@ -95,6 +99,10 @@ def report(pilot: str, base: Path) -> int:
             print(f"{name}: scored {then} when it was recorded, {now.total:.2f} now")
             kept["total_when_recorded"] = then
         manifest.append(kept | {"designed_total": round(card.total, 2) if card else None, "video": video.exists()})
+    beside = [name.capitalize() for name in found[0]["told"]]
+    head = ["Execution", "Scene", "Designed", "In the simulator", *beside, "Points in percent", "Original check"]
+    kinds = [":--", "--:", ":--", ":--", *[":--"] * len(beside), ":--", "--:", "--:", ":--"]
+    lines[:0] = ["| " + " | ".join(cells) + " |" for cells in ([*head, "Commands", "Note"], kinds)]
     named = {f"{result['script']}_seed{result['seed']}" for result in found}
     for old in target.glob("*_seed*"):
         if old.stem not in named:  # a rollout of earlier scenes or scripts, which git still has
