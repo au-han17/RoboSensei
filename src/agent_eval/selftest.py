@@ -516,6 +516,27 @@ def the_server_speaks_mcp() -> None:
             raise AssertionError(f"a request with {head} was let in")
 
 
+def a_frozen_simulator_ends() -> None:
+    """It writes where it hangs and ends, so that its episodes are played again at once. A working one goes on."""
+    script = """
+import sys, threading, time
+from src.agent_eval.floor import Floor, watchdog
+floor, alive = Floor(lambda commands: None), watchdog(sys.argv[1], 1.5)
+def player():
+    for _ in range(4):
+        floor.ask(lambda: time.sleep(0.6))
+    print("still there", flush=True)
+    floor.ask(threading.Event().wait)
+threading.Thread(target=player, daemon=True).start()
+floor.serve(alive=alive)
+"""
+    with tempfile.TemporaryDirectory() as folder:
+        where = Path(folder) / "frozen.txt"
+        ended = subprocess.run([sys.executable, "-c", script, str(where)], capture_output=True, text=True, timeout=30)
+        assert ended.returncode == 1 and ended.stdout.strip() == "still there", ended
+        assert "in serve" in where.read_text() and "in player" in where.read_text(), where.read_text()
+
+
 def many_may_call_at_once() -> None:
     """Twenty players ask for their scenes in the moment in which the simulator is ready. Nobody may be turned away."""
     with Http(("127.0.0.1", 0), BaseHTTPRequestHandler) as door:  # nobody answers yet
@@ -781,7 +802,12 @@ def water_through_the_tools(script: str) -> None:
 CHECKS = [angles_come_back, moves_go_where_they_say, hands_keep_to_the_speed, the_script_keeps_its_pace]
 CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_and_moving_use_up_the_time]
 CHECKS += [arms_may_come_back_when_the_time_is_up, a_scene_is_reset_once]
-CHECKS += [the_server_speaks_mcp, many_may_call_at_once, late_calls_do_not_reach_the_next_episode]
+CHECKS += [
+    the_server_speaks_mcp,
+    many_may_call_at_once,
+    a_frozen_simulator_ends,
+    late_calls_do_not_reach_the_next_episode,
+]
 CHECKS += [several_scenes_move_together, every_episode_finds_its_scene, a_used_up_plan_is_noticed]
 CHECKS += [the_campaign_leaves_nothing_out, some_scenes_come_first]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed, every_tool_of_an_episode_is_handed_over]

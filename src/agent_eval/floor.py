@@ -12,7 +12,23 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import contextmanager
+import faulthandler
+from pathlib import Path
 import threading
+import time
+
+
+def watchdog(file: Path, seconds: float) -> Callable[[], None]:
+    """A function that has to be called again and again. If nobody does for so long, this program writes into ``file``
+    where each of its threads stands, and ends. It does so even if the simulator blocks all of Python."""
+    out, last = open(file, "w"), [float("-inf")]
+
+    def alive() -> None:
+        if time.monotonic() - last[0] > 1:
+            last[0] = time.monotonic()
+            faulthandler.dump_traceback_later(seconds, file=out, exit=True)
+
+    return alive
 
 
 class Wish:
@@ -87,9 +103,11 @@ class Floor:
     def _ready(self) -> bool:
         return bool(self.questions) or bool(self.commands) and self.commands.keys() >= self.busy
 
-    def serve(self, idle: Callable[[], None] = lambda: None) -> None:
-        """``idle()`` is called about once a second while nobody wants anything."""
+    def serve(self, idle: Callable[[], None] = lambda: None, alive: Callable[[], None] = lambda: None) -> None:
+        """``idle()`` is called about once a second while nobody wants anything, ``alive()`` before every piece of work
+        as well."""
         while True:
+            alive()
             with self.turn:
                 if not self.turn.wait_for(lambda: self._ready() or self.over and not self.busy, timeout=1.0):
                     idle()
@@ -101,6 +119,7 @@ class Floor:
                 if not questions:
                     commands, self.commands = self.commands, {}
             for wish in questions:
+                alive()
                 try:
                     wish.fulfil(wish.what())
                 except Exception as error:  # it belongs to the episode that asked

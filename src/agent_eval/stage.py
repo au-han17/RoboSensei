@@ -6,6 +6,7 @@ and goes back to its start in between. While an agent thinks, its scene stands s
 """
 
 from contextlib import contextmanager
+import faulthandler
 from importlib import import_module
 import io
 import json
@@ -23,7 +24,7 @@ import numpy as np
 from PIL import Image
 
 from src.agent_eval.episode import Clock, attend
-from src.agent_eval.floor import Floor
+from src.agent_eval.floor import Floor, watchdog
 from src.agent_eval.robot import CAMERAS, OVER, Robot, tools
 from src.agent_eval.server import Desk, Server
 from task.RoboDojo.next_gen.pilots import arm, layouts, variants
@@ -41,6 +42,7 @@ setattr(MODULE, PILOT, TASK)  # an evaluation looks the class of a task up by it
 RESETS, LIMIT = TASK.resets, TASK.time_limit  # as the instruction of the task says
 WATCHED: dict[int, list] = {}  # scenes whose frames somebody waits for, and those taken so far
 PARENT = os.getppid()
+FROZEN = 180.0  # seconds that one step or question may take; then the simulator hangs, and it ends to begin anew
 
 
 class Waiting(Desk):
@@ -239,7 +241,8 @@ def play(env, _) -> None:
 
     threading.Thread(target=hand_out, daemon=True).start()
     (OUT / "server.json").write_text(json.dumps({"port": server.port, "scenes": SCENES}))
-    floor.serve(watch)
+    floor.serve(watch, watchdog(OUT / "frozen.txt", FROZEN))
+    faulthandler.cancel_dump_traceback_later()
 
 
 kit.run(play, SCENES)

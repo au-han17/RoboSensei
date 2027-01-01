@@ -94,6 +94,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   again. Pictures are now cut out before the search, and the self-test has a case with these letters in a picture.
 - **KATA has three more operators** and a mend, each with a test: what the things put into a region have in common (`kind_in`), the longest row of rising numbers (`longest_rise`), and whether a
   thing lies in the space between two others (`spanned`), which pack will use. Tools for agents may say something in every answer that a task wants known.
+- **A frozen simulator ends by itself.** In push T's campaign the simulator stopped moving in the middle of a step (12:34), and the program waited 15 minutes before it began a new
+  one; the games of that moment had to be played again. Now it ends after three minutes without a step and writes into `frozen.txt` of the session where each thread stands, which is
+  how the cause can be found if it happens again. It is unknown so far. Self-test: 30 of 30.
 - **Fable plays the same five scenes of every task first** (`--first claude:0-4` of `src.agent_eval.campaign`). One of its games with 200 calls takes almost 4% of a five-hour window of
   the plan, so about sixteen games fit into one window, and not all 160 will be there at once. The self-test has a check for the order (29 of 29 pass).
   With `--only claude:0-4` it plays nothing but these for now; the same command without it plays the rest later.
