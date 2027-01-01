@@ -733,7 +733,7 @@ def in_words(compiled, trace) -> list[str]:
         said.append("An arm is still out over the table: that alone fails the run.")
 
     card = compiled.run(trace).scorecard
-    if card.success and last["pushed"] and last["a_little_over"] < 0.995:
+    if card.success and last["pushed"] and last["a_little_over"] < 0.95:
         share = f"{100 * last['a_little_over']:.0f}% of the points for that"
         if last["heavy_in_line"] < last["small_ones_over"]:
             said.append(
@@ -742,6 +742,17 @@ def in_words(compiled, trace) -> list[str]:
         else:
             said.append(
                 f"When the ruler came, the small blocks did not stand a little over the line of the big ones: {share}."
+            )
+        begins = int(np.argmax(series["pushed"] > 0.5))
+        free = np.all([series[repr({"held": name})][:begins] < 0.5 for name in NAMES], axis=0)
+        ready = begins - int(np.argmax(~free[::-1])) if free.any() and not free.all() else 0
+        moved_on = {
+            name: math.dist(*(np.asarray(trace.pos[name])[step][:2] for step in (ready, begins))) for name in NAMES
+        }
+        shoved = max(moved_on, key=moved_on.get)
+        if moved_on[shoved] > 0.005:
+            said.append(
+                f"Before that a {kinds[shoved]} block had been shoved by {1000 * moved_on[shoved]:.0f} mm, after the last block was let go."
             )
     least, moved = last["$least_weight"], last["weight_moved"]
     here = (last["$table_weight"], last["$large_weight"], math.inf)[where]

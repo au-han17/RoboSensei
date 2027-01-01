@@ -11,6 +11,7 @@ from itertools import groupby
 import json
 import sys
 
+from kata.scorecard import in_points
 from task.RoboDojo.next_gen.pilots import layouts, run
 from task.RoboDojo.next_gen.pilots.report import LETTERS, ROOT, verdict
 
@@ -47,13 +48,13 @@ def film(pilot: str, shot: dict) -> str:
     video = f"{pilot}/rollouts/{shot['script']}_seed{shot['seed']}.mp4"
     good, designed = verdict(shot["kata_success"]), shot["designed_total"]
     bars = "".join(
-        f"<div title='{axis}'>{letter} {100 * shot['axes'][axis]:.0f}"
+        f"<div title='{axis}'>{letter} {in_points(100 * shot['axes'][axis])}"
         f"<i><b style='width:{100 * shot['axes'][axis]:.0f}%'></b></i></div>"
         for axis, letter in LETTERS.items()
     )
-    design = "" if designed is None else f", design {designed:.0f}"
+    design = "" if designed is None else f", design {in_points(designed)}"
     differs = designed is not None and abs(designed - shot["total"]) > 5
-    text = f"<b class={good}>{good} {shot['total']:.0f}</b><span class=soft>{design}{' &ne;' if differs else ''}"
+    text = f"<b class={good}>{good} {in_points(shot['total'])}</b><span class=soft>{design}{' &ne;' if differs else ''}"
     beside = "".join(f" &middot; {name}: {value}" for name, value in shot.get("told", {}).items())
     text += f" &middot; scene {shot['seed']}{beside} &middot; final state alone: {shot['original_score']:.0f}</span>"
     return f"<div{' class=wide' if shot.get('wide') else ''}><video controls muted preload=metadata src='{video}'></video>{text}<div class=axes>{bars}</div></div>"

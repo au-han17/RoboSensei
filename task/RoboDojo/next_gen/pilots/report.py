@@ -18,6 +18,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from kata.scorecard import in_points
 from kata.trace import Trace
 from task.RoboDojo.next_gen.pilots import layouts, run
 
@@ -48,9 +49,9 @@ def verdict(success: bool) -> str:
 
 
 def row(result: dict, card) -> str:
-    axes = " ".join(f"{letter}{100 * result['axes'][axis]:.0f}" for axis, letter in LETTERS.items())
-    design = f"{verdict(card.success)} {card.total:.0f}" if card else "-"
-    measured = f"{verdict(result['kata_success'])} {result['total']:.0f}"
+    axes = " ".join(f"{letter}{in_points(100 * result['axes'][axis])}" for axis, letter in LETTERS.items())
+    design = f"{verdict(card.success)} {in_points(card.total)}" if card else "-"
+    measured = f"{verdict(result['kata_success'])} {in_points(result['total'])}"
     same = card and card.success == result["kata_success"] and abs(card.total - result["total"]) <= 5
     notes = [result["note"], "" if same else "differs", "one reset" if result.get("resets") else ""]
     note = ", ".join(filter(None, notes))

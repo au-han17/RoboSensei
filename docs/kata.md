@@ -30,6 +30,7 @@ Each pilot has one measurement per letter, a number between 0 and 1. The score i
   So the right choice, badly carried out, gets more than the wrong one: in pour 51 to 59 points in the executions we
   tried, against 40 at most. In align a straight row on the wrong surface is still a straight row, which is what the
   instruction asks for first: it passes, with 77 points at most.
+
 - **Doing nothing is worth nothing.** Outcome is the share of the way from the untouched scene to the best result this
   scene allows. A tenth of it waits until both arms are back.
 - **A choice is compared with the best one of this scene**, which is found by going through all options with the true

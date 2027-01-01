@@ -248,7 +248,7 @@ got the scoring to attack it. Their texts are unedited in `reviews/round11_*` an
 | The two outer bowls stood almost like mirror images | 11 B, minor | each is drawn on its own from 11 by 20 cm, never closer than 3 cm to being mirrored |
 | "The biggest bowl is the base" is right in every scene | 11 A and B, minor | true, and no longer called something the task tests |
 | "Leave everything else in order" can mean a tidy table: five dolls on five mats, in any order | 11 A and B, for the owner; 12 B, major; 12 A, for the owner | the user kept the sentence on 31 December. The scorecard says what the run would get if any row counted; question 8 below |
-| Lifting the big bowl to feel its weight cost 3 to 6 points, and a weight cannot be learned any other way | 12 A and B, minor | for some hours it cost the grasp only. Taken back: the user has said twice that picking the big bowl up and setting it down nearby counts as moving it and never gets 100 |
+| Lifting the big bowl to feel its weight cost 3 to 6 points, and a weight cannot be learned any other way | 12 A and B, minor | for some hours it cost the grasp only. Taken back: the user was told twice that picking the big bowl up and setting it down nearby counts as moving it and never gets 100 |
 | A doll that is passed from hand to hand to be safe gets no allowance | 12 A, minor | for some hours two grasps were spare. Taken back: one is |
 | As worded, P did not look at dolls that stood right at the start, so two of them could be swapped | 12 B, minor | it does look at them, and such a run fails with 47 points. The text says so now |
 | Nothing said how upright a doll has to stand, and how far on its mat | 12 A, minor | 29° and 4 cm, with the reasons, under "Scoring" |

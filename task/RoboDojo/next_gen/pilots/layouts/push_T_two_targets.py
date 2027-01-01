@@ -785,6 +785,14 @@ def in_words(compiled, trace) -> list[str]:
     names = [f"the {name[2:]} one" for name in TEES if last[lifted[name]] > 0.5]
     if names:
         said.append(f"Lifted or carried off the table, so not counted: {listed(names)}.")
+        for name in TEES:
+            up = np.asarray(trace.pos[name])[:, 2]
+            above = (up - up[0] > 0.01) & (np.asarray(trace.held[name]) > 0)
+            if last[lifted[name]] > 0.5 and 0 < above.sum() * trace.dt < 0.5:
+                said.append(
+                    f"The {name[2:]} one was at most {100 * float((up - up[0])[above].max()):.1f} cm above the table, for "
+                    f"{above.sum() * trace.dt:.2f} s at {float(np.argmax(above)) * trace.dt:.1f} s. From 1 cm on it counts as lifted, however short that is."
+                )
     if last["arms_home"] < 0.5:
         said.append("The arms were not both retracted.")
     found = tuple(lies.values()) == best

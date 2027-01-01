@@ -164,6 +164,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   when the thing rises by 2 mm or keeps its height for 0.2 s. None of the 46 recorded games of pack and none of the 36 of align changes its verdict; some get up to 8 points more.
 - **KATA: what the sensors still show of the scene before is no grasp.** Right after a reset a hand could seem to hold something at the very first step, in 42 recordings. In pack that could have called a hand dirty that never
   touched the shoe. No score changes by it.
+- **Nothing below 100 is shown as 100 any more.** A run that had moved the big bowl had 99.85 points, and its page said 100. Totals are whole numbers, but one that would only reach 60 or 100 by rounding keeps its decimal.
+- **The logs name what happened.** Which hand made the toothbrush dirty and when, what lies on the floor beside the table, which block was shoved before the ruler came, and how high and how long a block was off the table that counts as
+  lifted. Independent readers had compared the logs with the recordings; where a page told something wrongly, it is corrected.
 
 ## For your review
 

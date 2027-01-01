@@ -3,11 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from typing import Any
 
 import numpy as np
 
 from kata.spec import AXES
+
+
+def in_points(total: float) -> str:
+    """Points for people: whole ones, but never more than was reached where it matters. 99.85 is not 100, and 59.6 is not 60,
+    the least that a run with a pass can have; both get one decimal."""
+    whole = round(total)
+    if whole in (60, 100) and total < whole - 0.005:
+        return f"{math.floor(10 * total) / 10:.1f}"
+    return f"{whole}"
+
 
 AXIS_LETTER = {"staging": "S", "care": "C", "outcome": "O", "plan": "P", "economy": "E"}
 SCOPE_ORDER = ("staging", "care", "outcome", "plan", "economy")

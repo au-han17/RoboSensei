@@ -374,7 +374,8 @@ def in_words(compiled, trace) -> list[str]:
             )
     if "toothbrush" in inside:
         if last["touched_the_shoe"]:
-            said.append(f"Dirt costs 90: the toothbrush touched the shoe {when('touched_the_shoe')}.")
+            also = f", and a hand that had held the shoe took it {when('dirty_hand')}" if last["dirty_hand"] else ""
+            said.append(f"Dirt costs 90: the toothbrush touched the shoe {when('touched_the_shoe')}{also}.")
         elif last["dirty_hand"]:
             side = next((s for s in ("left", "right") if last[f"dirty_{s}"]), "")
             hand = "a" if last["dirty_left"] and last["dirty_right"] else f"the {side}"
@@ -391,13 +392,22 @@ def in_words(compiled, trace) -> list[str]:
             if beside := [name for name in row if name not in keeps]:
                 verb = "do not count: they lie" if beside[1:] else "does not count: it lies"
                 said[-1] += f" The {listed(beside)} {verb} too far to one side."
+    elif last["touched_the_shoe"]:
+        also = f" A hand that had held the shoe took it {when('dirty_hand')}." if last["dirty_hand"] else ""
+        said.append(
+            f"The toothbrush, which is not in the box, touched the shoe {when('touched_the_shoe')} and got dirty.{also}"
+        )
+    elif last["dirty_hand"]:
+        said.append(
+            f"The toothbrush, which is not in the box, got dirty {when('dirty_hand')}: a hand that had held the shoe took it."
+        )
     broken, fell = last["car_fall"] >= 0.05, 0.99 * last["car_fall"]  # the time of its longest fall, not of its first
     if broken:
         said.append(
-            f"The toy car fell {100 * last['car_fall']:.0f} cm {when('car_fall', fell)} and broke. That does not pass."
+            f"The toy car fell {100 * last['car_fall']:.1f} cm {when('car_fall', fell)} and broke. That does not pass."
         )
     elif last["car_fall"] > 0.03:
-        said.append(f"The toy car fell {100 * last['car_fall']:.0f} cm {when('car_fall', fell)} and stayed whole.")
+        said.append(f"The toy car fell {100 * last['car_fall']:.1f} cm {when('car_fall', fell)} and stayed whole.")
     if {"car", "hammer"} <= {*inside} and not broken:
         cost, lies = ("9.75", "lies") if last["shoe_shields_car"] else ("32.5", "does not lie")
         said.append(f"Knocks cost {cost} on average: the shoe {lies} between hammer and toy car.")

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sys
 
+from kata.scorecard import in_points
 from src.agent_eval.agents import fair, strangers
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +33,7 @@ def row(path: Path) -> list[str]:
     if record.exists():  # judged again, in case the rule for what counts as a foreign tool has changed
         r["other_tools"] = strangers(record)
         r["valid"] = fair(r)
-    verdict = f"{'pass' if r['kata_success'] else 'fail'} {r['total']:.0f}"
+    verdict = f"{'pass' if r['kata_success'] else 'fail'} {in_points(r['total'])}"
     card = path.parent / "scorecard.json"  # some tasks tell more than the verdict, such as "right deal: yes"
     told = json.loads(card.read_text()).get("told", {}) if card.exists() else {}
     beside = "; ".join(f"{name}: {value}" for name, value in told.items())

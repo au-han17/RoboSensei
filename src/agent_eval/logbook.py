@@ -29,12 +29,13 @@ import sys
 
 import numpy as np
 
+from kata.scorecard import in_points
 from src.agent_eval.story import opened, spent, story
 from task.RoboDojo.next_gen.pilots import layouts, run, variants
 
 ROOT = Path(__file__).resolve().parents[2]
 AXES = {"staging": "Staging", "care": "Care", "outcome": "Outcome", "plan": "Plan", "economy": "Economy"}
-MODELS = {"claude": "Fable 5.2", "codex": "Astra 6.3", "antigravity": "Gemini Carbon", "script": "Script"}
+MODELS = {"codex": "Astra 6.3", "antigravity": "Gemini Carbon", "claude": "Fable 5.2", "script": "Script"}
 FFMPEG = shutil.which("ffmpeg") or str(Path(sys.executable).parent / "ffmpeg")
 UNSAID, NEWLINE = ("Water for the script", "robot time:"), "\n"
 FRAME = 0.16  # seconds of robot time from one frame of a film to the next
@@ -80,11 +81,14 @@ summary{cursor:pointer}details ul{margin:4px 0;padding-left:18px}figcaption{font
 
 
 def titled(variant: str) -> str:
-    return f"with {variant}" if variant else "as designed"
+    """What a version of a task is called: what its own file says in ``TITLE``, if it does."""
+    source = Path(variants.__path__[0]) / f"{variant}.py"
+    named = re.search(r'^TITLE = "(.+)"$', source.read_text(), re.MULTILINE) if variant and source.exists() else None
+    return named[1] if named else f"with {variant}" if variant else "as designed"
 
 
 def percent(value: float) -> str:
-    return f"{100 * value:.0f}"
+    return in_points(100 * value)
 
 
 def changes(series: np.ndarray, dt: float, least: float = 0.01) -> list[list[float]]:
@@ -225,7 +229,7 @@ class Episode:
 
     def verdict(self) -> str:
         word = "pass" if self.passed else "fail"
-        return f"<span class={word}>{word} {self.result['total']:.0f}</span>"
+        return f"<span class={word}>{word} {in_points(self.result['total'])}</span>"
 
     @property
     def asked(self) -> str:
@@ -502,7 +506,7 @@ def cell(some: list[Episode], edge: str) -> str:
     passed, mean = sum(episode.passed for episode in some), np.mean([episode.result["total"] for episode in some])
     return (
         f"<td class='heat {edge}' style='--share:{mean / 100:.2f}'><b>{passed} of {len(some)}</b>"
-        f"<br><span class=small>score {mean:.0f}</span></td>"
+        f"<br><span class=small>score {in_points(mean)}</span></td>"
     )
 
 

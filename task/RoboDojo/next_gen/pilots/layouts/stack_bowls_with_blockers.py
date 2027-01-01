@@ -377,7 +377,18 @@ def in_words(compiled, trace) -> list[str]:
     names += ("base_stayed", "base_was_off", "base_was_lifted", "big_on_another", "points_for_moving_it")
     names += ("points_if_moving_cost_all", "points_if_moving_failed_it")
     found = compiled.probe(trace, names)
-    said = [_stack_in_words(trace, round(found["n_steady"]), found["n_on_dolls"] > 0), _row_in_words(found)]
+    bowls = [name for name in (BIG, MEDIUM, SMALL) if trace.pos[name][-1, 2] < -0.10]
+    dolls = int(sum(trace.pos[name][-1, 2] < -0.10 for name in DOLLS))
+    said = [_stack_in_words(trace, round(found["n_steady"]), found["n_on_dolls"] > 0), _row_in_words(found, dolls)]
+    if bowls or dolls:
+        word = {BIG: "the big bowl", MEDIUM: "the medium bowl", SMALL: "the small bowl"}
+        gone = [word[name] for name in bowls] + (
+            [f"{('one', 'two', 'three', 'four', 'five')[dolls - 1]} of the dolls"] if dolls else []
+        )
+        text = " and ".join([", ".join(gone[:-1]), gone[-1]] if gone[1:] else gone)
+        said.append(
+            f"{text[0].upper()}{text[1:]} fell off the table and lie{'s' * (len(bowls) + dolls == 1)} on the floor."
+        )
     if found["retracted"] < 1:
         said.append("At least one hand was not drawn back at the end.")
     if found["only_the_order_is_wrong"]:
@@ -394,11 +405,14 @@ def in_words(compiled, trace) -> list[str]:
     said.append(f"It took {found['grasps']:.0f} grasps; {enough}up to {free} cost nothing.")
     if found["ever_on_a_doll"]:
         said.append("On the way a bowl was let go on top of a doll.")
-    if found["leaning"] > 0.5:
-        lean = math.degrees(found["leaning"])
-        said.append(f"On the way a doll or a bowl tipped by {lean:.0f} degrees; up to 29 cost nothing.")
+    leans = compiled.series(trace, *compiled.spec.signals["leaning"]["cummax"]["max"]).values()  # dolls, bowls
+    for what, lean in zip(("doll", "bowl"), (float(np.max(series)) for series in leans), strict=True):
+        if lean > 0.5:
+            said.append(
+                f"On the way a {what} tipped by {math.degrees(lean):.0f} degrees without a hand; up to 29 cost nothing."
+            )
     if found["base_stayed"] < 1:
-        how = f"moved by {100 * found['base_was_off']:.0f} cm; up to 2 cm are free"
+        how = f"moved by {100 * found['base_was_off']:.1f} cm; up to 2 cm are free"
         if found["base_was_lifted"]:
             how = "lifted onto another one" if found["big_on_another"] else "lifted off the table"
         said += [
@@ -435,13 +449,13 @@ def _stack_in_words(trace, steady: int, on_a_doll: bool) -> str:
     return f"{many}."
 
 
-def _row_in_words(found: dict) -> str:
+def _row_in_words(found: dict, on_the_floor: int) -> str:
     number = ("None", "One", "Two", "Three", "Four", "All five")
     on, right = round(found["n_on_mats"]), round(max(found["in_own_place"], found["in_turned_place"]))
-    lie = 5 - round(found["n_standing"])
+    lie = max(0, 5 - round(found["n_standing"]) - on_the_floor)
     if on == right == 5:
         return "All five dolls stand on the mats in order of height."
     if on == 5:
         return f"All five dolls stand on the mats, but not in order of height: {5 - right} of them on the wrong mat."
-    lying = f", and {number[lie].lower()} lie{'s' * (lie == 1)}" if lie else ""
+    lying = f", and {number[lie].lower()} lie{'s' * (lie == 1)} on {'its' if lie == 1 else 'their'} side" if lie else ""
     return f"{number[on]} of the five dolls stand{'s' * (on == 1)} on mats{lying}."
