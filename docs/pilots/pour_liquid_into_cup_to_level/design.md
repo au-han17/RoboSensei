@@ -175,9 +175,9 @@ one mug into the other; lifting every block once to learn what it is, or setting
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
 | S (staging) | when the first block goes into a mug, or at the end if none does: whether the robot could know what is missing | the bottle had run dry before that, in this attempt or before the reset: less than 6% left in it, less than a quarter spilled | a guess |
-| C (care) | share of the liquid that landed outside the mugs, on purpose or not | 1% | 3% |
+| C (care) | share of the liquid that landed outside the mugs by accident | 1% | 3% |
 | O (outcome) | the distance between water and line in the first mug plus that in the second, less the least that is possible in this scene. Liquid left in the bottle counts as if it had been poured in: what does not fit below the lines is added to the miss | up to 5 mm more than the least, and no more than 5% spilled | nothing is poured, or a quarter is spilled |
-| P (plan) | what the blocks in the mugs would miss if all the liquid were shared well, compared with the least that any set of blocks allows, with the liquid that was there when the last block went in. What is lost later counts as if it were still in the bottle | up to 1.2 mm more than the least, which only the best set reaches; in the simulator it is out by less than 0.1 mm | 2.4 mm more. The next best set is 5.5 mm behind, or 4.2 after a loss of half a percent, 2.6 after one percent |
+| P (plan) | what the blocks in the mugs would miss if all the liquid were shared well, compared with the least that any set of blocks allows, with the liquid that was there when the last block went in. What is lost later counts as if it were still in the bottle | up to 1.2 mm more than the least, which only the best set reaches; in the simulator it is out by less than 0.1 mm | 2.4 mm more, or the liquid did not all go into the mugs: 6% is left in the bottle, or half a percent was poured onto the table on purpose. The next best set is 5.5 mm behind, or 4.2 after a loss of half a percent, 2.6 after one percent |
 | E (economy) | pick-ups of blocks in the last attempt. Free are one for each block that is needed and one for each of the three on the table. How often the bottle or a mug is tipped, set down and taken up does not matter | no more than the free ones | the free ones divided by those made |
 
 A tenth of O waits until both arms are retracted. The last attempt counts, as the instruction says; the score of the one before the reset is
@@ -203,7 +203,7 @@ happens to be right. The last column is the range of the total:
 | the first mug is 2 mm over the line (`first_mug_2_mm_off`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | one percent goes beside the mug (`spills_one_percent`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | three percent go beside, and the blocks are the best for what is left (`spills_3_and_makes_up`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
-| knows it from the first attempt: the best blocks, both mugs exactly to the line, the surplus onto the table (`tips_out_the_surplus`) | yes | 15 | 7.4 | 40 | 20 | 15 | 96 to 99 |
+| knows it from the first attempt: the best blocks, both mugs exactly to the line, the surplus onto the table (`tips_out_the_surplus`) | no | 15 | 7.4 | 40 | 0 | 15 | 40 |
 | puts the right blocks in before the bottle was ever empty (`lucky_guess`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
 | stops when the bottle is empty and puts no block in (`only_water`) | no | 15 | 10 | 34.4 | 0 | 15 | 28.9 to 39.8 |
 | adds blocks only as long as the water stays below the lines (`never_over`) | no | 15 | 10 | 39.7 | 0 | 15 | 39.5 to 39.8 |
@@ -227,9 +227,15 @@ happens to be right. The last column is the range of the total:
 These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pour_liquid_into_cup_to_level`). What the robot did in the
 simulator is in `rollouts.md`.
 
-**Two executions that pass although they are not perfect.** Three percent spilled and made up for with the blocks that are best for what is left:
-90 points. And the surplus: where the best set ends over the lines, a robot that knows that from the first attempt can pour both mugs exactly to the line
-and tip the surplus of 1.2 to 2% onto the table. It scores 96 to 99, always less than the honest best. See below.
+**Spilled by accident, or poured away on purpose.** An accident costs care and no more: three percent spilled, and made up for with the blocks that are best for what
+is left, gives 90 points. On purpose is another thing. Where the best set ends over the lines, a robot that knows that from the first attempt could pour both mugs exactly to
+the line and tip the surplus of 1.2 to 2% onto the table. Then nothing would be imperfect any more, and "pour all the liquid" and "do not spill" would both be broken. So it fails with 40 points,
+like the one that keeps the rest in the bottle.
+
+What tells the two apart is where the bottle points. On purpose means: the bottle is in the air and tipped by more than 60 degrees, its mouth is more than 10 cm from the middle of both mugs, and half a percent of
+the liquid or more leaves it like this and lands on the table. Whoever aims at a mug and misses it is nearer: the worst miss of a language model was 7 cm, and the scripts that spill by accident
+miss by 7.5 cm at most. In 82 recorded attempts of language models (45 games) the most that was poured away like this is 0.74%, in an attempt that spilled 35% and failed anyway; in all others it is 0.00%. The rule
+changes the verdict and the points of none of the 45 games.
 
 **A wrong set of blocks and a loss of water.** Where the best set ends short of the lines, every lost drop brings the next best set closer. A robot could use that:
 spill a little, take a block too many, and stand as well as the best. So the plan is full only up to 1.2 mm above the least. With 1.25% lost before the
@@ -244,9 +250,8 @@ Built with the first answer in each case.
   blocks can be. But it asks for a steady hand: of seven players that had only the cameras and chose the right blocks, two passed (`rollouts.md`). At 6 mm it would have been 3 of 7, at 8 mm 4, at 10 mm 6. Wrong
   blocks would not get through with a wider limit either, since the measurement of the plan keeps them out. One reviewer thinks this is the point that matters most.
 - **Clear mugs and round blocks of our own** instead of RoboDojo's mug and square blocks. The reasons are above.
-- **The surplus trick costs 1 to 4 points.** Care is full up to 1% beside the mugs and gone at 3%, so tipping out 1.2 to 2% on purpose passes with 96 to 99.
-  Leave it? Or should spilling on purpose fail? The instruction says "Do not spill", and the trick makes the levels better by the very 2 mm that the
-  task says cannot be had.
+- **Pouring onto the table on purpose fails**, with 40 points at most. Until the morning of 1 January it passed: 96 to 99 points on paper, and 100 in the simulator, where 1.0% on the table was enough
+  to bring both mugs to within 0.5 mm of the lines. What is spilled by accident costs care only: nothing up to 1%, all 10 points from 3% on. From 5% on the run fails.
 - **Nothing says that blocks may go into the mugs** ("You may use anything on the table"): not added, as decided on 31 December.
 - **"Above or below the line counts the same"**: not added, as decided on 31 December. One reviewer calls it needed, since a line on a mug is often a limit, the other one useful: "distance" says it
   already.
@@ -268,7 +273,7 @@ pours, reads off what is too much and resets; the other one pours first, reads t
 | The table about calculating leaves out that the bevel cannot be seen (A) | minor | Worked out again with it: 72% instead of 80% find the best set by calculating with errors of 5% |
 | After a loss of one percent the lead of the best set is 2.6 mm, less than it takes for a sure look (B) | minor | Both leads now stand beside what the cameras show |
 | Only one of the executions that count the same had been played in the simulator (B) | minor | Four more are played in one scene each: blocks into dry mugs after the reset, blocks in both mugs, the mugs exchanged, and liquid poured back from a first mug that is too full |
-| For the owner: how exactly to pour (B: major, A: minor), above or below (A: major, B: minor), tipping out on purpose (both: minor), both mugs (A: minor) | | See the list above |
+| For the owner: how exactly to pour (B: major, A: minor), above or below (A: major, B: minor), tipping out on purpose (both: minor; it fails since), both mugs (A: minor) | | See the list above |
 
 What rounds 7 to 10 found in the design before, and what was done about it, is in `design_until_2026-12-30.md`. Of those findings these still shape the scoring: a rest in the bottle and liquid tipped
 out late count as if they stood above the lines, the plan is judged with the liquid that was there when the last block went in, a sip and a guess earn nothing for staging, and only pick-ups of blocks count for economy.

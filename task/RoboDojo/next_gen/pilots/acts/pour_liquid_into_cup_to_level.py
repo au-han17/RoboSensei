@@ -34,7 +34,7 @@ RIM = layouts.MUG_FLOOR + layouts.MUG_DEPTH  # height of a mug
 LIP_ABOVE, LIP_SHORT = 0.012, 0.018  # of the lip: above the rim, and short of the middle of the mug
 SPOT = 0.03  # height of the lip above the table when the bottle is emptied onto it
 READY, LAST = 72.0, 152.0  # degrees at which the bottle does not run yet, and at which nothing stays in its shoulder
-BESIDE = (0.07, 0.06, -0.07, -0.06)  # of the middle of the mug, or past it, when it pours beside
+BESIDE = (0.055, 0.05, -0.07, -0.06)  # of the middle of the mug, or past it, when it pours beside by accident
 # For the hand and the forearm to leave: a grazed mug falls over, and a hand that turns with the bottle dips.
 WARY = {"mug_a": 0.008, "mug_b": 0.008, "table": 0.01}
 ROOM = 0.012  # to leave between the bottle and the mug it does not pour into
@@ -334,6 +334,10 @@ class Cup(Bottle):
         turned = rotation_of(quaternion)
         return position + turned @ (*layouts.MUG_AXIS, 0.0), turned
 
+    def leans(self) -> float:
+        """How far the mug itself is tipped: it may have swung in the fingers."""
+        return math.degrees(math.acos(np.clip(self.foot()[1][2, 2], -1.0, 1.0)))
+
     def past_the_bottle(self, *ends) -> None:
         """Upright from one side of the table to the other, on the robot's side of the bottle."""
         for x in ends:
@@ -347,8 +351,8 @@ class Cup(Bottle):
         self.past_the_bottle(self.stood[0], self.above(target)[0])
         self.over(target)
         tilt, enough = self.ready, math.degrees(math.atan2(layouts.MUG_DEPTH - line, layouts.MUG_RADIUS)) - 0.5
-        while tilt < enough or (hands.level(self.name) > line + 0.0002 and tilt < CUP_LAST):
-            tilt += 0.5 if tilt < enough - 6 else 0.2
+        while tilt < CUP_LAST and (self.leans() < enough or hands.level(self.name) > line + 0.0002):
+            tilt += 0.5 if self.leans() < enough - 6 else 0.2
             if not self.tip(target, tilt):
                 raise Unreachable(f"{self.side} hand cannot tip the mug by {tilt:.0f} degrees")
         self.upright(target, tilt)
@@ -518,6 +522,12 @@ def finish(hands: Hands) -> None:
         hands.home(side)
 
 
+def looks(hands: Hands) -> None:
+    """Both hands go back to where they started: from there each wrist camera shows one mug, with the water and the line."""
+    finish(hands)
+    hands.wait(3.0)
+
+
 # Executions -------------------------------------------------------------------------------------------------
 
 
@@ -526,6 +536,7 @@ def fills(hands: Hands, scene, *, first="mug_a", second="mug_b", blocks=None, in
     closest, or the set ``blocks``, or what a habit picks."""
     line = layouts.line_of(scene) + late
     pours(hands, scene, ((first, line), (second, all_of_it(scene))), beside=beside)
+    looks(hands)
     if blocks is None:
         names = closest(hands, scene, into or second)
     elif blocks == "for what is left":

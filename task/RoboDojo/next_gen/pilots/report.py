@@ -59,11 +59,17 @@ def row(result: dict, card) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
-def shrink(video: Path, copy: Path) -> None:
-    """These go into git: three quarters of the width and stronger compression, a quarter of the size."""
+def shrink(folder: Path, copy: Path, beside: dict[str, tuple[int, int]]) -> None:
+    """These go into git: three quarters of the width and stronger compression, a quarter of the size. ``beside`` names the
+    cameras whose pictures stand on the right of the head camera's: the first column of the part that is shown, and its
+    width in pixels (``BESIDE_THE_HEAD`` of a task)."""
     ffmpeg = Path(sys.executable).with_name("ffmpeg")
-    options = ["-vf", "scale=480:-2", "-c:v", "libx264", "-crf", "30", "-preset", "slow", "-pix_fmt", "yuv420p"]
-    subprocess.run([ffmpeg, "-v", "error", "-y", "-i", video, *options, copy], check=True)
+    videos = [part for camera in ("head", *beside) for part in ("-i", folder / f"video_cam_{camera}_all.mp4")]
+    parts = [f"[{i}]crop={width}:in_h:{first}:0[v{i}];" for i, (first, width) in enumerate(beside.values(), 1)]
+    row = "[0]" + "".join(f"[v{i}]" for i in range(1, len(parts) + 1)) + f"hstack=inputs={len(parts) + 1},"
+    picture = "".join(parts) + (row if beside else "") + "scale=iw*3/4:-2"
+    options = ["-filter_complex", picture, "-c:v", "libx264", "-crf", "30", "-preset", "slow", "-pix_fmt", "yuv420p"]
+    subprocess.run([ffmpeg, "-v", "error", "-y", *videos, *options, copy], check=True)
 
 
 def report(pilot: str, base: Path) -> int:
@@ -77,6 +83,7 @@ def report(pilot: str, base: Path) -> int:
     target = docs / "rollouts"
     target.mkdir(parents=True, exist_ok=True)
     lines, manifest, compiled = [], [], run.compile_pilot(pilot)
+    beside_the_head = getattr(layouts.part(pilot), "BESIDE_THE_HEAD", {})
     names = base / "commits.json"
     names = json.loads(names.read_text()) if names.exists() else {}
     for result in found:
@@ -89,7 +96,7 @@ def report(pilot: str, base: Path) -> int:
         (target / f"{name}.json").write_text(json.dumps(now.to_dict() | {"told": result["told"]}, indent=1))
         video = folder / "video_cam_head_all.mp4"
         if video.exists():
-            shrink(video, target / f"{name}.mp4")
+            shrink(folder, target / f"{name}.mp4", beside_the_head)
         card = designed(pilot, result["script"], result["seed"])
         lines.append(row(result, card))
         kept = {key: result[key] for key in KEEP if key in result}
@@ -99,6 +106,7 @@ def report(pilot: str, base: Path) -> int:
             print(f"{name}: scored {then} when it was recorded, {now.total:.2f} now")
             kept["total_when_recorded"] = then
         manifest.append(kept | {"designed_total": round(card.total, 2) if card else None, "video": video.exists()})
+        manifest[-1] |= {"wide": True} if beside_the_head else {}
     beside = [name.capitalize() for name in found[0]["told"]]
     head = ["Execution", "Scene", "Designed", "In the simulator", *beside, "Points in percent", "Original check"]
     kinds = [":--", "--:", ":--", ":--", *[":--"] * len(beside), ":--", "--:", "--:", ":--"]

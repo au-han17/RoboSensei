@@ -38,6 +38,8 @@ video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:bloc
 .fail{color:var(--fail)}.axes{display:flex;gap:8px;font-size:12px;margin-top:4px}.axes div{flex:1}
 .axes i{display:block;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
 .axes b{display:block;height:100%;background:var(--bar)}label{margin-left:12px}
+.wide{grid-column:1/-1}.wide video{aspect-ratio:8/3}
+figure{margin:12px 0}figure img{max-width:100%;border-radius:4px}
 """
 
 
@@ -54,7 +56,7 @@ def film(pilot: str, shot: dict) -> str:
     text = f"<b class={good}>{good} {shot['total']:.0f}</b><span class=soft>{design}{' &ne;' if differs else ''}"
     beside = "".join(f" &middot; {name}: {value}" for name, value in shot.get("told", {}).items())
     text += f" &middot; scene {shot['seed']}{beside} &middot; final state alone: {shot['original_score']:.0f}</span>"
-    return f"<div><video controls muted preload=metadata src='{video}'></video>{text}<div class=axes>{bars}</div></div>"
+    return f"<div{' class=wide' if shot.get('wide') else ''}><video controls muted preload=metadata src='{video}'></video>{text}<div class=axes>{bars}</div></div>"
 
 
 def section(pilot: str) -> str:
@@ -66,6 +68,11 @@ def section(pilot: str) -> str:
     text += f"<blockquote>{escape(spec.instruction)}</blockquote>"
     links = {"design": f"{pilot}/design.md", "table": f"{pilot}/rollouts.md", "reviews": f"{pilot}/reviews/"}
     text += "<p>" + " &middot; ".join(f"<a href='{link}'>{name}</a>" for name, link in links.items()) + "</p>"
+    if picture := getattr(layouts.part(pilot), "PICTURE", None):  # a file beside the design, and what it shows
+        text += f"<figure><img src='{pilot}/{picture[0]}' alt=''><figcaption class=soft>{escape(picture[1])}"
+        text += "</figcaption></figure>"
+    if shows := getattr(layouts.part(pilot), "FILMS_SHOW", ""):
+        text += f"<p class=soft>{escape(shows)}</p>"
     for script, some in groupby(shots, key=lambda shot: shot["script"]):
         films = "".join(film(pilot, shot) for shot in some)
         text += f"<article><h3>{script}</h3><span class=soft>{escape(about.get(script, ''))}</span>"

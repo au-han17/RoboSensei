@@ -64,7 +64,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   of scene with 240 to 350 ml. The best choice misses the lines by 1.7 to 2.2 mm, both mugs added up, and leads the next one by 5.5 mm or more. Whatever goes into a mug stays there, one reset is
   allowed, and only the last attempt counts. Two reviewers found no blocker and no major fault; their own plans pass with 100. 32 executions on paper have the verdict of the design, 36
   claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Mugs and blocks are objects of our own (`task/RoboDojo/objects/`), because
-  RoboDojo has no clear mug and no solid disc that lies flat in one.
+  RoboDojo has no clear mug and no solid disc that lies flat in one. Since noon, whoever pours what is too much onto the table on purpose fails, with 40 points at most; in the simulator that had brought
+  both mugs exactly to their lines and 100 points. On purpose means that the mouth of the tipped bottle is more than 10 cm away from both mugs. An accident still costs care only, and none
+  of 45 recorded games of language models changes its verdict or its points.
 - **Bowls: the big bowl is not worth moving, and the row is never in order.** In your film the big bowl was moved and the run still got 100. The scoring did not look at it at all. Now a run that
   moves it, or only lifts it and sets it down again, pays what that really costs, the extra weight times way: 94 to 97 points, never 100. Its scorecard also says what it would get if moving the bowl cost all of economy (85) or failed the run (50). The dolls that
   stand on the mats are out of order in every scene, so one or two of them have to move as well. Where only two stand there, those two alone look in order, but there is too little room between them for the dolls that belong there. In two of five scenes the tallest doll stands beside the small bowl, in the only gap a
@@ -90,6 +92,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **A false alarm in the test program.** It breaks a game off when the plan of a model is used up, and recognised that by words such as "quota" at the end of the model's
   record. The record also holds the pictures, written out as letters, and in one of them these five turned up by chance. So one game of Astra 6.3 was broken off for no reason; it is played
   again. Pictures are now cut out before the search, and the self-test has a case with these letters in a picture.
+- **KATA has three more operators** and a mend, each with a test: what the things put into a region have in common (`kind_in`), the longest row of rising numbers (`longest_rise`), and whether a
+  thing lies in the space between two others (`spanned`), which pack will use. Tools for agents may say something in every answer that a task wants known.
 - **Two campaigns may run at the same time,** as long as they play different tasks, and no new episode of Claude starts once 70% of a window of its plan is used (80% before): the episodes that still run need
   the rest, and eight of them had to be broken off.
 

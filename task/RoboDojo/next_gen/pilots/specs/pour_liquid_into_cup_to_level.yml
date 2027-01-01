@@ -40,6 +40,11 @@ groups:
   mugs: [mug_a, mug_b]
   blocks: [block_small_1, block_small_2, block_big]
 
+frames:
+  mouth: {of: bottle, offset: [0.0, 0.0, 0.2616], doc: the middle of its opening}
+  middle_a: {of: mug_a, offset: [-0.0147, 0.0, 0.0], doc: "the axis of the mug, which has its handle on one side"}
+  middle_b: {of: mug_b, offset: [-0.0147, 0.0, 0.0]}
+
 regions:
   in_a: {on: mug_a, kind: container, radius: 0.030, top: 0.0076, band: [-0.01, 0.085]}
   in_b: {on: mug_b, kind: container, radius: 0.030, top: 0.0076, band: [-0.01, 0.085]}
@@ -94,6 +99,18 @@ signals:
   hardly_spilled: {ramp: [{ext: spilled}, 0.25, 0.05]}
   matched: {min: [{closeness: {value: {sub: [miss, $least_miss]}, scale: $miss_span, tol: 0.0050}}, hardly_spilled]}
   emptied: {lt: [{ext: in_bottle}, 0.06]}
+  # Poured onto the table on purpose: the bottle is in the air, tipped by more than 60 degrees, and its mouth is more than 10 cm
+  # from the middle of both mugs. Whoever aims at a mug and misses it is nearer: the worst miss of a language model was 7 cm.
+  # It is the most that has left the bottle in one go like this and lies on the table.
+  aims_at_no_mug:
+    and:
+      - {gt: [{tilt: bottle}, 1.05]}
+      - {gt: [{mean: [{z: bottle}, {z: mouth}]}, 0.06]}
+      - {gt: [{dist_xy: [mouth, middle_a]}, 0.10]}
+      - {gt: [{dist_xy: [mouth, middle_b]}, 0.10]}
+  left_the_bottle: {sub: [{hold: [{ext: in_bottle}, {not: aims_at_no_mug}]}, {ext: in_bottle}]}
+  fell_on_the_table: {sub: [{ext: spilled}, {hold: [{ext: spilled}, {not: aims_at_no_mug}]}]}
+  thrown_away: {cummax: {min: [left_the_bottle, fell_on_the_table]}}
   small_1_in: {and: [{or: [{in: [block_small_1, in_a]}, {in: [block_small_1, in_b]}]}, {not: {held: block_small_1}}]}
   small_2_in: {and: [{or: [{in: [block_small_2, in_a]}, {in: [block_small_2, in_b]}]}, {not: {held: block_small_2}}]}
   big_in: {and: [{or: [{in: [block_big, in_a]}, {in: [block_big, in_b]}]}, {not: {held: block_big}}]}
@@ -119,7 +136,7 @@ signals:
   # The next best set is at least 5.4 mm worse. Where the best one ends below the lines, every drop that was lost before brings
   # the next one closer by twice as much. Full to 1.2 mm and nothing from 2.4 mm on: with these limits a wrong set does not get
   # through after a loss of up to 1.5 percent. What the levels of a good run miss here is less than 0.1 mm.
-  best_blocks_in: {mul: [emptied, {closeness: {value: {sub: [left_over, least_left]}, scale: 0.0024, tol: 0.0012}}]}
+  best_blocks_in: {mul: [emptied, {lt: [thrown_away, 0.005]}, {closeness: {value: {sub: [left_over, least_left]}, scale: 0.0024, tol: 0.0012}}]}
   # Lifted: held at least 2 cm up. Only blocks are counted: the bottle may be tipped, set down and taken up again as often as
   # one likes, and so may the mugs.
   pickups: {each: {of: blocks, as: it, do: {rises: {value: {and: [{held: it}, {gt: [{z: it}, 0.02]}]}, gap: 0.5}}, reduce: sum}}
@@ -169,6 +186,8 @@ metrics:
         both levels would miss the lines by with the liquid shared well. What was spilled before the last block went in is
         missing as well, so a block more can be the best choice then; what is lost later counts like a rest in the bottle.
         Nothing from 2.4 mm on: the next best set is at least 5.4 mm worse, or 4.1 after half a percent was lost.
+        Nothing either for whoever leaves liquid in the bottle, or pours half a percent of it or more onto the table on purpose,
+        away from both mugs: all of it has to go into the mugs, and that is what makes the choice hard.
         Read off what lies in the mugs at the end of the last attempt
   staging:
     - id: shortage_known
@@ -196,7 +215,7 @@ metrics:
       signal: {ext: spilled}
       soft: 0.01
       hard: 0.03
-      doc: share of the liquid that landed outside the mugs. Tipping out on purpose what is too much costs a little, too
+      doc: share of the liquid that landed outside the mugs. Whoever pours it there on purpose does not pass, see the plan
 
 notes: >-
   One measurement per axis. Which mug is filled first, how the miss is shared between the mugs as long as both are too

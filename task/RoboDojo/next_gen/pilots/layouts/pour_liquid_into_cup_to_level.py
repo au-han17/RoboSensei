@@ -59,7 +59,12 @@ KINDS = (
 REST = (0.0017, 0.0022)  # by how much the best stones miss both lines, added up
 CALLS = 400  # of an agent's tools: one attempt takes about a hundred, and there are two
 LOOK_FIRST = ("left_wrist", "right_wrist")  # they show the level best
+# For the films on the review page: which columns of the wrist cameras' pictures stand beside the head camera's, and what that is.
+BESIDE_THE_HEAD = {"left_wrist": (264, 320), "right_wrist": (56, 320)}
+PICTURE = ("one_small_block.jpg", "What one small block does, in the picture of the wrist camera: before, and after.")
+FILMS_SHOW = "On the right of each film the left and the right mug, as the wrist camera of that side sees them while the arm is at rest."
 CLOSE_ENOUGH = 0.0050  # how much further off than possible both levels together may end, as in the scoring
+THROWN_AWAY = 0.005  # share of the liquid that may end on the table away from both mugs, as in the scoring
 # The bottle of pour_liquid_into_cup, 1.2 times as high: the water for two such mugs fits into its straight part.
 BOTTLE, BOTTLE_SCALE = "Rigid/wuliangye/0", (1.0, 1.0, 1.2)
 BOTTLE_OUTLINE = (  # height over the underside, and radius of the outside. The simulator builds the wall, which is 5 mm thick,
@@ -381,7 +386,7 @@ def in_words(compiled, trace) -> list[str]:
     parts = {"small one": ("small_1_in", "small_2_in"), "big one": ("big_in",)}
     wanted = ["miss", "off_a", "off_b", "lost_by_then", *(name for names in parts.values() for name in names)]
     wanted += ["$line", "$water", "$least_miss", *({"ext": f"level/{mug}"} for mug in ("mug_a", "mug_b"))]
-    wanted += [{"x": "mug_a"}, {"ext": "in_bottle"}, {"ext": "spilled"}]
+    wanted += [{"x": "mug_a"}, {"ext": "in_bottle"}, {"ext": "spilled"}, "thrown_away"]
     last = {name: float(series[-1]) for name, series in compiled.series(trace, *wanted).items()}
     seen = lambda signal: last[repr(signal)]  # noqa: E731
     line, least, mm = last["$line"], last["$least_miss"], 1000.0
@@ -410,7 +415,19 @@ def in_words(compiled, trace) -> list[str]:
     here = "for the liquid that was left" if last["lost_by_then"] > 0.005 else "here"
     said.append(f"In the mugs: {named(*inside)}. The best choice {here}: {named_set(best)}.")
     said.append(f"Beside the mugs: {100 * lost:.1f}% of the liquid. Left in the bottle: {100 * left:.1f}%.")
+    if last["thrown_away"] >= THROWN_AWAY:
+        said.append(
+            f"{100 * last['thrown_away']:.1f}% was poured onto the table on purpose, away from both mugs. So the run fails: all "
+            "of the liquid has to go into the mugs."
+        )
     return said
+
+
+def told(compiled, trace, card) -> dict[str, str]:
+    """What the page of films and its table say beside the verdict."""
+    last = {name: 1000 * float(series[-1]) for name, series in compiled.series(trace, "miss", "$least_miss").items()}
+    allowed = last["$least_miss"] + 1000 * CLOSE_ENOUGH
+    return {"off the lines": f"{last['miss']:.1f} mm ({last['$least_miss']:.1f} possible, {allowed:.1f} allowed)"}
 
 
 TITLE = "Pour"
