@@ -32,7 +32,7 @@ OVER = 0.17  # the walls are 8 cm high and items hang up to 5 cm below the finge
 FLOOR = pack.BOX_BASE
 CLEAR = 0.10  # fingertips above this pass over the walls
 SPARE_HEIGHT = 0.010  # by which a travelling item has to pass over everything in rehearsal
-# And how much lower an end of it may hang. The shoe hung 6 to 16 degrees out of level in 18 carries, so its end was up to 2.6 cm
+# And how much lower an end of it may hang. The shoe hung 6 to 16 degrees out of level in 19 carries, so its end was up to 2.6 cm
 # lower than in rehearsal, and once it caught a flap, which reaches 14.9 cm up, and took the box along.
 SAGS = {"toothbrush": 0.010, "shoe": 0.028, "power_bank": 0.020, "car": 0.015, "hammer": 0.015}
 # What is heavy, or like a shoe has sloping sides, slips out of a fast hand. Held 6 mm beside its middle, the power bank swung
@@ -53,8 +53,8 @@ SWEEPS = ("shoe",)  # long and wide and with an end that hangs low: for it, a wa
 # and so does the round handle of the toothbrush. The toy car slipped out in 5 of 10 carries at 0.65 of its height and in 1 of
 # 13 at half of it.
 HOLDS = {"shoe": (0.5,), "car": (0.42, 0.5, 0.55), "toothbrush": (0.5, 0.4)}
-# A hammer is held by its handle, near its balance point: held in the middle, the head pulls it out of the fingers. How far that
-# is from its middle, how wide the handle is and how high, for the asset at its own size.
+# A hammer is held by its handle, near its balance point: 8 mm nearer to its middle, the head pulled the small one out of the
+# fingers. How far the balance point is from the middle, how wide the handle is and how high, for the asset at its own size.
 HANDLE = np.array([0.015, 0.016, 0.013])
 # Of the toothbrush, from its middle towards the end of the handle. Held 1.5 cm nearer to the middle, the handle hung down by
 # 55 degrees and slid out of the fingers.
@@ -63,8 +63,9 @@ BRUSH_BALANCE = 0.019
 # middle, the power bank hung at 2 to 11 degrees and got into the box, or at 30 degrees and slipped out on the way.
 ASKEW = {"power_bank": 20}
 # The toy car slips out if it turns in the fingers from the start. 3 cm above the table it was out of level by 0.3 to 0.6 degrees
-# in 14 carries that went well, and by 3.8 degrees in the one that ended in a fall from 13 cm.
-LOOK_EARLY = {"car": (0.03, 2.0)}
+# in 13 carries that went well, and by 3.8 degrees in the one that ended in a fall from 13 cm. The hammer: 1.0 to 3.8 degrees
+# in 16 good carries, 28 in the one that lost it.
+LOOK_EARLY = {"car": (0.03, 2.0), "hammer": (0.03, 8.0)}
 
 
 class Slipped(Unreachable):
@@ -89,7 +90,7 @@ def across(item, heights, pitches=(90, 80, 70, 60, 50)):
         shifts = (0.0, 0.01, 0.02)  # its middle it swung down by 90 degrees
     if item.name == "hammer":
         balance, handle, thick = HANDLE * times
-        width, shifts, heights = handle + 0.014, (balance, balance + 0.008, balance - 0.008), (thick - HELD,)
+        width, shifts, heights = handle + 0.014, (balance, balance + 0.008, balance - 0.003), (thick - HELD,)
     for height in heights:
         for shift in shifts:
             for pitch in pitches:
@@ -205,7 +206,7 @@ def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0, 
             hands.line(side, low + (0, 0, 0.05))
         hands.line(side, low, speed=SLOW)  # the table turns it level again
         hands.release(side, 0.05)
-        hands.world.note("put back because it hung askew", side, name)
+        note(hands, "put back because it hung askew", side, name)
         hands.up(side, OVER)
         raise Slipped(name, grip)
     over_walls(hands, side, scene, position, f"lifting {name}")
@@ -224,13 +225,19 @@ def pick_and_place(hands: Hands, scene, name, side, grip, to, drop, nearer=0.0, 
     hands.swing(side, point + (0, 0, drop + 0.05), facing, over=OVER)
     if hands.world.missed(side, name):
         hands.holding.pop(side)
-        hands.world.note("lost on the way", side, name)
+        note(hands, "lost on the way", side, name)
         hands.up(side, OVER)
         raise Slipped(name, grip)
     box = around(scene, {"box": hands.pose("box")})
     hands.put(side, goal, turned, over=OVER, drop=drop, leave=0.05, among=box if in_box(scene, goal) else ())
     hands.up(side, OVER)
     over_walls(hands, side, scene, goal, f"placing {name}")
+
+
+def note(hands: Hands, what: str, side: str, name: str) -> None:
+    """In the log of a recorded run. Through the tools of an agent there is none."""
+    if hasattr(hands.world, "note"):
+        hands.world.note(what, side, name)
 
 
 def out_of_level(hands: Hands, name: str) -> float:
@@ -315,15 +322,15 @@ def shove(
     _, x, y, turned = as_it_lies(hands, box, name)
     kind = pack.kind_of(scene)
     parts = packing.slabs(kind, name, turned)
-    long = parts[parts[:, 3] - parts[:, 2] < 0.6 * item.size[1]] if name == "hammer" else parts  # its handle
-    meet = (x + long[:, 0].min(), x + long[:, 1].max())
-    if against:
-        other = ends[against][0] + packing.slabs(kind, against, ends[against][2])[:, :2]
-        meet = (max(meet[0], other.min()), min(meet[1], other.max()))
-    elif name == "hammer":
-        # Where it balances: pushed further back it turned by 10 degrees, and its head stayed 1 cm behind.
+    meet = (x + parts[:, 0].min(), x + parts[:, 1].max())
+    if name == "hammer":
+        # Where it balances. Pushed 2.5 cm further back it turned by 8 degrees and its head stayed 1 cm behind: once the shoe came
+        # to rest on it, and once the power bank.
         balance = HANDLE[0] * pack.stretched(item)[0]
         meet = 2 * (x + (balance if turned == 0 else -balance),)
+    elif against:
+        other = ends[against][0] + packing.slabs(kind, against, ends[against][2])[:, :2]
+        meet = (max(meet[0], other.min()), min(meet[1], other.max()))
 
     way, short = np.array([*(box.rotation @ (0.0, towards)), 0.0]), []
 
@@ -436,6 +443,7 @@ class Filling:
     AT_THE_WALL = (0.024, 0.021, 0.027, 0.030, 0.018, 0.034, 0.038)
     BESIDE = (0.008, 0.006, 0.010, 0.013, 0.004, 0.016, 0.002, 0.019)
     FINGER = 0.017  # what a finger needs beside a thing that is as high as a wall
+    ASTRAY = 0.012  # further from its wall than this, a thing is pushed again; the toothbrush always rolls back by up to 1 cm
 
     def __init__(self, hands: Hands, scene, wall: int, head: int, by: dict | None = None):
         self.hands, self.start, self.wall, self.head = hands, scene, wall, head
@@ -449,8 +457,8 @@ class Filling:
 
     def along(self, name: str) -> float:
         room = packing.room_along(self.kind, name) - 0.004
-        aside = -self.head * min(room, 0.013)  # beside the head of the hammer the power bank finds its gap
-        return {"hammer": self.head * room, "shoe": -self.head * room, "power_bank": aside}.get(name, 0.0)
+        ends = {"hammer": self.head, "shoe": -self.head, "power_bank": -self.head}  # the last two beside its handle
+        return ends.get(name, 0) * room
 
     def as_they_lie(self, names) -> list[tuple[str, float, float, int]]:
         box = self.scene["box"]
@@ -459,6 +467,8 @@ class Filling:
     def lay(self, name: str, *, far: bool = False, thin_end: int = 0, last: bool = False) -> None:
         """Next to what lies there already; ``far``: at the other wall. ``thin_end``: at which end of the box the thin end of the
         toothbrush has to lie, 1 or -1, if that matters. ``last``: in the middle of the room that is left."""
+        if last:
+            self.tidy()
         wall = -self.wall if far else self.wall
         x, there = self.along(name), self.as_they_lie(self.lying[wall])
         ways = (0 if self.head > 0 else 180,) if name == "hammer" else (0, 180)
@@ -482,15 +492,54 @@ class Filling:
         ]
         lay_at(self.hands, self.scene, name, places, sides=self.by.get(name, SIDES))
         self.lying[wall].append(name)
+        if last:
+            self.lay_anew(name, places)
+
+    def lay_anew(self, name: str, places) -> None:
+        """Up to twice, if it does not lie flat: at the same ``places`` if it slid far away from there, or else a little further
+        to the side to which it leans."""
+        for _ in range(2):
+            lean = self.leans(name)
+            if np.linalg.norm(lean) < 0.05:  # 3 degrees
+                return
+            note(self.hands, "laid anew because it did not lie flat", "", name)
+            ((_, x, y, turned),) = self.as_they_lie([name])
+            if min(np.hypot(x - x2, y - y2) for x2, y2, _ in places) < 0.01:
+                most, (along, across) = packing.room_along(self.kind, name) - 0.001, lean / np.linalg.norm(lean)
+                places = [
+                    (float(np.clip(x + step * along, -most, most)), y + step * across, turned)
+                    for step in (0.004, 0.006, 0.003, 0.008)
+                ]
+            try:
+                lay_at(self.hands, as_it_is(self.hands, self.scene, name), name, places)
+            except Unreachable:  # the fingers do not get down beside it once more
+                return
+
+    def leans(self, name: str) -> np.ndarray:
+        """Which way the top of a thing leans, on the floor of the box: away from whatever lies under one end or side of it."""
+        return rotation_of(self.hands.pose(name)[1])[:2, 2] @ self.scene["box"].rotation
 
     def push(self, *, far: bool = False) -> None:
         """What was laid down last goes against the wall, together with all that lies between: fingers need room beside a
         thing to let go of it, and there is not enough for four of them. ``far``: against the other wall."""
-        wall, ends = -self.wall if far else self.wall, []
+        wall = -self.wall if far else self.wall
+        *between, name = self.lying[wall]
+        ends = self.pushed_to(wall)
+        shove(self.hands, self.scene, name, wall, {n: place for n, *place in ends}, between[-1] if between else None)
+
+    def pushed_to(self, wall: int) -> list[tuple[str, float, float, int]]:
+        """Where the things at one wall lie once they are pushed together against it."""
+        ends = []
         for name, x, _, turned in self.as_they_lie(self.lying[wall]):
             ends.append((name, x, packing.against(self.kind, name, x, turned, wall, ends), turned))
-        *between, name = self.lying[wall]
-        shove(self.hands, self.scene, name, wall, {n: place for n, *place in ends}, between[-1] if between else None)
+        return ends
+
+    def tidy(self) -> None:
+        """Pushes once more what lies too far from its wall. A hard push jerks the light box, and then the toothbrush rolls."""
+        for wall in (self.wall, -self.wall):
+            lie, ends = self.as_they_lie(self.lying[wall]), self.pushed_to(wall)
+            if max((wall * (end[2] - now[2]) for now, end in zip(lie, ends, strict=True)), default=0) > self.ASTRAY:
+                self.push(far=wall != self.wall)
 
     def on_top(self, name: str, under: str) -> None:
         ((_, x, y, _),) = self.as_they_lie([under])

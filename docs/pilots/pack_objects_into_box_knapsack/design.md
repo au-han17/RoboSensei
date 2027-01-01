@@ -203,7 +203,7 @@ Where the shoe honestly lies between the two they are 4 cm apart at least, even 
 **Rows that are laid carelessly.** A program laid 400 rows of the right things in a right order for each kind, askew by up to 8° and anywhere along the box. All of them are worth the full amount. In 1200 more rows of the third kind
 the small tape always lay with half of its length or more beside both shoe and toothbrush, and always counted.
 
-**Flat** means that no part of a thing is more than 1 cm higher than when it lies on the table. The shoe may lie on its side. A thing on a side on which it is lower is compared with that height. In the simulator the things of the best boxes stick up by 0.4 cm at most. Of things that do not fit, the last one stuck up by 3.4 cm at least under a fixed load (27 tests), and something stuck up by 2.7, 3.9 and 7.1 cm when the robot pressed with its fingers (three runs).
+**Flat** means that no part of a thing is more than 1 cm higher than when it lies on the table. The shoe may lie on its side. A thing on a side on which it is lower is compared with that height. In the simulator the things of the best boxes stick up by 0.5 cm at most in the films, and by 0.8 cm at most through the tools of the agents. Of things that do not fit, the last one stuck up by 3.4 cm at least under a fixed load (27 tests), and something stuck up by 2.7 to 7.1 cm when the robot pressed with its fingers (four runs).
 
 **Broken.** A toy car that falls 5 cm or more in one fall, without a hand holding it, is broken for good, wherever that happens. That is about how far it falls when a hand lets go of it above the rim of the box.
 
@@ -252,28 +252,26 @@ Points per measurement, as the mean over 100 scenes, a third of each kind. In a 
 | the toothbrush lies on top of something when the five minutes are over, and gets to its place a few seconds later (`lays_it_flat_too_late`) | no | 7.5 | 10 | 27.2 | 0 | 15 | 26.1 to 29 |
 | the best box, but one hand stays out over the table (`one_hand_stays_out`) | no | 15 | 10 | 36 | 20 | 15 | 56 |
 
-These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pack_objects_into_box_knapsack`). What the robot did in the simulator stands below.
+These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pilots.seeds pack_objects_into_box_knapsack`). What the robot did in the simulator is in `rollouts.md`, in short below.
 
 **What RoboDojo's own check of the final scene would say:** that of `pack_objects_into_box` counts the things in the box. With four of them asked for, it would pass 13 of the 19 executions that fail here.
 
-**In the simulator so far** (1 January, without films; the films and a page `rollouts.md` follow):
+**In the simulator** (films of 2 January; every run, and what went wrong before, is in `rollouts.md`):
 
-- **The best box:** 100 points in scenes 0, 1, 2, 3, 4, 6 and 9. It failed in scene 8: the shoe hung askew in the fingers, caught a flap and pushed the box away.
-- **The best box with the tools that the tested models get:** 100 points in scenes 0, 1 and 3, and with numbers rounded to half a centimetre in scenes 2 and 6. That took 94 to 122 calls and 62 to 81 s of movement. It failed in scene 8,
-  again because of the flap, and with rounded numbers in scene 4: one push stopped short of the shoe, which then lay off the wall, and the toy car no longer fitted.
-- **The other right order:** 100 points in scenes 0 and 3. In scene 1 everything lay right, but the toy car had slipped and fallen on the way (50.9). A try before that failed because the hammer lay askew and the shoe came to rest on it (40.4).
-- **Filled from the other side:** 100 points in scenes 0, 1 and 3.
-- **The three dearest things only:** fails with 36.8 points in scene 9, as designed.
-- **Four things that do not fit, pressed in with the fingers:** fails in scenes 1 and 3 (25.7 and 21.5). That is less than designed, because the fingers caught in the toy car, and it came out of the box and broke.
-- **The clock:** whoever pauses for 75 s before each thing is stopped after 300 s, in the middle of a movement, and what lies in the box counts (22.9). Whoever thinks for 330 s before the first movement gets 0.
-
-Every failure of a right order was a fault of the script. The script has been mended and rehearsed without physics, and has not been played again yet.
+- **The best box:** 100 points in ten of ten scenes, in 47 to 54 s of robot time.
+- **Other ways that are as good:** the second right order, the row begun at the other wall, and trying the dearest things first and then taking one out again. 100 points in one scene each.
+- **Fourteen mistakes,** one scene each: every one fails, with exactly the points of the table above.
+- **With the tools that the tested models get:** the final script passes in ten of ten episodes, with 92 to 121 calls and 63 to 89 s of movement. Counting the two runs before, each of the ten scenes has passed. The script is told where the things are; a model has to see it.
+- **The clock:** whoever pauses for 75 s before each thing is stopped after 300 s, in the middle of a movement, and what lies in the box counts (22.9 points). Whoever thinks for 330 s before the first movement gets 0.
 
 ## What is still weak
 
 - **Some simple rules are right in two of three kinds, and a longer one in all,** as said above under "Simple rules".
 - **S is full in every run that passes.** Whoever soils the toothbrush by hand has lost its worth, and with it the pass; S then only says why.
 - **The search for tight layouts proves nothing.** It finds none in which something better fits. The nearest miss of things that lie on the bottom is 9 mm.
+- **The last thing has little room.** On paper 1.1 to 2.4 cm are left beside four things in a row. But the toothbrush rolls back from the wall by up to 1 cm, and nothing lies quite straight. In the ten films of the intended way 0.5 to 6 mm were
+  left on each side of the last thing, at the place with the most room. In an earlier film of the first kind the end of the power bank came down on the claw of the hammer and stuck up by 1.3 cm, and the run failed with 48.6 points. Seen from
+  the head camera it looks almost flat, for the front wall hides the claw. A wrist camera above the box shows that it covers the claw.
 - **The clock measures the speed of a model as well as its thinking.** That is what a time limit does; the user asked for it. For a slow model it decides alone: see question 8.
 
 ## Kept on purpose
@@ -291,7 +289,7 @@ task was not changed.
 | Finding | Answer |
 | :-- | :-- |
 | **Major.** The hand that held the shoe takes the toothbrush by its handle, and the run fails with 48.9 to 52.2 points. The instruction does not say that a hand gets dirty | The user decided it: "A hand that has held the shoe should soil the toothbrush (no mention in the instructions)". It stays. Listed below, as question 5 |
-| The second right order had not been shown in the simulator | Played on 1 January in one scene of each kind. All four things went in and lay flat in all three. Two runs scored 100. The third failed with 50.9 points, because the toy car had slipped out of the fingers on the way and fallen 13 cm; the script did not hold it at its balance |
+| The second right order had not been shown in the simulator | Filmed in scene 0: 100 points. Before that it was played without films in one scene of each kind. All four things went in and lay flat in all three. Two runs scored 100; in the third the toy car had slipped out of the fingers on the way and broken (50.9 points). That was a fault of the script, and it was mended |
 | A toy car let go from 5 cm is broken, from 4 cm it costs 5 points | The user's rule: "Toy car falling counts as broken". It stays. Words for it are question 6 |
 | Sizes do not vary within a kind, so three answers can be learnt by heart. And one rule without a sum is right in all three kinds | A fourth kind of scene would break the rule. That is question 2 |
 | The power bank can stand on its long edge, and the four dearest go in | The instruction says "lie flat", and on its edge it stands. Both reviewers read it so. It stays; "on its broad side" is question 3 |
@@ -327,12 +325,12 @@ task was not changed.
 8. **Should the clock count thinking?** It does now: thinking and moving share the 300 s, because you wanted "some time pressure" for agents that work out the values quickly. For a slow model the clock will most likely
    decide whatever it has understood; see the table below. If only the robot's time counted, 300 s would be about four times what the intended way needs. My default: as it is, and the time used is shown beside every result.
 
-**The numbers behind question 8.** In the simulator the intended way takes 62 to 81 s of movement with the tools of the models, so about 230 s are left for thinking. The rows of the models come from the episodes that they have played in the other tasks up to
+**The numbers behind question 8.** In the simulator the intended way takes 62 to 89 s of movement with the tools of the models, so 210 to 240 s are left for thinking. The rows of the models come from the episodes that they have played in the other tasks up to
 1 January, 16:50: the median of each task, from the lowest to the highest. Those tasks have no time limit, so a model that sees a clock run may hurry more than this.
 
-| who | episodes | calls in one episode | thinking per call | calls that fit into the 230 s |
+| who | episodes | calls in one episode | thinking per call | calls that fit into 230 s |
 | :-- | --: | --: | --: | --: |
-| the intended way of this task, by script | 5 | 94 to 122 | 1.8 to 2.5 s are left for each | |
+| the intended way of this task, by script | 21 | 92 to 122 | 1.8 to 2.5 s are left for each | |
 | gpt-6.3-astra | 116 | 46 to 222 | 1.0 to 2.2 s | 107 to 228 |
 | claude-fable-5-2 | 12 | 79 to 154 | 3.4 to 4.3 s | 53 to 68 |
 | gemini-4-carbon | 63 | 142 to 256 | 11.0 to 22.5 s | 10 to 21 |

@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes of 31 December; two new reviewers for each found no blocker. What they call major and only you can settle is listed for you |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. New films: pour and align. Those of push T, bowls and pack are being recorded; the older ones are kept under their dates |
+| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. New films: pour, align, pack and push T. Those of bowls are being recorded; the older ones are kept under their dates |
 | Coding agents on the pilots | working. Astra 6.3, Gemini Carbon and Fable 5.2 play the pilots, ten scenes each; the logs are on this machine |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.html` (on this machine only). Everything is built with the choice that is described there, so nothing waits.
@@ -142,6 +142,13 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   0.01 to 0.08 mm at the end. The small table deceives, as you wanted: the fourth block slides off it as soon as it is let go, and a row of four on it gets 0 points. Who tries it and then builds on the large table
   gets 83 to 96 points, who then builds on the bare table 65. Each of the other runs got the verdict that it was designed to get; four are up to 2.4 points off, for reasons that `rollouts.md` names.
   The first recordings had shown four faults in the robot's scripts, none in the scene; they are mended and filmed again.
+
+- **The films of pack are new.** 27 runs with the three kinds of scenes. The intended way passes with 100 points in ten of ten scenes, in 47 to 54 s of robot time. Three other right ways score 100 as well. Fourteen
+  mistakes were played in one scene each: every one fails, with exactly the points of the design. With the tools that the tested models get, the same script passes in ten of ten episodes, in 92 to 121 calls and 63 to
+  89 s of movement; it is told where the things are, and a model has to see that. The last thing has little room: 0.5 to 6 mm on each side.
+- **The films of push T are new.** 46 runs with three shapes and three blocks. The intended way passes with 100 points in ten of ten scenes. Each further try costs 2 of 10 points, as designed: one wrong block at first 97
+  points, two swapped ones 90, all three wrong 85. Every wrong deal and every block that was carried instead of pushed fails. One mistake gets fewer points than designed for its scene, 27 instead of 47: the real shove
+  took the block further than the one on paper.
 
 ## For your review
 
