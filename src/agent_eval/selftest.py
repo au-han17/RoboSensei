@@ -609,6 +609,20 @@ def every_episode_finds_its_scene() -> None:
     assert queue.next(0) is None and [job.agent for job in queue.open] == ["claude", "claude"]
 
 
+def some_scenes_come_first() -> None:
+    """An agent whose plan is small plays the same few scenes of every task before its others. Nobody waits for it."""
+    jobs = [Job(seed, Path("/nowhere"), agent) for seed in range(4) for agent in ("claude", "codex")]
+    queue, found = Jobs(jobs, first={"claude": [0, 1]}), []
+    assert [queue.next(seed).agent for seed in (3, 2)] == ["codex", "codex"]
+    waiting = threading.Thread(target=lambda: found.append(queue.next(3)))
+    waiting.start()
+    time.sleep(0.3)
+    assert not found, "a later scene was given out while an earlier one is still to be begun"
+    assert [queue.next(seed).agent for seed in (0, 1)] == ["claude", "claude"]
+    waiting.join(6)
+    assert found[0].agent == "claude" and found[0].seed == 3
+
+
 def the_campaign_leaves_nothing_out() -> None:
     """Two simulators work off a list. One agent's plan is used up at first, and a third of the episodes have to be
     played twice. In the end each has one result, and no task was ever in both simulators."""
@@ -762,7 +776,7 @@ CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_
 CHECKS += [arms_may_come_back_when_the_time_is_up, a_scene_is_reset_once]
 CHECKS += [the_server_speaks_mcp, many_may_call_at_once, late_calls_do_not_reach_the_next_episode]
 CHECKS += [several_scenes_move_together, every_episode_finds_its_scene, a_used_up_plan_is_noticed]
-CHECKS += [the_campaign_leaves_nothing_out]
+CHECKS += [the_campaign_leaves_nothing_out, some_scenes_come_first]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed, every_tool_of_an_episode_is_handed_over]
 CHECKS += [only_thinking_counts_as_the_time_of_an_agent, a_silent_moment_ends_nothing]
 CHECKS += [the_youngest_simulator_gives_way]

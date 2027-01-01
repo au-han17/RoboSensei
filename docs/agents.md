@@ -57,6 +57,7 @@ short, the youngest simulator of the campaign ends within 20 seconds and its epi
 
 **The plan is not used up.** Claude Code tells how much of its plan is used. From 70% of any window on no new episode of it starts until the
 window is reset. At 90%, or if the program is refused or begins to charge for more, running episodes are broken off and played again later.
+`--first claude:0-4` lets it play the same five scenes of every task before its others, so that the tasks can be compared if the plan does not last for all.
 
 **With an app instead of a command line.** `--agent none --port 8765` starts the scene, prints the address and the
 prompt, and waits. Any MCP client can connect, such as the desktop apps:

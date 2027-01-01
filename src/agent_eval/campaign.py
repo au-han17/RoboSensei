@@ -98,6 +98,9 @@ def main() -> int:
     parser.add_argument(
         "--rounds", default="0-2,3-9", help="scenes, such as 0-2,3-9 for a round of three and one of seven"
     )
+    parser.add_argument(
+        "--first", default="", help="scenes that an agent plays before its others, such as claude:0-4, for a small plan"
+    )
     parser.add_argument("--effort", default="high")
     parser.add_argument("--scenes", type=int, default=10, help="how many scenes stand side by side in one simulator")
     parser.add_argument("--together", type=int, default=5, help="episodes of one agent at the same time per simulator")
@@ -114,6 +117,9 @@ def main() -> int:
         getattr(args, key).split(",") for key in ("agents", "variants", "rounds")
     )
     args.port = 0
+    args.first = {
+        name: numbers(scenes) for name, _, scenes in (part.partition(":") for part in args.first.split(",") if part)
+    }
     for name in args.agents:
         if name in AGENTS and not signed_in(name):
             sys.exit(f"{AGENTS[name].title} is not signed in.")
