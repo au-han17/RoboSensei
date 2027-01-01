@@ -120,9 +120,9 @@ class Job:
 class Jobs:
     """What is still to be played in a simulator, and which agents may play now.
 
-    ``together`` is how many episodes of one agent may run at the same time. An agent whose plan is used up is ``tired``
-    until a certain time; what it still has to play is ``left`` over. ``first`` names scenes that an agent plays before
-    its others: if its plan does not last for all, every task has the same ones.
+    ``together`` is how many episodes of one agent may run at the same time, ``few`` the same for single agents. One
+    whose plan is used up is ``tired`` until a certain time; what it still has to play is ``left`` over. ``first`` names
+    scenes that an agent plays before its others: if its plan does not last for all, every task has the same ones.
     """
 
     def __init__(
@@ -131,9 +131,10 @@ class Jobs:
         together: int = 100,
         tired: dict[str, float] | None = None,
         first: dict[str, list[int]] | None = None,
+        few: dict[str, int] | None = None,
     ):
         self.open, self.together, self.tired = list(jobs), together, {} if tired is None else tired
-        self.first = first or {}
+        self.first, self.few = first or {}, few or {}
         self.running: Counter = Counter()
         self.turn, self.stopped = threading.Condition(), threading.Event()
 
@@ -144,7 +145,8 @@ class Jobs:
                 able = [job for job in self.open if job.seed == seed and self.tired.get(job.agent, 0) < time.time()]
                 if not able:
                     return None
-                free = [job for job in able if self.running[job.agent] < self.together and not self.later(job)]
+                most = lambda agent: self.few.get(agent, self.together)  # noqa: E731
+                free = [job for job in able if self.running[job.agent] < most(job.agent) and not self.later(job)]
                 if free:
                     waiting = Counter(job.agent for job in self.open)
                     job = min(free, key=lambda job: (self.running[job.agent], -waiting[job.agent]))
@@ -399,7 +401,7 @@ def play_all(args, pilot: str, jobs: list[Job], out: Path, tired: dict[str, floa
     rounds = 0
     while jobs and rounds < 4:
         rounds += 1
-        queue = Jobs(jobs, args.together, tired, getattr(args, "first", None))
+        queue = Jobs(jobs, args.together, tired, getattr(args, "first", None), getattr(args, "few", None))
         scenes = side_by_side([job.seed for job in jobs], args.scenes)
         Session(args, pilot, scenes, queue, out / f"session{rounds}").run()
         left = [job for job in jobs if not (job.folder / "result.json").exists()]

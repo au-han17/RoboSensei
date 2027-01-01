@@ -628,6 +628,8 @@ def every_episode_finds_its_scene() -> None:
     queue.played(found[0])
     queue.played(queue.next(0)), queue.played(queue.next(1))
     assert queue.next(0) is None and [job.agent for job in queue.open] == ["claude", "claude"]
+    queue = Jobs([Job(0, folder, agent) for agent in ("claude", "codex") * 3], few={"claude": 1})
+    assert sorted(queue.next(0).agent for _ in range(4)) == ["claude", "codex", "codex", "codex"]
 
 
 def some_scenes_come_first() -> None:

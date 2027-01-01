@@ -108,6 +108,11 @@ def main() -> int:
     parser.add_argument("--scenes", type=int, default=10, help="how many scenes stand side by side in one simulator")
     parser.add_argument("--together", type=int, default=5, help="episodes of one agent at the same time per simulator")
     parser.add_argument(
+        "--few",
+        default="",
+        help="the same for single agents, such as claude:5. What begins below 70%% of its plan should end below 90%%",
+    )
+    parser.add_argument(
         "--minutes", type=float, default=0, help="that an agent may think; the default is the task's own"
     )
     parser.add_argument("--calls", type=int, default=0, help="tool calls in an episode; the default likewise")
@@ -120,6 +125,7 @@ def main() -> int:
         getattr(args, key).split(",") for key in ("agents", "variants", "rounds")
     )
     args.port = 0
+    args.few = {name: int(most) for name, _, most in (part.partition(":") for part in args.few.split(",") if part)}
     args.first, args.only = (
         {name: numbers(scenes) for name, _, scenes in (part.partition(":") for part in text.split(",") if part)}
         for text in (args.first, args.only)

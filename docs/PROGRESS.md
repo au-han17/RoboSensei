@@ -100,6 +100,7 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **Fable plays the same five scenes of every task first** (`--first claude:0-4` of `src.agent_eval.campaign`). One of its games with 200 calls takes almost 4% of a five-hour window of
   the plan, so about sixteen games fit into one window, and not all 160 will be there at once. The self-test has a check for the order (29 of 29 pass).
   With `--only claude:0-4` it plays nothing but these for now; the same command without it plays the rest later.
+  `--few claude:5` lets five of its games run at a time. Without it ten began together at 66% of the window, and seven of them were broken off before the end.
 - **Twenty players may knock at the same moment.** When a simulator was ready, three of twenty games were turned away at the door and had to begin again, because
   the server let only five wait there. Now 128 may wait. The self-test has a check with sixty callers, which fails with the old setting (28 of 28 pass).
 - **Two campaigns may run at the same time,** as long as they play different tasks, and no new episode of Claude starts once 70% of a window of its plan is used (80% before): the episodes that still run need
