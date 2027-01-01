@@ -12,7 +12,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes of 31 December; two new reviewers for each found no blocker. What they call major and only you can settle is listed for you |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
-| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. New films: pour, align, pack and push T. Those of bowls are being recorded; the older ones are kept under their dates |
+| 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. All five have new films; the older ones are kept under their dates |
 | Coding agents on the pilots | working. Astra 6.3, Gemini Carbon and Fable 5.2 play the pilots, ten scenes each; the logs are on this machine |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.html` (on this machine only). Everything is built with the choice that is described there, so nothing waits.
@@ -151,6 +151,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   took the block further than the one on paper.
 - **Align's log says when blocks are in line but turned.** A row whose middles lie on one line to within 0.2 mm still fails when blocks stand turned against it, because a ruler then meets corners. The log named only the
   gap of 26 mm, which nobody could see in the picture.
+- **The films of bowls are new, and moving the big bowl never gets 100 any more.** 37 runs. The intended way passes with 100 points in ten of ten scenes, and all 50 scenes come to rest. One of the films showed that a hand
+  could shove the big bowl by 4 cm and still get 100, because 5 cm were free. You had called exactly that wrong, so only 2 cm are free now, for a hand that brushes the bowl; in the ten films of the intended way it moves by
+  0.9 cm at most. That shove gets 99 now, one of 9 cm 97, carrying the bowl away 94 to 96. No verdict changes by this. Checked: 32 executions over 100 scenes, 0 problems.
 
 ## For your review
 

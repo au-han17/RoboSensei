@@ -129,9 +129,9 @@ signals:
       as: o
       do: {and: [{lt: [{dist_xy: [bowl_big, o]}, 0.06]}, {gt: [{dz: [bowl_big, o]}, 0.005]}]}
       reduce: any
-  # 1 as long as the big bowl stays where it stood. A hand may bump or shove it by up to 5 cm in all while it stands on the
+  # 1 as long as the big bowl stays where it stood. A hand may bump it by up to 2 cm in all while it stands on the
   # table; at 10 cm, or once it was lifted, wherever it was set down again, it has been moved.
-  base_stayed: {mul: [{closeness: {value: base_was_off, scale: 0.10, tol: 0.05}}, {not: base_was_lifted}]}
+  base_stayed: {mul: [{closeness: {value: base_was_off, scale: 0.10, tol: 0.02}}, {not: base_was_lifted}]}
   # The big bowl needs no grasp, for the other two can come to it. Moving it costs what it really costs: 1 if it stays, else the
   # weight that the best plan carries over its way, as a share of what the best plan of the kind that was chosen carries.
   least_carried:
@@ -302,7 +302,7 @@ metrics:
         fewest grasps that do it, and one more for a hand that slips, divided by those made. Whether a bowl is passed from
         hand to hand or put down between the arms makes no difference. If the big bowl was lifted off the table, wherever it was
         set down again, or was 10 cm away from its place, even for a while, that is multiplied by the share of weight times way
-        that leaving it would have taken. Bumping and shoving it on the table is free up to 5 cm in all
+        that leaving it would have taken. Bumping it on the table is free up to 2 cm in all
   care:
     - id: nothing_falls_over
       use: peak

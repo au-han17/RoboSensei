@@ -398,7 +398,7 @@ def in_words(compiled, trace) -> list[str]:
         lean = math.degrees(found["leaning"])
         said.append(f"On the way a doll or a bowl tipped by {lean:.0f} degrees; up to 29 cost nothing.")
     if found["base_stayed"] < 1:
-        how = f"moved by {100 * found['base_was_off']:.0f} cm; up to 5 cm are free"
+        how = f"moved by {100 * found['base_was_off']:.0f} cm; up to 2 cm are free"
         if found["base_was_lifted"]:
             how = "lifted onto another one" if found["big_on_another"] else "lifted off the table"
         said += [

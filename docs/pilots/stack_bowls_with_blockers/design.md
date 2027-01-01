@@ -148,7 +148,7 @@ All five are mistakes a robot can make, not reasoning this task claims to test. 
 
 All of these get 100 in every scene in which they can be done: the dolls of the bowls first or those of the row first; the bowls before the dolls that do not
 stand in them; the small bowl into the medium one first, or one bowl at a time; the small bowl below the medium one, both on the big one; a bowl passed over in the air or put
-down in between; both bowls nested between the arms and carried to the big one together; the big bowl shoved by less than 5 cm while it stands on the table, or bumped so that it tips for a moment; one grasp more
+down in between; both bowls nested between the arms and carried to the big one together; the big bowl bumped by less than 2 cm while it stands on the table, or so that it tips for a moment; one grasp more
 than needed, for whatever reason; either arm where both reach; a doll carried or slid; a bowl upside down; arms drawn back to where they started or further.
 
 Each further grasp costs 1.5 to 2.1 points. The row the other way round takes two or three grasps more in 45 of 300 scenes: 96.2 to 98.1 there, else 100. The loose dolls on the table while the bowls are stacked: 97 to 98.1. Filling the free
@@ -162,7 +162,7 @@ mats, seeing that the row is not in order and then sorting it takes two to five 
 | C (care) | largest angle at which a doll or a bowl leaned while no hand held it. A bowl that lies in another one, however slanted, has not fallen over | 29° | 52° |
 | O (outcome) | half for the bowls: how many of them lie steadily in or on another one, two in a complete stack: middles within 6 cm, leaning by less than 60°, the lowest one by less than 10°, upright or upside down, not on a doll. Half for the dolls: how many more of the five stand on the mats than at the start: leaning by less than 29°, the middle of the foot over the round mat, at most 4 cm from its middle. A doll that lies, that stands on another doll or was shoved off its mat counts as missing | two bowls, all five dolls | none |
 | P (plan) | the row: how many of the five dolls stand at the end on the mat that is theirs in a complete row by height, whichever way the row runs. All five count, also those that were right at the start | all five right | no more right than at the start |
-| E (economy) | allowed grasps divided by those made, times the share of weight that had to be carried. Needed are one grasp for each doll that has to move and two for the bowls, three where one of them has to change hands. One more is allowed, for a hand that slips. Sliding or steadying a thing is not a grasp, passing a bowl over counts the same as putting it down in between, and two bowls lifted one in the other are one grasp. The big bowl needs none: the other two can come to it. The share is 1 as long as the big bowl stays where it stood, else weight times way of the best plan divided by weight times way of the best plan of the kind that was chosen (0.59 to 0.84, by scene). What counts is the farthest it ever was from its first place | up to 6, 7, 8 or 9 grasps, by scene; the big bowl never lifted and shoved by 5 cm at most | never: it goes down in proportion. The share applies in full at 10 cm, or once the big bowl was lifted off the table |
+| E (economy) | allowed grasps divided by those made, times the share of weight that had to be carried. Needed are one grasp for each doll that has to move and two for the bowls, three where one of them has to change hands. One more is allowed, for a hand that slips. Sliding or steadying a thing is not a grasp, passing a bowl over counts the same as putting it down in between, and two bowls lifted one in the other are one grasp. The big bowl needs none: the other two can come to it. The share is 1 as long as the big bowl stays where it stood, else weight times way of the best plan divided by weight times way of the best plan of the kind that was chosen (0.59 to 0.84, by scene). What counts is the farthest it ever was from its first place | up to 6, 7, 8 or 9 grasps, by scene; the big bowl never lifted and moved by 2 cm at most | never: it goes down in proportion. The share applies in full at 10 cm, or once the big bowl was lifted off the table |
 
 "In order" is read as in order of height, because height is all that tells the dolls apart in a row. A tenth of O waits until both arms are retracted: neither hand, measured between its fingertips, is
 15 cm or more further forward or closer to the middle of the table than it started, or 5 cm or more lower. The 15 cm are RoboDojo's own tolerance for an arm that is back. Further back, further out or higher up is retracted as well,
@@ -175,10 +175,10 @@ and the best one that ends with the big bowl on another one 19 to 49% more (tabl
 
 **What the scorecard says in words,** beside the verdict: how the stack and the row ended, how many grasps it took and how many are free, and, so that nobody has to play an episode again to choose between two readings:
 
-- what moving the big bowl cost: "The big bowl was moved by 17 cm; up to 5 cm are free. That cost 5.9 points. If moving it cost all of economy, this run would get 85 points; if it failed the run, 50.";
+- what moving the big bowl cost: "The big bowl was moved by 17 cm; up to 2 cm are free. That cost 5.9 points. If moving it cost all of economy, this run would get 85 points; if it failed the run, 50.";
 - if everything but the order of the dolls is right: "Only that fails the run. If any row of the five counted as order, it would get 100 points."
 
-**Lifting the big bowl counts as moving it,** wherever it is set down again, even at its place. Lifted means that all of it was more than 1.5 cm higher than at the start. The 5 cm are for bumps and shoves while it stands on the table.
+**Lifting the big bowl counts as moving it,** wherever it is set down again, even at its place. Lifted means that all of it was more than 1.5 cm higher than at the start. The 2 cm are for bumps while it stands on the table: in the ten films of the intended way it moved by 0.9 cm at most. Until 2 January 5 cm were free, so that a shove of 4 cm still got 100, which the notes call wrong.
 A bowl that is bumped at the rim tips over its foot for a moment, and its middle rises by up to 2 cm, 0.65 mm for each degree. That is taken off, so a bump is not a lift. It happens in the intended execution, too.
 
 **When a doll stands on a mat.** It has to lean by less than 29° (0.5 rad). Nothing comes near that limit: in 104 recordings with 520 dolls every one that stood leaned by 3° at most, and every one that had fallen over by 56° or more. And the middle of its foot
@@ -203,7 +203,7 @@ Points per measurement, as the mean over 100 scenes. In a failed run only O and 
 | The same; the bowl from the far side goes from hand to hand in the air (medium between and side by side only) (`in_the_air`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | The same, but the small bowl goes into the big one first and the medium one on top (big between and side by side only) (`small_into_the_big_one_first`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | The same; the small bowl goes into the medium one between the arms, and both go to the big one together (side by side only) (`both_nested_between`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
-| The same, but the big bowl is shoved by 3 cm on the way (`nudges_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
+| The same, but a hand brushes the big bowl and moves it by 1.5 cm (`brushes_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | The same, but a bowl in the hand bumps into the rim of the big one, which tips by 25 degrees and falls back (`bumps_into_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | Sorts the row the other way round, for which more dolls may have to move: up to three grasps more (`turns_the_row_round`) | yes | 15 | 10 | 40 | 20 | 14.6 | 96.2 to 100 |
 | Sets the loose dolls on the table, stacks the bowls, then sorts the row: two grasps more, or three where three dolls are loose (`dolls_on_the_table_first`) | yes | 15 | 10 | 40 | 20 | 12.7 | 97 to 98.1 |
@@ -214,7 +214,8 @@ Points per measurement, as the mean over 100 scenes. In a failed run only O and 
 | Carries the big bowl to where both arms reach, and stacks the others in it there (medium between and side by side only) (`moves_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 10.3 | 94 to 97 |
 | The same, and carries the stack back to where the big bowl stood (medium between and side by side only) (`moves_it_and_the_stack_back`) | yes | 15 | 10 | 40 | 20 | 9.7 | 94 to 95.5 |
 | Moves the big bowl with its doll, brings it back, and does the rest right (medium between and side by side only) (`big_bowl_goes_away_and_comes_back`) | yes | 15 | 10 | 40 | 20 | 9.1 | 93.1 to 95.5 |
-| The right plan, but the big bowl is shoved by 7 cm on the way (`shoves_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 13.3 | 97.6 to 98.8 |
+| The right plan, but the big bowl is shoved by 4 cm on the way (`nudges_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 13.9 | 98.5 to 99.3 |
+| The right plan, but the big bowl is shoved by 7 cm on the way (`shoves_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 12.3 | 96 to 98 |
 | The right plan, but the big bowl is picked up on the way and set down again within 5 cm of its place (`lifts_the_big_bowl`) | yes | 15 | 10 | 40 | 20 | 10.7 | 94 to 97 |
 | Stacks between the arms on the medium bowl: the small one in it, and the big one on top (medium between and side by side only) (`onto_the_medium_one`) | yes | 15 | 10 | 40 | 20 | 11.8 | 95.4 to 97.6 |
 | The same, but the big bowl goes onto the medium one and the small one into the big one (medium between and side by side only) (`big_one_in_the_middle_of_it`) | yes | 15 | 10 | 40 | 20 | 11.8 | 95.4 to 97.6 |

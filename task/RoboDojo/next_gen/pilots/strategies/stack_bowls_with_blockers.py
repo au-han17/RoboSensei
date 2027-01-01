@@ -436,7 +436,7 @@ ASIDE, HAND_OVER = where(BIG_BETWEEN, SIDE_BY_SIDE), where(MEDIUM_BETWEEN, SIDE_
 FULL = {"staging": (1.0, 1.0), "care": (1.0, 1.0), "outcome": (1.0, 1.0), "plan": (1.0, 1.0)}
 # What is left of economy if the big bowl was moved by 10 cm or more or lifted, if it ends on another one, if it was shoved by
 # 7 cm: the weight times way that leaving it would have taken, as a share of what this takes.
-MOVED, ON_ANOTHER, SHOVED = (0.55, 0.85), (0.65, 0.87), (0.80, 0.94)
+MOVED, ON_ANOTHER, SHOVED = (0.55, 0.85), (0.65, 0.87), (0.70, 0.90)
 
 CASES = [
     Case(
@@ -495,9 +495,9 @@ CASES = [
         equal=True,
     ),
     Case(
-        "nudges_the_big_bowl",
-        nudges_the_big_bowl,
-        "The same, but the big bowl is shoved by 3 cm on the way",
+        "brushes_the_big_bowl",
+        partial(nudges_the_big_bowl, far=0.015),
+        "The same, but a hand brushes the big bowl and moves it by 1.5 cm",
         success=True,
         low=99.9,
         equal=True,
@@ -589,12 +589,21 @@ CASES = [
         axes={**FULL, "economy": (0.5, 0.85)},
     ),
     Case(
+        "nudges_the_big_bowl",
+        partial(nudges_the_big_bowl, far=0.04),
+        "The right plan, but the big bowl is shoved by 4 cm on the way",
+        success=True,
+        low=98,
+        high=99.5,
+        axes={**FULL, "economy": (0.87, 0.97)},
+    ),
+    Case(
         "shoves_the_big_bowl",
         partial(nudges_the_big_bowl, far=0.07),
         "The right plan, but the big bowl is shoved by 7 cm on the way",
         success=True,
-        low=97,
-        high=99.4,
+        low=95.5,
+        high=99,
         axes={**FULL, "economy": SHOVED},
     ),
     Case(
