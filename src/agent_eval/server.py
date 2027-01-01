@@ -67,14 +67,18 @@ class Desk:
             self.calls.get_nowait().answer(self.closed)
 
 
+class Http(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128  # twenty players call at the same moment when a simulator is ready
+
+
 class Server:
     def __init__(self, tools: list[dict], closed: str, port: int = 0):
         self.tools, self.closed = tools, closed
         self.desks: dict[int, Desk] = {}
         self.orders: queue.Queue[tuple[int, dict]] = queue.Queue()  # (scene, what to play in it)
         handler = type("Handler", (_Handler,), {"server_state": self})
-        self.http = ThreadingHTTPServer(("127.0.0.1", port), handler)
-        self.http.daemon_threads = True
+        self.http = Http(("127.0.0.1", port), handler)
         self.port = self.http.server_address[1]
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
 

@@ -10,10 +10,12 @@ compare where the hands went with where the script wanted them.
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler
 from itertools import count
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -32,7 +34,7 @@ from src.agent_eval.floor import Floor
 from src.agent_eval.robot import CAMERAS, OVER, SPEEDS, TOOLS, Robot, angles, rotation, tools
 from src.agent_eval.run import Job, Jobs, side_by_side, with_limits
 from src.agent_eval.scripted import Client, Remote, play
-from src.agent_eval.server import Server
+from src.agent_eval.server import Http, Server
 from src.agent_eval.story import opened, story
 from task.RoboDojo.next_gen.pilots import arm, layouts, sight
 from task.RoboDojo.next_gen.pilots.moves import STEP, Hands, Paper
@@ -514,6 +516,14 @@ def the_server_speaks_mcp() -> None:
             raise AssertionError(f"a request with {head} was let in")
 
 
+def many_may_call_at_once() -> None:
+    """Twenty players ask for their scenes in the moment in which the simulator is ready. Nobody may be turned away."""
+    with Http(("127.0.0.1", 0), BaseHTTPRequestHandler) as door:  # nobody answers yet
+        callers = [socket.create_connection(door.server_address, timeout=2) for _ in range(60)]
+        for caller in callers:
+            caller.close()
+
+
 def late_calls_do_not_reach_the_next_episode() -> None:
     table = Table()  # its episode has the number 0
     late, own = Client(table.url + "/mcp/7"), Client(table.url + "/mcp/0")
@@ -750,7 +760,7 @@ def water_through_the_tools(script: str) -> None:
 CHECKS = [angles_come_back, moves_go_where_they_say, hands_keep_to_the_speed, the_script_keeps_its_pace]
 CHECKS += [nonsense_moves_nothing, pixels_become_points, episodes_end, thinking_and_moving_use_up_the_time]
 CHECKS += [arms_may_come_back_when_the_time_is_up, a_scene_is_reset_once]
-CHECKS += [the_server_speaks_mcp, late_calls_do_not_reach_the_next_episode]
+CHECKS += [the_server_speaks_mcp, many_may_call_at_once, late_calls_do_not_reach_the_next_episode]
 CHECKS += [several_scenes_move_together, every_episode_finds_its_scene, a_used_up_plan_is_noticed]
 CHECKS += [the_campaign_leaves_nothing_out]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed, every_tool_of_an_episode_is_handed_over]
