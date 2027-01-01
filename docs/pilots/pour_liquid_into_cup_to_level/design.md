@@ -6,6 +6,10 @@ the smaller one. The design before, with its reviews, is `design_until_2026-12-3
 `design_until_2026-12-27.md`. Two reviewers who knew nothing of it went over the new one on 1 January 2027: no blocker, no major finding, see
 the end.
 
+![The same mug in the camera of the resting arm: the bottle has run dry, and after one small block](one_small_block.jpg)
+
+*What one small block does, in the picture that the robot gets: before, and after.*
+
 | | Until 30 December | Now |
 | :-- | :-- | :-- |
 | Mugs | opaque, 4.6 cm wide and 7.6 cm deep inside | clear, 5.4 cm wide and 10.0 cm deep inside, each in front of a resting wrist camera |
@@ -255,6 +259,8 @@ Built with the first answer in each case.
 - **Nothing says that blocks may go into the mugs** ("You may use anything on the table"): not added, as decided on 31 December.
 - **"Above or below the line counts the same"**: not added, as decided on 31 December. One reviewer calls it needed, since a line on a mug is often a limit, the other one useful: "distance" says it
   already.
+- **Scenes in which no block is needed.** In 8% of all scenes, 5 of the 50 saved ones, the least imperfect choice is to leave the blocks alone. Whoever never thinks of them gets that right by accident. They stay,
+  because otherwise "at least one block" would always be right.
 - **"In both mugs"**: the instruction speaks of "the water level and marked line", of which there are two. One reviewer would name both. Not added.
 - **A run that fails closer to the lines can get less than one further away.** The wrong blocks get 40 points at most, the right ones badly shared
   up to 59.9, because the second run is one careful pour away from passing and the first one can never pass.

@@ -1,0 +1,91 @@
+{
+ "task": "pour_liquid_into_cup_to_level",
+ "success": true,
+ "total": 97.517,
+ "success_weighted": 97.517,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 0.7517
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "critical": [
+  "outcome",
+  "plan"
+ ],
+ "metrics": [
+  {
+   "id": "distance_to_the_lines",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "least_imperfect_choice",
+   "axis": "plan",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "shortage_known",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "few_pickups",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "nothing_spilled",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 0.7517
+  }
+ ],
+ "decisions": [],
+ "rules": [],
+ "stages": [
+  {
+   "id": "bottle_emptied",
+   "started_at": 0,
+   "done_at": 1114
+  },
+  {
+   "id": "least_miss_reached",
+   "started_at": 1114,
+   "done_at": 1538
+  },
+  {
+   "id": "retreat",
+   "started_at": 1538,
+   "done_at": 1544
+  }
+ ],
+ "steps": 1591,
+ "seconds": 76.368,
+ "told": {
+  "off the lines": "4.1 mm (1.8 possible, 6.8 allowed)"
+ },
+ "in_words": [
+  "Both mugs together end 4.1 mm off the lines: with all of the liquid 1.8 mm was possible, 6.8 mm is allowed.",
+  "In the left mug the water stands 3.7 mm under the line and in the right mug it stands 0.4 mm under the line.",
+  "In the mugs: the big block. The best choice for the liquid that was left: the big block.",
+  "Beside the mugs: 1.5% of the liquid. Left in the bottle: 0.3%."
+ ]
+}

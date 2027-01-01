@@ -552,7 +552,9 @@ def mends_the_first_mug(hands: Hands, scene, *, late=0.006) -> None:
     """The first mug has come out too high. Pours what is too much there into the other one, then the blocks go in."""
     line = layouts.line_of(scene)
     pours(hands, scene, (("mug_a", line + late), ("mug_b", all_of_it(scene))))
+    looks(hands)
     pours_over(hands, scene, "mug_a", "mug_b", line)
+    looks(hands)
     put_in(hands, scene, closest(hands, scene, "mug_b"), "mug_b")
     finish(hands)
 

@@ -67,6 +67,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   RoboDojo has no clear mug and no solid disc that lies flat in one. Since noon, whoever pours what is too much onto the table on purpose fails, with 40 points at most; in the simulator that had brought
   both mugs exactly to their lines and 100 points. On purpose means that the mouth of the tipped bottle is more than 10 cm away from both mugs. An accident still costs care only, and none
   of 45 recorded games of language models changes its verdict or its points.
+  The films are new as well: 39 runs, with both mugs in the picture beside the table. The intended way passes with 100 points in ten of ten scenes, and each of the 20 filmed mistakes fails
+  within a point of the design. One run that should pass jammed, because a mug swings in the fingers; `rollouts.md` tells it.
 - **Bowls: the big bowl is not worth moving, and the row is never in order.** In your film the big bowl was moved and the run still got 100. The scoring did not look at it at all. Now a run that
   moves it, or only lifts it and sets it down again, pays what that really costs, the extra weight times way: 94 to 97 points, never 100. Its scorecard also says what it would get if moving the bowl cost all of economy (85) or failed the run (50). The dolls that
   stand on the mats are out of order in every scene, so one or two of them have to move as well. Where only two stand there, those two alone look in order, but there is too little room between them for the dolls that belong there. In two of five scenes the tallest doll stands beside the small bowl, in the only gap a

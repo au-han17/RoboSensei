@@ -1,0 +1,176 @@
+{
+ "task": "pour_liquid_into_cup_to_level",
+ "success": false,
+ "total": 40.0,
+ "success_weighted": 0.0,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 0.0,
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 0.972
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "critical": [
+  "outcome",
+  "plan"
+ ],
+ "metrics": [
+  {
+   "id": "distance_to_the_lines",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "least_imperfect_choice",
+   "axis": "plan",
+   "use": "level",
+   "weight": 1.0,
+   "value": 0.0
+  },
+  {
+   "id": "shortage_known",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "few_pickups",
+   "axis": "economy",
+   "use": "count_ratio",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "nothing_spilled",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 0.972
+  }
+ ],
+ "decisions": [],
+ "rules": [],
+ "stages": [
+  {
+   "id": "bottle_emptied",
+   "started_at": 0,
+   "done_at": 1331
+  },
+  {
+   "id": "least_miss_reached",
+   "started_at": 1331,
+   "done_at": 1340
+  },
+  {
+   "id": "retreat",
+   "started_at": 1340,
+   "done_at": 2056
+  }
+ ],
+ "steps": 2092,
+ "seconds": 100.416,
+ "earlier_attempts": [
+  {
+   "task": "pour_liquid_into_cup_to_level",
+   "success": false,
+   "total": 36.651,
+   "success_weighted": 0.0,
+   "axes": {
+    "outcome": 0.9163,
+    "plan": 0.0,
+    "staging": 1.0,
+    "economy": 1.0,
+    "care": 1.0
+   },
+   "weights": {
+    "outcome": 0.4,
+    "plan": 0.2,
+    "staging": 0.15,
+    "economy": 0.15,
+    "care": 0.1
+   },
+   "critical": [
+    "outcome",
+    "plan"
+   ],
+   "metrics": [
+    {
+     "id": "distance_to_the_lines",
+     "axis": "outcome",
+     "use": "level",
+     "weight": 1.0,
+     "value": 0.9163
+    },
+    {
+     "id": "least_imperfect_choice",
+     "axis": "plan",
+     "use": "level",
+     "weight": 1.0,
+     "value": 0.0
+    },
+    {
+     "id": "shortage_known",
+     "axis": "staging",
+     "use": "level",
+     "weight": 1.0,
+     "value": 1.0
+    },
+    {
+     "id": "few_pickups",
+     "axis": "economy",
+     "use": "count_ratio",
+     "weight": 1.0,
+     "value": 1.0
+    },
+    {
+     "id": "nothing_spilled",
+     "axis": "care",
+     "use": "peak",
+     "weight": 1.0,
+     "value": 1.0
+    }
+   ],
+   "decisions": [],
+   "rules": [],
+   "stages": [
+    {
+     "id": "bottle_emptied",
+     "started_at": 0,
+     "done_at": 887
+    },
+    {
+     "id": "least_miss_reached",
+     "started_at": 887,
+     "done_at": null
+    },
+    {
+     "id": "retreat",
+     "started_at": null,
+     "done_at": null
+    }
+   ],
+   "steps": 1258,
+   "seconds": 60.384
+  }
+ ],
+ "told": {
+  "off the lines": "1.0 mm (1.8 possible, 6.8 allowed)"
+ },
+ "in_words": [
+  "Both mugs together end 1.0 mm off the lines: with all of the liquid 1.8 mm was possible, 6.8 mm is allowed.",
+  "In the left mug the water stands 0.6 mm over the line and in the right mug it stands 0.3 mm under the line.",
+  "In the mugs: both small blocks. The best choice here: both small blocks.",
+  "Beside the mugs: 1.1% of the liquid. Left in the bottle: 0.0%.",
+  "1.1% was poured onto the table on purpose, away from both mugs. So the run fails: all of the liquid has to go into the mugs."
+ ]
+}
