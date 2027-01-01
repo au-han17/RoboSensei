@@ -334,6 +334,22 @@ def test_the_lesser_miss_is_the_better_choice():
     assert card["choice"] == "far_off" and card["optimal_choice"] == "best" and card["optimal_cost"] == 1.5
 
 
+def test_a_sequence_that_counts_from_its_first_symbol():
+    """What comes after a wrong symbol is worth nothing, and one symbol too many makes it another sequence."""
+    raw = _spec("align_blocks_tri_plane").spec.raw
+
+    def judged(*target: str) -> list[float]:
+        stream = {name: {"ge": ["elapsed", float(second)]} for second, name in enumerate("abc", 1)}
+        decision = {"oracle": "sequence", "target": list(target), "measure": "prefix", "stream": stream}
+        compiled = _variant("align_blocks_tri_plane", decisions={**raw["decisions"], "plane": decision})
+        trace = idle_trace(compiled, steps=120)
+        cards = [compiled.run(trace.head(int(t / trace.dt))).scorecard for t in (0.5, 1.5, 2.5, 3.5)]
+        return [next(d["quality"] for d in card.decisions if d["id"] == "plane") for card in cards]
+
+    for target, marks in (("ab", (0, 1 / 2, 1, 2 / 3)), ("acb", (0, 1 / 3, 1 / 3, 1 / 3)), ("ba", (0, 0, 0, 0))):
+        assert np.allclose(judged(*target), marks, atol=1e-4), (target, judged(*target))
+
+
 def test_what_a_load_is_worth_can_depend_on_its_order():
     """Full marks for the best load in its best order, none for one that is worth no more than the second best can be, and only
     what counts of a load that does not fit."""
@@ -421,6 +437,13 @@ def test_the_reward_of_a_step_does_not_depend_on_what_follows():
                 assert gap <= 1e-9, (
                     f"{compiled.id}, random episode {seed}: score before step {cut} changes with the future"
                 )
+
+
+def test_the_step_limit_is_never_scored():
+    """It says when an episode is broken off, and nothing else: with another limit the same run gets the same score."""
+    for compiled, case in _scripted_cases(per_spec=2):
+        trace, other = case.build(compiled), _variant(compiled.id, step_lim=7 * compiled.spec.step_lim)
+        assert np.array_equal(other.run(trace).score, compiled.run(trace).score), (compiled.id, case.name)
 
 
 def test_events_that_need_hindsight_do_not_compile():
@@ -952,6 +975,7 @@ def _packed(steps: int) -> tuple[CompiledSpec, Trace]:
         "speaker": [{"box": [-0.07, 0.07, -0.03, 0.03, 0.0, 0.02]}],
         "toothbrush": [{"rod": [-0.10, -0.04, -0.005, 0.005, 0.005, 0.015]}, {"rod": [-0.04, 0.10, -0.01, 0.01, 0.0, 0.02]}],
         "hammer": [{"box": [-0.08, 0.05, -0.01, 0.01, 0.0, 0.015]}, {"box": [0.05, 0.08, -0.03, 0.03, 0.0, 0.02]}],
+        "shoe": [{"box": [-0.07, 0.07, -0.03, 0.03, 0.0, 0.07]}],
     }}  # fmt: skip
     compiled = compile_spec(raw)
     trace = idle_trace(compiled, steps=steps)
@@ -972,15 +996,19 @@ def test_what_lies_flat_and_what_sticks_up():
     trace.quat["toothbrush"][:] = [turned[0], turned[30], turned[90], turned[180], turned[0], turned[0]]
     for step, deg in enumerate((0, 30, 90, 180)):
         brush[step] = np.array([0, 0, 0.02]) - quat_rotate(np.array([turned[deg]]), (0.0, 0.0, 0.01))[0]
-    ask = {name: {"sticks_up": [name, "box_in", "$parts"]} for name in ("speaker", "toothbrush")}
+    # A shoe is 1 cm lower on its side. It lies flat there, but not on the handle of a hammer, 1.2 cm higher.
+    trace.quat["shoe"][:], trace.pos["shoe"][:] = turned[90], (0, 0, 0.04)
+    trace.pos["shoe"][1, 2] += 0.012
+    ask = {name: {"sticks_up": [name, "box_in", "$parts"]} for name in ("speaker", "toothbrush", "shoe")}
     found = compiled.series(trace, *ask.values())
     corner = 0.03 * math.sin(math.radians(30)) + 0.02 * math.cos(math.radians(30)) - 0.02
     assert np.allclose(found[repr(ask["speaker"])], [0, 0, 0.04, 0.02, corner, 0]), found
     assert np.allclose(found[repr(ask["toothbrush"])][:4], 0), found
+    assert np.allclose(found[repr(ask["shoe"])][:3], [0, 0.012, 0]), found
 
 
 def test_what_lies_between_two_things():
-    """The straight line between two points, seen from above, crosses a thing or passes by it."""
+    """The straight line between two points, seen from above, runs right through a thing or passes by it."""
     compiled, trace = _packed(7)
     trace.pos["shoe"][:], trace.pos["car"][:] = (0.0, -0.1, 0.0), (0.0, 0.1, 0.0)
     turn = {deg: (np.cos(np.radians(deg) / 2), 0.0, 0.0, np.sin(np.radians(deg) / 2)) for deg in (0, 90, 180)}
@@ -1002,8 +1030,47 @@ def test_what_lies_between_two_things():
     trace.pos["hammer"][:], trace.quat["hammer"][:] = (0.0, 0.0, 0.0), turn[0]
     trace.pos["shoe"][:, 0] = trace.pos["car"][:, 0] = [0.04, 0.06, 0.079, 0.081, -0.079, -0.081, 0.0]
     assert compiled.series(trace, ask)[repr(ask)].tolist() == [1, 1, 1, 0, 1, 0, 1]
-    trace.pos["shoe"][:, 1], trace.pos["car"][:, 1] = 0.02, 0.1  # beside the handle, but the head reaches further
-    assert compiled.series(trace, ask)[repr(ask)].tolist() == [0, 1, 1, 0, 0, 0, 0]
+    trace.pos["shoe"][:, 1], trace.pos["car"][:, 1] = 0.02, 0.1  # beside the handle, or in the wider head
+    assert compiled.series(trace, ask)[repr(ask)].tolist() == [0, 0, 0, 0, 0, 0, 0]
+
+
+def test_what_lies_in_the_space_between_two_things():
+    """The middle of a thing lies between the sides that two others turn to each other, whichever way all of it is turned."""
+    # The shoe is 14 x 6 cm, the toothbrush 20 x 2 cm. Where they lie, by how much each is turned, where the middle of the
+    # speaker is, and whether that is between them (cm, degrees).
+    row, short, across = ((0, -5, 0), (0, 5, 0)), ((0, -5, 0), (-8, 5, 0)), ((0, -5, 90), (0, 5, 0))
+    cases = [
+        (row, (0, 0), 1),  # in the row
+        (
+            row,
+            (7.8, 0),
+            1,
+        ),  # past the end of the shoe, beside the toothbrush: on the way from its end to that of the shoe
+        (row, (9.5, -1.5), 0),  # further from the toothbrush, and too far past the shoe
+        (row, (0, -9), 0),  # on the other side of the shoe
+        (row, (6.5, -2.4), 1),  # beside the toe, which is narrower than the shoe in its middle
+        (short, (5.5, -1.8), 1),  # beside the shoe, 3.5 cm past the end of the toothbrush
+        (short, (3, 3.8), 0),  # beside nothing but the end of the toothbrush, 1 cm past it
+        (across, (5, -5), 0),  # beside the shoe, which turns its end to the toothbrush
+        (across, (0, 3), 1),  # between that end and the toothbrush
+        (((0, -5, 10), (0, 5, -10)), (-5, -1.3), 1),  # both askew: near the shoe, where that side of it lies back
+    ]
+    compiled, trace = _packed(len(cases))
+    ask = {"spanned": ["speaker", "shoe", "toothbrush", "$parts"]}
+    for deg in (0, 37, 90, 200):
+        turn = np.array(
+            [[np.cos(np.radians(deg)), -np.sin(np.radians(deg))], [np.sin(np.radians(deg)), np.cos(np.radians(deg))]]
+        )
+        for step, (lying, middle, _) in enumerate(cases):
+            trace.pos["speaker"][step, :2] = turn @ middle / 100
+            for name, (x, y, own) in zip(("shoe", "toothbrush"), lying, strict=True):
+                half = np.radians(deg + own) / 2
+                trace.pos[name][step, :2], trace.quat[name][step] = (
+                    turn @ (x, y) / 100,
+                    (np.cos(half), 0, 0, np.sin(half)),
+                )
+        found = compiled.series(trace, ask)[repr(ask)].tolist()
+        assert found == [between for *_, between in cases], (deg, found)
 
 
 def test_how_far_apart_two_things_are():
@@ -1075,6 +1142,30 @@ def test_region_size_from_the_episode():
         assert "stand_size" in str(error)
     else:
         raise AssertionError("a trace without the size of the stand was scored")
+
+
+def test_one_kind_in_a_region_and_the_longest_rise():
+    """What a container holds may have to be of one kind, and kinds may have to follow each other from left to right."""
+    compiled = _spec("tower_of_hanoi_bowls")
+    trace = idle_trace(compiled, steps=5)
+    for bowl in ("bowl_l", "bowl_m", "bowl_s"):
+        trace.held[bowl][:], trace.pos[bowl][:] = 0, (0.0, 0.40, 0.0)  # on the table, beside the mats
+    sites = [compiled.spec.regions[f"site{i}"] for i in range(3)]
+    tops = [trace.pos[site.attach][0] + (0.0, 0.0, site.top) for site in sites]
+    trace.pos["bowl_l"][1:] = tops[0]
+    trace.pos["bowl_m"][2:] = tops[2]
+    trace.pos["bowl_s"][3:] = tops[2]
+    trace.held["bowl_s"][4] = ARM_CODES["left"]  # over the mat, but in a hand
+    kinds = [
+        {"kind_in": {"of": ["bowl_l", "bowl_m", "bowl_s"], "region": f"site{i}", "kinds": [2, 5, 3]}} for i in range(3)
+    ]
+    rise = {"longest_rise": kinds}
+    found = compiled.series(trace, *kinds, rise)
+    assert found[repr(kinds[0])].tolist() == [0, 2, 2, 2, 2]
+    assert found[repr(kinds[2])].tolist() == [0, 0, 5, -1, 5]  # two kinds, then one of them is lifted off again
+    assert found[repr(rise)].tolist() == [0, 1, 2, 1, 2]
+    falling = {"longest_rise": [kinds[2], kinds[0]]}
+    assert compiled.series(trace, falling)[repr(falling)].tolist() == [0, 1, 1, 1, 1]
 
 
 def test_a_region_tips_with_the_object_it_rides_on():

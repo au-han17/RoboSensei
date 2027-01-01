@@ -645,7 +645,8 @@ def _worst_path(begin: np.ndarray, dist: np.ndarray) -> float:
     required=("target",),
     optional=("stream", "events", "measure"),
     summary="Reproduce a required symbol sequence (a remembered order, a melody, an instruction). "
-    "Regret = normalised edit distance between what was done and what was asked.",
+    "Regret = normalised edit distance between what was done and what was asked, or with measure: prefix "
+    "the share of the longer of the two that does not agree from the first symbol on.",
 )
 def _sequence(program: Program, name: str, cfg: dict[str, Any], where: str) -> DecisionNode:
     if ("stream" in cfg) == ("events" in cfg):
@@ -685,7 +686,7 @@ def _sequence(program: Program, name: str, cfg: dict[str, Any], where: str) -> D
         if not target:
             raise TraceError(f"decision {name}: empty target sequence")
         if measure == "prefix":
-            quality = common_prefix(observed, target) / len(target)
+            quality = common_prefix(observed, target) / max(len(observed), len(target))
         else:
             quality = 1.0 - levenshtein(observed, target) / max(len(observed), len(target))
         return DecisionResult(

@@ -656,6 +656,8 @@ class Program:
         elif op_name in ("n_in", "weighted_in"):
             if not static.get("carried"):
                 self.req.held.update(member for member in static["of"] if member in self.spec.objects)
+        elif op_name == "kind_in":
+            self.req.held.update(member for member in static["of"] if member in self.spec.objects)
         elif op_name == "pushed":
             # Not pushed by a body that it merely brushes in a hand's push, unless hands do not matter.
             others = [*static["by"], *(() if static["hand_too"] else HANDS)]
@@ -1359,7 +1361,8 @@ def _boxes(parts, name) -> list[tuple[np.ndarray, np.ndarray, bool]]:
 @op("sticks_up", (("of", ENT), ("region", REGION), ("parts", LIST)))
 def _sticks_up(ctx, of, region, parts):
     """How much higher (m) a thing reaches above a region's surface than when it lies flat on it, either way up: 0 if it
-    does, more if it leans, stands on edge or lies on something else. ``parts`` gives for each name the parts it is made of,
+    does, more if it leans, stands on edge or lies on something else. On a side on which it is lower than as usual, such as
+    a shoe, it is compared with its height on that side. ``parts`` gives for each name the parts it is made of,
     ``{box: [x0, x1, y0, y1, z0, z1]}`` in its own frame (m), or ``{rod: ...}`` for one that is round about its x axis."""
     centre, _ = ctx.region_pose(region)
     attach = ctx.region(region).attach
@@ -1372,7 +1375,9 @@ def _sticks_up(ctx, of, region, parts):
         reach = np.abs(lean) * half
         across = np.hypot(reach[:, 1], reach[:, 2]) if round_ else reach[:, 1] + reach[:, 2]
         tops.append(from_centre + lean @ middle + reach[:, 0] + across)
-    return np.max(tops, axis=0) - max(middle[2] + half[2] for middle, half, _ in boxes)
+    size = np.max([m + h for m, h, _ in boxes], axis=0) - np.min([m - h for m, h, _ in boxes], axis=0)
+    usual = max(middle[2] + half[2] for middle, half, _ in boxes)
+    return np.max(tops, axis=0) - np.minimum(usual, size[np.abs(lean).argmax(axis=1)])
 
 
 def _lying(ctx, of, parts) -> list[tuple]:
@@ -1397,11 +1402,55 @@ def _apart(ctx, a, b, parts):
 
 @op("between", (("of", ENT), ("a", ENT), ("b", ENT), ("parts", LIST)))
 def _between(ctx, of, a, b, parts):
-    """The straight line from one point to another crosses a thing, seen from above. ``parts`` as for ``sticks_up``."""
-    crossed = np.zeros(ctx.steps, dtype=bool)
+    """The straight line from one point to another runs right through a thing, seen from above: in at one side and out at
+    the other, so that neither point lies in it. ``parts`` as for ``sticks_up``."""
+    crossed, holds = np.zeros(ctx.steps, dtype=bool), np.zeros(ctx.steps, dtype=bool)
     for at, axes, half in _lying(ctx, of, parts):
         crossed |= geo.line_crosses_box(ctx.pos(a), ctx.pos(b), at, axes, half)
-    return _f(crossed)
+        for point in (ctx.pos(a), ctx.pos(b)):
+            holds |= geo.line_crosses_box(point, point, at, axes, half)
+    return _f(crossed & ~holds)
+
+
+@op("spanned", (("of", ENT), ("a", ENT), ("b", ENT), ("parts", LIST)))
+def _spanned(ctx, of, a, b, parts):
+    """The middle of a thing lies in the space between two others, seen from above: between the sides that the two turn to
+    each other. What lies beside one of them, at the end of the other, does not. ``parts`` as for ``sticks_up``."""
+    sides = np.concatenate([_side_towards(ctx, a, b, parts), _side_towards(ctx, b, a, parts)], axis=1)
+    way = sides - ctx.pos(of)[:, None, :2]
+    angles = np.sort(np.arctan2(way[..., 1], way[..., 0]), axis=1)
+    gaps = np.diff(np.concatenate([angles, angles[:, :1] + 2 * np.pi], axis=1), axis=1)
+    return _f(gaps.max(axis=1) < np.pi)  # an end of a side in every direction: no half of the round is free
+
+
+def _side_towards(ctx, one, other, parts) -> np.ndarray:
+    """The two ends of the side that a thing turns to another, seen from above, ``[T, 2, 2]``: of the four sides of the
+    rectangle around it the one beyond which the other lies furthest. It is drawn halfway to the middle of the thing, for a
+    shoe is narrower at its toe than there, and something small may lie beside it."""
+    axes = geo.body_axes(ctx.quat(one))[:, :2, :2]
+    along = np.where(np.linalg.norm(axes[:, :1], axis=2, keepdims=True) > 0.5, axes[:, :1], axes[:, 1:])[:, 0]
+    along = along / np.linalg.norm(along, axis=1, keepdims=True)
+    frame = np.stack([along, np.stack([-along[:, 1], along[:, 0]], axis=1)], axis=2)
+    mine, theirs = (_seen_from_above(ctx, name, parts) @ frame for name in (one, other))
+    low, high = mine.min(axis=1), mine.max(axis=1)
+    beyond = np.concatenate([theirs.min(axis=1) - high, low - theirs.max(axis=1)], axis=1)
+    side, every = beyond.argmax(axis=1), np.arange(len(low))
+    ends = np.stack([low, high], axis=1)
+    inside = np.where(side < 2, 0.75, 0.25)[:, None]
+    ends[every, :, side % 2] = (inside * high + (1 - inside) * low)[every, side % 2][:, None]
+    return ends @ frame.transpose(0, 2, 1)
+
+
+def _seen_from_above(ctx, of, parts) -> np.ndarray:
+    """The corners of all parts of a thing where it lies, ``[T, corners, 2]``."""
+    signs = np.array(list(product((-1.0, 1.0), repeat=3)))
+    return np.concatenate(
+        [
+            at[:, None, :2] + np.einsum("ck,tkd->tcd", signs * half, axes[:, :, :2])
+            for at, axes, half in _lying(ctx, of, parts)
+        ],
+        axis=1,
+    )
 
 
 @op("in", (("a", ENT), ("region", REGION)))
@@ -1466,6 +1515,19 @@ def _n_common(ctx, of, among):
     index = np.stack([ctx.support_index(name, names) for name in of], axis=1)
     counts = [(index == i).sum(axis=1) for i in range(len(names))]
     return np.max(counts, axis=0).astype(float)
+
+
+@op("kind_in", (("of", GROUP), ("region", REGION)), {"kinds": (LIST, None)})
+def _kind_in(ctx, of, region, kinds):
+    """What all members put inside a region have in common, given a number above 0 for each member (``kinds``): 0 while the
+    region is empty, -1 while two members in it differ. One in a hand does not count."""
+    if not isinstance(kinds, list) or len(kinds) != len(of) or min(kinds, default=0) <= 0:
+        raise TraceError(f"kind_in needs one number above 0 per member ({len(of)}), got {kinds!r}")
+    low, high = np.full(ctx.steps, np.inf), np.zeros(ctx.steps)
+    for member, kind in zip(of, kinds, strict=True):
+        there = _placed(ctx, member, region, False)
+        low, high = np.where(there, np.minimum(low, kind), low), np.where(there, np.maximum(high, kind), high)
+    return np.where(high == 0, 0.0, np.where(low == high, high, -1.0))
 
 
 @op("reads_true", (("of", GROUP), ("pads", REGIONS)), {"tokens": (LIST, None)})
@@ -1605,6 +1667,19 @@ def _or(ctx, parts):
 def _count(ctx, parts):
     """How many of the booleans hold."""
     return np.sum([_b(p) for p in parts], axis=0).astype(float)
+
+
+@op("longest_rise", variadic=True)
+def _longest_rise(ctx, parts):
+    """Length of the longest row of signals, taken in the order they are given but not necessarily side by side, in which
+    each is higher than the one before. Signals that are not above 0 are left out."""
+    rows = []
+    for part in parts:
+        longest = np.zeros(ctx.steps)
+        for before, length in zip(parts, rows):
+            longest = np.maximum(longest, np.where(before < part, length, 0.0))
+        rows.append(np.where(part > 0, 1.0 + longest, 0.0))
+    return np.max(rows, axis=0)
 
 
 @op("sub", (("a", SIG), ("b", SIG)))
