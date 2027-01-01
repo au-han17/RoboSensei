@@ -903,5 +903,48 @@
   "told": {},
   "designed_total": 0.0,
   "video": true
+ },
+ {
+  "script": "one_hand_stays_out",
+  "seed": 2,
+  "commit": "8d59bd3df98ccd0634052585dd0e4d1394494cb7 with uncommitted changes",
+  "actions": 957,
+  "kata_success": false,
+  "total": 36.00000000000001,
+  "axes": {
+   "outcome": 0.9,
+   "plan": 1.0,
+   "staging": 1.0,
+   "economy": 1.0,
+   "care": 1.0
+  },
+  "original_success": false,
+  "original_score": 0.0,
+  "original_conditions_open": {
+   "is_in_line [['big0', 'small0', 'small1', 'fourth']]": 1.0,
+   "is_A_contacted_B_and_moved ['big0', 'ruler']": 1.0,
+   "  big0 ready": 1.0,
+   "  big0 touched": 1.0,
+   "  big0 has a start pose": 1.0,
+   "is_A_contacted_B_and_moved ['small0', 'ruler']": 1.0,
+   "  small0 ready": 1.0,
+   "  small0 touched": 1.0,
+   "  small0 has a start pose": 1.0,
+   "is_A_contacted_B_and_moved ['small1', 'ruler']": 1.0,
+   "  small1 ready": 1.0,
+   "  small1 touched": 1.0,
+   "  small1 has a start pose": 1.0,
+   "is_A_contacted_B_and_moved ['fourth', 'ruler']": 1.0,
+   "  fourth ready": 1.0,
+   "  fourth touched": 1.0,
+   "  fourth has a start pose": 1.0,
+   "all_robot_back_to_origin []": 0.0
+  },
+  "note": "",
+  "unlike_the_design": [],
+  "resets": 0,
+  "told": {},
+  "designed_total": 36.0,
+  "video": true
  }
 ]

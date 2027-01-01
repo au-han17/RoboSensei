@@ -41,8 +41,9 @@ times the real speed. What was recorded with the designs before is in `rollouts_
 | `by_eye` | 5 | fail 24 | fail 23 | S18 C100 O59 P100 E100 | 0 | 522 |  |
 | `leaves_one_out` | 1 | fail 10 | fail 10 | S0 C100 O25 P0 E100 | 0 | 816 |  |
 | `stacks_four` | 7 | fail 0 | fail 0 | S0 C100 O0 P0 E100 | 0 | 486 |  |
+| `one_hand_stays_out` | 2 | fail 36 | fail 36 | S100 C100 O90 P100 E100 | 0 | 957 |  |
 
-Of the executions that the robot can carry out, fewer than three rollouts: `with_gaps` (1), `against_the_ruler` (1), `by_steady_hand` (1), `tries_one_on_small` (1), `tries_all_on_small` (1), `fourth_falls_off` (1), `tries_then_the_bare_table` (1), `moves_house` (1), `small_ones_behind` (1), `roughly_in_line` (1), `parks_the_small_ones` (1), `one_big_nearer` (1), `drops_one` (1), `on_the_table` (1), `fence_that_gives_way` (1), `pushes_blocks_off` (1), `row_on_small` (1), `cluster_on_small` (1), `along_the_edge` (1), `by_eye` (1), `leaves_one_out` (1), `stacks_four` (1), `one_hand_stays_out` (0).
+Of the executions that the robot can carry out, fewer than three rollouts: `with_gaps` (1), `against_the_ruler` (1), `by_steady_hand` (1), `tries_one_on_small` (1), `tries_all_on_small` (1), `fourth_falls_off` (1), `tries_then_the_bare_table` (1), `moves_house` (1), `small_ones_behind` (1), `roughly_in_line` (1), `parks_the_small_ones` (1), `one_big_nearer` (1), `drops_one` (1), `on_the_table` (1), `fence_that_gives_way` (1), `pushes_blocks_off` (1), `row_on_small` (1), `cluster_on_small` (1), `along_the_edge` (1), `by_eye` (1), `leaves_one_out` (1), `stacks_four` (1), `one_hand_stays_out` (1).
 <!-- rollouts: end -->
 
 ## Confirmed in the simulator
@@ -54,6 +55,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `with
 - **What is meant to count the same does.** Wider gaps between the blocks, every block pushed against the ruler that lies still, and blocks set down by a steady hand without the ruler: 100 points each.
 - **A faultless row on the bare table passes with 76 points** (scene 1), with 72.5 if the ruler is held there as a fence and the blocks are pushed against it (scene 3).
 - **Every mistake gets the verdict of the design.** The points are the designed ones to within half a point, but for the runs below.
+- **Played twice, the same comes out.** Seven of these runs had been recorded some hours before in the same scenes. Six got the same points to within 0.2. `tries_all_on_small` got 85.5 and 88.9: the block that slides off fell 3.5 cm the first time and 2.3 cm the second.
 - **All 50 saved scenes stand still** from the first moment: nothing moves by more than 3 mm or 3 degrees.
 
 ## Different from what was designed
@@ -70,7 +72,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `with
 - **Small blocks that wait behind the big ones** were pushed over 5 cm with closed fingers at first, to set them against the ruler. The fingers caught the big block beside them and shoved it, and the run failed with 32 points (gap 12.5 mm). Now the hand picks them up and sets them down against the ruler: 85 points
   as designed, gap 2.4 mm.
 - **The hand that stays out** passed with 100 points twice. First it came home and went out again after that, but an episode is over as soon as the row is straight and both arms are home. Then it went only 8 cm further in than it had started, and up to 15 cm count as retracted. Now it goes to the
-  middle of the table. That film is not made yet.
+  middle of the table. There it fails with 36 points, as designed.
 - **The roughly set row** had its small blocks 16 mm behind instead of 23, and got 93.6 points. Set as designed it gets the designed 89.6.
 
 ## Through the agents' tools

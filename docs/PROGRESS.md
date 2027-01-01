@@ -138,10 +138,10 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   Checked in the simulator on ten scenes of pour side by side: 1,200 pictures were taken both ways, one right after the other. They differ by 0.4 of 255 levels in the middle and by 0.95 at most, as a mean
   over a picture, and never in more than 0.1% of the pixels by more than 40 levels. No water had been poured yet in those pictures, so pour keeps the old way until that is checked too.
   The self-test has a check that nobody stands still for somebody else's picture (31 of 31 pass).
-- **The films of align are new.** 32 runs on the black tables. The intended way passes with 100 points in ten of ten scenes: the widest gap under a ruler is 5.0 to 5.2 mm when the last block has been let go and
+- **The films of align are new.** 33 runs on the black tables. The intended way passes with 100 points in ten of ten scenes: the widest gap under a ruler is 5.0 to 5.2 mm when the last block has been let go and
   0.01 to 0.08 mm at the end. The small table deceives, as you wanted: the fourth block slides off it as soon as it is let go, and a row of four on it gets 0 points. Who tries it and then builds on the large table
-  gets 83 to 96 points, who then builds on the bare table 65. Each of the other runs got the verdict that it was designed to get; four are up to 2.4 points off, for reasons that `rollouts.md` names. One film is still to come.
-  The first recording had shown three faults in the robot's scripts, none in the scene; they are mended and filmed again.
+  gets 83 to 96 points, who then builds on the bare table 65. Each of the other runs got the verdict that it was designed to get; four are up to 2.4 points off, for reasons that `rollouts.md` names.
+  The first recordings had shown four faults in the robot's scripts, none in the scene; they are mended and filmed again.
 
 ## For your review
 
