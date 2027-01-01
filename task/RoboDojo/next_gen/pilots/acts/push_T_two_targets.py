@@ -38,7 +38,7 @@ def holds(item: layouts.Item, pitch: float = 90.0):
 
 def level(item: layouts.Item):
     """Grasps for carrying: across the stem where the block weighs as much on one side as on the other, or as near to that
-    as a finger gets beside the bar. Held elsewhere it hangs down by 60 degrees and sweeps away what lies below."""
+    as a finger gets beside the bar. Held elsewhere it can hang down by 60 degrees and sweep away what lies below."""
     length, width = item.size[:2]
     for angle in (90.0, 270.0):
         yield Grip(np.array([max(-length / 8, 0.012 - length / 4), 0.0, FLOOR]), arm.down(angle), width / 3 + 0.02)
@@ -96,11 +96,13 @@ def slide(
     leaves: bool = True,
     wary=None,
     lift: float = 0.0,
+    bar_ahead: bool = False,
 ) -> None:
     """Slide a block along ``points`` and turn it to ``yaw``: on the way, first where it lies, or last when it is there.
     The hands change where one no longer reaches. ``rests``: after every so many metres the hand waits for a look, as after
     each of the short moves of a robot that is told them one by one. ``wary``: the blocks that the hands should stay away
-    from, and how far. ``leaves``: the arms go home afterwards. ``lift``: the block is held so far above the table."""
+    from, and how far. ``leaves``: the arms go home afterwards. ``lift``: the block is held so far above the table.
+    ``bar_ahead``: it is taken by the stem only, so that no finger is in front of the bar."""
     position, quaternion = hands.pose(name)
     start = (position[:2], yaw_of(quaternion))
     if turn == "first":
@@ -113,9 +115,8 @@ def slide(
         poses = path(start, yaw, points)
     poses = [start, *poses]
     while len(poses) > 1:
-        options = [
-            (stretch(side, grip, poses), side, grip) for side in ("left", "right") for grip in holds(scene[name], pitch)
-        ]
+        grips = [g for g in holds(scene[name], pitch) if g.offset[0] > 0.0 or not bar_ahead]
+        options = [(stretch(side, grip, poses), side, grip) for side in ("left", "right") for grip in grips]
         covered = max(option[0] for option in options)
         if not covered:
             raise Unreachable(f"no hand slides {name} on from {np.round(poses[0][0], 2).tolist()}")
@@ -398,7 +399,7 @@ def put_right(hands: Hands, scene, *deals) -> None:
 
 def shoves(hands: Hands, scene, *, repairs: bool) -> None:
     """On its way home the second block is led against the first one, which already lies on its shape, and shoves it about
-    3 cm away."""
+    3 cm away. Its bar goes ahead: otherwise the fingers get there first, and not the block."""
     first, (name, points, yaw), third = T.pushes(scene)
     slide(hands, scene, *first)
     here = now(hands, scene)
@@ -406,16 +407,18 @@ def shoves(hands: Hands, scene, *, repairs: bool) -> None:
     start = np.array(block.pos[:2])
     ahead = np.array(laid.pos[:2]) - start
     far, ahead = float(np.linalg.norm(ahead)), ahead / np.linalg.norm(ahead)
+    facing = math.degrees(math.atan2(-ahead[1], -ahead[0]))  # the stem runs along +x
     ways = np.arange(0.0, far, 0.002)
-    touch = next(way for way in ways if layouts.clear(T.moved(block, *(start + way * ahead), block.yaw), laid) <= 0.0)
-    slide(hands, scene, name, [start + (touch + 0.03) * ahead], block.yaw)
+    touch = next(way for way in ways if layouts.clear(T.moved(block, *(start + way * ahead), facing), laid) <= 0.0)
+    slide(hands, scene, name, [start + max(touch - 0.02, 0.0) * ahead], facing, leaves=False)
+    slide(hands, scene, name, [start + (touch + 0.03) * ahead], facing, bar_ahead=True)
     if isinstance(hands.world, Paper):  # nothing gives way there
         shoved = np.array([*(np.array(laid.pos[:2]) + 0.03 * ahead), 0.0])
         hands.world.at[first[0]] = (shoved, hands.pose(first[0])[1])
+    slide(hands, scene, name, [start, *points], yaw)
     if repairs:
         deal_out(hands, scene)
     else:
-        slide(hands, scene, name, [start, *points], yaw)
         slide(hands, scene, *third)
 
 

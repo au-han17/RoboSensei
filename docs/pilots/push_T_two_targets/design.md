@@ -171,7 +171,7 @@ a red shape where it does not belong, as long as it is not left there.
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
 | S (staging) | the count of tries, from ten points | ten points: every block laid right at the first try | five tries too many or more |
-| C (care) | how far a block that has been laid on a red shape was shoved by another one. The block that lies across a red shape at the start does not count before it is laid | up to 5 mm | from 5 cm |
+| C (care) | how far a block that has been laid on a red shape was shoved by another one. The block that lies across a red shape at the start does not count before it is laid. A hand that moves a laid block costs nothing, because it may be setting it right | up to 5 mm | from 5 cm |
 | O (outcome) | red left showing plus block sticking out, added up over all three shapes, above the least that is possible in this scene | up to 1 cm² less than the next best deal leaves more: 19.0 to 27.5 cm², median 20.5 | nothing covered |
 | P (plan) | which block lies on which shape at the end, however badly | the best of the six deals | any other |
 | E (economy) | the shortest push (straight ways, and arcs for turning) divided by how far the blocks were moved | up to 1.25 times the shortest | falls in proportion: twice as far gives 9.4 of 15 |
@@ -196,9 +196,15 @@ block within 1 mm and 0.7° of its true place. On paper, a player with a reading
 sets right what seems more than 3 mm or 3° off, in 99% and 92%. With 3 mm and 3° it is 56% even then. In the simulator a player of that kind (1.5 mm and 1.5°, rounded numbers, the tools of the agents) passed in 9 of 10 scenes.
 
 **Without lifting.** A block does not count any more, however exactly it lies in the end, once a hand has held it more than 1 cm above the table, wherever and for however short a time, or has taken it more
-than 3 cm of its way while it was more than 5 mm off the table. Pushed blocks rise by 0.21 mm at most in the simulator (36 runs, 20 of them through the tools of the agents), and lifting one by a few millimetres to set it right costs nothing. Only one
-thing can lift a block by accident: under the head camera a black plate lies at the robot's edge of the table (x from -0.15 to 0.15, up to y = -0.425). A block that is slid against it can climb in the fingers. In the simulator one climbed 3.4 mm that way, which is why the
-limit is 5 mm and not 3, another one 11.5 mm. More than 1 cm counts as lifted also then. No good way leads there: on the shortest ways the blocks stay at least 4.9 cm away from the plate in every scene.
+than 3 cm of its way while it was more than 5 mm off the table. In the simulator pushed blocks rise by 0.21 mm at most when our scripts push them and by 2.2 mm at most
+in 42 games of the tested models, and lifting one by a few millimetres to set it right costs nothing. Two things can lift a block by accident:
+
+- *The plate under the head camera.* It is black and lies at the robot's edge of the table (x from -0.15 to 0.15, up to y = -0.425). A block that is slid against it can climb in the fingers. In the simulator one climbed 3.4 mm
+  that way, which is why the limit is 5 mm and not 3, another one 11.5 mm. No good way leads there: on the shortest ways the blocks stay at least 4.9 cm away from the plate in every scene.
+- *The other arm.* In one of 43 games the right arm ran into the left hand, which was holding a block. Hand and block were thrown 13 cm aside and sprang back, and the block was 10.4 mm up for a moment. Nothing told the model,
+  the pictures before and after look the same, and the run failed with every block in its place. That is a matter for the tools, not for the scoring: they should tell or prevent it.
+
+More than 1 cm counts as lifted in both cases.
 
 **The count of tries.** A block is *laid* on a red shape once it has rested on the table for half a second, covers at least 85% of what it can cover there at best, and points
 within 30° of its best heading there or of the red shape's. Each block's first shape is free. Every time a block is laid on *another* shape later is one more try. So two blocks that were
@@ -269,6 +275,8 @@ These are scripted traces without physics (`python -m task.RoboDojo.next_gen.pil
   equally thick) and from the lead of 20 cm², so no other mix of scenes prevents it. Shapes whose wrong part has another thickness would.
 - The limit asks for reading the pictures to about 2 mm and 2°. That is what "minimise" means, but a robot that has found the right deal can still fail by it. "Right deal" shows such runs, and the first question below is about it.
 - Holding a block by its stem and sliding it counts as pushing. So nobody has to know how a pushed block turns.
+- The deal is not hard for the tested models. In all 43 games that were finished on 2 January 2027 every block was laid on the right shape at the first try. They measure the shapes in the pictures and work the deal out.
+  40 of the 43 passed. Two failed because the blocks lay too far off (one of them by 13.9 mm; or all three by 4 to 5 mm), one by the collision of the arms. So far P and S do not tell these models apart, only O does.
 
 ## For the user to decide
 

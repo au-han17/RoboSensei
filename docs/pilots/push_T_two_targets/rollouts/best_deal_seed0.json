@@ -1,0 +1,106 @@
+{
+ "task": "push_T_two_targets",
+ "success": true,
+ "total": 100.0,
+ "success_weighted": 100.0,
+ "axes": {
+  "outcome": 1.0,
+  "plan": 1.0,
+  "staging": 1.0,
+  "economy": 1.0,
+  "care": 1.0
+ },
+ "weights": {
+  "outcome": 0.4,
+  "plan": 0.2,
+  "staging": 0.15,
+  "economy": 0.15,
+  "care": 0.1
+ },
+ "critical": [
+  "outcome",
+  "plan"
+ ],
+ "metrics": [
+  {
+   "id": "area_matched",
+   "axis": "outcome",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "best_deal",
+   "axis": "plan",
+   "use": "regret",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "tries",
+   "axis": "staging",
+   "use": "level",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "pushed_path",
+   "axis": "economy",
+   "use": "path_ratio",
+   "weight": 1.0,
+   "value": 1.0
+  },
+  {
+   "id": "laid_blocks_stay",
+   "axis": "care",
+   "use": "peak",
+   "weight": 1.0,
+   "value": 1.0
+  }
+ ],
+ "decisions": [
+  {
+   "id": "which_block_where",
+   "oracle": "least_miss",
+   "quality": 1.0,
+   "regret": 0.0,
+   "progress": 1.0,
+   "optimal_cost": 0.0058,
+   "observed_cost": 0.0058,
+   "reference_cost": 0.0068,
+   "choice": "medium_big_small",
+   "optimal_choice": "medium_big_small",
+   "committed_at": 376,
+   "detail": {
+    "miss": {
+     "small_medium_big": 0.0112,
+     "small_big_medium": 0.0081,
+     "medium_small_big": 0.0111,
+     "medium_big_small": 0.0058,
+     "big_small_medium": 0.0107,
+     "big_medium_small": 0.0084
+    }
+   }
+  }
+ ],
+ "rules": [],
+ "stages": [
+  {
+   "id": "shapes_matched",
+   "started_at": 0,
+   "done_at": 326
+  },
+  {
+   "id": "retreat",
+   "started_at": 326,
+   "done_at": 359
+  }
+ ],
+ "steps": 377,
+ "seconds": 18.096,
+ "told": {
+  "right deal": "yes",
+  "each within 7 mm and 7\u00b0": "yes",
+  "first try": "10 of 10"
+ }
+}
