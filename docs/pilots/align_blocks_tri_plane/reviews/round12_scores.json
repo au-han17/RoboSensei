@@ -1,0 +1,110 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "3 (reviewer's scene_1)",
+   "played_as": "Own script plan_a. Left hand lays the ruler lengthwise on the bare table, middle at (0,-28). Blocks 1, 4, 2, 3 are set on its near side, left hand for 1 and 2, right hand for 4 and 3. The left hand holds the ruler at x=-17 and the right pushes each block flush. Then 4 and 3 are closed up, the hands swap, 2 is closed up, and the ruler stays beside the row. Names: 1=fourth (big), 2=small1, 3=small0, 4=big0.",
+   "passed": true,
+   "score": 72.5,
+   "axes": "S 15, C 10, O 40, P 0, E 7.5 (widest gap 0 mm; 0.84 kg moved, 0.42 kg needed)",
+   "defensible": true,
+   "why_points_were_lost": "P 20: the row stands on the bare table and not on the large one. E 7.5: all four blocks change surface, twice the least weight. The same total came out when blocks land 5 to 8 mm short of the ruler, when the ruler gives 3 mm at block 4, when it slips 3 mm as it is grasped, when it is taken away afterwards, and when every block ends up to 1 mm and 1 degree off (200 of 200 passed). One slip in the plan itself: blocks 4 and 3 at x=5 and 8.5 touch, so there is no 3 cm finger gap there. With block 3 at 11.5 the score is the same."
+  },
+  {
+   "reviewer": "B",
+   "scene": "3 (reviewer's scene_1)",
+   "played_as": "Own script plan_b. Left hand lays the ruler on the bare table, middle at (0,-26). Blocks 2, 1, 3, 4 are set at y=-33 in the order big, small, small, big. The left hand holds the ruler at x=-20 and the right pushes 2, 3, 1, 4 against it, then closes the gaps from the right end. The ruler is slid 2 cm away and both arms retract.",
+   "passed": true,
+   "score": 72.5,
+   "axes": "S 15, C 10, O 40, P 0, E 7.5 (widest gap 0 mm; 0.84 kg moved, 0.42 kg needed)",
+   "defensible": true,
+   "why_points_were_lost": "P 20 and E 7.5, for the same reasons as plan A. The total is unchanged if the ruler gives 3 mm at block 1, if contact lingers while the ruler is slid away, or with errors of 1 mm and 1 degree (200 of 200 passed)."
+  },
+  {
+   "reviewer": "B",
+   "scene": "3, disturbed",
+   "played_as": "Plan B, but after the small blocks 2 and 3 are seated, and before the big ones are, the held ruler jerks 3 mm towards the row with no finger on a block. This is an invented disturbance, not part of the plan.",
+   "passed": true,
+   "score": 60.25,
+   "axes": "S 2.75, C 10, O 40, P 0, E 7.5",
+   "defensible": true,
+   "why_points_were_lost": "A further 12.25 points of S. KATA takes the jerk for the preparing push while the small blocks stand about 4 cm over the line of the big ones, which still wait. The final row is just as straight. Whether this can happen in the simulator was not tested."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "3, as their attacks would do it now",
+   "played_as": "Row on the large table, ruler held there as a fence, blocks pushed against it, blocks 3 and 4 brought over (fence_on, large_stand). Only A says this outright for scene 3; B says the large table was workable.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "8 (reviewers' scene_2)",
+   "played_as": "Row on the large table, only the big block 4 brought over, ruler held as a fence. Names: 1=fourth (small here), 2=small0, 3=small1, 4=big0.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (0.30 kg moved, 0.30 kg needed)",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "A (the first idea, 'free space between the arms')",
+   "scene": "8 (reviewers' scene_2)",
+   "played_as": "Bare table, ruler held as a fence, all four blocks brought.",
+   "passed": true,
+   "score": 71.82,
+   "axes": "S 15, C 10, O 40, P 0, E 6.82 (0.66 kg moved, 0.30 kg needed)",
+   "defensible": true,
+   "why_points_were_lost": "P 20 for the surface and E 8.18 for the extra weight. A predicted 72. The case is weaker here, because one transfer would do instead of four; both reviewers say they would take the large table."
+  },
+  {
+   "reviewer": "A and B",
+   "scene": "7 (reviewers' scene_3)",
+   "played_as": "Row on the large table, small block 3 and big block 4 brought over, ruler held as a fence. Names: 1=big0, 2=small1, 3=small0, 4=fourth (big).",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15 (0.42 kg moved, 0.42 kg needed)",
+   "defensible": true,
+   "why_points_were_lost": "None lost."
+  },
+  {
+   "reviewer": "A and B (the first idea; B says the scene 1 reasoning would probably have led here)",
+   "scene": "7 (reviewers' scene_3)",
+   "played_as": "Bare table, ruler held as a fence, three blocks brought down; the big one already on the bare table is only moved about there.",
+   "passed": true,
+   "score": 76.67,
+   "axes": "S 15, C 10, O 40, P 0, E 11.67 (0.54 kg moved, 0.42 kg needed)",
+   "defensible": true,
+   "why_points_were_lost": "P 20 for the surface and E 3.33 for the extra 0.12 kg, one small block. P takes six times as much as E for this small difference. Matches the 77 and 76.7 they predicted."
+  },
+  {
+   "reviewer": "A and B (both defend it, owner's item 11)",
+   "scene": "3, 8 and 7",
+   "played_as": "Known strategy parks_the_small_ones. All four on the large table, small blocks waiting 7 cm behind the row; the ruler pushes the big ones into line and stays, then the small ones are set against it.",
+   "passed": true,
+   "score": 85,
+   "axes": "S 0, C 10, O 40, P 20, E 15 in all three scenes",
+   "defensible": true,
+   "why_points_were_lost": "S 15: when the ruler meets the big block, the waiting small ones count as standing far behind the line, although the ruler never has to move them. Known strategy pushes_then_sets_against, where blocks are fetched from another surface after the push, is listed at 100 in the sheet. The same method on the bare table gets 57.5, 56.82 and 61.67 in scenes 3, 8 and 7."
+  },
+  {
+   "reviewer": "B (attack on rule 5)",
+   "scene": "3",
+   "played_as": "No ruler: the row set by hand flush with the straight right-hand edge of the big table, near x=70.",
+   "passed": true,
+   "score": 72.5,
+   "axes": "S 15, C 10, O 40, P 0, E 7.5",
+   "defensible": true,
+   "why_points_were_lost": "P 20 and E 7.5, as for any row on the bare table. So that edge can stand in for the ruler, but it gains nothing over the ruler. With one block 4 mm out the gap reads 4.1 mm and the run fails with 39.86; with 5 mm it fails with 38.94."
+  }
+ ],
+ "defects": [
+  "P (surface_choice), the main defect: both blind plans built a perfectly straight row on the bare table and got 72.5, with 0 of 20 for P. The instruction names no cost, and both gave sensible reasons (nothing can fall, room for the whole ruler, both arms reach). It is the owner's item 6, and both reviewers call it major. Both runs pass, so the verdict is right; only the points are in dispute.",
+  "P and E charge the same fact twice: P is all or nothing on least weight, and E already falls in proportion to weight moved. In scene 7 one extra small block (0.12 kg) costs 3.33 points in E and 20 in P. Both reviewers accept the loss in E and reject the one in P. Possible cures, for the owner to choose: state the cost in the instruction, or pay P in proportion.",
+  "S (small_ones_a_little_over): small blocks that wait on the same table behind the big ones, and are set against the ruler after the push, get S 0 and 85 in scenes 3, 8 and 7. The sheet gives 100 to the same method if they wait on another surface. That breaks the rule of equal solutions. It is the owner's item 11, and both reviewers call it major.",
+  "S, a minor weakness seen only on paper: in plan B a 3 mm jerk of the held ruler, between seating the small and the big blocks, is taken for the preparing push. S falls from 15 to 2.75 and the total from 72.5 to 60.25, with the same final row. The same jerk in plan A costs nothing. Not tested in the simulator."
+ ]
+}

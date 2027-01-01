@@ -83,6 +83,15 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   best; the tables also say whether the deal was right and whether every block lies within 7 mm and 7° of its best place. Two rounds with two new reviewers each: the last one found no blocker and no major fault. 38
   executions on paper have the verdict of the design, 76 claims hold over 600 scenes, and the intended execution passed with 100 in ten scenes of the simulator. The red of the shapes is an object of
   our own (`Geometry/red_square`), because three shapes with parts of any length cannot be made from RoboDojo's red T. The films follow.
+- **Align: black tables with legs, and a small one that looks big enough.** In the film the robot stood all four blocks on the small surface. Now both surfaces are black oval tables on four legs.
+  The small one is a narrow tray: along its middle it is just longer than the row (14.1 cm for a row of 14, 13.1 for one of 13), but its edge rises at both ends, and there the last block leans on it, about 2 cm too high.
+  In the simulator none of 48 rows of four, in every order, stood flat there; only a heap in two rows did, and that is no straight row. A big block weighs 2.5 times as much as a small one, and in half of the scenes there is one big block and three small
+  ones, so that the habit "big ones first" is sometimes wrong. A block may stand 4 mm off the line. The preparation is over when the ruler touches the first block; then the line through the middles of both big
+  blocks counts, and the small ones shall stand a little over it, so that the ruler meets them first. Efficiency counts and is not mentioned. 43 executions on paper have the verdict of the design, 44
+  claims hold over 200 scenes. In the simulator the intended execution passed with 99 to 100 points in nine of ten scenes; in the tenth the script's hand swept two blocks away on its way to the ruler. The hand now
+  keeps its distance, and the ten scenes are being played again. Two new reviewers found no blocker and no major fault. What they call major is yours to decide: no word says that moved
+  weight counts, the large table is right in every scene, and small blocks that wait behind the big ones until those are straight get 85 instead of 100. The tables are objects of our own
+  (`Geometry/oval_table`).
 - **A page of an episode says in words what the scoring saw,** where a task offers it: in pour how far off the lines the water stands, how close it could have come, and which blocks lie
   in the mugs. A moment that falls into the last second, after the end of the film, is shown with the film's last picture. In the table of all episodes
   of a task, what does not count in a failed run is pale, and a sentence that differs from scene to scene stands beside each scene. So does what would have been right there, for example which blocks belong into the mugs.

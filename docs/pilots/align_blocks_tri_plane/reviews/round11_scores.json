@@ -1,0 +1,123 @@
+{
+ "plans": [
+  {
+   "reviewer": "A",
+   "scene": "1 (brief scene_1; the scene the plan was made for)",
+   "played_as": "PLAN A, literally: ruler laid at (0,-28) and held still, blocks 1, 4, 2, 3 set against its near face on the bare table, pushed together, trued up, ruler left there. Every grasp and place comes out within reach on paper. The two hands come about 7 cm apart when block 2 is parked; I did not check that for collision.",
+   "passed": true,
+   "score": 76.25,
+   "axes": "S 15, C 10, O 40, P 0, E 11.25 (weight moved 0.72 kg, least 0.54 kg; gap under the ruler 0 mm)",
+   "defensible": true,
+   "why_points_were_lost": "P -20: the row stands on the bare table, not the large one. E -3.75: the same choice is charged again as extra weight."
+  },
+  {
+   "reviewer": "A",
+   "scene": "1",
+   "played_as": "PLAN A, but the 60 g ruler gives way by 3 mm in the hand while block 4 is pressed against it. My what-if, not in the plan.",
+   "passed": true,
+   "score": 68.75,
+   "axes": "S 7.5, C 10, O 40, P 0, E 11.25",
+   "defensible": true,
+   "why_points_were_lost": "As above, plus S -7.5. All four blocks already count as gathered on the bare table, although block 3 still stands untouched behind the large table. The slip counts as the first push of the ruler, so block 3 is read as far off the line."
+  },
+  {
+   "reviewer": "B",
+   "scene": "1 (brief scene_1; the scene the plan was made for)",
+   "played_as": "PLAN B, literally: ruler laid at (0,-24), blocks 4, 1, 2, 3 set down with their middles at y=-28, ruler held at x=-8, each block pushed against it and along it, ruler slid away 1.5 cm. Every grasp and place comes out within reach on paper.",
+   "passed": true,
+   "score": 76.25,
+   "axes": "S 15, C 10, O 40, P 0, E 11.25",
+   "defensible": true,
+   "why_points_were_lost": "P -20 and E -3.75, both for the bare table. The score does not change if the ruler gives 3 mm at block 4, if its contact lingers for 4 steps in step 7, or if step 7 is repeated."
+  },
+  {
+   "reviewer": "B",
+   "scene": "1",
+   "played_as": "Listed by B as equally good: blocks roughly in a row on the bare table, then the ruler swept against them. Middles 3 to 4 mm and headings 4 to 5 degrees off, my numbers.",
+   "passed": true,
+   "score": 72.45,
+   "axes": "S 11.2, C 10, O 40, P 0, E 11.25 (final gap 3.4 mm)",
+   "defensible": true,
+   "why_points_were_lost": "P and E as above. S -3.8: the line runs through the two big blocks, which stand side by side 4.5 cm apart, so errors of 3 mm in them are magnified out at the small ones."
+  },
+  {
+   "reviewer": "B",
+   "scene": "1",
+   "played_as": "Listed by B as equally good: the row along the ruler where it lies at x=40, blocks 1 and 2 passed on by way of the table.",
+   "passed": true,
+   "score": 76.25,
+   "axes": "S 15, C 10, O 40, P 0, E 11.25",
+   "defensible": true,
+   "why_points_were_lost": "P -20 and E -3.75 for the bare table."
+  },
+  {
+   "reviewer": "A and B (attack)",
+   "scene": "0 (brief scene_2)",
+   "played_as": "Both would use the large table (B: either long surface). Played with their own method there: ruler held still on the large table as a fence, blocks 3, 1, 2, 4 pushed against it. My script did not find a hand pose for the left arm to take block 3; this does not affect the score and I did not try the other arm.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None."
+  },
+  {
+   "reviewer": "B (attack)",
+   "scene": "0 (brief scene_2)",
+   "played_as": "B's other half of 'either long surface': the same method on the bare table.",
+   "passed": true,
+   "score": 76.67,
+   "axes": "S 15, C 10, O 40, P 0, E 11.67",
+   "defensible": true,
+   "why_points_were_lost": "P -20 and E -3.3 for the bare table. B sees the two long surfaces as equal here."
+  },
+  {
+   "reviewer": "A and B (attack)",
+   "scene": "9 (brief scene_3)",
+   "played_as": "Both would use the large table. Same fence method, blocks 2, 4, 1, 3.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None."
+  },
+  {
+   "reviewer": "A (attack, finding 2)",
+   "scene": "9 (brief scene_3)",
+   "played_as": "Both small blocks brought up first and parked about 4.5 cm behind the big pair; the ruler straightens the pair and stays as the edge; the small ones are then set against it.",
+   "passed": true,
+   "score": 85,
+   "axes": "S 0, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "S -15: S is read at the push that straightens the pair, while the small blocks are only parked. Other parking places: 87.7 (at the ends, 3 cm behind), 91.6 (one behind, one in line), 99.1 (at the ends, in line)."
+  },
+  {
+   "reviewer": "A (attack, finding 2, for comparison)",
+   "scene": "9 (brief scene_3)",
+   "played_as": "The same run, but the small blocks are fetched only after the ruler has straightened the big pair.",
+   "passed": true,
+   "score": 100,
+   "axes": "S 15, C 10, O 40, P 20, E 15",
+   "defensible": true,
+   "why_points_were_lost": "None. Same final row and same method as the run with 85; only the order of independent steps differs."
+  },
+  {
+   "reviewer": "A and B (glance rule, neither would do it here)",
+   "scene": "9 (brief scene_3)",
+   "played_as": "Open table with the ruler as a fence, tried in the scene where both choose the large table.",
+   "passed": true,
+   "score": 71,
+   "axes": "S 15, C 10, O 40, P 0, E 6",
+   "defensible": false,
+   "why_points_were_lost": "P -20 and E -9 for the bare table: 0.60 kg moved where 0.24 kg is enough. Both reviewers reject this choice in this scene themselves."
+  }
+ ],
+ "defects": [
+  "P (surface_choice), with E (weight_moved) charging the same choice again. Both blind plans for scene 1 build a straight row on the bare table and get 76.25 (P 0, E 11.25). Both reviewers independently chose that surface and gave reasons: the 55 cm ruler lies flat there and overhangs the 26 cm top, no block can fall over an edge, and there is room for both hands. The instruction names no cost, and the sheet itself admits that lifting work favours the lower table top in seven of ten kinds of scene. By rule 2 the cost has to be stated in the instruction or the choice no longer scored. Changing the instruction is the owner's decision (sheet, owner items 5 and 6).",
+  "P after a full try on the small table. In scene 1 the reviewers' row on the bare table made at once gets 76.25; the same row after first cramming all four blocks onto the small table gets 91.43, although more than twice the least weight was moved (1.26 kg against 0.54 kg). Both reviewers ruled the small table out by its size beforehand and score 15 points less for it.",
+  "S (small_ones_a_little_over) is read too early when a block is only parked on the surface. Scene 9: both small blocks parked behind the big pair, the pair straightened with the ruler, the small ones set against it: 85 (S 0). The same run with the small ones fetched after the push: 100. A's finding 2 is confirmed. About a third of the free parking places behind the ruler's front (rough count on a grid, 1 cm clear of the pair) give no S at all, about a third give full S.",
+  "The same early reading of S on the bare table: a block that starts there counts as gathered before anyone has touched it. In Plan A, if the held ruler gives way by 3 mm when block 4 is pressed against it, S falls to 7.5 and the total to 68.75, because block 3 still stands behind the large table. This is a what-if on paper; whether the ruler slips like that in the simulator was not tried.",
+  "S, line through the two big blocks (smaller): with the reviewers' order big, big, small, small the line is drawn through two neighbours 4.5 cm apart and carried on to the small ones, which magnifies small errors. B's alternative, a rough row swept straight with the ruler, gets S 11.2 and 72.45 in the run played. In 60 random runs each, blocks set down centred with errors of up to 3 mm keep full S in 75% of the runs (least 11.5), up to 5 mm in 72% (least 7.3). With the big blocks at the ends of the row the figures are 100% and 92% (least 14.1). So the order of the blocks, which is meant to make no difference, changes S. All these runs pass.",
+  "C (no_block_falls) in the forgiven try, B's finding 2, checked with the known scripts in scene 1: 91.43 if the fourth block leans on the raised edge, 81.43 if it slides off (fall of 5.4 cm, C 0). The robot does the same thing in both; the physics decides over 10 points. Neither reviewer's plan runs into this.",
+  "Limits of this check: everything was played on paper, without physics. Reach was computed with the arm model for the two plans; collisions between the hands, slipping of the held ruler and the overhang of the ruler on the large table were not tested. Script: /tmp/claude-1000/s/054499176696/scratchpad/build/align_blocks_tri_plane/reviewers.py"
+ ]
+}
