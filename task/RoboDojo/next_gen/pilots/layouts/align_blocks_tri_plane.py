@@ -55,7 +55,7 @@ LARGE_AT, SMALL_AT = ((0.130, -0.100), (0.015, 0.015)), ((-0.190, -0.115), (0.01
 TABLES_APART = 0.10
 LOOSE = ((-0.24, 0.24), (-0.32, 0.09))  # where blocks lie on the bare table
 BASES = np.array([[-0.30, -0.45], [0.30, -0.45]])  # of the two arms
-CALLS = 500  # of an agent's tools: the script needs about 125, and 230 if it tries the small table first
+CALLS = 500  # of an agent's tools: the script needs about 125, and 209 if it tries the small table first (about 300 on paper)
 HAND_SPARE = 0.005  # room between a row that is set down by hand and the rim of the large table
 
 # What stands where at the start: small table, large table, bare table (B big, s small), and whether a loose block lies
@@ -678,6 +678,7 @@ def in_words(compiled, trace) -> list[str]:
     wanted += ["arms_home", "$least_weight", "$large_weight", "$table_weight", "$two_big", on_small, *counts, *leans]
     wanted += [*(f"{name}_fell" for name in NAMES), *({"held": name} for name in NAMES)]
     wanted += [*({"z": name} for name in NAMES), *({"on": [name, "small_top"]} for name in NAMES)]
+    wanted += [{axis: name} for name in NAMES for axis in ("x", "y", "yaw")]
     series = compiled.series(trace, *wanted)
     last = {name: float(values[-1]) for name, values in series.items()}
     seen = lambda signal: last[repr(signal)]  # noqa: E731
@@ -695,6 +696,17 @@ def in_words(compiled, trace) -> list[str]:
             f"All four blocks stand on {places[where]}. The widest gap under a ruler laid along them is {gap:.1f} mm; "
             f"{1000 * LIMIT:.0f} mm are allowed{'' if straight else ', so the run fails'}."
         ]
+        spots = np.array([[seen({axis: name}) for axis in "xy"] for name in NAMES])
+        (along, across), spots = np.linalg.svd(spots - spots.mean(axis=0))[2], spots - spots.mean(axis=0)
+        off = 1000 * float(np.ptp(spots @ across))
+        row = math.degrees(math.atan2(along[1], along[0]))
+        askew = [abs((math.degrees(seen({"yaw": name})) - row + 45) % 90 - 45) for name in NAMES]
+        turned = sorted((angle for angle in askew if angle > 8), reverse=True)
+        if not straight and off <= 1000 * LIMIT and turned:
+            said.append(
+                f"Their middles lie on one line to within {off:.1f} mm, but {number[len(turned)]} of them {'is' if len(turned) == 1 else 'are'} "
+                f"turned against it by {' and '.join(f'{angle:.0f}' for angle in turned)} degrees, so the ruler meets corners instead of sides."
+            )
     else:
         verb = "stands" if most == 1 else "stand"
         said = [
@@ -716,7 +728,7 @@ def in_words(compiled, trace) -> list[str]:
         said += [f"{', '.join(texts).capitalize()}."] if texts else []
     if last["was_let_go"] and last["pushed"]:
         before = 1000 * last["gap_when_let_go"]
-        said.append(f"It was {before:.1f} mm when the last block was let go; the rest is the work of the ruler.")
+        said.append(f"It was {before:.1f} mm when the last block was let go, before the ruler touched the row.")
     if most == 4 and straight and last["arms_home"] < 0.5:
         said.append("An arm is still out over the table: that alone fails the run.")
 

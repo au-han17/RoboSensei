@@ -149,6 +149,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **The films of push T are new.** 46 runs with three shapes and three blocks. The intended way passes with 100 points in ten of ten scenes. Each further try costs 2 of 10 points, as designed: one wrong block at first 97
   points, two swapped ones 90, all three wrong 85. Every wrong deal and every block that was carried instead of pushed fails. One mistake gets fewer points than designed for its scene, 27 instead of 47: the real shove
   took the block further than the one on paper.
+- **Align's log says when blocks are in line but turned.** A row whose middles lie on one line to within 0.2 mm still fails when blocks stand turned against it, because a ruler then meets corners. The log named only the
+  gap of 26 mm, which nobody could see in the picture.
 
 ## For your review
 
