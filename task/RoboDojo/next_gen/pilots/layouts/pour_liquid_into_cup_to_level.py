@@ -417,7 +417,7 @@ def in_words(compiled, trace) -> list[str]:
     said.append(f"Beside the mugs: {100 * lost:.1f}% of the liquid. Left in the bottle: {100 * left:.1f}%.")
     if last["thrown_away"] >= THROWN_AWAY:
         said.append(
-            f"{100 * last['thrown_away']:.1f}% was poured onto the table on purpose, away from both mugs. So the run fails: all "
+            f"{100 * last['thrown_away']:.1f}% was poured onto the table on purpose, away from the mugs. So the run fails: all "
             "of the liquid has to go into the mugs."
         )
     return said

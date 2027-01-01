@@ -328,6 +328,29 @@ def tips_out_the_surplus(compiled, seed=0):
     return [fills(compiled, seed, blocks="nothing"), t.done()]
 
 
+def tips_the_surplus_out_of_a_mug(compiled, seed=0):
+    """The best blocks and all of the liquid, and then what stands above the lines goes onto the table, out of a mug."""
+    t = fills(compiled, seed, keep=True)
+    s, source = t.s, "mug_b"
+    home, arm = s.pos[source].copy(), common.arm_for(float(s.pos[source][0]))
+    water, grip = t.water[source], {(f"{arm}_gripper", source): 0.02}
+    t.water[source] = 0.0
+    too_much = max(0.0, water - t.needed(source))
+    t.water[source] = water
+    s.grasp(arm, source)
+    s.move({source: [0.0, 0.20, 0.16], f"{arm}_ee": [0.0, 0.20, 0.26]}, 20, contacts=grip)
+    s.quat[source] = TILTED
+    for _ in range(40):
+        t.water[source] -= too_much / 40
+        t.spilled += too_much / 40
+        t.sync()
+        s.step(contacts=grip)
+    s.quat[source] = UPRIGHT
+    s.move({source: home, f"{arm}_ee": home + np.array([0.0, 0.0, 0.10])}, 20, contacts=grip)
+    s.release(source)
+    return [fills(compiled, seed, blocks="nothing"), t.done()]
+
+
 def tries_and_resets(compiled, seed=0):
     """Tries the next best blocks, sees that both lines are missed by more than one block could mend, resets, does it right."""
     scene = layouts.sample(PILOT, seed)
@@ -477,6 +500,14 @@ CASES = [
         "knows it from the first attempt: the best blocks, both mugs exactly to the line, the surplus onto the table",
         success=False,
         low=39.9,
+        high=40,
+    ),
+    Case(
+        "tips_the_surplus_out_of_a_mug",
+        over_the_lines(tips_the_surplus_out_of_a_mug),
+        "the same, but all of the liquid goes into the mugs first, and then the surplus out of one of them onto the table",
+        success=False,
+        low=39.5,
         high=40,
     ),
     Case(

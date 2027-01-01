@@ -44,6 +44,8 @@ frames:
   mouth: {of: bottle, offset: [0.0, 0.0, 0.2616], doc: the middle of its opening}
   middle_a: {of: mug_a, offset: [-0.0147, 0.0, 0.0], doc: "the axis of the mug, which has its handle on one side"}
   middle_b: {of: mug_b, offset: [-0.0147, 0.0, 0.0]}
+  rim_a: {of: mug_a, offset: [-0.0147, 0.0, 0.1076], doc: the middle of its opening}
+  rim_b: {of: mug_b, offset: [-0.0147, 0.0, 0.1076]}
 
 regions:
   in_a: {on: mug_a, kind: container, radius: 0.030, top: 0.0076, band: [-0.01, 0.085]}
@@ -110,7 +112,27 @@ signals:
       - {gt: [{dist_xy: [mouth, middle_b]}, 0.10]}
   left_the_bottle: {sub: [{hold: [{ext: in_bottle}, {not: aims_at_no_mug}]}, {ext: in_bottle}]}
   fell_on_the_table: {sub: [{ext: spilled}, {hold: [{ext: spilled}, {not: aims_at_no_mug}]}]}
-  thrown_away: {cummax: {min: [left_the_bottle, fell_on_the_table]}}
+  # The same out of a mug: it is in the air, tipped by more than 20 degrees, and its opening is more than 10 cm from the middle
+  # of the other mug. A mug that is knocked over does not count: its middle never comes higher than 6.2 cm.
+  a_aims_at_no_mug:
+    and:
+      - {gt: [{tilt: mug_a}, 0.35]}
+      - {gt: [{mean: [{z: mug_a}, {z: rim_a}]}, 0.065]}
+      - {gt: [{dist_xy: [rim_a, middle_b]}, 0.10]}
+  b_aims_at_no_mug:
+    and:
+      - {gt: [{tilt: mug_b}, 0.35]}
+      - {gt: [{mean: [{z: mug_b}, {z: rim_b}]}, 0.065]}
+      - {gt: [{dist_xy: [rim_b, middle_a]}, 0.10]}
+  out_of_mug_a:
+    min:
+      - {div: [{sub: [{hold: [{ext: level/mug_a}, {not: a_aims_at_no_mug}]}, {ext: level/mug_a}]}, $water]}
+      - {sub: [{ext: spilled}, {hold: [{ext: spilled}, {not: a_aims_at_no_mug}]}]}
+  out_of_mug_b:
+    min:
+      - {div: [{sub: [{hold: [{ext: level/mug_b}, {not: b_aims_at_no_mug}]}, {ext: level/mug_b}]}, $water]}
+      - {sub: [{ext: spilled}, {hold: [{ext: spilled}, {not: b_aims_at_no_mug}]}]}
+  thrown_away: {cummax: {max: [{min: [left_the_bottle, fell_on_the_table]}, out_of_mug_a, out_of_mug_b]}}
   small_1_in: {and: [{or: [{in: [block_small_1, in_a]}, {in: [block_small_1, in_b]}]}, {not: {held: block_small_1}}]}
   small_2_in: {and: [{or: [{in: [block_small_2, in_a]}, {in: [block_small_2, in_b]}]}, {not: {held: block_small_2}}]}
   big_in: {and: [{or: [{in: [block_big, in_a]}, {in: [block_big, in_b]}]}, {not: {held: block_big}}]}
@@ -187,7 +209,8 @@ metrics:
         missing as well, so a block more can be the best choice then; what is lost later counts like a rest in the bottle.
         Nothing from 2.4 mm on: the next best set is at least 5.4 mm worse, or 4.1 after half a percent was lost.
         Nothing either for whoever leaves liquid in the bottle, or pours half a percent of it or more onto the table on purpose,
-        away from both mugs: all of it has to go into the mugs, and that is what makes the choice hard.
+        out of the bottle or out of a mug and more than 10 cm away from any other mug: all of it has to go into the mugs, and
+        that is what makes the choice hard.
         Read off what lies in the mugs at the end of the last attempt
   staging:
     - id: shortage_known

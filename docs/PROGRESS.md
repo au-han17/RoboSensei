@@ -157,6 +157,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   0.9 cm at most. That shove gets 99 now, one of 9 cm 97, carrying the bowl away 94 to 96. No verdict changes by this. Checked: 32 executions over 100 scenes, 0 problems, and all 48 claims about the scenes over 300 scenes.
 - **The logs say where it cannot be judged whether a text on the table was followed.** Some texts are judged by the scene as it is left, and that says nothing where a game ended at its limit. The table had left such cells
   empty.
+- **Pour: water tipped out of a mug on purpose fails as well.** The rule looked at the bottle only. Who tipped the surplus out of a mug onto the table passed with 95 to 99 points, although your notes say that the perfect state
+  cannot be reached. Now a run fails when water is poured onto the table more than 10 cm away from a mug, whatever it comes out of; a mug that is knocked over stays an accident. Checked: a new execution that does it fails with
+  40 points in 50 scenes, all 36 claims hold over 300 scenes, and 112 recorded pours keep their verdicts and points.
 
 ## For your review
 

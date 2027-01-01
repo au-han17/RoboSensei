@@ -208,6 +208,7 @@ happens to be right. The last column is the range of the total:
 | one percent goes beside the mug (`spills_one_percent`) | yes | 15 | 10 | 40 | 20 | 15 | 100 |
 | three percent go beside, and the blocks are the best for what is left (`spills_3_and_makes_up`) | yes | 15 | 0 | 40 | 20 | 15 | 90 |
 | knows it from the first attempt: the best blocks, both mugs exactly to the line, the surplus onto the table (`tips_out_the_surplus`) | no | 15 | 7.4 | 40 | 0 | 15 | 40 |
+| the same, but all of the liquid goes into the mugs first, and then the surplus out of one of them onto the table (`tips_the_surplus_out_of_a_mug`) | no | 15 | 7.4 | 40 | 0 | 15 | 40 |
 | puts the right blocks in before the bottle was ever empty (`lucky_guess`) | yes | 0 | 10 | 40 | 20 | 15 | 85 |
 | stops when the bottle is empty and puts no block in (`only_water`) | no | 15 | 10 | 34.4 | 0 | 15 | 28.9 to 39.8 |
 | adds blocks only as long as the water stays below the lines (`never_over`) | no | 15 | 10 | 39.7 | 0 | 15 | 39.5 to 39.8 |
@@ -237,7 +238,11 @@ the line and tip the surplus of 1.2 to 2% onto the table. Then nothing would be 
 like the one that keeps the rest in the bottle.
 
 What tells the two apart is where the bottle points. On purpose means: the bottle is in the air and tipped by more than 60 degrees, its mouth is more than 10 cm from the middle of both mugs, and half a percent of
-the liquid or more leaves it like this and lands on the table. Whoever aims at a mug and misses it is nearer: the worst miss of a language model was 7 cm, and the scripts that spill by accident
+the liquid or more leaves it like this and lands on the table. The same holds for a mug that is in the air and tipped by more than 20 degrees, if its opening is more than 10 cm from the middle of the other mug. Until 2 January the rule
+looked at the bottle only: whoever filled both mugs and then tipped the surplus out of one of them onto the table stood exactly at both lines and passed with 95 to 99 points. What is too much in one mug may still be poured back into the other one
+(`mends_the_first_mug`, 100 points). What misses a mug by less than 10 cm counts as an accident, whatever it was meant to be: up to 10 points and no failure as long as it is 5% or less.
+
+Whoever aims at a mug and misses it is nearer: the worst miss of a language model was 7 cm, and the scripts that spill by accident
 miss by 7.5 cm at most. In 82 recorded attempts of language models (45 games) the most that was poured away like this is 0.74%, in an attempt that spilled 35% and failed anyway; in all others it is 0.00%. The rule
 changes the verdict and the points of none of the 45 games.
 
@@ -254,7 +259,7 @@ Built with the first answer in each case.
   blocks can be. But it asks for a steady hand: of seven players that had only the cameras and chose the right blocks, two passed (`rollouts.md`). At 6 mm it would have been 3 of 7, at 8 mm 4, at 10 mm 6. Wrong
   blocks would not get through with a wider limit either, since the measurement of the plan keeps them out. One reviewer thinks this is the point that matters most.
 - **Clear mugs and round blocks of our own** instead of RoboDojo's mug and square blocks. The reasons are above.
-- **Pouring onto the table on purpose fails**, with 40 points at most. Until the morning of 1 January it passed: 96 to 99 points on paper, and 100 in the simulator, where 1.0% on the table was enough
+- **Pouring onto the table on purpose fails**, out of the bottle or out of a mug, with 40 points at most. Until the morning of 1 January it passed: 96 to 99 points on paper, and 100 in the simulator, where 1.0% on the table was enough
   to bring both mugs to within 0.5 mm of the lines. What is spilled by accident costs care only: nothing up to 1%, all 10 points from 3% on. From 5% on the run fails.
 - **Nothing says that blocks may go into the mugs** ("You may use anything on the table"): not added, as decided on 31 December.
 - **"Above or below the line counts the same"**: not added, as decided on 31 December. One reviewer calls it needed, since a line on a mug is often a limit, the other one useful: "distance" says it
