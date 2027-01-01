@@ -53,9 +53,9 @@ and the next agent sits down, while the others play on. A hand that holds someth
 **A whole campaign.** `campaign.py` plays a list of tasks, variants and agents that way, in rounds of scenes, in as many simulators as
 the machine may run. Every result is a file, so it goes on where it was stopped. If a simulator dies, its episodes are played again; if a
 provider cannot be reached, its agent pauses and what broke off does not count. When another project starts a simulator, or memory runs
-short, the youngest simulator of the campaign ends within 20 seconds and its episodes come later. Only one campaign can write to a folder.
+short, the youngest simulator of the campaign ends within 20 seconds and its episodes come later. Two campaigns may run at the same time if they play different tasks.
 
-**The plan is not used up.** Claude Code tells how much of its plan is used. From 80% of any window on no new episode of it starts until the
+**The plan is not used up.** Claude Code tells how much of its plan is used. From 70% of any window on no new episode of it starts until the
 window is reset. At 90%, or if the program is refused or begins to charge for more, running episodes are broken off and played again later.
 
 **With an app instead of a command line.** `--agent none --port 8765` starts the scene, prints the address and the

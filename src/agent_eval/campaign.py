@@ -6,7 +6,11 @@
 
 All tasks are played in the scenes of the first round before the second one starts, so what is there when time or a plan
 runs out covers every task and agent alike. An agent whose plan is used up pauses, and the others go on. Whatever has a
-``result.json`` is not played again: the same command goes on where it was stopped.
+``result.json`` is not played again: the same command goes on where it was stopped. Two of these programs may run at the
+same time as long as they play different tasks.
+
+A place in the simulator keeps its scene, so --scenes should be a multiple of the number of scenes in a round. With 16
+places for ten scenes, four scenes have only one place, and everything waits for those.
 """
 
 import argparse
@@ -118,12 +122,15 @@ def main() -> int:
         sys.exit(f"There is no such variant: {', '.join(unknown)}")
     plan = Plan(args, tasks, Path(args.out).resolve())
     plan.out.mkdir(parents=True, exist_ok=True)
-    lock = open(plan.out / "campaign.lock", "w")  # held until this program ends, however it ends
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        sys.exit(f"Another campaign is writing to {plan.out}.")
-    (plan.out / "campaign.json").write_text(json.dumps(vars(args), indent=1))
+    locks = []  # one for each task, held until this program ends, however it ends
+    for task in tasks:
+        (plan.out / task).mkdir(exist_ok=True)
+        locks.append(open(plan.out / task / "campaign.lock", "w"))
+        try:
+            fcntl.flock(locks[-1], fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            sys.exit(f"Another campaign plays {task} in {plan.out}.")
+        (plan.out / task / "campaign.json").write_text(json.dumps(vars(args), indent=1))
     lanes = [threading.Thread(target=plan.lane) for _ in range(int(os.environ.get("SIMULATORS_AT_ONCE", "1")))]
     for lane in lanes:
         lane.start()

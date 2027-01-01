@@ -207,7 +207,7 @@ def strangers(record: Path) -> list[str]:
     return sorted(name for name in found if not name.startswith(f"{SERVER}:"))
 
 
-FULL = 0.8  # of a window of the Claude plan: the rest is left to whoever works with it, and nothing is paid for
+FULL = 0.7  # of a window of the Claude plan: the rest is for the episodes that still run and for whoever works with it
 STOP = 0.9  # here even running episodes are broken off: beyond the plan, every further answer may cost money
 TAIL = 8_000_000  # bytes at the end of a record in which the latest word on the plan is looked for
 PICTURE = re.compile(r"[A-Za-z0-9+/=]{100,}")  # written out as letters, among which any short word turns up by chance
