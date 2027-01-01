@@ -389,8 +389,8 @@ def in_words(compiled, trace) -> list[str]:
         said.append("To pass, all three bowls have to be stacked, the dolls in order and both hands back.")
     if not found["passes"]:
         return said
-    free = round(trace.params["fewest_grasps"]) + 2
-    enough = f"{free - 2} are enough, and " if found["grasps"] > free else ""
+    free = round(trace.params["fewest_grasps"]) + 1
+    enough = f"{free - 1} are enough, and " if found["grasps"] > free else ""
     said.append(f"It took {found['grasps']:.0f} grasps; {enough}up to {free} cost nothing.")
     if found["ever_on_a_doll"]:
         said.append("On the way a bowl was let go on top of a doll.")
@@ -399,15 +399,13 @@ def in_words(compiled, trace) -> list[str]:
         said.append(f"On the way a doll or a bowl tipped by {lean:.0f} degrees; up to 29 cost nothing.")
     if found["base_stayed"] < 1:
         how = f"moved by {100 * found['base_was_off']:.0f} cm; up to 5 cm are free"
-        if found["big_on_another"]:
-            how = "lifted onto another one"
+        if found["base_was_lifted"]:
+            how = "lifted onto another one" if found["big_on_another"] else "lifted off the table"
         said += [
             f"The big bowl was {how}. That cost {found['points_for_moving_it']:.1f} points.",
             f"If moving it cost all of economy, this run would get {found['points_if_moving_cost_all']:.0f} points; "
             f"if it failed the run, {found['points_if_moving_failed_it']:.0f}.",
         ]
-    elif found["base_was_lifted"]:
-        said.append("The big bowl was lifted and set back at its place. That costs one grasp.")
     return said
 
 

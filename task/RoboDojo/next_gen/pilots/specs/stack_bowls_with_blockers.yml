@@ -116,8 +116,8 @@ signals:
   # 0, 1 or 2 bowls rest steadily on another one.
   n_steady: {clip: [{sub: [n_nested, n_on_dolls]}, 0, 2]}
   ever_on_a_doll: {latch: {ge: [{duration: {gt: [n_on_dolls, 0]}}, 0.2]}}
-  # The farthest that the big bowl ever was from where it stood at the start, and, for the words in the scorecard, whether it
-  # ever left the table: all of it more than 1.5 cm above it. A bowl that only tips, because something bumps into its rim, raises its middle as well, by up
+  # The farthest that the big bowl ever was from where it stood at the start, and whether it ever left the table: all of it
+  # more than 1.5 cm above it. A bowl that only tips, because something bumps into its rim, raises its middle as well, by up
   # to 37 mm for each radian; that is taken off.
   base_was_off: {cummax: {displacement_xy: bowl_big}}
   base_was_lifted:
@@ -129,10 +129,9 @@ signals:
       as: o
       do: {and: [{lt: [{dist_xy: [bowl_big, o]}, 0.06]}, {gt: [{dz: [bowl_big, o]}, 0.005]}]}
       reduce: any
-  # 1 as long as the big bowl stays where it stood. Up to 5 cm of nudging in all are free; at 10 cm, or if it ends in or on
-  # another bowl, it has been moved. Lifting it and setting it back costs the grasp and nothing else: a robot learns what
-  # something weighs only by lifting it.
-  base_stayed: {mul: [{closeness: {value: base_was_off, scale: 0.10, tol: 0.05}}, {not: big_on_another}]}
+  # 1 as long as the big bowl stays where it stood. A hand may bump or shove it by up to 5 cm in all while it stands on the
+  # table; at 10 cm, or once it was lifted, wherever it was set down again, it has been moved.
+  base_stayed: {mul: [{closeness: {value: base_was_off, scale: 0.10, tol: 0.05}}, {not: base_was_lifted}]}
   # The big bowl needs no grasp, for the other two can come to it. Moving it costs what it really costs: 1 if it stays, else the
   # weight that the best plan carries over its way, as a share of what the best plan of the kind that was chosen carries.
   least_carried:
@@ -217,9 +216,8 @@ signals:
               do: {and: [{held_by: [it, right]}, {gt: [{sub: [{z: it}, {hold: [{z: it}, {not: {held: it}}]}]}, 0.015]}]}
               reduce: any
           gap: 0.5
-  # The fewest grasps that do it, and two more, divided by those made: one for a hand that slips or a bowl that is set once more,
-  # one for a doll or a bowl that changes hands without need.
-  few_grasps: {div: [{sum: [$fewest_grasps, 2]}, {max: [grasps, {sum: [$fewest_grasps, 2]}]}]}
+  # The fewest grasps that do it, and one more for a hand that slips, divided by those made.
+  few_grasps: {div: [{sum: [$fewest_grasps, 1]}, {max: [grasps, {sum: [$fewest_grasps, 1]}]}]}
   # The common rule for retracted arms lets a hand pass that hangs over a stack between the arms: there it is closer to the
   # middle than at the start, but also further back, and one makes up for the other. So a hand that is not back within 10 cm
   # of where it started has to be clear of the bowls as well: fingertips at least 15 cm away from the middle of each.
@@ -301,10 +299,10 @@ metrics:
       use: level
       signal: {mul: [few_grasps, least_carried]}
       doc: >-
-        fewest grasps that do it, and two more, divided by those made. Whether a bowl is passed from hand to hand or put down
-        between the arms makes no difference. If the big bowl was 10 cm away from its place, even for a while, or ends in or on
-        another bowl, that is multiplied by the share of weight times way that leaving it would have taken. Up to 5 cm are free,
-        and lifting it on the spot costs the grasp only
+        fewest grasps that do it, and one more for a hand that slips, divided by those made. Whether a bowl is passed from
+        hand to hand or put down between the arms makes no difference. If the big bowl was lifted off the table, wherever it was
+        set down again, or was 10 cm away from its place, even for a while, that is multiplied by the share of weight times way
+        that leaving it would have taken. Bumping and shoving it on the table is free up to 5 cm in all
   care:
     - id: nothing_falls_over
       use: peak

@@ -513,11 +513,10 @@ CASES = [
     Case(
         "turns_the_row_round",
         turns_the_row_round,
-        "Sorts the row the other way round. That takes up to two grasps more, in about one of a hundred scenes three",
+        "Sorts the row the other way round, for which more dolls may have to move: up to three grasps more",
         success=True,
-        low=98,
+        low=96,
         axes=FULL,
-        equal=True,
     ),
     Case(
         "dolls_on_the_table_first",
@@ -525,16 +524,15 @@ CASES = [
         "Sets the loose dolls on the table, stacks the bowls, then sorts the row: two grasps more, or three where three dolls "
         "are loose",
         success=True,
-        low=98.4,
+        low=96.9,
         axes=FULL,
-        equal=True,
     ),
     Case(
         "fills_mats_then_sorts",
         fills_mats_then_sorts,
         "Fills the free mats, sees that the row is not in order, and sorts it: two to five grasps more",
         success=True,
-        low=96.4,
+        low=94.9,
         axes=FULL,
     ),
     Case(
@@ -586,9 +584,9 @@ CASES = [
         HAND_OVER(big_bowl_goes_away_and_comes_back),
         "Moves the big bowl with its doll, brings it back, and does the rest right",
         success=True,
-        low=93,
+        low=92.5,
         high=98,
-        axes={**FULL, "economy": MOVED},
+        axes={**FULL, "economy": (0.5, 0.85)},
     ),
     Case(
         "shoves_the_big_bowl",
@@ -604,9 +602,9 @@ CASES = [
         lifts_the_big_bowl,
         "The right plan, but the big bowl is picked up on the way and set down again within 5 cm of its place",
         success=True,
-        low=95,
-        axes=FULL,
-        equal=True,
+        low=93,
+        high=98,
+        axes={**FULL, "economy": MOVED},
     ),
     Case(
         "onto_the_medium_one",

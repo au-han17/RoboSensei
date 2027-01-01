@@ -66,8 +66,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Mugs and blocks are objects of our own (`task/RoboDojo/objects/`), because
   RoboDojo has no clear mug and no solid disc that lies flat in one.
 - **Bowls: the big bowl is not worth moving, and the row is never in order.** In your film the big bowl was moved and the run still got 100. The scoring did not look at it at all. Now a run that
-  moves it pays what that really costs, the extra weight times way: 94 to 97 points, never 100. Its scorecard also says what it would get if moving the bowl cost all of economy (85) or failed the run (50). The dolls that
-  stand on the mats are out of order in every scene, whichever way the row runs, so one or two of them have to move as well. In two of five scenes the tallest doll stands beside the small bowl, in the only gap a
+  moves it, or only lifts it and sets it down again, pays what that really costs, the extra weight times way: 94 to 97 points, never 100. Its scorecard also says what it would get if moving the bowl cost all of economy (85) or failed the run (50). The dolls that
+  stand on the mats are out of order in every scene, so one or two of them have to move as well. Where only two stand there, those two alone look in order, but there is too little room between them for the dolls that belong there. In two of five scenes the tallest doll stands beside the small bowl, in the only gap a
   hand could use; in ten trials in the simulator no hand got hold of that bowl with the doll there. The bowls now weigh what bowls of their size weigh (before, the big one was the lightest). 31 executions on paper have the verdict of
   the design, 48 claims hold over 300 scenes, and the intended execution passed with 100 in ten scenes of the simulator. Two rounds with two new reviewers each found no blocker. One major point is left, and it is yours: "Leave everything else in
   order" does not say by what the dolls are ordered. A reviewer stacked the bowls well, stood all five dolls on the mats in any order, and got 45 points. You kept the sentence, so it stays; the scorecard
@@ -90,7 +90,6 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **A false alarm in the test program.** It breaks a game off when the plan of a model is used up, and recognised that by words such as "quota" at the end of the model's
   record. The record also holds the pictures, written out as letters, and in one of them these five turned up by chance. So one game of Astra 6.3 was broken off for no reason; it is played
   again. Pictures are now cut out before the search, and the self-test has a case with these letters in a picture.
-
 - **Two campaigns may run at the same time,** as long as they play different tasks, and no new episode of Claude starts once 70% of a window of its plan is used (80% before): the episodes that still run need
   the rest, and eight of them had to be broken off.
 
