@@ -355,7 +355,7 @@ class Robot:
 
     def state(self, notes=()) -> str:
         gone, limit = self.senses.clock()
-        lines = [*notes]
+        lines = [*notes, *self.senses.remarks()]
         for side in SIDES:
             tilt, yaw, roll = angles(self.hands.tip(side)[1])
             x, y, z = 100 * self.senses.tip(side)

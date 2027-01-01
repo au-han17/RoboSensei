@@ -41,7 +41,8 @@ def brief(pilot: str, seed: int) -> str:
     if pilot == "pack_objects_into_box_knapsack":
         along, across = layouts.BOX_FLOOR
         names["box"] = names["box"].format(along=100 * along, across=100 * across)
-    lines = ["# Instruction", "", run.compile_pilot(pilot).spec.instruction, ""]
+    own = getattr(layouts.part(pilot), "instruction", None)  # of a task whose sentence differs from scene to scene
+    lines = ["# Instruction", "", own(scene) if own else run.compile_pilot(pilot).spec.instruction, ""]
     lines += ["# Objects at the start", ""]
     lines += [
         "The robot does not get this list, only the instruction and its cameras. It is here because you cannot measure in"

@@ -109,6 +109,10 @@ class Senses:
     def opening(self, side) -> float:
         return self.ask(lambda: self.recorder.opening(side))
 
+    def remarks(self) -> list[str]:
+        """What the task has to say in every answer, such as that a third arm is waiting; most have nothing."""
+        return self.ask(lambda: self.env.remarks_now(self.index))
+
     def clock(self) -> tuple[float, float | None]:
         return self.env.take_action_cnt[self.index] * STEP, None if LIMIT else self.world.most * STEP
 

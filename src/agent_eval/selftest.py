@@ -70,6 +70,9 @@ class PaperSenses:
     def opening(self, side):
         return self.hands.opening[side]
 
+    def remarks(self):
+        return []
+
     def clock(self):
         if self.hands.steps * STEP > self.limit:
             raise Over

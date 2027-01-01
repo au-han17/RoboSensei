@@ -28,6 +28,10 @@ class PilotTask(ProcessTask):
     def object_rests(self, env_idx):
         return rests(self.scene_manager.layout_manager.saved_layouts[env_idx])
 
+    def remarks_now(self, env_idx) -> list[str]:
+        """Facts that every answer of the agents' tools tells besides where the hands are."""
+        return []
+
     def gen_instruction(self, env_idx):
         return [self.compiled.spec.instruction]
 

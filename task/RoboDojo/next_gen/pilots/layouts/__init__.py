@@ -407,7 +407,8 @@ def to_layout(items: Scene) -> dict:
         {},
     )
     layout["Geometry"]["camera_stand"] = [pole | {"relative_plane": "Ground"}]
-    return layout | STAGE | {PROCESS: episode_params(items)}
+    surroundings = {key: value for key, value in STAGE.items() if key not in layout}  # a task may have its own
+    return layout | surroundings | {PROCESS: episode_params(items)}
 
 
 def as_text(layout: dict) -> str:
