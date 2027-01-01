@@ -99,11 +99,11 @@ class Plan:
 
 
 def clock(text: str) -> float:
-    """The time of day "16:21" as a moment: today, or tomorrow if that was more than twelve hours ago."""
+    """The time of day "16:21" as a moment: the nearest one, which may be yesterday's or tomorrow's."""
     hour, minute = map(int, text.split(":"))
-    day = time.localtime()
-    moment = time.mktime((day.tm_year, day.tm_mon, day.tm_mday, hour, minute, 0, 0, 0, -1))
-    return moment if moment > time.time() - 43200 else moment + 86400
+    now = time.localtime()
+    days = (time.mktime((now.tm_year, now.tm_mon, now.tm_mday + day, hour, minute, 0, 0, 0, -1)) for day in (-1, 0, 1))
+    return min(days, key=lambda moment: abs(moment - time.time()))
 
 
 def main() -> int:
