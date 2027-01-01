@@ -136,7 +136,8 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **A picture no longer stops the other robots.** Whenever a model asked for a picture, the simulator drew all scenes five times for it alone, and every robot stood still meanwhile. With twenty games side
   by side that was about 80% of the time. Now all who wait for a picture share the drawings, the frames of the films count too, and the other robots move on in between.
   Checked in the simulator on ten scenes of pour side by side: 1,200 pictures were taken both ways, one right after the other. They differ by 0.4 of 255 levels in the middle and by 0.95 at most, as a mean
-  over a picture, and never in more than 0.1% of the pixels by more than 40 levels. No water had been poured yet in those pictures, so pour keeps the old way until that is checked too.
+  over a picture, and never in more than 0.1% of the pixels by more than 40 levels. The same was done with water running into the mugs, in five scenes: 1,218 pictures,
+  0.3 to 0.6 levels in the middle and 0.91 at most, and the water stands equally high in both.
   The self-test has a check that nobody stands still for somebody else's picture (31 of 31 pass).
 - **The films of align are new.** 33 runs on the black tables. The intended way passes with 100 points in ten of ten scenes: the widest gap under a ruler is 5.0 to 5.2 mm when the last block has been let go and
   0.01 to 0.08 mm at the end. The small table deceives, as you wanted: the fourth block slides off it as soon as it is let go, and a row of four on it gets 0 points. Who tries it and then builds on the large table
