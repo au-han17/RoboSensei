@@ -102,6 +102,7 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   With `--only claude:0-4` it plays nothing but these for now; the same command without it plays the rest later.
   `--few claude:5` lets five of its games run at a time. Without it ten began together at 66% of the window, and seven of them were broken off before the end.
   Gemini's plan was used up for the first time on 1 January at 13:14. Its program names the time at which it can go on, and the campaign now waits until then.
+  An agent whose plan is reset while others still play joins them in the same simulator. With `--leave 30` a campaign ends when nobody can play for half an hour, so that the next one can begin by itself.
 - **Twenty players may knock at the same moment.** When a simulator was ready, three of twenty games were turned away at the door and had to begin again, because
   the server let only five wait there. Now 128 may wait. The self-test has a check with sixty callers, which fails with the old setting (28 of 28 pass).
 - **Two campaigns may run at the same time,** as long as they play different tasks, and no new episode of Claude starts once 70% of a window of its plan is used (80% before): the episodes that still run need

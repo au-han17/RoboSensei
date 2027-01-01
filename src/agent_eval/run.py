@@ -139,12 +139,16 @@ class Jobs:
         self.turn, self.stopped = threading.Condition(), threading.Event()
 
     def next(self, seed: int) -> Job | None:
-        """The next episode for a scene, or None if nobody is left who could play it."""
+        """The next episode for a scene, or None if nobody is left who could play it. While others still play, the scene
+        waits for an agent whose plan is used up: it may go on before they are through."""
         with self.turn:
             while not self.stopped.is_set():
                 able = [job for job in self.open if job.seed == seed and self.tired.get(job.agent, 0) < time.time()]
                 if not able:
-                    return None
+                    if not any(job.seed == seed for job in self.open) or not any(self.running.values()):
+                        return None
+                    self.turn.wait(5)
+                    continue
                 most = lambda agent: self.few.get(agent, self.together)  # noqa: E731
                 free = [job for job in able if self.running[job.agent] < most(job.agent) and not self.later(job)]
                 if free:

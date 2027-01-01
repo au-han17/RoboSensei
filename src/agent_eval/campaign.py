@@ -34,7 +34,7 @@ class Plan:
 
     def __init__(self, args, tasks: list[str], out: Path, simulator=play_all, pause: float = 30):
         self.args, self.tasks, self.out, self.simulator, self.pause = args, tasks, out, simulator, pause
-        self.tired: dict[str, float] = {}
+        self.tired: dict[str, float] = dict(getattr(args, "after", None) or {})
         self.lock, self.busy = threading.Lock(), set()
         self.tries: dict[tuple, int] = {}
 
@@ -54,9 +54,10 @@ class Plan:
         return found
 
     def next(self) -> tuple[str, str, list[Job]] | None:
-        """The next part that somebody can play now. Waits if all who are left pause; None if nothing is left."""
+        """The next part that somebody can play now, with those who can join within three hours. Waits if all who are
+        left pause, but not longer than ``--leave``; None if nothing is left."""
         while True:
-            left = False
+            left, soonest = False, float("inf")
             with self.lock:
                 for scenes in self.args.rounds:
                     for task in self.tasks:
@@ -65,12 +66,17 @@ class Plan:
                         if not jobs or self.tries.get(part, 0) >= 6:
                             continue
                         left = True
-                        able = [job for job in jobs if self.tired.get(job.agent, 0) < time.time()]
+                        free = {job.agent: self.tired.get(job.agent, 0) for job in jobs}
+                        soonest = min(soonest, *free.values()) if task not in self.busy else 0
+                        able = [job for job in jobs if free[job.agent] < time.time()]
                         if able and task not in self.busy:  # one task at a time writes to one place
                             self.busy.add(task)
                             self.tries[part] = self.tries.get(part, 0) + (len(able) == len(jobs))
-                            return task, scenes, able
+                            return task, scenes, [job for job in jobs if free[job.agent] < time.time() + 10800]
             if not left:
+                return None
+            if (leave := getattr(self.args, "leave", 0)) and soonest > time.time() + 60 * leave:
+                print(f"nobody can play for {leave} minutes; the same command plays the rest later", flush=True)
                 return None
             time.sleep(self.pause)
 
@@ -90,6 +96,14 @@ class Plan:
                     self.busy.discard(task)
                     if len(self.jobs(task, scenes)) < left:  # only tries that brought nothing count
                         self.tries[task, scenes] = 0
+
+
+def clock(text: str) -> float:
+    """The time of day "16:21" as a moment: today, or tomorrow if that was more than twelve hours ago."""
+    hour, minute = map(int, text.split(":"))
+    day = time.localtime()
+    moment = time.mktime((day.tm_year, day.tm_mon, day.tm_mday, hour, minute, 0, 0, 0, -1))
+    return moment if moment > time.time() - 43200 else moment + 86400
 
 
 def main() -> int:
@@ -113,6 +127,15 @@ def main() -> int:
         help="the same for single agents, such as claude:5. What begins below 70%% of its plan should end below 90%%",
     )
     parser.add_argument(
+        "--after", default="", help="an agent that plays only from a certain time on, such as claude:16:21"
+    )
+    parser.add_argument(
+        "--leave",
+        type=float,
+        default=0,
+        help="end if nobody who is left can play for so many minutes; 0: wait",
+    )
+    parser.add_argument(
         "--minutes", type=float, default=0, help="that an agent may think; the default is the task's own"
     )
     parser.add_argument("--calls", type=int, default=0, help="tool calls in an episode; the default likewise")
@@ -125,6 +148,9 @@ def main() -> int:
         getattr(args, key).split(",") for key in ("agents", "variants", "rounds")
     )
     args.port = 0
+    args.after = {
+        name: clock(when) for name, _, when in (part.partition(":") for part in args.after.split(",") if part)
+    }
     args.few = {name: int(most) for name, _, most in (part.partition(":") for part in args.few.split(",") if part)}
     args.first, args.only = (
         {name: numbers(scenes) for name, _, scenes in (part.partition(":") for part in text.split(",") if part)}

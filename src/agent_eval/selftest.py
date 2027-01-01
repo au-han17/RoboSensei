@@ -628,6 +628,11 @@ def every_episode_finds_its_scene() -> None:
     queue.played(found[0])
     queue.played(queue.next(0)), queue.played(queue.next(1))
     assert queue.next(0) is None and [job.agent for job in queue.open] == ["claude", "claude"]
+    queue = Jobs([Job(0, folder, "codex"), Job(1, folder, "claude")], tired={"claude": time.time() + 1.5})
+    assert queue.next(0).agent == "codex" and queue.next(0) is None
+    begin = time.time()  # the scene waits for the tired one, because somebody still plays
+    queue.turn.wait = lambda seconds, wait=queue.turn.wait: wait(min(seconds, 0.1))
+    assert queue.next(1).agent == "claude" and time.time() - begin > 1
     queue = Jobs([Job(0, folder, agent) for agent in ("claude", "codex") * 3], few={"claude": 1})
     assert sorted(queue.next(0).agent for _ in range(4)) == ["claude", "codex", "codex", "codex"]
 
@@ -664,8 +669,9 @@ def the_campaign_leaves_nothing_out() -> None:
             assert task not in playing, f"{task} is in two simulators"
             playing.add(task)
             most[0] = max(most[0], len(playing))
-        for job in jobs:
-            assert tired.get(job.agent, 0) < time.time(), "an agent whose plan is used up plays"
+        able = [job for job in jobs if tired.get(job.agent, 0) < time.time()]
+        assert able, "a simulator for agents whose plan is used up"
+        for job in able:
             tries[job.name] = tries.get(job.name, 0) + 1
             if len(tries) % 3 or tries[job.name] > 1:
                 job.folder.mkdir(parents=True, exist_ok=True)
@@ -676,8 +682,8 @@ def the_campaign_leaves_nothing_out() -> None:
         return []
 
     with tempfile.TemporaryDirectory() as folder:
+        given.after = {"claude": time.time() + 1.0}
         plan = campaign.Plan(given, ["one", "two", "three"], Path(folder), simulator, pause=0.05)
-        plan.tired["claude"] = time.time() + 1.0
         lanes = [threading.Thread(target=plan.lane) for _ in range(2)]
         for lane in lanes:
             lane.start()
@@ -687,6 +693,13 @@ def the_campaign_leaves_nothing_out() -> None:
         assert len(found) == 3 * 2 * 2 * 5 and most[0] == 2, (len(found), most)
         other = [path for path in found if json.loads((Path(folder) / path).read_text()) == {"variant": "other"}]
         assert other == [path for path in found if "_high_other/" in path] and len(other) == 30
+        given.after, given.leave, given.rounds = {"claude": time.time() + 999}, 10, ["5"]
+        campaign.Plan(given, ["one"], Path(folder), simulator, pause=0.05).lane()
+        played = [str(path) for path in Path(folder).glob("one/*/seed5_0/*")]
+        assert len(played) == 2 and all("codex" in path for path in played), played
+    for hours in (-11, -1, 1, 11):  # a time of day means the nearest such moment
+        moment = (time.time() + 3600 * hours) // 60 * 60
+        assert campaign.clock(time.strftime("%H:%M", time.localtime(moment))) == moment, hours
 
 
 def a_used_up_plan_is_noticed() -> None:

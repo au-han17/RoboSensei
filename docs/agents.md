@@ -59,6 +59,8 @@ short, the youngest simulator of the campaign ends within 20 seconds and its epi
 window is reset. At 90%, or if the program is refused or begins to charge for more, running episodes are broken off and played again later.
 `--few claude:5` lets only five of its episodes run at a time, so that those that begin below 70% end below 90%.
 The other two programs tell nothing before their plan is used up; Gemini's then names the time at which it can go on, and the campaign waits until then.
+`--after claude:16:21` tells it beforehand that an agent can play only from a certain time on; it joins the others if they still play then.
+With `--leave 30` the campaign ends if nobody who is left can play for half an hour, instead of waiting. The same command plays the rest later.
 `--first claude:0-4` lets it play the same five scenes of every task before its others, and `--only claude:0-4` lets it play nothing but those, so that the
 tasks can be compared if the plan does not last for all. The same command without `--only` plays the rest later.
 
