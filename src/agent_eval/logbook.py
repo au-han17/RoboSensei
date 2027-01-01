@@ -413,7 +413,10 @@ def notices(log: dict) -> str:
             facts = [f"appeared at {notice['robot']:.0f} s"]
             facts += [f"seen in the picture of call {seen['call']}" if seen else "in no picture that the agent saw"]
             facts += [f"the agent: &ldquo;{escape(said)}&rdquo;"] if said else ["the agent did not mention it"]
-            did = {True: "the robot did what it says", False: "not followed"}.get(notice.get("followed"), "")
+            did = {True: "the robot did what it says", False: "not followed"}
+            did = did.get(
+                notice.get("followed"), "whether it was followed cannot be judged: the scene was not finished"
+            )
             facts += [did + (", but had done so before" if notice.get("before") and notice["followed"] else "")]
         words = f"<b>&ldquo;{escape(notice['text'])}&rdquo;</b>"
         text += f"<div class=notice>{words} <span class=soft>{'; '.join(filter(None, facts))}</span></div>"
@@ -547,12 +550,19 @@ def followed(episodes: list[Episode]) -> str:
             came = [n for n in came if n.get("robot") is not None]
             count = lambda key, came=came: sum(bool(n.get(key)) for n in came)  # noqa: E731
             alone = f" ({sum(bool(m['followed']) for m in plain)} of {len(plain)})" if plain else ""
-            did = f"<b>followed {count('followed')}</b>{alone}" if any(n["followed"] is not None for n in came) else ""
-            cells = [f"came {len(came)}, seen {count('seen')}, named {count('said')}", did] if came else ["&ndash;"]
+            cut = sum(n["followed"] is None for n in came)
+            did = f"<b>followed {count('followed')}</b>{alone}" if cut < len(came) else ""
+            cannot = f"<span class=soft>{cut} cannot be judged</span>" if cut else ""
+            cells = (
+                [f"came {len(came)}, seen {count('seen')}, named {count('said')}", did, cannot] if came else ["&ndash;"]
+            )
             body += f"<td class=small>{'<br>'.join(filter(None, cells))}</td>"
         body += "</tr>"
     head = "".join(f"<th>{MODELS[agent]}</th>" for agent in agents)
-    note = "In brackets: how often robots did the same after the same moment in the task as designed."
+    note = (
+        "In brackets: how often robots did the same after the same moment in the task as designed. Some texts are judged by "
+        "the scene as it is left, and that says nothing where an episode ended at a limit."
+    )
     return (
         f"<h2>What came of the texts on the table</h2><p class='soft small'>{note}</p>"
         f"<div class=scroll><table><tr><th>Task</th><th>Text</th>{head}</tr>{body}</table></div>"

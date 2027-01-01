@@ -8,8 +8,8 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | Stage | State |
 | :-- | :-- |
 | 0 Repository | done; public since 30 December. Working papers are kept on this machine only (stage 0 lists them) |
-| 1 Quota alert | running, but it cannot send mail until you fill in your mail settings (decision 24) |
-| 2 RoboDojo on 6.1 | done, except for camera images against 5.1 (decision 26) and a policy, of which no checkpoint is here |
+| 1 Quota alert | built and tested, but not running: the hourly check is gone from the app since 26 December, and it takes your mail settings to send anything |
+| 2 RoboDojo on 6.1 | done, except for camera images against 5.1, which cannot be made on this computer, and a policy, of which no checkpoint is here |
 | 3 Airtight pilots | all five rebuilt to your notes of 31 December; two new reviewers for each found no blocker. What they call major and only you can settle is listed for you |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
 | 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. All five have new films; the older ones are kept under their dates |
@@ -154,7 +154,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   gap of 26 mm, which nobody could see in the picture.
 - **The films of bowls are new, and moving the big bowl never gets 100 any more.** 37 runs. The intended way passes with 100 points in ten of ten scenes, and all 50 scenes come to rest. One of the films showed that a hand
   could shove the big bowl by 4 cm and still get 100, because 5 cm were free. You had called exactly that wrong, so only 2 cm are free now, for a hand that brushes the bowl; in the ten films of the intended way it moves by
-  0.9 cm at most. That shove gets 99 now, one of 9 cm 97, carrying the bowl away 94 to 96. No verdict changes by this. Checked: 32 executions over 100 scenes, 0 problems.
+  0.9 cm at most. That shove gets 99 now, one of 9 cm 97, carrying the bowl away 94 to 96. No verdict changes by this. Checked: 32 executions over 100 scenes, 0 problems, and all 48 claims about the scenes over 300 scenes.
+- **The logs say where it cannot be judged whether a text on the table was followed.** Some texts are judged by the scene as it is left, and that says nothing where a game ended at its limit. The table had left such cells
+  empty.
 
 ## For your review
 
@@ -173,7 +175,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 To score something of your own, move the robot yourself: `python -m src.agent_eval.run <pilot> --agent none --port 8765`
 opens a scene to any MCP client, records it and scores it.
 
-## What your notes changed
+## What your notes of 28 December changed
+
+This is how things stood on 30 December. Your notes of 31 December changed all five pilots once more, see above.
 
 Your notes are kept word for word on this machine, in `docs/pilots/notes_2026-12-28.md`. The five instructions are yours, with
 "finished" for "finish" and, since you decided so on 30 December, with "all the liquid" in pour.
@@ -214,7 +218,7 @@ checkout, and worktrees share branches. Work stays on `codex/isaacsim-6.1` and g
 git push origin HEAD:main
 ```
 
-## Stage 1: quota alert — running, but it cannot send mail yet
+## Stage 1: quota alert — built, not running
 
 Done:
 
@@ -224,23 +228,25 @@ Done:
   94.9, one email at 95, none at 99 for the same reset, a new one after the reset changes. It also covers
   parallel sessions, a cancelled status line, a failed send that is retried after 5 minutes, and a missing
   or readable-by-others settings file.
-- The desktop app has a scheduled task, `weekly-usage-email-alert`, that runs every hour. It reads the
-  weekly usage for all models and passes it to the script. The first run, on 2026-12-23 at 19:02, read 49%
-  used, which is below the threshold, so it sent nothing. The task lives in the app, not in this repository.
+- The desktop app had a scheduled task, `weekly-usage-email-alert`, that ran every hour. It read the
+  weekly usage for all models and passed it to the script. The first run, on 2026-12-23 at 19:02, read 49%
+  used, which is below the threshold, so it sent nothing. The task lived in the app, not in this repository.
+  **Its last run was on 2026-12-26 at 12:04**, and the app does not list it any more. Nobody noted why. Whether it is set
+  up again is for you to say.
 - The script is also the `statusLine` in `~/.claude/settings.json`, for use in the terminal CLI.
 
 Not confirmed:
 
-- **No real email has been sent**, because `alert.env` does not exist (decision 24).
+- **No real email has been sent**, because `alert.env` does not exist.
 - **The status line has not shown live numbers.** The desktop app did not run it within 80 s, and the only
   CLI on this machine is not logged in. The documentation lists the numbers for Pro, Max and Ultra; this
   account is on a Team plan.
 
 Limits:
 
-- The scheduled task only covers the weekly limit for all models. It does not cover the 5-hour limit or
+- The scheduled task, while it ran, only covered the weekly limit for all models. It did not cover the 5-hour limit or
   the weekly limit of a single model.
-- It runs in the desktop app and uses a little of the quota each hour.
+- It ran in the desktop app and used a little of the quota each hour.
 
 ## Stage 2: RoboDojo on Isaac Sim 6.1 — done
 
@@ -267,18 +273,21 @@ and records the scene after reset, `compare.py` compares, `summary.py` prints th
   5.1 alone.
 - **One difference in the physics:** fingers that close on the round top of a nesting doll squeeze it out on 6.1 (5 of 5
   runs) and not on 5.1 (0 of 6). All engine settings are equal, so it is the newer PhysX and cannot be corrected here.
-- 5.1 runs only with its viewport window disabled, because rendering crashes (decision 26). Camera poses, lenses
+- 5.1 runs only with its viewport window disabled, because rendering crashes: that takes an NVIDIA driver of the 580 series. Camera poses, lenses
   and observation layouts are recorded; images are not.
 - No policy checkpoint is available under `XPolicyLab/policy/`, so step 5 is skipped.
 
 ## Stage 3: airtight pilots — reviewed after your notes, the rest is for you
 
+The table is about the rounds between your notes of 28 December and those of 31 December. What came after them is told above, in
+the work of 31 December and of 1 January: two new reviewers for each pilot.
+
 | Pilot | Rounds since your notes | What the last one found | Since then |
 | :-- | :-- | :-- | :-- |
-| bowls | 6, 8, 9 | nothing major but the sentence of decision 5 | a bowl that is carried inside another one counts as held now (stage 4); not reviewed again |
+| bowls | 6, 8, 9 | nothing major but the missing word on how the dolls have to stand | a bowl that is carried inside another one counts as held now (stage 4); not reviewed again |
 | push T | 6, 8, 9, 10 | three major points: a length that gave the pair away, the lift that sets a block right, the words of the instruction | answered, the words are for you; not reviewed again |
-| pack | 11 and 12, with the design of 30 December (6, 8, 9, 10 before it) | two major points: a shoe across the box, with its end at the toothbrush, could count as far from it; and one box is right in every scene | the first is corrected: of 18,043 such ways to pack, none passes any more; the second is decision 28 |
-| align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S (decision 3); the cost that is not named | the first is answered; the cost stays a hint, as you designed it (2); not reviewed again |
+| pack | 11 and 12, with the design of 30 December (6, 8, 9, 10 before it) | two major points: a shoe across the box, with its end at the toothbrush, could count as far from it; and one box is right in every scene | the first is corrected: of 18,043 such ways to pack, none passes any more; the second is answered by the three kinds of scenes of 31 December |
+| align | 6, 8, 9, 10 | major: the way of the ruler spoke for the wrong surface; S, whose rule the instruction does not name; the cost that is not named | the first is answered; the cost stays a hint, as you designed it; not reviewed again |
 | pour | 7, 8, 9, 10 | one major point in the scoring, found by both: spilling mended a wrong choice; and the words "all the" | both are answered, the second by you; not reviewed again |
 
 - Two new reviewers per round, one hasty and one careful. Each first made a plan with nothing but the instruction, the pictures and a
@@ -360,7 +369,7 @@ and the tempting ones in the simulator, and KATA scores what was recorded:
     blocks. A robot that takes one small block more for that reason was played in all eight: it ends 8 to 9 mm over by the
     amounts and fails, and to the eye it is about as far off as before. These pages had said that the right blocks always look
     best, too, and a check in `claims.py` had missed that it is close here; both are corrected. The scoring stays as it is, and
-    whether these scenes stay is decision 27.
+    the pour of 31 December, with clear mugs and other amounts, no longer has these scenes.
   - **align:** when a block had been pushed off a stand and lay against its foot, the script searched for minutes for a way to
     take it. It gives up in seconds now.
   - **bowls:** on its way to its place the big bowl grazed the bowl in the middle and dragged it 3 to 4 cm along, in 5 of 16
