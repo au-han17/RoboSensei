@@ -131,6 +131,14 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   the gripper, and the stand-in of the self-test made the same mistake, so no test noticed. Both are mended since 1 January, 17:00, and the self-test now asks for five widths. The games before that
   time stand: no score uses this number, and in the 73 moments of the bowls games at which a full hand was called 0.0 cm, the models went by the pictures; twice they opened the hand at once.
 
+## The work of 2 January
+
+- **A picture no longer stops the other robots.** Whenever a model asked for a picture, the simulator drew all scenes five times for it alone, and every robot stood still meanwhile. With twenty games side
+  by side that was about 80% of the time. Now all who wait for a picture share the drawings, the frames of the films count too, and the other robots move on in between.
+  Checked in the simulator on ten scenes of pour side by side: 1,200 pictures were taken both ways, one right after the other. They differ by 0.4 of 255 levels in the middle and by 0.95 at most, as a mean
+  over a picture, and never in more than 0.1% of the pixels by more than 40 levels. No water had been poured yet in those pictures, so pour keeps the old way until that is checked too.
+  The self-test has a check that nobody stands still for somebody else's picture (31 of 31 pass).
+
 ## For your review
 
 | To look at | Where |

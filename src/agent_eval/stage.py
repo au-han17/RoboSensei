@@ -35,7 +35,7 @@ PILOT, OUT, SETTINGS = kit.args.task, Path(kit.args.out), json.loads(kit.args.no
 SCENES = [int(scene) for scene in kit.EPISODES]  # which saved layout stands in each environment
 MUGS = ("mug_a", "mug_b")
 FILM = 4  # commands per video frame
-FRAMES = 4  # rendered before a picture is taken, so that nothing of the last movement is left in it
+FRAMES = 5  # rendered for a picture once the robot rests, so that nothing of the last movement is left in it
 MODULE = import_module(f"task.RoboDojo.tasks.{PILOT}")
 TASK = variants.dress(getattr(MODULE, PILOT), PILOT)
 setattr(MODULE, PILOT, TASK)  # an evaluation looks the class of a task up by its name
@@ -66,14 +66,11 @@ class Senses:
 
     def pictures(self, names) -> dict[str, bytes]:
         def take():
-            for _ in range(FRAMES):
-                self.env.render()
-            self.env.obs_manager.render_for_capture()
             views = self.env.obs_manager.get_obs(env_idx_list=[self.index])[self.index]["vision"]
             return {name: np.array(views[CAMERAS[name]]["color"]) for name in names}
 
         found = {}
-        for name, picture in self.ask(take).items():
+        for name, picture in self.world.floor.picture(self.index, take).items():
             data = io.BytesIO()
             Image.fromarray(picture).save(data, "JPEG", quality=93)
             found[name] = data.getvalue()
@@ -197,19 +194,20 @@ class Scene(threading.Thread):
 
 
 def step_of(env):
-    """Moves the robots of some scenes by one command each, and films them."""
+    """Moves the robots of some scenes by one command each, and films them. Says whether it did."""
     moved = 0
 
-    def step(commands: dict[int, dict]) -> None:
+    def step(commands: dict[int, dict]) -> bool:
         nonlocal moved
-        scenes = sorted(commands)
-        if moved % FILM == 0:
+        scenes, film = sorted(commands), moved % FILM == 0
+        if film:
             views = env.get_obs_batch(env_idx_list=scenes, copied=False)
             for scene in WATCHED.keys() & commands.keys():
                 picture = np.array(views[scenes.index(scene)]["vision"]["cam_head"]["color"])
                 WATCHED[scene].append((env.take_action_cnt[scene] * STEP, picture))
         env.take_action_batch([commands[scene] for scene in scenes], env_idx_list=scenes)
         moved += 1
+        return film
 
     return step
 
@@ -221,7 +219,8 @@ def play(env, _) -> None:
     if hasattr(env, "get_score"):
         env.get_score()
     env.step_lim = 10**9  # every episode has a limit of its own
-    server, floor = Server(tools(RESETS), OVER, SETTINGS["port"]), Floor(step_of(env))
+    server = Server(tools(RESETS), OVER, SETTINGS["port"])
+    floor = Floor(step_of(env), env.obs_manager.render_for_capture, FRAMES)
     scenes = [Scene(env, index, floor, server) for index in range(env.num_envs)]
     for scene in scenes:
         scene.start()

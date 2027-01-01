@@ -592,12 +592,13 @@ def several_scenes_move_together() -> None:
     alone = [step for step in steps if step != [0, 1] and step != [2]]
     assert len(steps) <= 80 and len(alone) < 12, (len(steps), alone[:5])
 
-    failing = Floor(lambda commands: 1 / 0)
+    failing = Floor(lambda commands: 1 / 0, lambda: 1 / 0)
     outcome = []
 
     def unlucky():
         failing.begin(0)
-        for act in (lambda: failing.ask(lambda: [][1]), lambda: failing.command(0, {})):
+        ways = (lambda: failing.ask(lambda: [][1]), lambda: failing.command(0, {}), lambda: failing.picture(0, dict))
+        for act in ways:
             try:
                 act()
             except (IndexError, ZeroDivisionError) as error:
@@ -607,7 +608,44 @@ def several_scenes_move_together() -> None:
 
     threading.Thread(target=unlucky).start()
     failing.serve()
-    assert outcome == ["IndexError", "ZeroDivisionError"], outcome
+    assert outcome == ["IndexError", "ZeroDivisionError", "ZeroDivisionError"], outcome
+
+
+def nobody_stands_still_for_a_picture() -> None:
+    """A scene that wants a picture rests until the cameras were rendered often enough. Meanwhile the others move, and
+    what is rendered for their films counts. If nobody moves, all who wait share what is rendered for them."""
+    moved, rendered = [], []
+
+    def step(commands):
+        if film := len(moved) % 4 == 0:
+            rendered.append("film")
+        moved.append(sorted(commands))
+        return film
+
+    floor = Floor(step, lambda: rendered.append("picture"), 3)
+    seen, seated = {}, threading.Barrier(3)
+
+    def episode(index, commands):
+        floor.begin(index)
+        seated.wait()
+        for _ in range(commands):
+            floor.command(index, {})
+        seen[index] = floor.picture(index, lambda: (len(moved), len(rendered), threading.current_thread().name))
+        floor.command(index, {})
+        seen[index] += (floor.picture(index, lambda: len(rendered)),)
+        floor.end(index)
+
+    threads = [threading.Thread(target=episode, args=given) for given in ((0, 0), (1, 0), (2, 40))]
+    ending = threading.Thread(target=lambda: ([thread.join() for thread in threads], floor.leave()))
+    for thread in (*threads, ending):
+        thread.start()
+    floor.serve()
+    for index in (0, 1):
+        steps, count, where, _ = seen[index]
+        assert steps <= 13 and count <= 6 and where == threading.current_thread().name, seen
+    alone = rendered.count("picture")  # 6 for the last two pictures, more if this machine is slow
+    assert [2] in moved and alone <= 9, (rendered, moved)
+    assert seen[2][1] >= 3 and seen[2][3] == len(rendered), (seen, len(rendered))
 
 
 def every_episode_finds_its_scene() -> None:
@@ -828,7 +866,8 @@ CHECKS += [
     a_frozen_simulator_ends,
     late_calls_do_not_reach_the_next_episode,
 ]
-CHECKS += [several_scenes_move_together, every_episode_finds_its_scene, a_used_up_plan_is_noticed]
+CHECKS += [several_scenes_move_together, nobody_stands_still_for_a_picture, every_episode_finds_its_scene]
+CHECKS += [a_used_up_plan_is_noticed]
 CHECKS += [the_campaign_leaves_nothing_out, some_scenes_come_first]
 CHECKS += [the_sandbox_hides_the_repository, other_tools_are_noticed, every_tool_of_an_episode_is_handed_over]
 CHECKS += [only_thinking_counts_as_the_time_of_an_agent, a_silent_moment_ends_nothing]
