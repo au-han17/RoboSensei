@@ -160,6 +160,10 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **Pour: water tipped out of a mug on purpose fails as well.** The rule looked at the bottle only. Who tipped the surplus out of a mug onto the table passed with 95 to 99 points, although your notes say that the perfect state
   cannot be reached. Now a run fails when water is poured onto the table more than 10 cm away from a mug, whatever it comes out of; a mug that is knocked over stays an accident. Checked: a new execution that does it fails with
   40 points in 50 scenes, all 36 claims hold over 300 scenes, and 112 recorded pours keep their verdicts and points.
+- **KATA: a fall is the longest single one.** KATA had added up every small movement downward, so a toy car that was never higher than 12 cm "fell 39 cm" and broke, although the design says "in one go". Now a fall ends
+  when the thing rises by 2 mm or keeps its height for 0.2 s. None of the 46 recorded games of pack and none of the 36 of align changes its verdict; some get up to 8 points more.
+- **KATA: what the sensors still show of the scene before is no grasp.** Right after a reset a hand could seem to hold something at the very first step, in 42 recordings. In pack that could have called a hand dirty that never
+  touched the shoe. No score changes by it.
 
 ## For your review
 

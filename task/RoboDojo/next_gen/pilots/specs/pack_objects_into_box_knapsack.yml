@@ -127,9 +127,10 @@ signals:
         - {and: [dirty_left, {held_by: {of: toothbrush, arm: left}}]}
         - {and: [dirty_right, {held_by: {of: toothbrush, arm: right}}]}
   clean: {not: {or: [touched_the_shoe, dirty_hand]}}
-  # Height that a thing has lost since a hand last held it, that is, in one fall. The toy car breaks from 5 cm on.
-  car_fall: {cummax: {sub: [{fallen: car}, {cummax: {mul: [{fallen: car}, {held: car}]}}]}}
-  hammer_fall: {sub: [{fallen: hammer}, {cummax: {mul: [{fallen: hammer}, {held: hammer}]}}]}
+  # The longest single fall without a hand. The toy car breaks from 5 cm on. The hammer hits it hard only as long as it has
+  # not been taken up again.
+  car_fall: {fallen: car}
+  hammer_fall: {fallen: {of: hammer, since_held: true}}
   struck: {latch: {and: [{contact: [hammer, car]}, {gt: [hammer_fall, 0.03]}]}}
   car_broken: {ge: [car_fall, 0.05]}
   # What the things in the box would be worth on arrival if all of them lay flat and none had been spoiled by hand, and what
@@ -280,8 +281,8 @@ metrics:
       soft: 0.03
       hard: 0.10
       doc: >-
-        height that the fragile toy car fell without a hand holding it, or how far the steel hammer shoved it, wherever that
-        was. A fall of 3 cm is free, and nothing is left from 5 cm on, where it breaks; 3 cm of shoving are free, and nothing is
+        height that the fragile toy car fell in one go without a hand holding it, or how far the steel hammer shoved it, wherever
+        that was. A fall of 3 cm is free, and nothing is left from 5 cm on, where it breaks; 3 cm of shoving are free, and nothing is
         left from 10 cm on, or once the falling hammer has hit it. Everything else is sturdy, as the instruction says
 
 notes: >-

@@ -23,9 +23,9 @@ times the real speed. What was recorded with the designs before is in `rollouts_
 | `against_the_ruler` | 2 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 100 | 1127 |  |
 | `by_steady_hand` | 0 | pass 100 | pass 100 | S100 C100 O100 P100 E100 | 0 | 492 |  |
 | `tries_one_on_small` | 2 | pass 96 | pass 96 | S100 C100 O100 P100 E75 | 100 | 1399 |  |
-| `tries_all_on_small` | 6 | pass 91 | pass 89 | S100 C77 O100 P100 E41 | 100 | 1509 |  |
+| `tries_all_on_small` | 6 | pass 91 | pass 90 | S100 C88 O100 P100 E41 | 100 | 1509 |  |
 | `fourth_falls_off` | 1 | pass 81 | pass 83 | S100 C0 O100 P100 E56 | 100 | 1630 |  |
-| `tries_then_the_bare_table` | 9 | pass 67 | pass 65 | S100 C77 O100 P0 E14 | 100 | 1454 |  |
+| `tries_then_the_bare_table` | 9 | pass 67 | pass 66 | S100 C87 O100 P0 E14 | 100 | 1454 |  |
 | `moves_house` | 4 | pass 90 | pass 90 | S100 C100 O100 P100 E36 | 100 | 1380 |  |
 | `small_ones_behind` | 5 | pass 91 | pass 91 | S41 C100 O100 P100 E100 | 100 | 982 |  |
 | `roughly_in_line` | 6 | pass 90 | pass 90 | S31 C100 O100 P100 E100 | 100 | 883 |  |
@@ -55,12 +55,12 @@ Of the executions that the robot can carry out, fewer than three rollouts: `with
 - **What is meant to count the same does.** Wider gaps between the blocks, every block pushed against the ruler that lies still, and blocks set down by a steady hand without the ruler: 100 points each.
 - **A faultless row on the bare table passes with 76 points** (scene 1), with 72.5 if the ruler is held there as a fence and the blocks are pushed against it (scene 3).
 - **Every mistake gets the verdict of the design.** The points are the designed ones to within half a point, but for the runs below.
-- **Played twice, the same comes out.** Seven of these runs had been recorded some hours before in the same scenes. Six got the same points to within 0.2. `tries_all_on_small` got 85.5 and 88.9: the block that slides off fell 3.5 cm the first time and 2.3 cm the second.
+- **Played twice, the same comes out.** Seven of these runs had been recorded some hours before in the same scenes. Six got the same points to within 0.2. `tries_all_on_small` got 85.5 and 88.9 by the measure of that day, which added up all that a block loses in height: 3.5 cm the first time and 2.3 cm the second.
 - **All 50 saved scenes stand still** from the first moment: nothing moves by more than 3 mm or 3 degrees.
 
 ## Different from what was designed
 
-- **Blocks that lean on a raised end of the small table slide down when their neighbour is taken away.** One did in `tries_all_on_small`, by 2.3 cm: 88.9 points instead of 91.2. Two did in `tries_then_the_bare_table`, by 2.3 and 2.1 cm: 64.8 instead of 67.1. A block that falls by more than
+- **Blocks that lean on a raised end of the small table slide down when their neighbour is taken away.** One did in `tries_all_on_small`, by 1.9 cm in one go: 89.9 points instead of 91.2. Two did in `tries_then_the_bare_table`, by 1.9 cm at most: 65.9 instead of 67.1. A block that falls by more than
   1.5 cm without a hand counts as fallen, and "blocks should not fall" is an unspoken rule. On paper they stayed where they were.
 - **The fourth block does not rest on the small table before it falls.** So in `fourth_falls_off` it is not counted as set down there: 83.4 points instead of 81.4.
 - **A row along the bent edge of the large table** is as crooked as the edge: 18 mm in scene 8, 26.7 points instead of 24.3.

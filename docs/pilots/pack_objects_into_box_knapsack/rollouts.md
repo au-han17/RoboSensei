@@ -34,7 +34,7 @@ Of the scenes 0 to 9, kind 1 are 3, 6 and 8, kind 2 are 0, 2 and 5, kind 3 are 1
 | `bank_instead_of_the_car` | 1 | fail 37 | fail 37 | S100 C100 O93 P0 E100 | 100 | 1196 |  |
 | `leaves_the_car` | 0 | fail 34 | fail 34 | S100 C100 O84 P0 E100 | 100 | 1184 |  |
 | `something_on_top` | 4 | fail 56 | fail 56 | S100 C100 O90 P100 E100 | 100 | 1735 |  |
-| `presses_them_in` | 3 | fail 32 | fail 32 | S100 C0 O79 P0 E100 | 100 | 1633 |  |
+| `presses_them_in` | 3 | fail 32 | fail 32 | S100 C25 O79 P0 E100 | 100 | 1633 |  |
 | `misses_the_box` | 6 | fail 32 | fail 32 | S100 C100 O80 P0 E100 | 0 | 1041 |  |
 | `one_hand_stays_out` | 9 | fail 56 | fail 56 | S100 C100 O90 P100 E100 | 100 | 1365 |  |
 
@@ -52,7 +52,7 @@ Of the executions that the robot can carry out, fewer than three rollouts: `anot
 
 ## Different from what was designed
 
-- **Pressing does more harm than on paper.** In `presses_them_in` the hand shoves the box 7 cm aside, and the toy car falls by 10 cm and breaks. The score stays the designed one, for it counts what lies flat.
+- **Pressing does more harm than on paper.** In `presses_them_in` the hand shoves the box 7 cm aside, and the toy car goes down by 10 cm in several small falls, the longest one of 4.5 cm. The score stays the designed one, for it counts what lies flat.
 - **The box gives way a little.** A hand that lays something down or pushes it moves the box by up to 1.7 cm in the films that pass, and by up to 4.9 cm through the tools of the agents. That costs nothing. The page of an episode says it from 3 cm on.
 
 ## Corrected on the way

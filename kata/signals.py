@@ -1066,11 +1066,30 @@ def _speed(ctx, of):
     return step / ctx.dt
 
 
-@op("fallen", (("of", ENT),))
-def _fallen(ctx, of):
-    """Height lost so far while no hand held the entity (m): dropped, knocked off or pushed over an edge."""
-    down = np.maximum(-np.diff(ctx.pos(of)[:, 2], prepend=ctx.pos(of)[0, 2]), 0.0)
-    return np.cumsum(np.where(ctx.held_code(of) > 0, 0.0, down))
+@op("fallen", (("of", ENT),), {"since_held": (FLAG, False)})
+def _fallen(ctx, of, since_held):
+    """The longest fall so far while no hand held the entity (m): dropped, knocked off or pushed over an edge. A fall is over
+    when the entity rises by 2 mm or stays at one height for 0.2 s, so that what rocks or is nudged about does not add up.
+    ``since_held``: the longest one since a hand last held it."""
+    height, held = ctx.pos(of)[:, 2], ctx.held_code(of) > 0
+    rest = max(1, round(0.2 / ctx.dt))
+    found, longest = np.zeros(len(height)), 0.0
+    top = low = height[0]
+    still = 0
+    for step, (now, in_hand) in enumerate(zip(height, held, strict=True)):
+        if in_hand:
+            top = low = now
+            still, longest = 0, 0.0 if since_held else longest
+        elif now < low - 1e-4:
+            low, still = now, 0
+        else:
+            still += 1
+            if now > min(top, low + 0.002) or still >= rest:
+                top = low = now
+                still = 0
+        longest = max(longest, top - low)
+        found[step] = longest
+    return found
 
 
 @op("pushed", (("of", ENT), ("by", BODY)), {"hand_too": (FLAG, False)})

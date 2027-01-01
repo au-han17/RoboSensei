@@ -360,13 +360,13 @@
   "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1509,
   "kata_success": true,
-  "total": 88.86498814469029,
+  "total": 89.94936246589401,
   "axes": {
    "outcome": 1.0,
    "plan": 1.0,
    "staging": 1.0,
    "economy": 0.4118,
-   "care": 0.7689
+   "care": 0.8773
   },
   "original_success": true,
   "original_score": 100.0,
@@ -375,6 +375,7 @@
   "unlike_the_design": [],
   "resets": 0,
   "told": {},
+  "total_when_recorded": 88.86,
   "designed_total": 91.18,
   "video": true
  },
@@ -410,13 +411,13 @@
   "commit": "before d8773cef99eca3418e3be7f0db3a703af739a3c6, which has the scripts",
   "actions": 1454,
   "kata_success": true,
-  "total": 64.82302283471064,
+  "total": 65.89176260539494,
   "axes": {
    "outcome": 1.0,
    "plan": 0.0,
    "staging": 1.0,
    "economy": 0.1429,
-   "care": 0.768
+   "care": 0.8749
   },
   "original_success": true,
   "original_score": 100.0,
@@ -427,6 +428,7 @@
   ],
   "resets": 0,
   "told": {},
+  "total_when_recorded": 64.82,
   "designed_total": 67.14,
   "video": true
  },

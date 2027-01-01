@@ -35,7 +35,7 @@ from kata.recorder import ARM_OF_ROBOT, TraceRecorder
 from kata.scorecard import dense_reward
 from kata.spec import AXES, BASE_TASKS, load_yaml
 from kata.synthetic import IDLE_TOLERANCE, Scenario, dry_run, idle_trace, random_trace
-from kata.trace import ARM_CODES, Trace
+from kata.trace import ARM_CODES, Trace, TraceBuilder
 
 EXPECTED_UPGRADES = 42
 MIN_COMPOSITES = 12
@@ -500,6 +500,22 @@ def test_trace_round_trip_keeps_the_score():
     assert before.to_dict()["metrics"] == after.to_dict()["metrics"]
 
 
+def test_what_the_sensors_show_of_the_scene_before_is_no_grasp():
+    """At the first step alone something can seem to be held, left over from the scene before the reset. A grasp goes on."""
+    builder, pose = TraceBuilder(0.05), ((0.0, 0.0, 0.0), None)
+    for step in range(4):
+        builder.add_frame({"a": pose, "b": pose}, held={"a": "left" if step == 0 else None, "b": "right"})
+    trace = builder.build()
+    assert not trace.held["a"].any() and (trace.held["b"] == ARM_CODES["right"]).all()
+    trace.held["a"] = np.array(
+        [ARM_CODES["left"], 0, 0, 0], dtype=np.int8
+    )  # as recordings have it that were made before
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "episode.npz"
+        trace.save(path)
+        assert not Trace.load(path).held["a"].any()
+
+
 # --------------------------------------------------------------------------------------
 # scripted strategies
 
@@ -624,6 +640,16 @@ def test_falling_pushing_and_sticking_out():
         {"overhang": ["cube0", "stand_top", 0.05]},
     ).values()
     assert abs(fallen[-1] - 0.05) < 1e-9 and fallen[10] == 0.0
+    rocking = path.copy()
+    rocking[30:, 2] += np.tile([0.008, 0.0], 5)  # goes up and down by 8 mm five times, which is no fall of 4 cm more
+    rocking[36:, 2] -= 0.02  # and a second fall that is shorter than the first
+    trace.pos["cube0"] = rocking
+    (again,) = compiled.series(trace, {"fallen": "cube0"}).values()
+    assert abs(again[-1] - 0.05) < 1e-9 and np.all(np.diff(again) >= 0.0)
+    held[24:28] = ARM_CODES["left"]
+    (since,) = compiled.series(trace, {"fallen": {"of": "cube0", "since_held": True}}).values()
+    assert since[26] == 0.0 and abs(since[-1] - 0.028) < 1e-9
+    trace.pos["cube0"] = path
     assert abs(pushed[-1] - 0.003) < 1e-9 and abs(by_hand_too[-1] - 0.005) < 1e-9
     assert flush[0] < 1e-9 and abs(turned[0] - 0.005) < 1e-9
     quarter = np.array([np.cos(np.pi / 8), 0.0, 0.0, np.sin(np.pi / 8)])

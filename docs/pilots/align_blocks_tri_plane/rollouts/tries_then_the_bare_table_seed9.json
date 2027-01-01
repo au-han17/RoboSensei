@@ -1,14 +1,14 @@
 {
  "task": "align_blocks_tri_plane",
  "success": true,
- "total": 64.823,
- "success_weighted": 64.823,
+ "total": 65.892,
+ "success_weighted": 65.892,
  "axes": {
   "outcome": 1.0,
   "plan": 0.0,
   "staging": 1.0,
   "economy": 0.1429,
-  "care": 0.768
+  "care": 0.8749
  },
  "weights": {
   "outcome": 0.4,
@@ -54,7 +54,7 @@
    "axis": "care",
    "use": "peak",
    "weight": 1.0,
-   "value": 0.768
+   "value": 0.8749
   }
  ],
  "decisions": [],

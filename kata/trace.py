@@ -193,7 +193,16 @@ class Trace:
                     trace.contacts[(parts[1], parts[2])] = data[name]
                 elif parts[0] == "impulse":
                     trace.impulses[(parts[1], parts[2])] = data[name]
+        for codes in trace.held.values():
+            forget_the_scene_before(codes)
         return trace
+
+
+def forget_the_scene_before(codes: np.ndarray) -> None:
+    """Right after a reset the contact sensors still show the end of the scene before, so a hand can seem to hold something at
+    the very first step. That is no grasp: what the second step does not show as well is taken out."""
+    if len(codes) > 1:
+        codes[0] &= codes[1]
 
 
 class TraceBuilder:
@@ -302,6 +311,7 @@ class TraceBuilder:
                 if arms is not None:
                     for arm in (arms,) if isinstance(arms, str) else arms:
                         codes[index] |= ARM_CODES[arm]
+            forget_the_scene_before(codes)
             trace.held[label] = codes
 
         for key, table in (("joints", trace.joints), ("channels", trace.channels), ("grip", trace.grip)):

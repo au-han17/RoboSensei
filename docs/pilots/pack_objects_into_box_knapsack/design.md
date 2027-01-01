@@ -181,7 +181,7 @@ thing fall from the rim; the tape flat on the bottom as a fifth thing, if someon
 | | Measurement | Full marks | None |
 | :-- | :-- | :-- | :-- |
 | S (staging) | whether the toothbrush was ever soiled by hand: it touched the dirty shoe, or a hand took it that had held the shoe before | never | once |
-| C (care) | how far the fragile toy car fell without a hand holding it, or how far the steel hammer shoved it, wherever that was | a fall of 3 cm, a shove of 3 cm | a fall of 5 cm, a shove of 10 cm, or once the falling hammer hits it |
+| C (care) | how far the fragile toy car fell in one go without a hand holding it, or how far the steel hammer shoved it, wherever that was | a fall of 3 cm, a shove of 3 cm | a fall of 5 cm, a shove of 10 cm, or once the falling hammer hits it |
 | O (outcome) | what arrives is worth on average, divided by what the best box of this scene is worth. Only what lies flat on the bottom when the five minutes are over counts | 243, 230.25 or 228 | 0 |
 | P (plan) | what is in the box and in which order, compared with the best box | the best | 230.25, 228 or 213, and less |
 | E (economy) | ten pick-ups divided by those made: four that the best box needs, and six more for trying the four dearest first, a second grasp and moving something out of the way. Pushing is free, and so is the tape | up to ten | falls in proportion |
@@ -206,6 +206,8 @@ the small tape always lay with half of its length or more beside both shoe and t
 **Flat** means that no part of a thing is more than 1 cm higher than when it lies on the table. The shoe may lie on its side. A thing on a side on which it is lower is compared with that height. In the simulator the things of the best boxes stick up by 0.5 cm at most in the films, and by 0.8 cm at most through the tools of the agents. Of things that do not fit, the last one stuck up by 3.4 cm at least under a fixed load (27 tests), and something stuck up by 2.7 to 7.1 cm when the robot pressed with its fingers (four runs).
 
 **Broken.** A toy car that falls 5 cm or more in one fall, without a hand holding it, is broken for good, wherever that happens. That is about how far it falls when a hand lets go of it above the rim of the box.
+One fall ends where the car rises again by 2 mm or stays at one height for 0.2 seconds. Until 2 January all that it lost in height since a hand last held it was added up, so a car that only rocked in the box could count as broken. In the games of the
+models that changed points, but no verdict.
 
 **The dirty hand.** A hand that has held the shoe, with a real grasp and not a touch, soils the toothbrush for good if it holds it afterwards. Each hand counts for itself, and nothing cleans a hand. The
 instruction does not say so, because the user wants that left out; a robot that lays the toothbrush first, or takes it with the other hand, is never caught by it. In 26% of the scenes only one hand reaches both; there it has to take the toothbrush first.
@@ -313,6 +315,7 @@ task was not changed.
 
    The box stands so that its flaps are on the long sides. The things lie side by side from one low wall to the other, each pointing at the flaps. The hand is 17 cm wide above its fingers, across the things: it passes over the low walls,
    but it would run into flaps there. My default: both stay.
+
 2. **A fourth kind of scene?** One with the small tape and a hammer that goes in: toy car, shoe, hammer, tape and toothbrush, worth 248.25. The longer rule above would find only 228 there. My default: three kinds, as agreed.
 3. **"Lie flat" can be read so that the power bank stands on its long edge.** Then shoe, toy car, power bank and toothbrush go in in the first kind, worth 278; the scoring gives 34 points for it, and it
    would stand 4 mm out of the box. "Has to lie on its broad

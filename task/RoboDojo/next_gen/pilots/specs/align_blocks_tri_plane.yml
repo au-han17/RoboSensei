@@ -86,7 +86,7 @@ signals:
   let_go: {and: [{lt: [{delta: {n_held: blocks}}, -0.5]}, gathered, {not: {on: [big0, small_top]}}, {not: pushed}]}
   was_let_go: {latch: let_go}
   gap_when_let_go: {hold: [crooked, let_go]}
-  # Likewise how far each block has fallen without a hand (m).
+  # Likewise the longest fall of each block without a hand (m).
   big0_fell: {fallen: big0}
   small0_fell: {fallen: small0}
   small1_fell: {fallen: small1}
@@ -265,7 +265,7 @@ metrics:
       signal: worst_fall
       soft: 0.015
       hard: 0.05
-      doc: height a block lost without a hand holding it
+      doc: height a block lost in one fall without a hand holding it
 
 notes: >-
   One measurement per axis. Whether the row is made with the ruler, against the ruler or by hand, in which order the
