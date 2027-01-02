@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from functools import cache
 from hashlib import sha256
 from html import escape
 from inspect import signature
@@ -85,6 +86,12 @@ def titled(variant: str) -> str:
     source = Path(variants.__path__[0]) / f"{variant}.py"
     named = re.search(r'^TITLE = "(.+)"$', source.read_text(), re.MULTILINE) if variant and source.exists() else None
     return named[1] if named else f"with {variant}" if variant else "as designed"
+
+
+@cache
+def spec_of(task: str):
+    """The scoring file of a task, read once: every page needs it."""
+    return run.compile_pilot(task).spec
 
 
 def percent(value: float) -> str:
@@ -240,10 +247,10 @@ class Episode:
             if prompt.exists()
             else None
         )
-        return " ".join(given[1].split()) if given else run.compile_pilot(self.task).spec.instruction
+        return " ".join(given[1].split()) if given else spec_of(self.task).instruction
 
     def bars(self) -> str:
-        axes, decisive = self.result["axes"], run.compile_pilot(self.task).spec.critical
+        axes, decisive = self.result["axes"], spec_of(self.task).critical
         idle = {axis for axis in AXES if decisive and axis not in decisive and not self.passed}
         return "".join(
             f"<div class='{'idle' if axis in idle else ''}' title='{title} {percent(axes[axis])}"
@@ -267,6 +274,7 @@ def by_scene(episodes: list[Episode]) -> tuple[str, dict[int, str]]:
     return " ".join([*first[:begin], "\u2026", *first[len(first) - last :]]), parts
 
 
+@cache
 def right_answer(task: str, scene: int) -> str:
     """What the file of the task says is right in a scene. The players never see it."""
     says = getattr(layouts.part(task), "answer", None)
@@ -500,17 +508,31 @@ def setups(episodes: list[Episode]) -> list[tuple[str, str]]:
     return [(variant, agent) for variant in variants for agent in MODELS if (variant, agent) in found]
 
 
-def cell(some: list[Episode], edge: str) -> str:
+def lost(some: list[Episode], within: str) -> str:
+    """The scenes of one task that were not passed, each with a link to its film and log. ``within`` is the folder in
+    which the page lies."""
+    missed = [episode for episode in sorted(some, key=lambda episode: episode.scene) if not episode.passed]
+    if not missed or len({episode.task for episode in some}) > 1:
+        return ""
+    links = " ".join(
+        f"<a href='{episode.key.removeprefix(within)}/index.html' title='scene {episode.scene}: film and log'>"
+        f"{episode.scene}</a>"
+        for episode in missed
+    )
+    return f"<br><span class=small>failed: {links}</span>"
+
+
+def cell(some: list[Episode], edge: str, within: str) -> str:
     if not some:
         return f"<td class='soft {edge}'>&ndash;</td>"
     passed, mean = sum(episode.passed for episode in some), np.mean([episode.result["total"] for episode in some])
     return (
         f"<td class='heat {edge}' style='--share:{mean / 100:.2f}'><b>{passed} of {len(some)}</b>"
-        f"<br><span class=small>score {in_points(mean)}</span></td>"
+        f"<br><span class=small>score {in_points(mean)}</span>{lost(some, within)}</td>"
     )
 
 
-def matrix(rows: dict[str, list[Episode]], columns: list[tuple[str, str]], first: str) -> str:
+def matrix(rows: dict[str, list[Episode]], columns: list[tuple[str, str]], first: str, within: str = "") -> str:
     """Passes and mean score, one row for each task or measurement, one column for each model and variant."""
     head = "".join(
         f"<th class='{'edge' if n and columns[n - 1][0] != variant else ''}'>{MODELS.get(agent, agent)}"
@@ -523,7 +545,8 @@ def matrix(rows: dict[str, list[Episode]], columns: list[tuple[str, str]], first
         for episode in episodes:
             by[episode.variant, episode.agent].append(episode)
         cells = "".join(
-            cell(by[column], "edge" if n and columns[n - 1][0] != column[0] else "") for n, column in enumerate(columns)
+            cell(by[column], "edge" if n and columns[n - 1][0] != column[0] else "", within)
+            for n, column in enumerate(columns)
         )
         body += f"<tr><td>{name}</td>{cells}</tr>"
     return f"<div class=scroll><table><tr><th>{first}</th>{head}</tr>{body}</table></div>"
@@ -603,7 +626,7 @@ def averages(episodes: list[Episode], columns: list[tuple[str, str]]) -> str:
 
 
 def task_page(task: str, episodes: list[Episode], findings: dict, links: str) -> str:
-    columns, spec = setups(episodes), run.compile_pilot(task).spec
+    columns, spec = setups(episodes), spec_of(task)
     sentence, parts = by_scene(episodes)
     head = "".join(
         f"<th>{MODELS.get(agent, agent)}<br><span class=soft>{titled(variant)}</span></th>"
@@ -639,7 +662,7 @@ def task_page(task: str, episodes: list[Episode], findings: dict, links: str) ->
     body = (
         f"<h1>{layouts.part(task).TITLE}</h1><blockquote>{escape(sentence)}</blockquote>{dots}"
         + (f"<h2>What happened</h2>{found}" if found else "")
-        + f"<h2>Results</h2>{matrix({'Passed': episodes}, columns, '')}<h3>The five measurements</h3>"
+        + f"<h2>Results</h2>{matrix({'Passed': episodes}, columns, '', f'{task}/')}<h3>The five measurements</h3>"
         f"{averages(episodes, columns)}{followed(episodes)}<h2>Every episode</h2><p class='soft small'>The last picture of the {seen}."
         f" A click opens the episode with its film, the measurements over time and every step.{note}</p>"
         f"<div class=scroll><table class='grid{wide}'><tr><th></th>{head}</tr>{rows}</table></div>"
@@ -660,7 +683,7 @@ def overview(tasks: dict[str, list[Episode]], findings: dict) -> str:
     last = "<b>The same scenes</b>" if partly else "<b>All tasks</b>"
     body = (
         f"<h1>Evaluation logs</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} task{'s' if len(tasks) > 1 else ''}. A run passes when Outcome and"
-        " Plan are full (in Align: Outcome). Shaded by the mean score. A task's name opens its films and logs.</p>"
+        " Plan are full (in Align: Outcome). Shaded by the mean score. A task's name opens its films and logs, the number of a failed scene its film.</p>"
         f"{findings.get('overview', '')}<h2>Passed scenes and mean score</h2>"
         f"{matrix(rows | {last: same or episodes}, columns, 'Task')}{fair if partly else ''}{followed(episodes)}"
         f"<h2>What it took</h2>{'<p class=small>In the same scenes only.</p>' if partly else ''}{averages(same or episodes, columns)}"

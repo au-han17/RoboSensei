@@ -167,13 +167,16 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **Nothing below 100 is shown as 100 any more.** A run that had moved the big bowl had 99.85 points, and its page said 100. Totals are whole numbers, but one that would only reach 60 or 100 by rounding keeps its decimal.
 - **The logs name what happened.** Which hand made the toothbrush dirty and when, what lies on the floor beside the table, which block was shoved before the ruler came, and how high and how long a block was off the table that counts as
   lifted. Independent readers had compared the logs with the recordings; where a page told something wrongly, it is corrected.
+- **The films say who plays.** You took a film of a script for a failed game of a model, because the page said it only once, at the top. Now the films stand under what they are there for (done well, a detour or a slip, or wrong on
+  purpose), every name carries a label, and "design" is called "expected". All failed films on that page are mistakes that have to fail.
+- **The results table of the logs names the failed scenes.** Under "9 of 10" stands "failed: 6", and the number opens the film and the log of that game. Writing the logs of 309 games takes half a minute instead of one and a half.
 
 ## For your review
 
 | To look at | Where |
 | :-- | :-- |
 | What needs a decision from you | `docs/pilots/open_decisions.html`, on this machine only |
-| Every execution as a video, with its score and its design | open `docs/pilots/review.html` in a browser |
+| The films of the scripts: the intended way and mistakes made on purpose, each with its score. No model plays there | open `docs/pilots/review.html` in a browser |
 | Instruction, layout, lures, equal solutions, scoring and what each review led to | `docs/pilots/<pilot>/design.md` |
 | What the simulator confirmed and what came out differently | `docs/pilots/<pilot>/rollouts.md` |
 | KATA on one page, with all 25 measurements side by side | `docs/kata.md` |

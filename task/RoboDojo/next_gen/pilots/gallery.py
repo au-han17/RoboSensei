@@ -24,6 +24,14 @@ FIRST = (
 ORDER = {
     pilot: layouts.part(pilot).TITLE for pilot in sorted(layouts.PILOTS, key=lambda name: (*FIRST, name).index(name))
 }
+PURPOSE = {  # what the films of a script are there for: the heading over them, and the label at each name
+    "good": ("Done well: the intended way, and others that count as equally good", "a script, done well"),
+    "detour": (
+        "Detours and slips on purpose: they still pass, and most of them cost points",
+        "a script, with a detour or slip on purpose",
+    ),
+    "wrong": ("Wrong on purpose: mistakes that have to fail", "a script, wrong on purpose"),
+}
 STYLE = """
 :root{--bg:#f6f7f8;--card:#fff;--ink:#1c2126;--soft:#5b6670;--line:#dde2e6;--pass:#1b7f4b;--fail:#b3402e;--bar:#3a6ea5}
 @media(prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1e2327;--ink:#e6eaed;--soft:#9aa6b0;--line:#323a41;
@@ -33,7 +41,8 @@ main{max-width:1240px;margin:auto;padding:24px 16px 80px}h1{font-size:26px;margi
 nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;z-index:2}
 nav a{margin-right:18px}a{color:var(--bar)}.soft{color:var(--soft)}blockquote{margin:8px 0;padding:10px 14px;
 background:var(--card);border-left:4px solid var(--bar)}article{background:var(--card);border:1px solid var(--line);
-border-radius:8px;padding:12px 14px;margin:14px 0}h3{margin:0;font-size:16px}
+border-radius:8px;padding:12px 14px;margin:14px 0}h3{margin:30px 0 0;font-size:18px}h4{margin:0;font-size:16px}
+.tag{font-size:12px;font-weight:600;border:1px solid;border-radius:10px;padding:1px 8px;margin-left:8px;white-space:nowrap}
 .films{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:10px}
 video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:block}.pass{color:var(--pass)}
 .fail{color:var(--fail)}.axes{display:flex;gap:8px;font-size:12px;margin-top:4px}.axes div{flex:1}
@@ -52,12 +61,21 @@ def film(pilot: str, shot: dict) -> str:
         f"<i><b style='width:{100 * shot['axes'][axis]:.0f}%'></b></i></div>"
         for axis, letter in LETTERS.items()
     )
-    design = "" if designed is None else f", design {in_points(designed)}"
+    design = "" if designed is None else f", expected {in_points(designed)}"
     differs = designed is not None and abs(designed - shot["total"]) > 5
     text = f"<b class={good}>{good} {in_points(shot['total'])}</b><span class=soft>{design}{' &ne;' if differs else ''}"
     beside = "".join(f" &middot; {name}: {value}" for name, value in shot.get("told", {}).items())
     text += f" &middot; scene {shot['seed']}{beside} &middot; final state alone: {shot['original_score']:.0f}</span>"
     return f"<div{' class=wide' if shot.get('wide') else ''}><video controls muted preload=metadata src='{video}'></video>{text}<div class=axes>{bars}</div></div>"
+
+
+def purpose(pilot: str, script: str) -> str:
+    """Whether a script does the task well, passes with a detour or a slip, or makes a mistake that has to fail."""
+    cases = run.cases_of(pilot)
+    case = next((case for case in cases if case.name == script), None)
+    if case is None or not case.success:
+        return "wrong"
+    return "good" if case.equal or case is cases[0] else "detour"
 
 
 def section(pilot: str) -> str:
@@ -74,10 +92,16 @@ def section(pilot: str) -> str:
         text += "</figcaption></figure>"
     if shows := getattr(layouts.part(pilot), "FILMS_SHOW", ""):
         text += f"<p class=soft>{escape(shows)}</p>"
-    for script, some in groupby(shots, key=lambda shot: shot["script"]):
-        films = "".join(film(pilot, shot) for shot in some)
-        text += f"<article><h3>{script}</h3><span class=soft>{escape(about.get(script, ''))}</span>"
-        text += f"<div class=films>{films}</div></article>"
+    text += "<p><b>Scripts play here, not a model.</b> They do the task well or make a mistake on purpose, to see"
+    text += " whether the scoring tells the two apart.</p>"
+    for kind, (heading, label) in PURPOSE.items():
+        meant = [shot for shot in shots if purpose(pilot, shot["script"]) == kind]
+        text += f"<h3>{heading}</h3>" if meant else ""
+        colour = "fail" if kind == "wrong" else "pass"
+        for script, some in groupby(meant, key=lambda shot: shot["script"]):
+            films = "".join(film(pilot, shot) for shot in some)
+            text += f"<article><h4>{script}<span class='tag {colour}'>{label}</span></h4>"
+            text += f"<span class=soft>{escape(about.get(script, ''))}</span><div class=films>{films}</div></article>"
     if missing := [name for name in about if name not in {shot["script"] for shot in shots}]:
         listed = "; ".join(f"<b>{name}</b>: {escape(about[name])}" for name in missing)
         text += f"<p class=soft>Scored on paper only: {listed}</p>"
@@ -88,7 +112,8 @@ def main() -> int:
     links = "".join(f"<a href='#{pilot}'>{name}</a>" for pilot, name in ORDER.items())
     speed = "document.querySelectorAll('video').forEach(v=>v.playbackRate=this.value)"
     pick = "".join(f"<option{' selected' if n == 1 else ''}>{n}</option>" for n in (0.33, 1, 2, 4))
-    intro = "Every execution was carried out by a script in Isaac Sim 6.1 and scored by KATA. The videos run at three"
+    intro = "No model plays here: every execution was carried out by a script in Isaac Sim 6.1 and scored by KATA, the"
+    intro += " mistakes on purpose. &ldquo;Expected&rdquo; is the score worked out on paper beforehand. The videos run at three"
     intro += " times the real speed. S staging (15%), C care (10%), O outcome (40%), P plan (20%), E economy (15%)."
     intro += " A run that fails gets the points of O and P alone, in align those of O alone, so it stays below every run that"
     intro += " passes. &ldquo;Final state alone&rdquo; is what RoboDojo's own check says, which looks at the last scene only."
