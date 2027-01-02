@@ -175,6 +175,7 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **The pages were read by two independent checkers, in two browsers, and the faults they found are mended.** After a reset of the scene in pour, a click on a time moved the film into the first attempt: the clock of the robot
   starts anew there, and the film does not. Now the times go on, and a heading stands between the attempts (39 games; 1,018 pictures compared with the films). Besides: no heading hides behind the bar at the top, pour's table fits the
   page, strips of pictures fit a narrow window, the picture of the end is the very last one of the film, and the chosen speed stays when one comes back to the page.
+  A page with many films now fetches each one when it comes near the view: asked for all of them at once, one browser stalled and opened nothing any more.
 
 ## For your review
 

@@ -56,6 +56,10 @@ SCRIPT = """
 const speed=document.getElementById('speed'),bar=document.querySelector('nav');
 const run=()=>document.querySelectorAll('video').forEach(v=>{v.defaultPlaybackRate=v.playbackRate=+speed.value});
 speed.onchange=run;addEventListener('pageshow',run); // a browser brings back the chosen speed, but not that of the films
+// A film is fetched when it comes near the part in view. Some browsers stall when hundreds are asked for at once.
+const near=new IntersectionObserver(seen=>seen.filter(s=>s.isIntersecting).forEach(({target})=>{
+near.unobserve(target);target.preload='metadata'}),{rootMargin:'600px 0px'});
+document.querySelectorAll('video').forEach(v=>near.observe(v));
 const room=()=>{document.documentElement.style.scrollPaddingTop=bar.offsetHeight+8+'px'};
 addEventListener('resize',room);room(); // no heading ends up behind the bar, however many lines it takes
 const at=location.hash&&document.getElementById(location.hash.slice(1)),[came]=performance.getEntriesByType('navigation');
@@ -82,7 +86,7 @@ def film(pilot: str, shot: dict) -> str:
     text = f"<b class={good}>{good} {in_points(shot['total'])}</b><span class=soft>{design}{' &ne;' if differs else ''}"
     beside = "".join(f" &middot; {name}: {value}" for name, value in shot.get("told", {}).items())
     text += f" &middot; scene {shot['seed']}{beside} &middot; final state alone: {shot['original_score']:.0f}</span>"
-    return f"<div{' class=wide' if shot.get('wide') else ''}><video controls muted preload=metadata src='{video}'></video>{text}<div class=axes>{bars}</div></div>"
+    return f"<div{' class=wide' if shot.get('wide') else ''}><video controls muted preload=none src='{video}'></video>{text}<div class=axes>{bars}</div></div>"
 
 
 def purpose(pilot: str, script: str) -> str:
