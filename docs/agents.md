@@ -38,7 +38,7 @@ the key with which the agent is signed in.
 | :-- | :-- | :-- |
 | `--model`, `--effort` | see above; the agent's own | in the words of the agent's program |
 | `--repeat` | 1 | episodes per scene; models do not play twice the same |
-| `--minutes` | 120, or `MINUTES` in the task's layout file; the games since 1 January 2027 are played with 180 | that an agent may think in an episode; what the simulator takes is not counted |
+| `--minutes` | 120, or `MINUTES` in the task's layout file; since noon of 1 January 2027 the games are played with 180 | that an agent may think in an episode; what the simulator takes is not counted |
 | `--calls` | 200, or `CALLS` in the task's layout file | tool calls in an episode; measuring with `pixel_to_point` is not counted, and `script` may make 100 times as many |
 | `--time-factor` | 2 | robot time, as a multiple of what a policy gets; not for pack, where the instruction sets the time |
 | `--scenes` | 1 | scenes side by side in one simulator, see below |
