@@ -189,12 +189,11 @@ def looked_into(folder: Path) -> dict:
             for m in evaluation.scorecard.metrics
         ]
         if words := getattr(part, "in_words", None):  # what the file of the task has to say about an episode
-            calls = folder / "calls.jsonl"  # what the agent did, for the tasks that ask for it
-            more = (
-                {"calls": [json.loads(line) for line in calls.read_text().splitlines()]}
-                if "calls" in signature(words).parameters and calls.exists()
-                else {}
-            )
+            calls, more = folder / "calls.jsonl", {}  # what the agent did and wrote, for the tasks that ask for it
+            if "calls" in signature(words).parameters and calls.exists():
+                more["calls"] = [json.loads(line) for line in calls.read_text().splitlines()]
+            if "told" in signature(words).parameters and calls.exists():
+                more["told"] = story(folder)
             found["words"] = words(compiled, last, **more)
         card = evaluation.scorecard
         found["score"] = {
