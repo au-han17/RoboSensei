@@ -423,4 +423,5 @@ Asked for on 26 December: can a frontier model play the pilots through Claude Co
   tokens, 96% of them from the cache, and wrote 2,500.
 - **Five minutes in pack.** The clock counts what the agent thinks and what the robot moves, not what the simulator takes to compute.
   The time that is left stands in every answer. When it is up, the box counts as it is, and the arms have 15 seconds more to come back.
+- **The logs say who does what.** The explanation of an episode can name the model that played it, instead of "the agent" or "it".
 

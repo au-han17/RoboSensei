@@ -210,6 +210,8 @@ def looked_into(folder: Path) -> dict:
                 more["calls"] = [json.loads(line) for line in calls.read_text().splitlines()]
             if "told" in signature(words).parameters and calls.exists():
                 more["told"] = story(folder)
+            if "who" in signature(words).parameters and calls.exists():
+                more["who"] = MODELS.get(about["agent"], about["agent"]).split()[0]
             found["words"] = words(compiled, last, **more)
         card = evaluation.scorecard
         found["score"] = {
