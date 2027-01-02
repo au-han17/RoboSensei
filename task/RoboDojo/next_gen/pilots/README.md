@@ -3,8 +3,8 @@
 Five upgraded RoboDojo tasks whose final scene alone does not tell a good execution from a bad one. What each one
 asks, why everything stands where it stands, how it is scored and what the reviewers found is in
 `docs/pilots/<pilot>/design.md`; what happened in the simulator is in `docs/pilots/<pilot>/rollouts.md`. They are built to
-the user's notes of 28 December 2026; the designs before that are the files
-`*_until_2026-12-27.md` beside them.
+the user's notes of 28 and 31 December 2026; the designs before that are the files
+with `until` in their names beside them.
 
 ## Without a simulator
 

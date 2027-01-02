@@ -13,7 +13,7 @@ the reviews of the designs of that time, is kept in `progress_until_2026-12-27.m
 | 3 Airtight pilots | all five rebuilt to your notes of 31 December; two new reviewers for each found no blocker. What they call major and only you can settle is listed for you |
 | 4 KATA in the simulator | done; a failed run can no longer score higher than a passed one |
 | 5 Pilots and rollouts | all five run in Isaac Sim 6.1 as they are now. All five have new films; the older ones are kept under their dates |
-| Coding agents on the pilots | working. Astra 6.3, Gemini Carbon and Fable 5.2 play the pilots, ten scenes each; the logs are on this machine |
+| Coding agents on the pilots | working. Ten scenes of each pilot are planned for each of Astra 6.3, Gemini Carbon and Fable 5.2. Astra has played all of them, the other two a part; the logs are on this machine |
 
 **Next step: your decisions**, in `docs/pilots/open_decisions.html` (on this machine only). Everything is built with the choice that is described there, so nothing waits.
 

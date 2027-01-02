@@ -1,6 +1,6 @@
 # RoboDojo next generation: process tasks
 
-Draft. Nothing in this folder has been run in Isaac Sim, and nothing here is part of the
+Draft. None of the 56 tasks described here has been run in Isaac Sim (the five in `pilots/` have), and nothing here is part of the
 benchmark inventory: `scripts/robodojo.sh tasks` still lists the 54 existing tasks.
 
 56 tasks that score how a task is done, not only whether its end state was reached:
