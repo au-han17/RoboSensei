@@ -84,4 +84,4 @@ allowed. A row on the small table gets 0 points there, too (scene 5, 79 calls). 
 
 - Every mistake was filmed in one scene only. That it gets these points in all kinds of scenes is calculated: 43 executions in 100 scenes.
 - 19 of the 43 executions have no script for the robot: small variations of the good ways, robots that stop early, and a few more mistakes, such as a fence on the bare table that does not give way.
-- Two players with the numbers of a language model, half centimetres and whole degrees, get through on paper in ten scenes. They were not played in the simulator.
+- Two programs that give the hands rounded numbers as a language model does, half centimetres and whole degrees, get through on paper in ten scenes. They were not played in the simulator.

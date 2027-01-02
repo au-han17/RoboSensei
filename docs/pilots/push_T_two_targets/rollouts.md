@@ -79,7 +79,7 @@ Runs without films, on the same scenes:
 | Execution | Scenes | In the simulator |
 | :-- | :-- | :-- |
 | the intended one through the tools that the tested models get | 0 to 9, 15, 20, 22, 30, 39, 46 | 100 points each, 71 to 108 calls, 32 to 56 s of robot time |
-| a careful player with these tools that reads places 1.5 mm and 1.5° wrong (standard deviation), gives its hands rounded numbers and looks after every push | 0 to 9, two of them (2 and 4) as they were before the last review round | 9 of 10 pass; once 59.4 points with the right deal, too much left unmatched |
+| a careful program with these tools that reads places 1.5 mm and 1.5° wrong (standard deviation), gives its hands rounded numbers and looks after every push | 0 to 9, two of them (2 and 4) as they were before the last review round | 9 of 10 pass; once 59.4 points with the right deal, too much left unmatched |
 | in short moves with a look after each, `in_short_moves` | 1, 3, 5, 9 | 100 points each, no try too many |
 | the big block with closed fingers, `big_one_with_closed_fingers` | 8 | 100 points |
 | round another block, `round_another_block` | 11, 47 | 94.9 and 100 points, before the plate under the head camera became an obstacle for the scripts |

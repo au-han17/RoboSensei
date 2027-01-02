@@ -6,7 +6,8 @@
 Open ``index.html`` in that folder with a browser. The page of an episode plays its film beside the five measurements as
 they changed over time, followed by what the agent said, did and was shown. ``findings.json`` in the same folder may hold
 what a reader of the logs has found, as HTML: ``{"overview": ..., "<task>": ..., "<task>/<setup>/<episode>": ...}``, and
-besides another ``"title"`` for the overview and ``"links"`` to pages that belong to these, ``[[address, name], ...]``.
+besides another ``"title"`` for the overview, a ``"note"`` under the heading of every other page, and ``"links"`` to pages
+that belong to these, ``[[address, name], ...]``.
 
 Every episode is scored from its recording with the rules as they are now; where that gives another verdict or other points
 than on the day of the run, its page says so. So a change of the scoring needs no new episodes, only this command again.
@@ -40,8 +41,10 @@ AXES = {"staging": "Staging", "care": "Care", "outcome": "Outcome", "plan": "Pla
 MODELS = {"codex": "Astra 6.3", "antigravity": "Gemini Carbon", "claude": "Fable 5.2", "script": "Script"}
 FFMPEG = shutil.which("ffmpeg") or str(Path(sys.executable).parent / "ffmpeg")
 UNSAID, NEWLINE = ("Water for the script", "robot time:"), "\n"
-FRAME = 0.16  # seconds of robot time from one frame of a film to the next
-LAST = ("-sseof", "-0.06")  # a picture of a film lasts 0.04 s
+LOOKED = 3  # another number when ``looked_into`` finds out something else: then every log.json is written anew
+SOON = 0.8  # seconds after a moment what has changed stands in every film, see ``moments``
+PICTURE = 0.04  # seconds that a picture of a film lasts
+LAST = ("-sseof", "-0.06")
 CAMERAS = {"head": "head camera", "left_wrist": "left wrist", "right_wrist": "right wrist"}
 STYLE = """
 :root{--bg:#f6f7f8;--card:#fff;--ink:#1c2126;--soft:#5b6670;--line:#dde2e6;--pass:#1b7f4b;--fail:#b3402e;--bar:#3a6ea5;
@@ -57,7 +60,7 @@ blockquote{margin:8px 0;padding:10px 14px;background:var(--card);border-left:4px
 .pass{color:var(--pass);font-weight:600}.fail{color:var(--fail);font-weight:600}
 .scroll{overflow-x:auto}table{border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
 th,td{padding:7px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-weight:600;font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:1100px){th,td{padding:7px 6px}}th{font-weight:600;font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.heat{background:rgba(var(--tint),calc(var(--share)*.55));text-align:center;white-space:nowrap}
 td.edge,th.edge{border-left:2px solid var(--line)}
 th.scene{min-width:150px;max-width:190px}th.scene p{margin:4px 0;font-weight:400}
@@ -70,7 +73,7 @@ th.scene{min-width:150px;max-width:190px}th.scene p{margin:4px 0;font-weight:400
 .films.two{grid-template-columns:1fr 1fr;max-width:1200px}.grid.two td{min-width:190px;width:300px;max-width:340px}
 .two .shot img{aspect-ratio:8/3}.strip.two figure{width:420px;max-width:100%}
 video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:block}
-.curves{width:100%;max-width:1000px;display:block;margin:12px 0;cursor:pointer;touch-action:none}
+.curves{width:100%;min-width:760px;max-width:1000px;display:block;margin:12px 0;cursor:pointer}
 .curves text{fill:var(--ink);font-size:12px}.curves .soft{fill:var(--soft)}
 .step{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
 .step.said{background:rgba(var(--tint),.09)}.step p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -127,15 +130,23 @@ def still(folder: Path, cameras: tuple[str, ...], name: str, *, before: tuple[st
     subprocess.run([FFMPEG, "-y", "-v", "error", *given, *chosen], check=False)
 
 
+def write(path: Path, text: str) -> None:
+    """The whole file or nothing: one that broke off would stop every later run."""
+    half = path.with_name(f"{path.name}.half")
+    half.write_text(text)
+    half.replace(path)
+
+
 def pictures_in(film: Path) -> int:
-    """A film ends up to a second before the recording: the last looks at the scene are not filmed."""
     asked = ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(film)]
     said = subprocess.run([str(Path(FFMPEG).with_name("ffprobe")), *asked], capture_output=True, text=True, check=False)
     return int(said.stdout) if said.stdout.strip().isdigit() else 0
 
 
 def moments(folder: Path, log: dict, cameras: tuple[str, ...], most: int = 8) -> list[dict]:
-    """When something was decided: a measurement jumped, or something was put before the robot. With a picture of each."""
+    """When something was decided: a measurement jumped, or something was put before the robot. With a picture of each,
+    and its place in the film. Scenes that are played at the same time share the beat in which they are filmed, so the
+    pictures do not come quite evenly: a place reckoned from the time is up to five of them early or late."""
     if "axes" not in log or not (folder / f"video_cam_{cameras[0]}_all.mp4").exists():
         return []
     came = [note for note in log.get("notices", []) if note.get("robot") is not None]
@@ -149,14 +160,15 @@ def moments(folder: Path, log: dict, cameras: tuple[str, ...], most: int = 8) ->
     for second, weight, what in sorted(found):
         if groups and second - groups[-1]["second"] < 1:
             groups[-1]["what"].append(what)
-            groups[-1]["weight"] = max(weight, groups[-1]["weight"])
+            groups[-1] |= {"weight": max(weight, groups[-1]["weight"]), "until": second}
         else:
-            groups.append({"second": round(second, 2), "weight": weight, "what": [what]})
+            groups.append({"second": round(second, 2), "until": second, "weight": weight, "what": [what]})
     groups = sorted(sorted(groups, key=lambda group: -group["weight"])[:most], key=lambda group: group["second"])
-    last = min(pictures_in(folder / f"video_cam_{camera}_all.mp4") for camera in cameras) - 1
-    frames = [max(0, min(last, round(group["second"] / FRAME) + 1)) for group in groups]
-    for number, (group, frame) in enumerate(zip(groups, frames, strict=True), 1):
-        group["picture"] = f"moment{number}.jpg"
+    count = min(pictures_in(folder / f"video_cam_{camera}_all.mp4") for camera in cameras)
+    rate = count / (log["before"] + log["seconds"])
+    for number, group in enumerate(groups, 1):
+        frame = max(0, min(count - 1, round((group.pop("until") + SOON) * rate)))
+        group["picture"], group["film"] = f"moment{number}.jpg", round((frame + 0.5) * PICTURE, 2)
         still(folder, cameras, group["picture"], frame=frame)
     return groups
 
@@ -170,7 +182,7 @@ def looked_into(folder: Path) -> dict:
     about = json.loads(result.read_text())
     cameras, part = first_to_look_at(about["pilot"]), layouts.part(about["pilot"])
     rules = [run.HERE / "specs" / f"{about['pilot']}.yml", Path(part.__file__)]
-    found = {"rules": sha256(b"".join(path.read_bytes() for path in rules)).hexdigest()[:12]}
+    found = {"rules": sha256(b"".join([b"%d" % LOOKED, *(path.read_bytes() for path in rules)])).hexdigest()[:12]}
     if store.exists() and store.stat().st_mtime >= result.stat().st_mtime:
         known = json.loads(store.read_text())
         if known.get("rules") == found["rules"]:
@@ -214,7 +226,7 @@ def looked_into(folder: Path) -> dict:
     if about.get("variant"):
         found["notices"] = variants.module(about["variant"]).notices(folder)
     found["moments"] = moments(folder, found, cameras)
-    store.write_text(json.dumps(found))
+    write(store, json.dumps(found))
     return found
 
 
@@ -325,9 +337,9 @@ def curves(log: dict) -> str:
             f"<text x={x(before) + 5:.0f} y=12 class=soft>scene reset</text>"
         )
     return (
-        f"<svg class=curves id=curves viewBox='0 0 {wide} {bottom + 6}' data-left={left} data-right={wide - 46}"
+        f"<div class=scroll><svg class=curves id=curves viewBox='0 0 {wide} {bottom + 6}' data-left={left} data-right={wide - 46}"
         f" data-wide={wide} data-total={total}>{''.join(parts)}{ticks}"
-        f"<path id=now d='M0 4V{bottom - 14}' stroke='var(--ink)' stroke-width=1.5 transform='translate({left},0)' /></svg>"
+        f"<path id=now d='M0 4V{bottom - 14}' stroke='var(--ink)' stroke-width=1.5 transform='translate({left},0)' /></svg></div>"
     )
 
 
@@ -352,14 +364,16 @@ def spoken(call: dict) -> str:
 SCRIPT = """
 const films=[...document.querySelectorAll('video')],curves=document.getElementById('curves'),now=document.getElementById('now');
 const main=films[0],total=curves?+curves.dataset.total:0,L=curves?+curves.dataset.left:0,R=curves?+curves.dataset.right:0;
-const go=s=>{films.forEach(v=>{if(v.duration)v.currentTime=Math.min(v.duration-.05,Math.max(0,s*v.duration/total))})};
+const put=t=>films.forEach(v=>{if(v.duration)v.currentTime=Math.min(v.duration-.02,Math.max(0,t))});
+const go=s=>{if(main&&main.duration)put(s*main.duration/(total||main.duration*4))}; // a film shows four seconds in one
 const draw=()=>{if(main&&now&&main.duration)now.setAttribute('transform',`translate(${L+(R-L)*main.currentTime/main.duration},0)`)};
 if(main){['timeupdate','seeked','loadedmetadata'].forEach(e=>main.addEventListener(e,draw));
 main.addEventListener('play',()=>films.slice(1).forEach(v=>{v.currentTime=main.currentTime;v.play()}));
 main.addEventListener('pause',()=>films.slice(1).forEach(v=>v.pause()))}
 if(curves)curves.addEventListener('click',e=>{const b=curves.getBoundingClientRect();
 go(total*Math.min(1,Math.max(0,((e.clientX-b.left)/b.width*+curves.dataset.wide-L)/(R-L))))});
-document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{go(+b.dataset.at);main&&main.scrollIntoView({block:'center'})});
+document.querySelectorAll('[data-at],[data-film]').forEach(b=>b.onclick=()=>{
+b.dataset.film?put(+b.dataset.film):go(+b.dataset.at);main&&main.scrollIntoView({block:'center'})});
 document.querySelectorAll('.shown img').forEach(i=>i.onclick=()=>i.classList.toggle('big'));
 """
 
@@ -404,7 +418,8 @@ def told(episode: Episode) -> str:
                 past += last
                 rows.append("<h3>Next attempt</h3>")
             last = at
-            moment = f"<button data-at={past + at:.1f}>robot at {past + at:.0f} s</button>"
+            there = past + max(at, SOON if past else 0)  # not the last picture of the attempt before
+            moment = f"<button data-at={there:.1f}>robot at {past + at:.0f} s</button>"
         looked = episode.log.get("opened")
         pictures = "".join(
             f"<img loading=lazy src='{escape(path)}' alt='{escape(name)}' title='{escape(name)}'>"
@@ -447,7 +462,7 @@ def notices(log: dict) -> str:
 def strip(log: dict, wide: str) -> str:
     """The pictures of the decisive moments; a click moves the film there."""
     shots = "".join(
-        f"<figure><img loading=lazy data-at={group['second']} src='{group['picture']}' alt=''>"
+        f"<figure><img loading=lazy data-film={group['film']} src='{group['picture']}' alt=''>"
         f"<figcaption><b>{group['second']:.0f} s</b> {escape('; '.join(group['what']))}</figcaption></figure>"
         for group in log.get("moments") or []
     )
@@ -497,7 +512,7 @@ def episode_page(episode: Episode, findings: dict, others: str) -> str:
     found, right = findings.get(episode.key, ""), right_answer(episode.task, episode.scene)
     body = (
         f"<h1>{layouts.part(episode.task).TITLE}, scene {episode.scene}: {MODELS.get(episode.agent, episode.agent)},"
-        f" {titled(episode.variant)}</h1><p>{episode.verdict()} <span class=soft>of 100</span></p>"
+        f" {titled(episode.variant)}</h1>{findings.get('note', '')}<p>{episode.verdict()} <span class=soft>of 100</span></p>"
         f"<blockquote>{escape(episode.asked)}</blockquote>{notices(log)}"
         + (f"<p class=soft>{escape(right)}</p>" if right else "")
         + (f"<ul>{words}</ul>" if words else "")
@@ -669,7 +684,7 @@ def task_page(task: str, episodes: list[Episode], findings: dict, links: str) ->
     )
     dots = "<p class='soft small'>What stands for the dots is written beside each scene.</p>" if parts else ""
     body = (
-        f"<h1>{layouts.part(task).TITLE}</h1><blockquote>{escape(sentence)}</blockquote>{dots}"
+        f"<h1>{layouts.part(task).TITLE}</h1>{findings.get('note', '')}<blockquote>{escape(sentence)}</blockquote>{dots}"
         + (f"<h2>What happened</h2>{found}" if found else "")
         + f"<h2>Results</h2>{matrix({'Passed': episodes}, columns, '', f'{task}/')}<h3>The five measurements</h3>"
         f"{averages(episodes, columns)}{followed(episodes)}<h2>Every episode</h2><p class='soft small'>The last picture of the {seen}."
@@ -721,11 +736,11 @@ def main() -> int:
     beside = lambda up: "".join(f"<a href='{up}{at}'>{name}</a>" for at, name in findings.get("links", []))  # noqa: E731
     for task, episodes in tasks.items():
         links = "".join(f"<a href='../{other}/index.html'>{layouts.part(other).TITLE}</a>" for other in tasks)
-        (out / task / "index.html").write_text(task_page(task, episodes, findings, links + beside("../")))
+        write(out / task / "index.html", task_page(task, episodes, findings, links + beside("../")))
         same = f"<a href='../../index.html'>{layouts.part(task).TITLE}: all episodes</a>"
         for episode in episodes:
-            (episode.folder / "index.html").write_text(episode_page(episode, findings, same + beside("../../../")))
-    (out / "index.html").write_text(overview(dict(tasks), findings, beside("")))
+            write(episode.folder / "index.html", episode_page(episode, findings, same + beside("../../../")))
+    write(out / "index.html", overview(dict(tasks), findings, beside("")))
     print(f"{len(folders)} episodes; open {out / 'index.html'}")
     return 0
 

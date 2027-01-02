@@ -129,7 +129,8 @@ def section(pilot: str) -> str:
 
 
 def main() -> int:
-    links = "".join(f"<a href='#{pilot}'>{name}</a>" for pilot, name in ORDER.items())
+    shown = [pilot for pilot in ORDER if (ROOT / "docs/pilots" / pilot).is_dir()]  # what is written up there, no more
+    links = "".join(f"<a href='#{pilot}'>{ORDER[pilot]}</a>" for pilot in shown)
     intro = "No model plays here: every execution was carried out by a script in Isaac Sim 6.1 and scored by KATA, the"
     intro += " mistakes on purpose. &ldquo;Expected&rdquo; is the score worked out on paper beforehand. The videos run at three"
     intro += " times the real speed. S staging (15%), C care (10%), O outcome (40%), P plan (20%), E economy (15%)."
@@ -139,7 +140,7 @@ def main() -> int:
 <meta name=viewport content="width=device-width"><style>{STYLE}</style>
 <nav>{links}{speeds((0.33, 1, 2, 4))}</nav>
 <main><h1>The five pilots, execution by execution</h1><p class=soft>{intro}</p>
-{"".join(map(section, ORDER))}</main><script>{SCRIPT}</script></html>
+{"".join(map(section, shown))}</main><script>{SCRIPT}</script></html>
 """
     target = ROOT / "docs/pilots/review.html"
     target.write_text(page)

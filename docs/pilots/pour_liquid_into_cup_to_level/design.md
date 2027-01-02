@@ -121,7 +121,7 @@ best is 5.5 mm further off at least.
 
 A pixel is 0.8 mm. A reader that goes by nothing but the colours in the picture gets the level of a mug to within 1 mm in 13 of 19 mugs, 2.5 mm at worst (`rollouts.md`). So without
 a loss one look is enough for a careful robot, and after a loss of one percent it is not. It can look again with a block in the mug, and it has the reset. In the simulator the scripts lost
-nothing beside the mugs, and players that only had the cameras 0.1% at most.
+nothing beside the mugs, and programs that saw only the camera pictures 0.1% at most.
 
 **How exactly the first mug has to be filled** depends on the side: where the best set ends short of the lines, it may stand up to 2.5 mm over
 the line or 4.5 mm under it, where it ends over them the other way round. The robot does not know yet which side that is.
@@ -256,7 +256,7 @@ itself passes after a loss of up to 2% in every scene. (Until the check of 1 Jan
 Built with the first answer in each case.
 
 - **How exactly the first mug has to be filled.** Both mugs together may end 5 mm further off than possible. With this limit a run that passes is always closer to the lines than any run with other
-  blocks can be. But it asks for a steady hand: of seven players that had only the cameras and chose the right blocks, two passed (`rollouts.md`). At 6 mm it would have been 3 of 7, at 8 mm 4, at 10 mm 6. Wrong
+  blocks can be. But it asks for a steady hand: of seven programs that saw only the camera pictures and chose the right blocks, two passed (`rollouts.md`). At 6 mm it would have been 3 of 7, at 8 mm 4, at 10 mm 6. Wrong
   blocks would not get through with a wider limit either, since the measurement of the plan keeps them out. One reviewer thinks this is the point that matters most.
 - **Clear mugs and round blocks of our own** instead of RoboDojo's mug and square blocks. The reasons are above.
 - **Pouring onto the table on purpose fails**, out of the bottle or out of a mug, with 40 points at most. Until the morning of 1 January it passed: 96 to 99 points on paper, and 100 in the simulator, where 1.0% on the table was enough

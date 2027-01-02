@@ -176,6 +176,10 @@ two reviewers who knew nothing of it have found nothing major any more that coul
   starts anew there, and the film does not. Now the times go on, and a heading stands between the attempts (39 games; 1,018 pictures compared with the films). Besides: no heading hides behind the bar at the top, pour's table fits the
   page, strips of pictures fit a narrow window, the picture of the end is the very last one of the film, and the chosen speed stays when one comes back to the page.
   A page with many films now fetches each one when it comes near the view: asked for all of them at once, one browser stalled and opened nothing any more.
+- **Two other checkers read the mended pages and the code.** They found no wrong score, no wrong verdict and no dead link, and smaller faults, which are mended as well: a picture of a decisive moment is taken 0.8 s after
+  the moment, because in 17 of 126 cases that could be judged what the words under it say was not to be seen yet (now it is in all 126), and a click on it leads to exactly that picture of the film; the step of a scene reset
+  leads to the new attempt and not to the last picture of the old one (all 54 resets); a log or a page is written as a whole or not at all; the design pages say "program" where a program played. All logs were worked out anew,
+  and none of the 404 records changed but for those pictures.
 
 ## For your review
 

@@ -193,7 +193,7 @@ half of the scenes by 13, 9 and 7 mm. With random errors of all three blocks (st
 
 A player that gives its hands rounded numbers, 5 mm and 5°, loses nothing by that. What counts is how well it reads the pictures. They are good enough: outlines fitted to the head pictures of 50 scenes showed every
 block within 1 mm and 0.7° of its true place. On paper, a player with a reading error of 1.5 mm and 1.5° and one push for each block passes in 92%, with 2 mm and 2° in 79%; if it looks after every push and
-sets right what seems more than 3 mm or 3° off, in 99% and 92%. With 3 mm and 3° it is 56% even then. In the simulator a player of that kind (1.5 mm and 1.5°, rounded numbers, the tools of the agents) passed in 9 of 10 scenes.
+sets right what seems more than 3 mm or 3° off, in 99% and 92%. With 3 mm and 3° it is 56% even then. In the simulator a program of that kind (1.5 mm and 1.5°, rounded numbers, the tools of the agents) passed in 9 of 10 scenes.
 
 **Without lifting.** A block does not count any more, however exactly it lies in the end, once a hand has held it more than 1 cm above the table, wherever and for however short a time, or has taken it more
 than 3 cm of its way while it was more than 5 mm off the table. In the simulator pushed blocks rise by 0.21 mm at most when our scripts push them and by 2.2 mm at most
