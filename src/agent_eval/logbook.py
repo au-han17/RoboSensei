@@ -5,7 +5,8 @@
 
 Open ``index.html`` in that folder with a browser. The page of an episode plays its film beside the five measurements as
 they changed over time, followed by what the agent said, did and was shown. ``findings.json`` in the same folder may hold
-what a reader of the logs has found, as HTML: ``{"overview": ..., "<task>": ..., "<task>/<setup>/<episode>": ...}``.
+what a reader of the logs has found, as HTML: ``{"overview": ..., "<task>": ..., "<task>/<setup>/<episode>": ...}``, and
+besides another ``"title"`` for the overview and ``"links"`` to pages that belong to these, ``[[address, name], ...]``.
 
 Every episode is scored from its recording with the rules as they are now; where that gives another verdict or other points
 than on the day of the run, its page says so. So a change of the scoring needs no new episodes, only this command again.
@@ -40,6 +41,7 @@ MODELS = {"codex": "Astra 6.3", "antigravity": "Gemini Carbon", "claude": "Fable
 FFMPEG = shutil.which("ffmpeg") or str(Path(sys.executable).parent / "ffmpeg")
 UNSAID, NEWLINE = ("Water for the script", "robot time:"), "\n"
 FRAME = 0.16  # seconds of robot time from one frame of a film to the next
+LAST = ("-sseof", "-0.06")  # a picture of a film lasts 0.04 s
 CAMERAS = {"head": "head camera", "left_wrist": "left wrist", "right_wrist": "right wrist"}
 STYLE = """
 :root{--bg:#f6f7f8;--card:#fff;--ink:#1c2126;--soft:#5b6670;--line:#dde2e6;--pass:#1b7f4b;--fail:#b3402e;--bar:#3a6ea5;
@@ -65,16 +67,17 @@ th.scene{min-width:150px;max-width:190px}th.scene p{margin:4px 0;font-weight:400
 .bars i{display:block;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .bars b{display:block;height:100%;background:var(--bar)}.bars .idle{opacity:.38}
 .films{display:grid;grid-template-columns:2fr 1fr;gap:10px;max-width:1000px}.films div{display:grid;gap:10px}
-.films.two{grid-template-columns:1fr 1fr;max-width:1200px}.grid.two td{min-width:260px;width:300px;max-width:340px}
-.two .shot img{aspect-ratio:8/3}.strip.two figure{width:420px}
+.films.two{grid-template-columns:1fr 1fr;max-width:1200px}.grid.two td{min-width:190px;width:300px;max-width:340px}
+.two .shot img{aspect-ratio:8/3}.strip.two figure{width:420px;max-width:100%}
 video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:block}
 .curves{width:100%;max-width:1000px;display:block;margin:12px 0;cursor:pointer;touch-action:none}
 .curves text{fill:var(--ink);font-size:12px}.curves .soft{fill:var(--soft)}
 .step{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
 .step.said{background:rgba(var(--tint),.09)}.step p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .step button{font:inherit;font-size:13px;color:var(--bar);background:none;border:0;padding:0;cursor:pointer;text-align:left}
-.shown{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.shown img{height:150px;border-radius:3px;cursor:zoom-in;display:block}
-.shown img.big{height:auto;max-width:100%}.refused{color:var(--fail)}
+.shown{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.step>div{min-width:0}
+.shown img{height:150px;max-width:100%;object-fit:contain;object-position:left top;border-radius:3px;cursor:zoom-in;display:block}
+.shown img.big{height:auto}.refused{color:var(--fail)}
 .unseen{opacity:.35}figure{margin:0;width:236px}figure img{width:100%;border-radius:3px;display:block;cursor:pointer}
 summary{cursor:pointer}details ul{margin:4px 0;padding-left:18px}figcaption{font-size:12px}.strip{display:flex;flex-wrap:wrap;gap:10px}
 .notice{border-left:4px solid var(--fail);padding:6px 12px;background:var(--card);margin:6px 0}
@@ -113,7 +116,8 @@ def first_to_look_at(task: str) -> tuple[str, ...]:
 
 
 def still(folder: Path, cameras: tuple[str, ...], name: str, *, before: tuple[str, ...] = (), frame: int = 0) -> None:
-    """One picture out of the films, of several cameras side by side. ``before`` are options for opening a film."""
+    """One picture out of the films, of several cameras side by side. ``before`` are options for opening a film: ``LAST``
+    opens it at its very last picture."""
     given = [part for camera in cameras for part in (*before, "-i", str(folder / f"video_cam_{camera}_all.mp4"))]
     picked = [f"[{n}:v]select=eq(n\\,{frame})[v{n}]" for n in range(len(cameras))]
     beside = "".join(f"[v{n}]" for n in range(len(cameras))) + (
@@ -202,7 +206,7 @@ def looked_into(folder: Path) -> dict:
             "axes": {name: round(float(value), 4) for name, value in card.axes.items()},
         }
     if (folder / f"video_cam_{cameras[0]}_all.mp4").exists():
-        still(folder, cameras, "end.jpg", before=("-sseof", "-0.2"))
+        still(folder, cameras, "end.jpg", before=LAST)
         still(folder, cameras[:1], "start.jpg")
     found["spent"] = spent(folder / "agent.jsonl", about["agent"])
     looked = opened(folder / "agent.jsonl", about["agent"])
@@ -377,8 +381,9 @@ def measured(steps: list[dict]) -> str:
 
 
 def told(episode: Episode) -> str:
-    """The episode as a list of steps: what the agent said, did, was answered and was shown."""
-    rows, asked = [], []
+    """The episode as a list of steps: what the agent said, did, was answered and was shown. After a reset of the scene the
+    clock of the robot starts anew, but the film goes on, and so do the times here."""
+    rows, asked, past, last = [], [], 0.0, 0.0
     for step in [*story(episode.folder), {"kind": "end"}]:
         if step.get("tool") == "pixel_to_point":
             asked.append(step)
@@ -393,8 +398,13 @@ def told(episode: Episode) -> str:
             text = f"<div><p>{escape(step['text'])}</p></div>"
             rows.append(f"<div class='step said'><span class=soft>{who}</span>{text}</div>")
             continue
-        at = step.get("robot")
-        moment = f"<button data-at={at}>robot at {at:.0f} s</button>" if at is not None else ""
+        at, moment = step.get("robot"), ""
+        if at is not None:
+            if at < last:
+                past += last
+                rows.append("<h3>Next attempt</h3>")
+            last = at
+            moment = f"<button data-at={past + at:.1f}>robot at {past + at:.0f} s</button>"
         looked = episode.log.get("opened")
         pictures = "".join(
             f"<img loading=lazy src='{escape(path)}' alt='{escape(name)}' title='{escape(name)}'>"
@@ -669,7 +679,7 @@ def task_page(task: str, episodes: list[Episode], findings: dict, links: str) ->
     return page(spec.title, body, "../index.html", links)
 
 
-def overview(tasks: dict[str, list[Episode]], findings: dict) -> str:
+def overview(tasks: dict[str, list[Episode]], findings: dict, links: str = "") -> str:
     episodes = [episode for some in tasks.values() for episode in some]
     columns = setups(episodes)
     rows = {f"<a href='{task}/index.html'>{layouts.part(task).TITLE}</a>": some for task, some in tasks.items()}
@@ -681,13 +691,13 @@ def overview(tasks: dict[str, list[Episode]], findings: dict) -> str:
     partly = 0 < len(same) < len(episodes)
     last = "<b>The same scenes</b>" if partly else "<b>All tasks</b>"
     body = (
-        f"<h1>Evaluation logs</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} task{'s' if len(tasks) > 1 else ''}. A run passes when Outcome and"
+        f"<h1>{findings.get('title', 'Evaluation logs')}</h1><p class=soft>{len(episodes)} episodes of {len(tasks)} task{'s' if len(tasks) > 1 else ''}. A run passes when Outcome and"
         " Plan are full (in Align: Outcome). Shaded by the mean score. A task's name opens its films and logs, the number of a failed scene its film.</p>"
         f"{findings.get('overview', '')}<h2>Passed scenes and mean score</h2>"
         f"{matrix(rows | {last: same or episodes}, columns, 'Task')}{fair if partly else ''}{followed(episodes)}"
         f"<h2>What it took</h2>{'<p class=small>In the same scenes only.</p>' if partly else ''}{averages(same or episodes, columns)}"
     )
-    return page("Evaluation logs", body)
+    return page(findings.get("title", "Evaluation logs"), body, links=links)
 
 
 def main() -> int:
@@ -707,13 +717,15 @@ def main() -> int:
     for folder, log in zip(folders, logs, strict=True):
         episode = Episode(folder, log)
         tasks[episode.task].append(episode)
+    # other pages that belong to these, as [address seen from the folder ``out``, name]
+    beside = lambda up: "".join(f"<a href='{up}{at}'>{name}</a>" for at, name in findings.get("links", []))  # noqa: E731
     for task, episodes in tasks.items():
         links = "".join(f"<a href='../{other}/index.html'>{layouts.part(other).TITLE}</a>" for other in tasks)
-        (out / task / "index.html").write_text(task_page(task, episodes, findings, links))
+        (out / task / "index.html").write_text(task_page(task, episodes, findings, links + beside("../")))
         same = f"<a href='../../index.html'>{layouts.part(task).TITLE}: all episodes</a>"
         for episode in episodes:
-            (episode.folder / "index.html").write_text(episode_page(episode, findings, same))
-    (out / "index.html").write_text(overview(dict(tasks), findings))
+            (episode.folder / "index.html").write_text(episode_page(episode, findings, same + beside("../../../")))
+    (out / "index.html").write_text(overview(dict(tasks), findings, beside("")))
     print(f"{len(folders)} episodes; open {out / 'index.html'}")
     return 0
 

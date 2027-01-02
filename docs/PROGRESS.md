@@ -172,6 +172,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **The results table of the logs names the failed scenes.** Under "9 of 10" stands "failed: 6", and the number opens the film and the log of that game. Writing the logs of 309 games takes half a minute instead of one and a half.
 - **The logs can use what a model wrote before it moved.** One of them had guessed that a model lost track of something, while the model had settled on the wrong answer before its first move. Where a task asks for it, the words of the
   model now reach the sentences that explain a game.
+- **The pages were read by two independent checkers, in two browsers, and the faults they found are mended.** After a reset of the scene in pour, a click on a time moved the film into the first attempt: the clock of the robot
+  starts anew there, and the film does not. Now the times go on, and a heading stands between the attempts (39 games; 1,018 pictures compared with the films). Besides: no heading hides behind the bar at the top, pour's table fits the
+  page, strips of pictures fit a narrow window, the picture of the end is the very last one of the film, and the chosen speed stays when one comes back to the page.
 
 ## For your review
 

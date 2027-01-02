@@ -36,13 +36,14 @@ STYLE = """
 :root{--bg:#f6f7f8;--card:#fff;--ink:#1c2126;--soft:#5b6670;--line:#dde2e6;--pass:#1b7f4b;--fail:#b3402e;--bar:#3a6ea5}
 @media(prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1e2327;--ink:#e6eaed;--soft:#9aa6b0;--line:#323a41;
 --pass:#57c08a;--fail:#e98371;--bar:#7aaede}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-padding-top:54px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 main{max-width:1240px;margin:auto;padding:24px 16px 80px}h1{font-size:26px;margin:0 0 4px}h2{margin:48px 0 6px}
 nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;z-index:2}
 nav a{margin-right:18px}a{color:var(--bar)}.soft{color:var(--soft)}blockquote{margin:8px 0;padding:10px 14px;
 background:var(--card);border-left:4px solid var(--bar)}article{background:var(--card);border:1px solid var(--line);
 border-radius:8px;padding:12px 14px;margin:14px 0}h3{margin:30px 0 0;font-size:18px}h4{margin:0;font-size:16px}
-.tag{font-size:12px;font-weight:600;border:1px solid;border-radius:10px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+h2,h4{overflow-wrap:anywhere}.tag{display:inline-block;font-size:12px;border:1px solid;border-radius:10px;padding:1px 8px;margin-left:8px}
 .films{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:10px}
 video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:block}.pass{color:var(--pass)}
 .fail{color:var(--fail)}.axes{display:flex;gap:8px;font-size:12px;margin-top:4px}.axes div{flex:1}
@@ -51,6 +52,21 @@ video{width:100%;aspect-ratio:4/3;background:#000;border-radius:4px;display:bloc
 .wide{grid-column:1/-1}.wide video{aspect-ratio:8/3}
 figure{margin:12px 0}figure img{max-width:100%;border-radius:4px}
 """
+SCRIPT = """
+const speed=document.getElementById('speed'),bar=document.querySelector('nav');
+const run=()=>document.querySelectorAll('video').forEach(v=>{v.defaultPlaybackRate=v.playbackRate=+speed.value});
+speed.onchange=run;addEventListener('pageshow',run); // a browser brings back the chosen speed, but not that of the films
+const room=()=>{document.documentElement.style.scrollPaddingTop=bar.offsetHeight+8+'px'};
+addEventListener('resize',room);room(); // no heading ends up behind the bar, however many lines it takes
+const at=location.hash&&document.getElementById(location.hash.slice(1)),[came]=performance.getEntriesByType('navigation');
+if(at&&came&&came.type=='navigate')at.scrollIntoView();
+"""
+
+
+def speeds(offered: tuple[float, ...]) -> str:
+    """The box in the bar that sets the speed of all films; ``SCRIPT`` makes it work."""
+    options = "".join(f"<option{' selected' if n == 1 else ''}>{n}</option>" for n in offered)
+    return f"<label>speed <select id=speed>{options}</select></label>"
 
 
 def film(pilot: str, shot: dict) -> str:
@@ -110,8 +126,6 @@ def section(pilot: str) -> str:
 
 def main() -> int:
     links = "".join(f"<a href='#{pilot}'>{name}</a>" for pilot, name in ORDER.items())
-    speed = "document.querySelectorAll('video').forEach(v=>v.playbackRate=this.value)"
-    pick = "".join(f"<option{' selected' if n == 1 else ''}>{n}</option>" for n in (0.33, 1, 2, 4))
     intro = "No model plays here: every execution was carried out by a script in Isaac Sim 6.1 and scored by KATA, the"
     intro += " mistakes on purpose. &ldquo;Expected&rdquo; is the score worked out on paper beforehand. The videos run at three"
     intro += " times the real speed. S staging (15%), C care (10%), O outcome (40%), P plan (20%), E economy (15%)."
@@ -119,9 +133,9 @@ def main() -> int:
     intro += " passes. &ldquo;Final state alone&rdquo; is what RoboDojo's own check says, which looks at the last scene only."
     page = f"""<!doctype html><html lang=en><meta charset=utf-8><title>RoboSensei pilots</title>
 <meta name=viewport content="width=device-width"><style>{STYLE}</style>
-<nav>{links}<label>speed <select onchange="{speed}">{pick}</select></label></nav>
+<nav>{links}{speeds((0.33, 1, 2, 4))}</nav>
 <main><h1>The five pilots, execution by execution</h1><p class=soft>{intro}</p>
-{"".join(map(section, ORDER))}</main></html>
+{"".join(map(section, ORDER))}</main><script>{SCRIPT}</script></html>
 """
     target = ROOT / "docs/pilots/review.html"
     target.write_text(page)
