@@ -471,7 +471,8 @@ def something_goes_along_with_an_episode() -> None:
 
 
 def a_record_and_a_log_fit_together() -> None:
-    """Antigravity: a refused call is in the record too, and only what the model opens has been looked at."""
+    """Antigravity: a refused call is in the record too, one that its program did not understand never got to the robot,
+    and only what the model opens has been looked at. What it reports after the end belongs to its words."""
 
     def step(number, state="DONE", **about):
         return json.dumps({"event": "step_update", "step_update": {"step_index": number, "state": state, **about}})
@@ -479,16 +480,20 @@ def a_record_and_a_log_fit_together() -> None:
     path = agents.AGY_PICTURES + "/1/.system_generated/steps/{}/media_{}.jpg"
     lines = [step(1, tool_name="mcp_robot_look"), step(2, step_type="agent_response", text_delta="I see.")]
     lines += [step(3, "ERROR", tool_name="mcp_robot_move"), step(4, step_type="agent_response", text_delta="Again.")]
-    lines += [step(5, tool_name="mcp_robot_grip")]
-    lines += [step(6, tool_name="read_file", tool_info={"parameters": {"Path": path.format(5, 1)}})]
+    lines += [step(5, "ERROR", tool_name="mcp_robot_grip", tool_info={"parameters": {"hand=left": 0}})]
+    lines += [step(6, tool_name="mcp_robot_grip", tool_info={"parameters": {"hand": "left"}})]
+    picture = {"parameters": {"Path": path.format(6, 1)}}
+    lines += [step(7, tool_name="read_file", tool_info=picture)]
+    lines += [step(8, "ERROR", tool_name="mcp_robot_done", tool_info={"parameters": {"report": "Ready."}})]
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         (folder / "agent.jsonl").write_text("\n".join(lines))
         (folder / "result.json").write_text(json.dumps({"agent": "antigravity"}))
         calls = [{"call": number + 1, "tool": tool} for number, tool in enumerate(("look", "move", "grip"))]
+        calls[2]["arguments"] = {"hand": "left"}
         (folder / "calls.jsonl").write_text("\n".join(map(json.dumps, calls)))
         told = [entry.get("tool") or entry["text"] for entry in story(folder)]
-        assert told == ["look", "I see.", "move", "Again.", "grip"], told
+        assert told == ["look", "I see.", "move", "Again.", "grip", "Ready."], told
         assert opened(folder / "agent.jsonl", "antigravity") == {(3, 1)}
 
 

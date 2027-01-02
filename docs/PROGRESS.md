@@ -170,6 +170,9 @@ two reviewers who knew nothing of it have found nothing major any more that coul
 - **The films say who plays.** You took a film of a script for a failed game of a model, because the page said it only once, at the top. Now the films stand under what they are there for (done well, a detour or a slip, or wrong on
   purpose), every name carries a label, and "design" is called "expected". All failed films on that page are mistakes that have to fail.
 - **The results table of the logs names the failed scenes.** Under "9 of 10" stands "failed: 6", and the number opens the film and the log of that game. Writing the logs of 309 games takes half a minute instead of one and a half.
+- **A log shows what a model opened and how it closed.** Three calls of Gemini Carbon did not fit their tool and never reached the robot. From there on its log matched the calls of the model with those of the
+  robot one place off, and in two games of pack it took the wrong pictures for the ones that Gemini had looked at. And in 26 games the clock or the robot's home position ended the game before the model
+  reported; that report was missing from the log. Both are mended. All logs were computed anew, and every score came out the same.
 - **The logs can use what a model wrote before it moved.** One of them had guessed that a model lost track of something, while the model had settled on the wrong answer before its first move. Where a task asks for it, the words of the
   model now reach the sentences that explain a game.
 - **The pages were read by two independent checkers, in two browsers, and the faults they found are mended.** After a reset of the scene in pour, a click on a time moved the film into the first attempt: the clock of the robot
